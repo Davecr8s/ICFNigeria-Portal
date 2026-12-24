@@ -1,12 +1,11 @@
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { readdir, readFile, stat } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { sql } from 'drizzle-orm';
 import { getDatabase } from '../../src/platform/database/client';
-import type { EmailMessage } from '../../src/platform/email/email';
 import { totp } from '../totp';
 import { createAccount, signInAs } from './accounts';
+import { linkSentTo } from './mail';
 
 const password = process.env.SEED_PASSWORD!;
 
@@ -17,31 +16,6 @@ async function fillSignIn(page: Page, email: string, secret = password) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(secret);
   await page.getByRole('button', { name: 'Sign in' }).click();
-}
-
-/** The worker saves each email as a file instead of sending it. */
-async function linkSentTo(email: string) {
-  const folder = '.data/test/email';
-  let text = '';
-  await expect
-    .poll(
-      async () => {
-        const names = await readdir(folder).catch(() => []);
-        const saved = await Promise.all(
-          names
-            .filter((name) => name.endsWith('.json'))
-            .map(async (name) => ({
-              ...(JSON.parse(await readFile(`${folder}/${name}`, 'utf8')) as EmailMessage),
-              at: (await stat(`${folder}/${name}`)).mtimeMs,
-            })),
-        );
-        const newest = saved.filter(({ to }) => to === email).sort((a, b) => b.at - a.at)[0];
-        return (text = newest?.text ?? '');
-      },
-      { timeout: 20_000 },
-    )
-    .toContain('http');
-  return text.match(/https?:\S+/)![0];
 }
 
 test('staff set up two-step verification, then sign in with a code or a backup code', async ({
@@ -293,6 +267,8 @@ test('staging and production refuse a database that holds test accounts', () => 
         STORAGE_MODE: 'disabled',
         SCAN_MODE: 'disabled',
         PAYMENTS_MODE: 'disabled',
+        APPLICATIONS_MODE: 'closed',
+        MEMBERSHIP_ALERT_EMAIL: '',
       },
       encoding: 'utf8',
       timeout: 30_000,

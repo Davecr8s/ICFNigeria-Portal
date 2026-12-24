@@ -15,10 +15,32 @@ async function internalLinks(page: Page) {
   );
 }
 
+test('Join leads to the open application, and stays closed where it is switched off', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/');
+  await expect(page.getByText('once applications open')).toHaveCount(0);
+  await page
+    .getByRole('region', { name: 'Your membership' })
+    .getByRole('link', { name: 'Join' })
+    .click();
+  await expect(page.getByRole('button', { name: 'Send me a link' })).toBeVisible();
+
+  await page.goto(`${confirmed}/join`);
+  await expect(page.getByText('Applications are not open here yet')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
+  const answer = await request.post(`${confirmed}/api/join`, {
+    data: { email: 'closed@example.test' },
+    headers: { origin: confirmed },
+  });
+  expect(answer.status()).toBe(403);
+});
+
 test('unconfirmed links are labelled and cannot be followed', async ({ page }) => {
   await page.goto('/');
   const panel = page.getByRole('region', { name: 'Your membership' });
-  for (const label of Object.keys(links)) {
+  for (const label of ['Renew', 'Events']) {
     await expect(panel.getByRole('listitem').filter({ hasText: label })).toContainText(
       'Not open yet',
     );

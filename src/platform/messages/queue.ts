@@ -2,8 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { desc, eq } from 'drizzle-orm';
 import type { Executor, Transaction } from '../database/client';
 import { notification, optionalMessageChoice } from '../database/schema';
+import type { mailboxes } from '../database/schema';
 import { enqueue } from '../jobs/client';
 import { messageKind, type MessageKindName } from './kinds';
+
+export type Mailbox = (typeof mailboxes)[number];
 
 /**
  * Records one message and queues its email, in the caller's transaction. Asking twice with the same
@@ -13,21 +16,25 @@ export async function queueMessage(
   tx: Transaction,
   message: {
     kind: MessageKindName;
-    to: string;
+    to: string | { mailbox: Mailbox };
     about: readonly [type: string, id: string];
     key: string;
   },
 ): Promise<boolean> {
   const kind = messageKind(message.kind);
-  if (!(await mayReceive(tx, kind.stream, message.to))) return false;
+  const { to } = message;
+  const person = typeof to === 'string' ? to : null;
+  const mailbox = typeof to === 'string' ? null : to.mailbox;
+  if (person && !(await mayReceive(tx, kind.stream, person))) return false;
   const id = randomUUID();
   const rows = await tx
     .insert(notification)
     .values({
       id,
-      dedupeKey: `${message.kind}:${message.to}:${message.key}`,
+      dedupeKey: `${message.kind}:${person ?? mailbox}:${message.key}`,
       kind: message.kind,
-      recipientUserId: message.to,
+      recipientUserId: person,
+      recipientMailbox: mailbox,
       targetType: message.about[0],
       targetId: message.about[1],
       byEmail: kind.byEmail,

@@ -43,6 +43,13 @@
       "when": 1798123261877,
       "tag": "0005_files_and_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798125486786,
+      "tag": "0006_applications",
+      "breakpoints": true
     }
   ]
 }

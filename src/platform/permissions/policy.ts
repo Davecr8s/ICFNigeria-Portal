@@ -11,11 +11,13 @@ export const permissions = [
   'board_overview:view',
   // A person's own records. Staff access to other people's arrives with each feature.
   'own_application:view',
+  'own_application:edit',
   'own_profile:view',
   'own_invoice:view',
   'own_receipt:view',
   'own_registration:view',
   'own_certificate:view',
+  'application_queue:view',
   // Staff and Board access
   'access:view',
   'access:request',
@@ -56,6 +58,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
   applicant: [
     'application_area:view',
     'own_application:view',
+    'own_application:edit',
     'own_invoice:view',
     'credential_file:upload',
     'headshot_file:upload',
@@ -70,8 +73,18 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'credential_file:upload',
     'headshot_file:upload',
   ],
-  membership_director: ['membership_workspace:view', 'credential_file:view', 'headshot_file:view'],
-  membership_support: ['membership_workspace:view', 'credential_file:view', 'headshot_file:view'],
+  membership_director: [
+    'membership_workspace:view',
+    'application_queue:view',
+    'credential_file:view',
+    'headshot_file:view',
+  ],
+  membership_support: [
+    'membership_workspace:view',
+    'application_queue:view',
+    'credential_file:view',
+    'headshot_file:view',
+  ],
   finance_director: [
     'finance_workspace:view',
     'finance_file:upload',

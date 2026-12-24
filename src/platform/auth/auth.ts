@@ -10,6 +10,7 @@ import { getEnv } from '../config/env';
 import { getDatabase } from '../database/client';
 import * as schema from '../database/schema';
 import { queueMessage } from '../messages/queue';
+import { admitApplicant } from './applicants';
 import { clearLimit, withinLimit } from './limits';
 import { longestSessionHours } from './session-rules';
 import { idleEnd } from './session-time';
@@ -160,6 +161,7 @@ function createAuth() {
         await db.update(user).set({ emailVerified: true }).where(eq(user.id, person.id));
         await clearLimit(db, 'signIn', person.email);
         await audit(person.id, 'password.reset');
+        await admitApplicant(db, person.id);
       },
     },
     emailVerification: {

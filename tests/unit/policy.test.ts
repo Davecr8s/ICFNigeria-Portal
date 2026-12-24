@@ -18,8 +18,20 @@ const isMember = (role: Role) => role === 'member' || role === 'applicant';
 // Written out by hand from docs/role-matrix.md, so that a mistake in the policy file is caught.
 const officer = ['access:view', 'access:request', 'access:authorise', 'access:remove'];
 const ownFiles = ['credential_file:upload', 'headshot_file:upload'];
+const membership = [
+  'membership_workspace:view',
+  'application_queue:view',
+  'credential_file:view',
+  'headshot_file:view',
+];
 const matrix: Record<Role, string[]> = {
-  applicant: ['application_area:view', 'own_application:view', 'own_invoice:view', ...ownFiles],
+  applicant: [
+    'application_area:view',
+    'own_application:view',
+    'own_application:edit',
+    'own_invoice:view',
+    ...ownFiles,
+  ],
   member: [
     'member_area:view',
     'own_profile:view',
@@ -29,8 +41,8 @@ const matrix: Record<Role, string[]> = {
     'own_certificate:view',
     ...ownFiles,
   ],
-  membership_director: ['membership_workspace:view', 'credential_file:view', 'headshot_file:view'],
-  membership_support: ['membership_workspace:view', 'credential_file:view', 'headshot_file:view'],
+  membership_director: membership,
+  membership_support: membership,
   finance_director: [
     'finance_workspace:view',
     'finance_file:upload',

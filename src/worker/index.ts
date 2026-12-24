@@ -19,7 +19,11 @@ const db = getDatabase();
 const boss = createBoss('worker');
 await boss.start();
 
-const ready = { email: emailReady(env), files: uploadsReady() };
+const ready = {
+  email: emailReady(env),
+  files: uploadsReady(),
+  mailbox: Boolean(env.MEMBERSHIP_ALERT_EMAIL),
+};
 const sender = createEmailSender(env);
 /** Without its service a job fails, waits and shows on the Background jobs page. */
 const notConfigured = async (): Promise<string> => {
@@ -63,7 +67,13 @@ async function housekeeping() {
 }
 await housekeeping();
 const timer = setInterval(housekeeping, 3 * 60_000);
-logger.info({ environment: env.APP_ENV, ...ready }, 'worker started');
+logger.info(
+  {
+    environment: env.APP_ENV,
+    ready: Object.keys(ready).filter((name) => ready[name as keyof typeof ready]),
+  },
+  'worker started',
+);
 
 let stopping = false;
 async function stop() {

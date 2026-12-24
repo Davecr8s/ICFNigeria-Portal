@@ -287,6 +287,16 @@ async function sampleApplications(tx: Transaction, staff: Staff, dayo: string) {
         })
         .returning(),
     );
+    if (path.includes('submitted'))
+      await tx
+        .insert(s.applicationDeclaration)
+        .values(
+          s.declarations.map((statement) => ({ applicationId: id, statement, wording: label })),
+        );
+    if (last === 'submitted')
+      await tx
+        .insert(s.applicationMatch)
+        .values({ applicationId: id, memberId: dayo, reasons: ['name'] });
     for (const [step, toStatus] of path.entries()) {
       if (step === 0) continue;
       const own = toStatus === 'submitted' || toStatus === 'withdrawn';

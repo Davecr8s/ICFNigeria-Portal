@@ -9,16 +9,16 @@ in the step named.
   event and jobs in one transaction. It returns an ID or a named business error.
 - A **query** reads. It authorises first, selects only fields the person may see, and always has a page limit.
 - Pages call queries on the server. Forms call commands through server actions. There is no general public API.
-- HTTP routes exist only for sign-in, the time left in a session, health, files and provider webhooks.
+- HTTP routes exist only for sign-in, asking to join, the time left in a session, health, files and provider webhooks.
 
-| Module        | Owns                                                            | Planned commands                                                                                  | Planned queries                               | Step            |
-| ------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------- | --------------- |
-| identity      | Member, Chapter ID, Global evidence, profile, Chapter status    | link Global ID, merge, request and approve protected change, change status                        | own profile, directory                        | P13, P14        |
-| membership    | Application, import, term                                       | submit, request information, decide, approve import, open renewal, evaluate activation            | review queue, renewal status                  | P10 to P12, P16 |
-| finance       | Fee schedule, invoice, payment, allocation, receipt, settlement | issue and void invoice, start checkout, post verified payment, propose and approve match, reverse | balance, ledger, exceptions, reconciliation   | P15, P17 to P21 |
-| education     | Event, registration, attendance, certificate                    | publish, register, import attendance, submit and approve list, issue, withdraw                    | calendar, attendance review, own certificates | P26 to P30      |
-| governance    | Minutes, decisions, handover                                    | submit and approve minutes, authorise role change, hand over                                      | Board totals, registers                       | P31 to P33      |
-| notifications | Templates, reminders                                            | schedule, cancel                                                                                  | delivery status                               | P16, P33        |
+| Module        | Owns                                                            | Planned commands                                                                                                                            | Planned queries                                      | Step            |
+| ------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | --------------- |
+| identity      | Member, Chapter ID, Global evidence, profile, Chapter status    | link Global ID, merge, request and approve protected change, change status                                                                  | own profile, directory                               | P13, P14        |
+| membership    | Application, import, term                                       | request information, decide, approve import, open renewal, evaluate activation. Built: save step, add and remove document, submit, withdraw | renewal status. Built: own application, waiting list | P10 to P12, P16 |
+| finance       | Fee schedule, invoice, payment, allocation, receipt, settlement | issue and void invoice, start checkout, post verified payment, propose and approve match, reverse                                           | balance, ledger, exceptions, reconciliation          | P15, P17 to P21 |
+| education     | Event, registration, attendance, certificate                    | publish, register, import attendance, submit and approve list, issue, withdraw                                                              | calendar, attendance review, own certificates        | P26 to P30      |
+| governance    | Minutes, decisions, handover                                    | submit and approve minutes, authorise role change, hand over                                                                                | Board totals, registers                              | P31 to P33      |
+| notifications | Templates, reminders                                            | schedule, cancel                                                                                                                            | delivery status                                      | P16, P33        |
 
 A module changes only the records it owns. To affect another, it calls that module's public command in the same transaction.
 For example, posting a payment asks membership to evaluate activation; finance never sets a membership status itself.
@@ -31,6 +31,7 @@ For example, posting a payment asks membership to evaluate activation; finance n
 | `/api/auth/*`                 | Exists         | Managed by Better Auth. Registration is closed                                          |
 | `GET /go`                     | Exists         | Redirects a signed-in person to their area                                              |
 | `POST /api/webhooks/payments` | _Planned, P18_ | See below                                                                               |
+| `POST /api/join`              | Exists         | An email address, from our own pages only. The same 200 for every valid address         |
 | `POST /api/files`             | Exists         | One file and its kind, from our own pages only. 201 with an ID, or a named problem      |
 | `GET /api/files/{id}`         | Exists         | Needs a two-minute link for this session, and permission. Every refusal is the same 404 |
 
@@ -38,7 +39,7 @@ For example, posting a payment asks membership to evaluate activation; finance n
 
 - To attach a file: `POST /api/files`, then save the returned ID on your record in the same way as any other field. Add the record to the
   list in `src/platform/files/access.ts`. Without that, nobody can open the file.
-- To send a message: `queueMessage(tx, { kind, to, about, key })`. The same `key` never makes a second message.
+- To send a message: `queueMessage(tx, { kind, to, about, key })`. `to` is a person, or `{ mailbox: 'membership' }` for a shared address held in the settings. The same `key` never makes a second message.
 - To remove a file: `removeFile(tx, actorId, fileId, reason)`. It closes at once and is erased by a job.
 
 ## Webhooks (_planned_)
@@ -60,15 +61,16 @@ For example, posting a payment asks membership to evaluate activation; finance n
 
 These steps belong in one transaction, together with their audit event and jobs:
 
-| Action                   | Written together                                                  | What makes a repeat harmless          |
-| ------------------------ | ----------------------------------------------------------------- | ------------------------------------- |
-| Decide an application    | Application change, member, first status change                   | The starting status must be current   |
-| Issue an invoice         | Lines, then status issued                                         | Unique invoice reference              |
-| Post a payment           | Attempt verified, payment, allocation, receipt                    | Provider and its reference are unique |
-| Post an unclear transfer | Payment, one allocation and receipt per approved line             | A bank entry and a match post once    |
-| Refund                   | Adjustment posted, allocation reversed, any new allocation        | An allocation is reversed once        |
-| Issue certificates       | Certificate per approved item, notification                       | One certificate per item              |
-| Change Chapter status    | Status change (updates the member), membership term if one starts | The starting status must be current   |
+| Action                   | Written together                                                  | What makes a repeat harmless                                |
+| ------------------------ | ----------------------------------------------------------------- | ----------------------------------------------------------- |
+| Send an application      | Agreements, application change, possible matches, messages        | One open application; a sent one answers with its reference |
+| Decide an application    | Application change, member, first status change                   | The starting status must be current                         |
+| Issue an invoice         | Lines, then status issued                                         | Unique invoice reference                                    |
+| Post a payment           | Attempt verified, payment, allocation, receipt                    | Provider and its reference are unique                       |
+| Post an unclear transfer | Payment, one allocation and receipt per approved line             | A bank entry and a match post once                          |
+| Refund                   | Adjustment posted, allocation reversed, any new allocation        | An allocation is reversed once                              |
+| Issue certificates       | Certificate per approved item, notification                       | One certificate per item                                    |
+| Change Chapter status    | Status change (updates the member), membership term if one starts | The starting status must be current                         |
 
 ## Errors
 

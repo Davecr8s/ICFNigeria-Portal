@@ -2,6 +2,37 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 24 December 2026: P10 membership application
+
+**Done:** a person can ask to join with an email address, choose a password through the emailed link, fill in four steps, add documents,
+send once, follow progress and withdraw. Membership gets one email, a message in the portal and a read-only waiting list that flags possible
+duplicates. See [decision 12](decisions/0012-membership-application.md). Added migration `0006` and three settings: `APPLICATIONS_MODE`,
+`MEMBERSHIP_ALERT_EMAIL` and `PRIVACY_NOTICE_VERSION`. No new package.
+
+**Verified on this computer (UAT-MEM-01 and UAT-MEM-02, developer checks only):** format, lint, type check, 200 unit tests (43 new), 257 database
+tests (31 new), 83 browser tests (9 new), build and dependency audit (0 vulnerabilities).
+Covered: the whole journey on a phone-sized screen, with sign-out and return; five starts, five first saves and five submissions at once; emails
+repeated after the worker stops mid-send; malformed, oversized and scripted input; every role and a visitor against each command and page; a copied
+form request; stale tabs; other people's documents; closed applications. An axe scan of seven screens at 390, 768 and 1440 pixels found
+no violations. Screenshots are in `docs/evidence/p10`.
+
+**Upgrade from P09, rehearsed:** no existing record changed. Of P09's 226 database tests, 224 passed on the new tables. The other two failed for
+known reasons: one counts protected tables, now 22 instead of 20, and one needs a setup step that the rehearsal leaves out.
+
+**Fixed on the way:** wrapped status labels in tables were aligned to the wrong side on wide screens.
+
+**Not verified:** a delivered email, any server, CI on GitHub, screen readers, a real phone, and browsers other than Chromium. No acceptance test
+has been run.
+
+**Limits:** Membership cannot open or decide an application yet (P11). Drafts, and accounts that were started but never used, are kept until D21.
+SEC-08 stays Waiting: only the notice link, its placeholder and the record of agreement exist. Before going back to P09, close applications and let
+the message queue empty, because the older worker cancels messages it does not know. This was read in its code, not rehearsed.
+
+**Decisions needed:** D05 for the fields, D18 for the mailbox and email service, D19 for real uploads, D21 for the privacy notice and retention, and
+whether a declined person may apply again (part of D10).
+
+**Suggested next step:** P11, eligibility review.
+
 ## 24 December 2026: P09 private files, background jobs and messages
 
 **Done:** private storage for six kinds of file, with quarantine, checks, one access list and two-minute download links. Every email now

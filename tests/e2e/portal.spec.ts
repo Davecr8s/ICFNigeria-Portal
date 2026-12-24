@@ -13,7 +13,7 @@ const member = [
   '/member/certificates',
 ];
 const allowed: Record<Role, string[]> = {
-  applicant: ['/application'],
+  applicant: ['/application', '/application/form'],
   member,
   membership_director: ['/staff', '/staff/membership'],
   membership_support: ['/staff', '/staff/membership'],

@@ -62,7 +62,7 @@ export function Table<Row>({
                     <span aria-hidden="true" className="text-muted text-sm font-semibold md:hidden">
                       {column.header}
                     </span>
-                    <span className="min-w-0 text-right wrap-anywhere md:text-inherit">
+                    <span className="min-w-0 text-right wrap-anywhere md:[text-align:inherit]">
                       {column.cell(row)}
                     </span>
                   </Cell>

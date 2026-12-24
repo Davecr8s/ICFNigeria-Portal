@@ -8,7 +8,7 @@ import { notification, user } from '../database/schema';
 import type { EmailSender } from '../email/email';
 import { JobError } from '../jobs/run';
 import { isMessageKind, messageKind, type MessageKind } from './kinds';
-import { mayReceive } from './queue';
+import { mayReceive, type Mailbox } from './queue';
 import { renderMessage } from './render';
 
 /** An attempt older than this was cut off, so another may take over. Longer than any send should take. */
@@ -16,13 +16,23 @@ export const claimSeconds = 120;
 
 type Person = { id: string; email: string; emailVerified: boolean };
 
-async function linkFor(db: Database, kind: MessageKind, person: Person): Promise<string | null> {
+/** Shared mailboxes are settings, so a change applies to messages that are still waiting. */
+export const mailboxAddress = (name: Mailbox) =>
+  ({ membership: getEnv().MEMBERSHIP_ALERT_EMAIL })[name];
+
+async function linkFor(
+  db: Database,
+  kind: MessageKind,
+  person: Person | undefined,
+): Promise<string | null> {
   const { APP_URL, AUTH_SECRET } = getEnv();
   const hours = kind.linkHours ?? 1;
   switch (kind.action?.link) {
     case 'password':
+      if (!person) throw new Error('A password link needs a person');
       return createPasswordLink(db, person.id, hours);
     case 'confirm_email': {
+      if (!person) throw new Error('A confirmation link needs a person');
       const token = await createEmailVerificationToken(
         AUTH_SECRET,
         person.email,
@@ -98,11 +108,15 @@ export function createDelivery(db: Database, sender: EmailSender | null) {
           .from(user)
           .where(eq(user.id, message.recipientUserId))
       : [];
-    if (!person) return settle('cancelled', 'no_recipient');
-    if (isDeployed(getEnv().APP_ENV) && isTestIdentity(person.email))
+    const mailbox = message.recipientMailbox;
+    if (!person && !mailbox) return settle('cancelled', 'no_recipient');
+    const address = person?.email ?? mailboxAddress(mailbox!);
+    if (!address) return settle('held', 'no_mailbox');
+    if (isDeployed(getEnv().APP_ENV) && isTestIdentity(address))
       return settle('cancelled', 'test_address');
-    if (!(await mayReceive(db, kind.stream, person.id))) return settle('cancelled', 'not_agreed');
-    if (kind.action?.link === 'confirm_email' && person.emailVerified)
+    if (person && !(await mayReceive(db, kind.stream, person.id)))
+      return settle('cancelled', 'not_agreed');
+    if (kind.action?.link === 'confirm_email' && person?.emailVerified)
       return settle('cancelled', 'not_needed');
     const age = Date.now() - message.createdAt.getTime();
     if (kind.staleAfterHours && age > kind.staleAfterHours * 3_600_000)
@@ -114,7 +128,7 @@ export function createDelivery(db: Database, sender: EmailSender | null) {
       await sender.send({
         key: `${message.kind}-${message.id}`,
         stream: kind.stream,
-        to: person.email,
+        to: address,
         ...renderMessage(kind, link),
       });
     } catch {

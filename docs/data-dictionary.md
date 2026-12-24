@@ -176,14 +176,14 @@ Details of a private file. The file itself lives in private storage. A file is c
 
 One row per intended message, so none is sent twice. The job queue delivers it. Serves OPS-05, MEM-12.
 
-| Column                                 | Meaning                                                                                                       |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `id`, `dedupe_key`                     | Key, and a unique name for the message, such as one reminder for one invoice                                  |
-| `kind`, `target_type`, `target_id`     | What it is about                                                                                              |
-| `recipient_user_id`                    | Who receives it. The address is looked up when sending                                                        |
-| `status`, `created_at`, `settled_at`   | queued, sending, held (no email service), sent, failed or cancelled, with times. Sent and cancelled are final |
-| `by_email`, `in_portal`, `read_at`     | Where it appears, and when the person read it                                                                 |
-| `attempts`, `claimed_at`, `last_error` | Number of tries, when the last began, and a short code. Never an address                                      |
+| Column                                   | Meaning                                                                                                       |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `id`, `dedupe_key`                       | Key, and a unique name for the message, such as one reminder for one invoice                                  |
+| `kind`, `target_type`, `target_id`       | What it is about                                                                                              |
+| `recipient_user_id`, `recipient_mailbox` | Who receives it: one person, or a shared mailbox such as `membership`. The address is looked up when sending  |
+| `status`, `created_at`, `settled_at`     | queued, sending, held (no email service), sent, failed or cancelled, with times. Sent and cancelled are final |
+| `by_email`, `in_portal`, `read_at`       | Where it appears, and when the person read it                                                                 |
+| `attempts`, `claimed_at`, `last_error`   | Number of tries, when the last began, and a short code. Never an address                                      |
 
 ### `optional_message_choice`
 
@@ -315,13 +315,13 @@ A period of membership. Terms of one member cannot overlap. Serves MEM-11.
 
 One person can have one open application. Serves MEM-01.
 
-| Column                           | Meaning                                              |
-| -------------------------------- | ---------------------------------------------------- |
-| `id`, `reference`                | Key, and the reference given to the applicant        |
-| `applicant_user_id`, `member_id` | The account, and the member record once it exists    |
-| `status`                         | Current status. Changed only through the table below |
-| `answers`                        | **P** Answers. The questions wait for D05            |
-| `created_at`, `updated_at`       | Record times                                         |
+| Column                           | Meaning                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------ |
+| `id`, `reference`                | Key, and the random reference given to the applicant. It never changes               |
+| `applicant_user_id`, `member_id` | The account, and the member record once it exists                                    |
+| `status`                         | Current status. Changed only through the table below                                 |
+| `answers`                        | **P** Answers to the draft field list, checked by the portal. The list waits for D05 |
+| `created_at`, `updated_at`       | Record times                                                                         |
 
 ### `application_change`
 
@@ -337,11 +337,34 @@ Append-only history. Adding a row changes the application's status. Serves MEM-0
 
 What the applicant sent. Append-only.
 
-| Column                            | Meaning          |
-| --------------------------------- | ---------------- |
-| `id`, `application_id`, `file_id` | Keys             |
-| `kind`                            | Type of document |
-| `submitted_by`, `created_at`      | Who and when     |
+| Column                            | Meaning                                                             |
+| --------------------------------- | ------------------------------------------------------------------- |
+| `id`, `application_id`, `file_id` | Keys                                                                |
+| `kind`                            | What the applicant says it shows: `credential`, `global` or `other` |
+| `submitted_by`, `created_at`      | Who and when                                                        |
+
+### `application_declaration`
+
+Append-only. What the applicant agreed to when sending. Serves MEM-01.
+
+| Column                 | Meaning                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| `id`, `application_id` | Keys                                                                                  |
+| `statement`            | accurate, privacy_notice or global_check. Once each                                   |
+| `wording`              | Version of the words they saw. `placeholder` means no approved privacy notice existed |
+| `agreed_at`            | When                                                                                  |
+
+### `application_match`
+
+Append-only. Someone already known who may be the same person. A hint for Membership. Nothing is merged and the applicant is not told.
+Serves MEM-02.
+
+| Column                              | Meaning                                                                 |
+| ----------------------------------- | ----------------------------------------------------------------------- |
+| `id`, `application_id`              | Keys                                                                    |
+| `member_id`, `other_application_id` | The possible match: a member or another application                     |
+| `reasons`                           | What agrees: global_id, email, phone, linkedin or name. Never the value |
+| `found_at`                          | When                                                                    |
 
 ### `evidence_review`
 

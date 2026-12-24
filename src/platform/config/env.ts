@@ -23,6 +23,15 @@ const schema = z
       .string()
       .optional()
       .transform((value) => value || undefined),
+    APPLICATIONS_MODE: z.enum(['closed', 'open']).default('closed'),
+    MEMBERSHIP_ALERT_EMAIL: z
+      .union([z.literal(''), z.email()])
+      .optional()
+      .transform((value) => value || undefined),
+    PRIVACY_NOTICE_VERSION: z
+      .union([z.literal(''), z.string().regex(/^[\w.-]{1,40}$/)])
+      .optional()
+      .transform((value) => value || undefined),
     WEBSITE_URL: publicLink,
     JOIN_URL: publicLink,
     RENEW_URL: publicLink,
@@ -44,6 +53,23 @@ const schema = z
       if (env.STORAGE_MODE === 'local') reject('STORAGE_MODE', 'local is for local use only');
       if (env.SCAN_MODE === 'local') reject('SCAN_MODE', 'local is for local use only');
       if (env.PAYMENTS_MODE === 'mock') reject('PAYMENTS_MODE', 'mock is for local use only');
+    }
+
+    if (deployed && /\.test$/i.test(env.MEMBERSHIP_ALERT_EMAIL ?? ''))
+      reject('MEMBERSHIP_ALERT_EMAIL', 'a test address is for local use only');
+
+    // Real applications need every service and ICF Nigeria's approved privacy notice.
+    if (env.APP_ENV === 'production' && env.APPLICATIONS_MODE === 'open') {
+      const needed = {
+        PRIVACY_URL: env.PRIVACY_URL,
+        PRIVACY_NOTICE_VERSION: env.PRIVACY_NOTICE_VERSION,
+        MEMBERSHIP_ALERT_EMAIL: env.MEMBERSHIP_ALERT_EMAIL,
+        EMAIL_MODE: env.EMAIL_MODE !== 'disabled',
+        STORAGE_MODE: env.STORAGE_MODE !== 'disabled',
+        SCAN_MODE: env.SCAN_MODE !== 'disabled',
+      };
+      for (const [name, value] of Object.entries(needed))
+        if (!value) reject(name, 'is required before applications can open');
     }
 
     if (env.APP_ENV === 'production') {

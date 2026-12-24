@@ -10,6 +10,8 @@
 | Files     | Local disk                | Local disk                 | Disabled until storage is added    | Disabled until storage is added     |
 | Scanning  | Finds the test virus only | Finds the test virus only  | Disabled, so uploads are refused   | Disabled, so uploads are refused    |
 
+| Applications | Open, placeholder notice | Open; closed on a second test server | Closed unless switched on | Closed until every service and the notice are ready |
+
 Staging and production **do not exist yet**. Each needs its own database, storage, secrets and provider accounts.
 Nothing is copied from production to another environment.
 
@@ -36,5 +38,5 @@ Local files and emails are kept in `.data`, which Git ignores. Tests use `.data/
 To go back, redeploy the previous build. Migrations only move forward, so each must keep the previous version working.
 
 The reverse proxy must handle TLS and **replace** any incoming `X-Forwarded-For` header with the real client address.
-Sign-in limits depend on it. Its access log must leave out query strings, because staff searches put
+Limits on sign-in and on starting an application depend on it. Its access log must leave out query strings, because staff searches put
 names in the address. The host must also supply the correct system time and restart failed processes.

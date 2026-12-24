@@ -19,7 +19,7 @@ const hasJob = (queue: QueueName, field: string, id: SQL) => sql`exists (
  */
 export async function keepHouse(
   db: Database,
-  ready: { email: boolean; files: boolean },
+  ready: { email: boolean; files: boolean; mailbox?: boolean },
 ): Promise<Record<string, number>> {
   const counts = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(72419003)`);
@@ -35,7 +35,8 @@ export async function keepHouse(
       where n.by_email and not ${hasJob('message.send', 'notificationId', sql`n.id`)}
         and (n.status = 'queued'
           or (n.status = 'sending' and n.claimed_at < now() - make_interval(secs => ${claimSeconds}))
-          or (n.status = 'held' and ${ready.email}))
+          or (n.status = 'held' and ${ready.email}
+            and (n.recipient_mailbox is null or ${ready.mailbox ?? false})))
       order by n.created_at limit 200`);
     for (const { id } of messages.rows) await enqueue(tx, 'message.send', { notificationId: id });
     const files = ready.files

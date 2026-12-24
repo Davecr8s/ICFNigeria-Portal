@@ -11,11 +11,14 @@ export function ActionForm({
   action,
   children,
   submit,
+  about,
   variant,
 }: {
   action: (state: FormState, form: FormData) => Promise<FormState>;
   children?: ReactNode;
   submit: string;
+  /** Tells screen reader users which item the button is for. */
+  about?: string;
   variant?: ButtonVariant;
 }) {
   const [state, send, pending] = useActionState(action, {});
@@ -31,6 +34,7 @@ export function ActionForm({
       {state.codes && <BackupCodes codes={state.codes} />}
       <Button type="submit" variant={variant} disabled={pending}>
         {pending ? 'Please wait…' : submit}
+        {about && <span className="sr-only"> {about}</span>}
       </Button>
     </form>
   );

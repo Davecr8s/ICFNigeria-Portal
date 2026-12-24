@@ -9,6 +9,13 @@ const base = {
 };
 const production = { ...base, APP_ENV: 'production', APP_URL: 'https://portal.invalid' };
 const staging = { ...production, APP_ENV: 'staging' };
+const opening = {
+  ...production,
+  APPLICATIONS_MODE: 'open',
+  PRIVACY_URL: 'https://icf.invalid/privacy',
+  PRIVACY_NOTICE_VERSION: '1',
+  MEMBERSHIP_ALERT_EMAIL: 'team@icf.invalid',
+};
 
 describe('parseEnv', () => {
   it('accepts valid settings and disables services by default', () => {
@@ -18,11 +25,27 @@ describe('parseEnv', () => {
         EMAIL_MODE: 'disabled',
         STORAGE_MODE: 'disabled',
         SCAN_MODE: 'disabled',
+        APPLICATIONS_MODE: 'closed',
       });
     }
     expect(
       parseEnv({ ...production, PAYMENTS_MODE: 'live', PAYSTACK_SECRET_KEY: 'sk_live_x' }),
     ).toMatchObject({ PAYMENTS_MODE: 'live' });
+  });
+
+  it('opens applications in staging with the placeholder, but never in production', () => {
+    expect(parseEnv({ ...staging, APPLICATIONS_MODE: 'open' }).APPLICATIONS_MODE).toBe('open');
+    for (const name of [
+      'PRIVACY_URL',
+      'PRIVACY_NOTICE_VERSION',
+      'MEMBERSHIP_ALERT_EMAIL',
+      'EMAIL_MODE',
+      'STORAGE_MODE',
+      'SCAN_MODE',
+    ])
+      expect(() => parseEnv({ ...opening, [name]: undefined }), name).toThrow(
+        `${name}: is required`,
+      );
   });
 
   it('treats an empty public link as not confirmed', () => {
@@ -66,6 +89,16 @@ describe('parseEnv', () => {
     ['local files in staging', { ...staging, STORAGE_MODE: 'local' }, 'STORAGE_MODE'],
     ['the stand-in scanner in staging', { ...staging, SCAN_MODE: 'local' }, 'SCAN_MODE'],
     ['the stand-in scanner in production', { ...production, SCAN_MODE: 'local' }, 'SCAN_MODE'],
+    [
+      'a test mailbox in staging',
+      { ...staging, MEMBERSHIP_ALERT_EMAIL: 'a@example.test' },
+      'MEMBERSHIP_ALERT_EMAIL',
+    ],
+    [
+      'a mailbox that is not one',
+      { ...base, MEMBERSHIP_ALERT_EMAIL: 'x' },
+      'MEMBERSHIP_ALERT_EMAIL',
+    ],
     ['plain http in production', { ...production, APP_URL: 'http://portal.invalid' }, 'APP_URL'],
   ])('rejects %s', (_name, settings, field) => {
     expect(() => parseEnv(settings)).toThrow(field);

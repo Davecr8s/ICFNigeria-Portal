@@ -18,6 +18,12 @@ export const protectedRoutes = [
     anyOf: ['application_area:view'],
     inMenu: true,
   },
+  {
+    path: '/application/form',
+    label: 'Application form',
+    anyOf: ['application_area:view'],
+    inMenu: false,
+  },
   { path: '/member', label: 'Your membership', anyOf: member, inMenu: true },
   { path: '/member/profile', label: 'Your profile', anyOf: member, inMenu: true },
   { path: '/member/billing', label: 'Renewal and dues', anyOf: member, inMenu: false },
@@ -87,6 +93,7 @@ export const openRoutes = [
   '/api/health',
   '/api/session',
   '/api/files',
+  '/api/join',
   '/api/files/[id]',
   '/api/auth/[...all]',
 ];

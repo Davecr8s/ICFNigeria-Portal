@@ -1,6 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import type { FormState } from '../action-form';
 import { fileTypes, kindRules, type FileKind } from '@/platform/files/kinds';
 import { Button } from '@/ui/button';
 import { Field } from '@/ui/field';
@@ -18,7 +19,17 @@ const problems: Record<string, string> = {
 const failed = 'The file could not be sent. Check your connection and try again.';
 
 /** Sends one file to be checked. The server repeats every rule shown here. */
-export function UploadForm({ kind }: { kind: FileKind }) {
+export function UploadForm({
+  kind,
+  attach,
+  children,
+}: {
+  kind: FileKind;
+  /** Links the stored file to a record. Receives `file` and the values of `children`. */
+  attach?: (state: FormState, form: FormData) => Promise<FormState>;
+  /** Extra fields for `attach`. */
+  children?: ReactNode;
+}) {
   const router = useRouter();
   const [error, setError] = useState<string>();
   const [done, setDone] = useState(false);
@@ -30,17 +41,26 @@ export function UploadForm({ kind }: { kind: FileKind }) {
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const body = new FormData(form);
+    const details = new FormData(form);
     setError(undefined);
     setDone(false);
-    const file = body.get('file');
+    const file = details.get('file');
     if (file instanceof File && file.size > rule.maxBytes) return setError(problems.too_large);
     setPending(true);
+    const body = new FormData();
+    body.set('kind', kind);
+    if (file) body.set('file', file);
     try {
       const response = await fetch('/api/files', { method: 'POST', body });
       if (response.ok) {
-        form.reset();
-        setDone(true);
+        const { id } = (await response.json()) as { id: string };
+        details.set('file', id);
+        const problem = attach && (await attach({}, details)).error;
+        if (problem) setError(problem);
+        else {
+          form.reset();
+          setDone(true);
+        }
         router.refresh();
       } else {
         const answer = (await response.json().catch(() => ({}))) as { error?: string };
@@ -54,7 +74,7 @@ export function UploadForm({ kind }: { kind: FileKind }) {
 
   return (
     <form onSubmit={send} className="grid max-w-md justify-items-stretch gap-4">
-      <input type="hidden" name="kind" value={kind} />
+      {children}
       <Field
         label={rule.label}
         hint={`${list}, up to ${rule.maxBytes / 1024 / 1024} MB. It is checked before anyone can open it.`}
@@ -67,7 +87,12 @@ export function UploadForm({ kind }: { kind: FileKind }) {
         required
       />
       <div role="status" className="empty:hidden">
-        {done && <Alert tone="success" title="Received. It is being checked." />}
+        {done && (
+          <Alert
+            tone="success"
+            title={attach ? 'Added to the list above.' : 'Received. It is being checked.'}
+          />
+        )}
       </div>
       <Button type="submit" disabled={pending}>
         {pending ? 'Sending…' : 'Send file'}

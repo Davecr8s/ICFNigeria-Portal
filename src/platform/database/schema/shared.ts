@@ -60,6 +60,8 @@ export const storedFile = pgTable(
   ],
 );
 
+export const mailboxes = ['membership'] as const;
+
 const notificationStatuses = ['queued', 'sending', 'held', 'sent', 'failed', 'cancelled'] as const;
 
 /**
@@ -73,6 +75,8 @@ export const notification = pgTable(
     dedupeKey: text('dedupe_key').notNull().unique(),
     kind: text('kind').notNull(),
     recipientUserId: text('recipient_user_id').references(() => user.id, { onDelete: 'restrict' }),
+    /** A shared mailbox instead of a person. Its address is a setting, never stored here. */
+    recipientMailbox: text('recipient_mailbox', { enum: mailboxes }),
     targetType: text('target_type').notNull(),
     targetId: text('target_id').notNull(),
     status: text('status', { enum: notificationStatuses }).notNull().default('queued'),
@@ -87,6 +91,11 @@ export const notification = pgTable(
   },
   (t) => [
     oneOf('notification_status', t.status, notificationStatuses),
+    oneOf('notification_mailbox', t.recipientMailbox, mailboxes),
+    check(
+      'notification_one_recipient',
+      sql`num_nonnulls(${t.recipientUserId}, ${t.recipientMailbox}) <= 1`,
+    ),
     index('notification_target_idx').on(t.targetType, t.targetId),
     index('notification_recipient_idx').on(t.recipientUserId, t.createdAt),
     index('notification_waiting_idx')

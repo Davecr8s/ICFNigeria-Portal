@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 for (const path of [
   '/',
+  '/join',
   '/sign-in',
   '/forgot-password',
   '/reset-password',

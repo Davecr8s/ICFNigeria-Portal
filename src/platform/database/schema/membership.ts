@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { check, date, index, jsonb, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  check,
+  date,
+  index,
+  jsonb,
+  pgTable,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { user } from './access';
 import { createdAt, instant, key, oneOf, steps, updatedAt } from './columns';
 import { member } from './people';
@@ -75,6 +85,52 @@ export const applicationEvidence = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index('application_evidence_application_idx').on(t.applicationId)],
+);
+
+export const declarations = ['accurate', 'privacy_notice', 'global_check'] as const;
+
+/** Append-only. What the applicant agreed to when sending, and which version of the words they saw. */
+export const applicationDeclaration = pgTable(
+  'application_declaration',
+  {
+    id: key(),
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => application.id, { onDelete: 'restrict' }),
+    statement: text('statement', { enum: declarations }).notNull(),
+    wording: text('wording').notNull(),
+    agreedAt: instant('agreed_at').notNull().defaultNow(),
+  },
+  (t) => [
+    oneOf('application_declaration_statement', t.statement, declarations),
+    unique('application_declaration_once').on(t.applicationId, t.statement),
+  ],
+);
+
+/**
+ * Append-only. Someone already known who may be the same person. A hint for Membership only: nothing is
+ * merged, and the applicant is never told.
+ */
+export const applicationMatch = pgTable(
+  'application_match',
+  {
+    id: key(),
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => application.id, { onDelete: 'restrict' }),
+    memberId: uuid('member_id').references(() => member.id, { onDelete: 'restrict' }),
+    otherApplicationId: uuid('other_application_id').references(() => application.id, {
+      onDelete: 'restrict',
+    }),
+    /** What agrees, such as `phone`. Never the value. */
+    reasons: jsonb('reasons').$type<string[]>().notNull(),
+    foundAt: instant('found_at').notNull().defaultNow(),
+  },
+  (t) => [
+    check('application_match_one', sql`num_nonnulls(${t.memberId}, ${t.otherApplicationId}) = 1`),
+    check('application_match_not_itself', sql`${t.otherApplicationId} <> ${t.applicationId}`),
+    index('application_match_application_idx').on(t.applicationId),
+  ],
 );
 
 const outcomes = ['accepted', 'rejected', 'unclear'] as const;

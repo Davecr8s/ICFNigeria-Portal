@@ -13,6 +13,7 @@
 | [0009 Rules held in the database](0009-rules-in-the-database.md)            | Architecture | Accepted                                 |
 | [0010 Sign-in, access approval and audit](0010-access-control.md)           | Architecture | Accepted; roles wait for D15             |
 | [0011 Private files, jobs and messages](0011-private-files-and-messages.md) | Architecture | Accepted; providers wait for D18 and D19 |
+| [0012 The membership application](0012-membership-application.md)           | Architecture | Accepted; fields wait for D05            |
 
 D22 is partly answered by record 0008. All other questions, D01 to D29, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from

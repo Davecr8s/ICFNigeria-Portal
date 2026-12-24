@@ -4,6 +4,7 @@ import { getEnv } from '@/platform/config/env';
 import { buttonClass } from '@/ui/button';
 import { Icon } from '@/ui/icons';
 import { HeroPhotos } from './hero-photos';
+import { joinLink } from './join/join-link';
 import { JoiningSteps } from './joining-steps';
 import { PageShell } from './page-shell';
 
@@ -11,7 +12,7 @@ export default async function HomePage() {
   await connection();
   const env = getEnv();
   const actions = [
-    ['Join', env.JOIN_URL],
+    ['Join', joinLink(env)],
     ['Renew', env.RENEW_URL],
     ['Events', env.EVENTS_URL],
   ] as const;
@@ -58,7 +59,7 @@ export default async function HomePage() {
       </div>
       <section id="how-to-join" className="pt-section">
         <h2 className="text-title">How to join</h2>
-        {!env.JOIN_URL && <p className="mt-3">These steps apply once applications open.</p>}
+        {!joinLink(env) && <p className="mt-3">These steps apply once applications open.</p>}
         <JoiningSteps />
       </section>
     </PageShell>

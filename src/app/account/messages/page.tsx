@@ -19,7 +19,7 @@ export default async function MessagesPage() {
     <PageShell actions={<AccountActions />}>
       <div className="gap-stack mx-auto grid max-w-3xl">
         <h1 className="text-title">Messages</h1>
-        <p>About your account and your files. The portal sends no news or marketing.</p>
+        <p>About your account, applications and files. The portal sends no news or marketing.</p>
         <Card title="Your messages">
           {messages.length === 0 ? (
             <p>You have no messages.</p>
