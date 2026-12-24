@@ -9,44 +9,120 @@ export const permissions = [
   'governance_workspace:view',
   'system_workspace:view',
   'board_overview:view',
+  // A person's own records. Staff access to other people's arrives with each feature.
+  'own_application:view',
+  'own_profile:view',
+  'own_invoice:view',
+  'own_receipt:view',
+  'own_registration:view',
+  'own_certificate:view',
+  // Staff and Board access
+  'access:view',
+  'access:request',
+  'access:authorise',
+  'access:authorise_officer',
+  'access:remove',
+  'audit:view',
+  'audit_technical:view',
 ] as const;
 
 export type Permission = (typeof permissions)[number];
+
+const officer = [
+  'access:view',
+  'access:request',
+  'access:authorise',
+  'access:remove',
+] as const satisfies Permission[];
 
 /**
  * PROVISIONAL: drafted from proposal section 7. ICF Nigeria must ratify the matrix
  * at Gate 0. A role holds only what is listed here; everything else is denied.
  */
 export const grants: Readonly<Record<Role, readonly Permission[]>> = {
-  applicant: ['application_area:view'],
-  member: ['member_area:view'],
+  applicant: ['application_area:view', 'own_application:view', 'own_invoice:view'],
+  member: [
+    'member_area:view',
+    'own_profile:view',
+    'own_invoice:view',
+    'own_receipt:view',
+    'own_registration:view',
+    'own_certificate:view',
+  ],
   membership_director: ['membership_workspace:view'],
   membership_support: ['membership_workspace:view'],
   finance_director: ['finance_workspace:view'],
   education_director: ['education_workspace:view'],
   education_team: ['education_workspace:view'],
-  president: ['board_overview:view', 'governance_workspace:view'],
+  president: ['board_overview:view', 'governance_workspace:view', 'audit:view', ...officer],
   vice_president: ['board_overview:view'],
   board_member: ['board_overview:view'],
-  secretary: ['governance_workspace:view'],
-  it_admin: ['system_workspace:view'],
+  secretary: ['governance_workspace:view', ...officer],
+  // Also the super admin: approves only what concerns the President or the Secretary.
+  it_admin: [
+    'system_workspace:view',
+    'audit_technical:view',
+    'access:view',
+    'access:authorise_officer',
+  ],
 };
 
+/**
+ * What a person may ask someone else to do for them. Empty until ICF Nigeria decides (D15), so a
+ * delegation recorded in the database has no effect yet.
+ */
+export const delegable: ReadonlySet<Permission> = new Set<Permission>();
+
 const rolesWithoutMfa: ReadonlySet<Role> = new Set<Role>(['applicant', 'member']);
+export const needsMfa = (role: Role) => !rolesWithoutMfa.has(role);
 
 export interface Actor {
   userId: string;
+  sessionId: string;
   roles: readonly Role[];
+  /** Two-step verification is switched on for the account. */
   mfaEnabled: boolean;
+  /** This session itself passed two-step verification. */
+  mfaVerified: boolean;
+  /** When this session last proved who is using it. */
+  confirmedAt: Date | null;
+  /** Delegated by someone who holds the permission, and in force now. */
+  delegated: readonly Permission[];
 }
 
 export type Decision = 'allowed' | 'unauthenticated' | 'mfa_required' | 'denied';
 
-/** Deny by default. A role that requires MFA counts only once the person has enabled it. */
-export function decide(actor: Actor | null, permission: Permission): Decision {
+/** Deny by default. A role that requires MFA counts only in a session that passed it. */
+export function decide(
+  actor: Actor | null,
+  permission: Permission,
+  mayDelegate: ReadonlySet<Permission> = delegable,
+): Decision {
   if (!actor) return 'unauthenticated';
+  const passedMfa = actor.mfaEnabled && actor.mfaVerified;
   const holders = actor.roles.filter((role) => grants[role].includes(permission));
-  if (holders.length === 0) return 'denied';
-  if (actor.mfaEnabled || holders.some((role) => rolesWithoutMfa.has(role))) return 'allowed';
+  const delegated = mayDelegate.has(permission) && actor.delegated.includes(permission);
+  if (holders.length === 0 && !delegated) return 'denied';
+  if (passedMfa || holders.some((role) => !needsMfa(role))) return 'allowed';
   return 'mfa_required';
+}
+
+/** A record is open only to its owner. A record without an owner is open to nobody. */
+export function decideOwn(
+  actor: Actor | null,
+  permission: Permission,
+  ownerId: string | null,
+): Decision {
+  const decision = decide(actor, permission);
+  if (decision !== 'allowed') return decision;
+  return ownerId !== null && actor?.userId === ownerId ? 'allowed' : 'denied';
+}
+
+export const confirmationMinutes = 10;
+
+/** Sensitive decisions need a recent password, and a code when two-step verification is on. */
+export function recentlyConfirmed(actor: Actor, now = Date.now()): boolean {
+  if (!actor.confirmedAt) return false;
+  const age = now - actor.confirmedAt.getTime();
+  return age >= -60_000 && age < confirmationMinutes * 60_000;
 }

@@ -1,7 +1,7 @@
 'use client';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/ui/button';
-import { Dialog } from '@/ui/dialog';
+import { AlertDialog, Dialog } from '@/ui/dialog';
 import { ErrorSummary, Field } from '@/ui/field';
 import { Alert } from '@/ui/status';
 
@@ -42,8 +42,22 @@ export function FormDemo() {
 }
 
 export function DialogDemo() {
+  const [alert, setAlert] = useState(false);
+  const close = () => setAlert(false);
   return (
-    <div>
+    <div className="flex flex-wrap gap-3">
+      <Button variant="secondary" onClick={() => setAlert(true)}>
+        Show an urgent message
+      </Button>
+      {alert && (
+        <AlertDialog
+          title="Your session is about to time out"
+          onCancel={close}
+          actions={<Button onClick={close}>Stay signed in</Button>}
+        >
+          Used only when an answer is needed now.
+        </AlertDialog>
+      )}
       <Dialog
         trigger="Decline application"
         title="Decline this application?"

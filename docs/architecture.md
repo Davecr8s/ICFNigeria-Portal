@@ -31,7 +31,8 @@ flowchart LR
 1. `src/proxy.ts` adds a Content-Security-Policy. It makes no access decision.
 2. The page or action calls `requirePermission`.
 3. The session and current roles are read from the database, so revocation applies to the next request.
-4. `decide` allows the action only if a role grants it and any required two-step verification is enabled.
+4. `decide` allows the action only if a role grants it and, for staff and Board, this session passed two-step verification.
+5. One person's record also needs `requireOwnRecord`. Changes to access also need `requireConfirmation`. Refusals are audited.
 
 ## Changes and side effects
 

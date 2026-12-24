@@ -55,6 +55,13 @@ export const protectedRoutes = [
     anyOf: ['governance_workspace:view'],
     inMenu: true,
   },
+  { path: '/staff/access', label: 'Staff access', anyOf: ['access:view'], inMenu: true },
+  {
+    path: '/staff/audit',
+    label: 'Audit history',
+    anyOf: ['audit:view', 'audit_technical:view'],
+    inMenu: true,
+  },
   { path: '/board', label: 'Board overview', anyOf: ['board_overview:view'], inMenu: true },
 ] as const satisfies readonly Route[];
 
@@ -65,11 +72,17 @@ export const openRoutes = [
   '/',
   '/join',
   '/sign-in',
+  '/forgot-password',
+  '/reset-password',
+  '/verify-email',
+  '/account/security',
+  '/account/confirm',
   '/no-access',
   '/go',
   '/style-guide',
   '/style-guide/queue',
   '/api/health',
+  '/api/session',
   '/api/auth/[...all]',
 ];
 

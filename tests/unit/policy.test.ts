@@ -1,38 +1,124 @@
 import { describe, expect, it } from 'vitest';
-import { decide, grants, permissions } from '@/platform/permissions/policy';
-import { roles } from '@/platform/permissions/roles';
+import {
+  confirmationMinutes,
+  decide,
+  decideOwn,
+  delegable,
+  grants,
+  permissions,
+  recentlyConfirmed,
+  type Permission,
+} from '@/platform/permissions/policy';
+import { roles, type Role } from '@/platform/permissions/roles';
+import { actorWith } from '../actor';
+
+const own = permissions.filter((permission) => permission.startsWith('own_'));
+const isMember = (role: Role) => role === 'member' || role === 'applicant';
+
+// Written out by hand from docs/role-matrix.md, so that a mistake in the policy file is caught.
+const officer = ['access:view', 'access:request', 'access:authorise', 'access:remove'];
+const matrix: Record<Role, string[]> = {
+  applicant: ['application_area:view', 'own_application:view', 'own_invoice:view'],
+  member: [
+    'member_area:view',
+    'own_profile:view',
+    'own_invoice:view',
+    'own_receipt:view',
+    'own_registration:view',
+    'own_certificate:view',
+  ],
+  membership_director: ['membership_workspace:view'],
+  membership_support: ['membership_workspace:view'],
+  finance_director: ['finance_workspace:view'],
+  education_director: ['education_workspace:view'],
+  education_team: ['education_workspace:view'],
+  president: ['board_overview:view', 'governance_workspace:view', 'audit:view', ...officer],
+  vice_president: ['board_overview:view'],
+  board_member: ['board_overview:view'],
+  secretary: ['governance_workspace:view', ...officer],
+  it_admin: [
+    'system_workspace:view',
+    'audit_technical:view',
+    'access:view',
+    'access:authorise_officer',
+  ],
+};
 
 describe('decide', () => {
-  it('allows exactly the granted permissions for every role', () => {
-    for (const role of roles) {
-      for (const permission of permissions) {
-        const actor = { userId: 'u', roles: [role], mfaEnabled: true };
-        expect(decide(actor, permission), `${role} ${permission}`).toBe(
-          grants[role].includes(permission) ? 'allowed' : 'denied',
+  it('allows exactly what the role matrix lists, for every role and permission', () => {
+    for (const role of roles)
+      for (const permission of permissions)
+        expect(decide(actorWith([role]), permission), `${role} ${permission}`).toBe(
+          matrix[role].includes(permission) ? 'allowed' : 'denied',
         );
-      }
-    }
   });
 
   it('refuses visitors and people without a role', () => {
-    expect(decide(null, 'member_area:view')).toBe('unauthenticated');
-    expect(decide({ userId: 'u', roles: [], mfaEnabled: true }, 'member_area:view')).toBe('denied');
-  });
-
-  it('requires MFA for every role except applicant and member', () => {
-    for (const role of roles) {
-      for (const permission of grants[role]) {
-        expect(decide({ userId: 'u', roles: [role], mfaEnabled: false }, permission)).toBe(
-          role === 'member' || role === 'applicant' ? 'allowed' : 'mfa_required',
-        );
-      }
+    for (const permission of permissions) {
+      expect(decide(null, permission)).toBe('unauthenticated');
+      expect(decide(actorWith([]), permission)).toBe('denied');
     }
   });
 
-  it('gives IT no business workspace and Finance no Membership workspace', () => {
-    const it_admin = { userId: 'u', roles: ['it_admin'] as const, mfaEnabled: true };
-    const finance = { userId: 'u', roles: ['finance_director'] as const, mfaEnabled: true };
-    expect(decide(it_admin, 'finance_workspace:view')).toBe('denied');
-    expect(decide(finance, 'membership_workspace:view')).toBe('denied');
+  it('needs two-step verification on the account and in this session, except for applicants and members', () => {
+    for (const role of roles)
+      for (const permission of grants[role])
+        for (const [mfaEnabled, mfaVerified] of [
+          [false, false],
+          [true, false],
+          [false, true],
+        ] as const)
+          expect(decide(actorWith([role], { mfaEnabled, mfaVerified }), permission)).toBe(
+            isMember(role) ? 'allowed' : 'mfa_required',
+          );
   });
+
+  it('does not let a member role stand in for the two-step rule of a staff role', () => {
+    const both = actorWith(['member', 'finance_director'], { mfaVerified: false });
+    expect(decide(both, 'member_area:view')).toBe('allowed');
+    expect(decide(both, 'finance_workspace:view')).toBe('mfa_required');
+  });
+});
+
+describe('own records', () => {
+  it('open to the owner only, for every role and kind', () => {
+    for (const role of roles)
+      for (const permission of own) {
+        const actor = actorWith([role]);
+        const expected = matrix[role].includes(permission) ? 'allowed' : 'denied';
+        expect(decideOwn(actor, permission, 'u'), `${role} ${permission}`).toBe(expected);
+        expect(decideOwn(actor, permission, 'someone-else')).toBe('denied');
+        expect(decideOwn(actor, permission, null)).toBe('denied');
+        expect(decideOwn(null, permission, 'u')).toBe('unauthenticated');
+      }
+  });
+});
+
+describe('delegation', () => {
+  const permission: Permission = 'membership_workspace:view';
+  const helper = actorWith(['board_member'], { delegated: [permission] });
+
+  it('is switched off until ICF Nigeria decides', () => {
+    expect(delegable.size).toBe(0);
+    expect(decide(helper, permission)).toBe('denied');
+  });
+
+  it('covers only the named permission and still needs two-step verification', () => {
+    const allowed = new Set<Permission>([permission]);
+    expect(decide(helper, permission, allowed)).toBe('allowed');
+    expect(decide(helper, 'finance_workspace:view', allowed)).toBe('denied');
+    expect(decide({ ...helper, mfaVerified: false }, permission, allowed)).toBe('mfa_required');
+    expect(decide(actorWith(['member'], { delegated: [] }), permission, allowed)).toBe('denied');
+  });
+});
+
+it('treats a confirmation as recent for ten minutes only', () => {
+  const now = Date.now();
+  const at = (minutes: number) =>
+    recentlyConfirmed(actorWith([], { confirmedAt: new Date(now - minutes * 60_000) }), now);
+  expect(at(0)).toBe(true);
+  expect(at(confirmationMinutes - 0.1)).toBe(true);
+  expect(at(confirmationMinutes)).toBe(false);
+  expect(at(-5)).toBe(false);
+  expect(recentlyConfirmed(actorWith([], { confirmedAt: null }))).toBe(false);
 });

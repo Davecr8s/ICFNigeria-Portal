@@ -14,3 +14,18 @@ export const roles = [
 ] as const;
 
 export type Role = (typeof roles)[number];
+
+export const roleNames: Record<Role, string> = {
+  applicant: 'Applicant',
+  member: 'Member',
+  membership_director: 'Membership Director',
+  membership_support: 'Membership support',
+  finance_director: 'Finance Director',
+  education_director: 'Education Director',
+  education_team: 'Education team',
+  president: 'President',
+  vice_president: 'Vice President',
+  board_member: 'Board member',
+  secretary: 'Secretary',
+  it_admin: 'Super admin (IT)',
+};

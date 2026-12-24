@@ -1,7 +1,10 @@
 import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 
 async function signIn(page: Page, role: string, password = process.env.SEED_PASSWORD!) {
+  // Each person has their own address, so the sign-in limit stays on and is not reached.
+  await page.setExtraHTTPHeaders({ 'x-forwarded-for': `10.${randomBytes(3).join('.')}` });
   await page.goto('/sign-in');
   await page.getByLabel('Email').fill(`${role}@example.test`);
   await page.getByLabel('Password').fill(password);

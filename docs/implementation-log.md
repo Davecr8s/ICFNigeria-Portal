@@ -2,6 +2,39 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 24 December 2026: P08 sign-in, staff access and audit
+
+**Done:** screens for forgotten password, email confirmation, two-step setup, code and backup-code sign-in, ending sessions and changing
+a password. Staff and Board roles now work, but only in a browser that entered a code. The President and Secretary give access
+together and either removes it at once. An audit history page, one ownership check and one export guard for later features. See
+[decision 10](decisions/0010-access-control.md) and the [access runbook](runbooks/staff-access.md). Added migration `0004` and the
+package `uqr`, which draws the QR code in the browser.
+
+**Verified on this computer:** format, lint, type check, 107 unit tests, 185 database tests (49 new), 69 browser tests (20 new),
+build and dependency audit (0 vulnerabilities).
+Covered: all 12 roles and a visitor against every permission, protected page and kind of personal record; a staff action copied
+and sent directly by a member and by a visitor; reused codes, backup codes and links; repeated guessing from different addresses;
+self-approval; five approvals at once; two officers removing each other at once; the limits of the super admin; a removed officer's open browser refused on the next
+request; app, worker and migration refusing to start on staging settings while test accounts exist. An axe scan of 12 screens at
+390, 768 and 1440 pixels found no violations. An upgrade from P07 changed no existing record, and the 136 database tests of
+P07 then passed on the new tables. The first-officers command was run from the build: it worked once and then refused.
+Screenshots are in `docs/evidence/p08`.
+
+**Fixed on the way:** after an ordinary sign-in, people landed on the email confirmation page. The browser tests caught it.
+
+**Then changed at the product lead's request:** sessions end after 20 minutes without activity or 8 hours at most (was a fixed 12 hours), with a warning dialog two minutes before, three wrong passwords block an account
+for 15 minutes (was ten), and the IT administrator, now shown as Super admin (IT), approves whatever concerns the President or Secretary.
+
+**Changed for users:** idle sessions end, and people cannot switch two-step verification off.
+
+**Not verified:** a real authenticator app or phone (codes were calculated by the tests), a delivered email, screen readers, browsers
+other than Chromium, any server, and CI on GitHub. No acceptance test has been run.
+
+**Open:** the role matrix, including the super admin's power, is still a draft (D15). If both the President and Secretary are gone, nobody
+can ask for a successor. The long application form (P10) should save drafts, because an unanswered warning loses unsaved text.
+
+**Suggested next step:** P09, private files and email.
+
 ## 24 December 2026: P07 database for members, money, events and records
 
 **Done:** 44 empty tables and one calculated view, added by migrations `0002` and `0003`. No existing table changed. The database now

@@ -1,7 +1,7 @@
 # ICF Nigeria Membership and Operations Portal
 
 The chapter's portal for membership, dues, professional development and governance. This repository currently holds
-the **foundation only**: no membership, payment, event or certificate feature is built yet.
+the **foundation, sign-in and staff access only**: no membership, payment, event or certificate feature is built yet.
 
 ## Set up on your computer
 
@@ -16,8 +16,8 @@ You need Node.js 24 and PostgreSQL 17.
 6. Start the portal: `npm run dev`, then open http://localhost:3000
 7. In a second terminal, start background jobs: `npm run worker:dev`
 
-Sign in as `member@example.test`. Staff and Board accounts are refused until two-step verification setup is built
-(playbook step P08). Emails are saved to `.data/email` and never sent.
+Sign in as `member@example.test`, or as staff such as `secretary@example.test`. Staff and Board accounts are led to set up
+two-step verification first, so have an authenticator app ready. Emails are saved to `.data/email` and never sent.
 
 ## Commands
 
@@ -28,6 +28,7 @@ Sign in as `member@example.test`. Staff and Board accounts are refused until two
 | `npm start` / `npm run worker`                   | Run the built portal / worker                                                      |
 | `npm run db:generate` / `db:migrate` / `db:seed` | Write a migration / apply migrations / add invented records                        |
 | `npm run db:reset -- --yes`                      | Erase and rebuild the local development database                                   |
+| `npm run access:first-officers`                  | Set up the first President and Secretary, once per system                          |
 | `npm run lint`, `typecheck`, `format`            | Static checks and formatting                                                       |
 | `npm run test:unit` / `test:integration`         | Fast tests / tests against PostgreSQL                                              |
 | `npm run test:e2e`                               | Browser tests against the last build. First run: `npx playwright install chromium` |
@@ -48,5 +49,5 @@ Integration and browser tests share `icf_test`, so run them one after the other.
 - [Traceability: owner, phase and test ID for each requirement](docs/traceability.csv)
 - [Acceptance testing](docs/uat.md)
 - [Data dictionary](docs/data-dictionary.md)
-- Runbooks: [local problems](docs/runbooks/local-development.md) and [interim renewals](docs/runbooks/interim-renewals.md)
+- Runbooks: [local problems](docs/runbooks/local-development.md) , [staff access](docs/runbooks/staff-access.md) and [interim renewals](docs/runbooks/interim-renewals.md)
 - [Implementation log](docs/implementation-log.md)

@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -9,14 +9,21 @@ import {
   protectedRoutes,
   staffWorkspaces,
 } from '@/app/routes';
-import { decide, type Actor } from '@/platform/permissions/policy';
+import { decide } from '@/platform/permissions/policy';
 import { roles, type Role } from '@/platform/permissions/roles';
+import { actorWith } from '../actor';
 
 const requirePermission = vi.hoisted(() => vi.fn());
-vi.mock('@/platform/auth/access', () => ({ requirePermission, getActor: vi.fn() }));
+vi.mock('@/platform/auth/access', () => ({
+  requirePermission,
+  requireActor: requirePermission,
+  requireConfirmation: vi.fn(),
+  getActor: vi.fn(),
+}));
+vi.mock('@/platform/auth/account', () => ({}));
 vi.mock('@/platform/auth/own-account', () => ({ getOwnAccount: vi.fn() }));
 
-const actor = (...held: Role[]): Actor => ({ userId: 'u', roles: held, mfaEnabled: true });
+const actor = (...held: Role[]) => actorWith(held);
 const files = readdirSync('src/app', { recursive: true, encoding: 'utf8' })
   .map((file) => file.replaceAll('\\', '/'))
   .filter((file) => /(^|\/)(page\.tsx|route\.ts)$/.test(file));
@@ -44,6 +51,24 @@ describe('route contract', () => {
       expect(requirePermission.mock.calls).toEqual([accessTo(path)]);
     },
   );
+
+  it('every server action checks access before anything else', async () => {
+    const actionFiles = readdirSync('src/app', { recursive: true, encoding: 'utf8' }).filter(
+      (file) =>
+        /\.tsx?$/.test(file) && readFileSync(`src/app/${file}`, 'utf8').startsWith("'use server'"),
+    );
+    expect(actionFiles.length).toBeGreaterThanOrEqual(2);
+    for (const file of actionFiles) {
+      const actions = await import(/* @vite-ignore */ resolve('src/app', file));
+      for (const [name, action] of Object.entries(actions)) {
+        requirePermission.mockReset().mockRejectedValue(new Error('refused'));
+        await expect(
+          (action as (...args: unknown[]) => unknown)({}, new FormData()),
+          name,
+        ).rejects.toThrow('refused');
+      }
+    }
+  });
 });
 
 describe('menus', () => {
@@ -59,13 +84,17 @@ describe('menus', () => {
       '/member',
       '/member/profile',
     ]);
-    expect(menuFor({ ...actor('finance_director'), mfaEnabled: false })).toEqual([]);
+    expect(menuFor({ ...actor('finance_director'), mfaVerified: false })).toEqual([]);
   });
 
   it('offer staff home only when there is a choice to make', () => {
     expect(menuFor(actor('finance_director')).map(({ href }) => href)).toEqual(['/staff/finance']);
     const both = actor('finance_director', 'secretary');
-    expect(staffWorkspaces(both)).toHaveLength(2);
+    expect(staffWorkspaces(both).map(({ path }) => path)).toEqual([
+      '/staff/finance',
+      '/staff/governance',
+      '/staff/access',
+    ]);
     expect(menuFor(both).map(({ href }) => href)).toContain('/staff');
   });
 });
@@ -86,5 +115,5 @@ it('sends each role to its own area after sign-in', () => {
     secretary: '/staff',
     it_admin: '/staff',
   });
-  expect(homeFor({ ...actor('board_member'), mfaEnabled: false })).toBe('/board');
+  expect(homeFor({ ...actor('board_member'), mfaVerified: false })).toBe('/board');
 });

@@ -1,0 +1,16 @@
+# Runbook: staff and Board access
+
+| Need                                        | What to do                                                                                                                                                                                                            |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First President and Secretary               | Once per new system, after Board approval: `node dist/first-officers.mjs` (locally `npm run access:first-officers`). It asks for names, emails and the minute reference, and refuses if either office was ever set up |
+| Give someone a role                         | One officer asks in **Staff access**, the other approves there. The person gets a link to choose a password, then sets up two-step verification                                                                       |
+| Remove a role                               | Either officer: **Staff access**, Remove access, with a reason. All that person's browsers are signed out. The other officer then marks it reviewed                                                                   |
+| Lost phone, backup codes still held         | Sign in with a backup code. To move to a new phone, ask for the reset below                                                                                                                                           |
+| Lost phone and backup codes                 | Speak to the person by phone or face to face, then one officer asks for a reset and the other approves. They get a link for a new password and set up a new phone                                                     |
+| President or Secretary leaves               | The remaining officer removes the role and asks for the successor. The super admin approves the successor and reviews the removal                                                                                     |
+| President or Secretary lost phone and codes | The other officer asks for a reset. The super admin approves it                                                                                                                                                       |
+| Both officers gone at once                  | Not possible in the portal. The Board must first agree a recovery rule (D15)                                                                                                                                          |
+| "Too many attempts"                         | Wait 15 minutes. If the person did not cause it, check the audit history for failed sign-ins                                                                                                                          |
+| Startup says "a test account exists"        | The database holds an address ending in `.test`. Stop. Find out how it got there before doing anything else, because sample data may be mixed with real records                                                       |
+
+Until an email provider is connected (P09, D18), links are saved to `.data/email` on a developer's computer and are not sent.

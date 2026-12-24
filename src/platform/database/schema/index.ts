@@ -1,5 +1,6 @@
 export * from './access';
 export * from './shared';
+export * from './access-control';
 export * from './people';
 export * from './membership';
 export * from './finance';

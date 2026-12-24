@@ -188,11 +188,15 @@ describe('structure', () => {
       'delete from allocation',
       'delete from invoice',
       'delete from certificate',
+      'delete from role_assignment',
+      `update role_assignment set role = 'president'`,
+      'delete from access_request',
+      'delete from delegation',
       'truncate chapter_status_change',
       'truncate receipt cascade',
     ])
-      expect(message(await owner.query(statement).catch((error: unknown) => error))).toContain(
-        'append-only',
+      expect(message(await owner.query(statement).catch((error: unknown) => error))).toMatch(
+        /append-only|cannot be changed/,
       );
   });
 });
@@ -367,6 +371,58 @@ describe('approvals', () => {
       `update approval_request set withdrawn_at = now() where id = '${id}'`,
     ],
     ['a match that needs one approval', 'match_needs_two', request(id, 'payment_match')],
+  ]);
+});
+
+describe('access requests', () => {
+  const ask = (by: string) => request(id, 'access_change', by);
+  const grant = (email: string, more = '') =>
+    `insert into access_request (id, action, approval_request_id, requested_as, target_name, target_email, role${more && ', applied_at'})
+     values ('${other}', 'grant_role', '${id}', 'secretary', 'X', '${email}', 'it_admin'${more})`;
+  const apply = `update access_request set applied_at = now() where id = '${other}'`;
+  cases([
+    [
+      'two officers',
+      'accepted',
+      ask('secretary'),
+      grant('x@example.test'),
+      decide(id, 'president'),
+      apply,
+    ],
+    ['no approval', 'approval is not complete', ask('secretary'), grant('x@example.test'), apply],
+    [
+      'applied from the start',
+      'only after approval',
+      ask('secretary'),
+      grant('x@example.test', ', now()'),
+    ],
+    ['asking for yourself', 'their own access', ask('secretary'), grant('secretary@example.test')],
+    [
+      'approving your own access',
+      'their own access',
+      ask('secretary'),
+      grant('president@example.test'),
+      decide(id, 'president'),
+    ],
+    [
+      'approving your own request',
+      'their own request',
+      ask('secretary'),
+      grant('x@example.test'),
+      decide(id, 'secretary'),
+    ],
+    [
+      'a changed request',
+      'cannot be changed',
+      ask('secretary'),
+      grant('x@example.test'),
+      `update access_request set role = 'finance_director' where id = '${other}'`,
+    ],
+    [
+      'delegating to yourself',
+      'delegation_two_people',
+      `insert into delegation (from_user_id, to_user_id, permission, starts_at, ends_at, reason, approved_by) values (${person('president')}, ${person('president')}, 'x', now(), now() + interval '1 day', 'x', ${person('secretary')})`,
+    ],
   ]);
 });
 

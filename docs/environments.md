@@ -13,7 +13,8 @@ Staging and production **do not exist yet**. Each needs its own database, storag
 Nothing is copied from production to another environment.
 
 The app and worker check their settings at startup and stop if any are missing or unsafe. For example, a live Paystack
-key is refused outside production. All settings are described in `.env.example`.
+key is refused outside production. On staging and production they, and the migration command, also stop if the database holds any
+account whose address ends in `.test`. All settings are described in `.env.example`.
 
 ## Database roles
 
@@ -27,6 +28,7 @@ key is refused outside production. All settings are described in `.env.example`.
 3. With both database URLs set, run `node dist/migrate.mjs` from the project folder (it reads `db/migrations`).
 4. Restart the app (`npm start`) and worker (`npm run worker`) under a process manager.
 5. Check that `/api/health` returns 200.
+6. On a new system only, set up the first two officers. See the [access runbook](runbooks/staff-access.md).
 
 To go back, redeploy the previous build. Migrations only move forward, so each must keep the previous version working.
 

@@ -41,6 +41,9 @@ export const session = pgTable(
     expiresAt: instant('expires_at').notNull(),
     ipAddress: text('ip_address'),
     userAgent: text('user_agent'),
+    // Set only by the server after a correct code, and after a password (with a code if it is on).
+    mfaVerifiedAt: instant('mfa_verified_at'),
+    reauthenticatedAt: instant('reauthenticated_at'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -127,6 +130,11 @@ export const roleAssignment = pgTable(
     revokedAt: instant('revoked_at'),
     revokedBy: text('revoked_by').references(() => user.id, { onDelete: 'restrict' }),
     revokeReason: text('revoke_reason'),
+    // The other officer looks at each immediate removal afterwards.
+    removalReviewedAt: instant('removal_reviewed_at'),
+    removalReviewedBy: text('removal_reviewed_by').references(() => user.id, {
+      onDelete: 'restrict',
+    }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -141,6 +149,10 @@ export const roleAssignment = pgTable(
     check(
       'role_assignment_revoke_reason',
       sql`${t.revokedAt} is null or ${t.revokeReason} is not null`,
+    ),
+    check(
+      'role_assignment_removal_review',
+      sql`num_nonnulls(${t.removalReviewedAt}, ${t.removalReviewedBy}) in (0, 2) and (${t.removalReviewedBy} is null or (${t.revokedAt} is not null and ${t.removalReviewedBy} not in (${t.userId}, ${t.revokedBy})))`,
     ),
   ],
 );

@@ -22,13 +22,15 @@ One sign-in account per person. The membership record is separate and linked to 
 
 One row per signed-in browser. Deleting it signs that browser out on its next request.
 
-| Column                     | Meaning                                                           |
-| -------------------------- | ----------------------------------------------------------------- |
-| `id`, `user_id`            | Keys                                                              |
-| `token`                    | **S** Session secret                                              |
-| `expires_at`               | End of the session, 12 hours after sign-in unless extended by use |
-| `ip_address`, `user_agent` | **P** Where the session began                                     |
-| `created_at`, `updated_at` | Record times                                                      |
+| Column                     | Meaning                                                                                       |
+| -------------------------- | --------------------------------------------------------------------------------------------- |
+| `id`, `user_id`            | Keys                                                                                          |
+| `token`                    | **S** Session secret                                                                          |
+| `expires_at`               | End of the session: 20 minutes after the last activity, never more than 8 hours after sign-in |
+| `ip_address`, `user_agent` | **P** Where the session began                                                                 |
+| `mfa_verified_at`          | A correct code was entered in this browser. Staff and Board roles need it                     |
+| `reauthenticated_at`       | When this browser last confirmed the person. Lasts 10 minutes for sensitive decisions         |
+| `created_at`, `updated_at` | Record times                                                                                  |
 
 ### `account`
 
@@ -54,14 +56,16 @@ Short-lived codes for email confirmation and password reset.
 
 ### `two_factor`
 
-| Column                                      | Meaning                                 |
-| ------------------------------------------- | --------------------------------------- |
-| `id`, `user_id`                             | Keys                                    |
-| `secret`, `backup_codes`                    | **S** Encrypted by the sign-in library  |
-| `verified`                                  | Setup was completed with a correct code |
-| `failed_verification_count`, `locked_until` | Protection against guessing             |
+| Column                                      | Meaning                                                  |
+| ------------------------------------------- | -------------------------------------------------------- |
+| `id`, `user_id`                             | Keys                                                     |
+| `secret`, `backup_codes`                    | **S** Encrypted by the sign-in library                   |
+| `verified`                                  | Setup was completed with a correct code                  |
+| `failed_verification_count`, `locked_until` | The library's own protection against guessing at sign-in |
 
 ### `rate_limit`
+
+Limits per network address, and per account. For an account, the key is a one-way code, not the email address.
 
 | Column                  | Meaning                                                                     |
 | ----------------------- | --------------------------------------------------------------------------- |
@@ -70,18 +74,49 @@ Short-lived codes for email confirmation and password reset.
 
 ### `role_assignment`
 
-Role history. A role is ended by filling in the revocation, never by deleting the row.
+Role history. A role is ended by filling in the revocation. The database refuses deletion and any other change.
 
-| Column                                      | Meaning                                                  |
-| ------------------------------------------- | -------------------------------------------------------- |
-| `id`, `user_id`                             | Keys                                                     |
-| `role`                                      | One of the 12 roles in the [role matrix](role-matrix.md) |
-| `starts_at`, `ends_at`                      | Period in force. No end means until revoked              |
-| `granted_by`, `grant_reason`                | Who approved it and why                                  |
-| `revoked_at`, `revoked_by`, `revoke_reason` | When, who and why. A reason is compulsory                |
-| `created_at`                                | Record time                                              |
+| Column                                       | Meaning                                                                                                             |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `id`, `user_id`                              | Keys                                                                                                                |
+| `role`                                       | One of the 12 roles in the [role matrix](role-matrix.md)                                                            |
+| `starts_at`, `ends_at`                       | Period in force. No end means until revoked                                                                         |
+| `granted_by`, `grant_reason`                 | Who approved it and why                                                                                             |
+| `revoked_at`, `revoked_by`, `revoke_reason`  | When, who and why. A reason is compulsory                                                                           |
+| `removal_reviewed_at`, `removal_reviewed_by` | The other officer, or the super admin for an officer's removal, looked at it. Not the remover or the person removed |
+| `created_at`                                 | Record time                                                                                                         |
 
 A person can hold a given role only once at a time.
+
+### `access_request`
+
+A request to give a role, or to reset lost two-step verification. It cannot be changed or deleted, and is applied once, only after
+its approval is complete. Serves GOV-05, SEC-02.
+
+| Column                         | Meaning                                                  |
+| ------------------------------ | -------------------------------------------------------- |
+| `id`, `approval_request_id`    | Key, and the approval it waits for                       |
+| `action`                       | grant_role or reset_two_step                             |
+| `requested_as`                 | The office of the person asking: president or secretary  |
+| `target_user_id`               | The account, once there is one                           |
+| `target_name`, `target_email`  | **P** Who the access is for                              |
+| `role`, `starts_at`, `ends_at` | The role and its period. Empty start means from approval |
+| `created_at`, `applied_at`     | When asked, and when it took effect                      |
+| `role_assignment_id`           | The role that resulted                                   |
+
+### `delegation`
+
+One person acts for another, for one action and a fixed time. **Not in use:** nothing may be delegated until D15 is answered.
+It never counts if the giver no longer holds the permission. Serves SEC-02.
+
+| Column                                   | Meaning                                            |
+| ---------------------------------------- | -------------------------------------------------- |
+| `id`                                     | Key                                                |
+| `from_user_id`, `to_user_id`             | Who gives and who receives. Never the same person  |
+| `permission`                             | The one action                                     |
+| `starts_at`, `ends_at`                   | Period. The end is compulsory                      |
+| `reason`, `approved_by`                  | Why, and who approved. Not the person receiving it |
+| `created_at`, `revoked_at`, `revoked_by` | Record time, and an early end                      |
 
 ## Audit
 
@@ -89,14 +124,21 @@ A person can hold a given role only once at a time.
 
 Append-only. The database refuses changes and deletion.
 
-| Column                     | Meaning                                                         |
-| -------------------------- | --------------------------------------------------------------- |
-| `id`, `occurred_at`        | Sequence and time                                               |
-| `actor_id`                 | Account that acted. Empty when the system acted                 |
-| `action`                   | Dotted past-tense name. Today only `session.created` is written |
-| `target_type`, `target_id` | What was affected                                               |
-| `reason`                   | Required by the business rule for decisions                     |
-| `metadata`                 | IDs, statuses and counts only                                   |
+| Column                     | Meaning                                         |
+| -------------------------- | ----------------------------------------------- |
+| `id`, `occurred_at`        | Sequence and time                               |
+| `actor_id`                 | Account that acted. Empty when the system acted |
+| `action`                   | Dotted past-tense name. See the list below      |
+| `target_type`, `target_id` | What was affected                               |
+| `reason`                   | Required by the business rule for decisions     |
+| `metadata`                 | IDs, statuses and counts only                   |
+
+| Events                                                                                                                                                              | Seen by          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `session.created`, `session.ended`, `sign_in.failed`, `email.confirmed`, `password.reset`, `password.changed`, `identity.confirmed`, `two_step.*`, `access.refused` | President and IT |
+| `role.*`, `access_request.*`, `access.viewed`, `audit.viewed`, `export.created`, `sample_data.created`                                                              | President        |
+
+An unknown email address is recorded as "unknown", never as typed. Repeated refusals of one page are recorded once a minute.
 
 ## Background jobs
 

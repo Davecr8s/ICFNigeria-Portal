@@ -11,6 +11,7 @@
 | [0007 Design system](0007-design-system.md)                                | Architecture | Accepted                               |
 | [0008 Logo, colours and photographs](0008-brand.md)                        | Policy       | Accepted; fonts still open             |
 | [0009 Rules held in the database](0009-rules-in-the-database.md)           | Architecture | Accepted                               |
+| [0010 Sign-in, access approval and audit](0010-access-control.md)          | Architecture | Accepted; roles wait for D15           |
 
 D22 is partly answered by record 0008. All other questions, D01 to D29, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from

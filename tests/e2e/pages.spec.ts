@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-for (const path of ['/', '/sign-in', '/no-access', '/missing-page']) {
+for (const path of [
+  '/',
+  '/sign-in',
+  '/forgot-password',
+  '/reset-password',
+  '/verify-email',
+  '/no-access',
+  '/missing-page',
+]) {
   test(`${path} loads cleanly and fits the screen`, async ({ page }) => {
     const problems: string[] = [];
     page.on('pageerror', (error) => problems.push(error.message));

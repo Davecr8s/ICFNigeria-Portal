@@ -9,7 +9,7 @@ in the step named.
   event and jobs in one transaction. It returns an ID or a named business error.
 - A **query** reads. It authorises first, selects only fields the person may see, and always has a page limit.
 - Pages call queries on the server. Forms call commands through server actions. There is no general public API.
-- HTTP routes exist only for sign-in, health, downloads and provider webhooks.
+- HTTP routes exist only for sign-in, the time left in a session, health, downloads and provider webhooks.
 
 | Module        | Owns                                                            | Planned commands                                                                                  | Planned queries                               | Step            |
 | ------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------- | --------------- |

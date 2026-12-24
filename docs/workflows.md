@@ -151,7 +151,7 @@ flowchart TD
 ```
 
 - Passwords are never handed over. Immediate removal does not wait for a successor.
-- If the President or Secretary is the person changing, a named stand-in must authorise it. Not yet decided (D15).
+- If the President or Secretary is the person changing, the super admin (IT) authorises it. To be ratified (D15).
 
 ## Three separate statuses
 

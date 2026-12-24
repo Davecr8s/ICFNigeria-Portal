@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { recordAudit } from '@/platform/audit/record';
@@ -96,7 +96,12 @@ describe('role assignments', () => {
       await failure(db.insert(roleAssignment).values({ ...values, role: 'root' as 'member' })),
     ).toContain('known_role');
     expect(
-      await failure(db.update(roleAssignment).set({ revokedAt: new Date(), revokeReason: null })),
+      await failure(
+        db
+          .update(roleAssignment)
+          .set({ revokedAt: new Date(), revokeReason: null })
+          .where(and(eq(roleAssignment.userId, userId), isNull(roleAssignment.revokedAt))),
+      ),
     ).toContain('revoke_reason');
   });
 });

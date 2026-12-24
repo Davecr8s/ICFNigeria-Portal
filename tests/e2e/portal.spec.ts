@@ -20,11 +20,11 @@ const allowed: Record<Role, string[]> = {
   finance_director: ['/staff', '/staff/finance'],
   education_director: ['/staff', '/staff/education'],
   education_team: ['/staff', '/staff/education'],
-  president: ['/board', '/staff', '/staff/governance'],
+  president: ['/board', '/staff', '/staff/governance', '/staff/access', '/staff/audit'],
   vice_president: ['/board'],
   board_member: ['/board'],
-  secretary: ['/staff', '/staff/governance'],
-  it_admin: ['/staff'],
+  secretary: ['/staff', '/staff/governance', '/staff/access'],
+  it_admin: ['/staff', '/staff/access', '/staff/audit'],
 };
 
 test('visitors are refused every protected page', async ({ request }) => {
@@ -38,16 +38,14 @@ test('visitors are refused every protected page', async ({ request }) => {
 for (const role of roles) {
   test(`${role} opens only its own pages, and its menu matches`, async ({ page }) => {
     await signInAs(page.request, role);
+    const workspaces = allowed[role].filter((path) => path.startsWith('/staff/'));
     for (const { path } of protectedRoutes) {
       const response = await page.request.get(path, { maxRedirects: 0 });
       const location = response.headers().location;
       if (!allowed[role].includes(path)) {
         expect([response.status(), location], `${role} ${path}`).toEqual([307, '/no-access']);
-      } else if (path === '/staff' && role !== 'it_admin') {
-        expect([response.status(), location]).toEqual([
-          307,
-          allowed[role].find((item) => item.startsWith('/staff/')),
-        ]);
+      } else if (path === '/staff' && workspaces.length === 1) {
+        expect([response.status(), location]).toEqual([307, workspaces[0]]);
       } else {
         expect(response.status(), `${role} ${path}`).toBe(200);
       }
@@ -86,7 +84,16 @@ test('protected pages fit every screen size', async ({ page }) => {
   await signInAs(page.request, 'president');
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['/board', '/staff/governance', '/join', '/style-guide/queue']) {
+    for (const path of [
+      '/board',
+      '/staff/governance',
+      '/staff/access',
+      '/staff/audit',
+      '/account/security',
+      '/account/confirm',
+      '/join',
+      '/style-guide/queue',
+    ]) {
       await page.goto(path);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

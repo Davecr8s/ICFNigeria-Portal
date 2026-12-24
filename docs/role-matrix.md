@@ -2,8 +2,8 @@
 
 **Status: draft for Gate 0. ICF Nigeria has not ratified it (D15).** It follows proposal §7 and the discovery responses,
 and fills gaps with our own cautious proposals, which ICF Nigeria should challenge. The
-code grants entry to each area only, including an applicant's own application area; the permissions below are built with each feature after approval. Anything not listed
-is refused.
+code grants entry to each area, a person's own records, staff access and the audit history. The other permissions below are built with
+each feature after approval. Anything not listed is refused.
 
 ## Roles
 
@@ -19,7 +19,7 @@ is refused.
 | President                    | Oversight, joint approval of payment exceptions, access changes | Required              |
 | Vice President, Board member | Read-only oversight                                             | Required              |
 | Secretary                    | Minutes, decisions and handover                                 | Required              |
-| IT administrator             | Configuration, security and support, with no business approval  | Required              |
+| Super admin (IT)             | Configuration, security and support, with no business approval  | Required              |
 
 A person may hold more than one role, such as member and Finance Director. Roles never cancel the rules below.
 
@@ -86,19 +86,20 @@ A person may hold more than one role, such as member and Finance Director. Roles
 
 ### Oversight, records and access
 
-| Resource                          | Action                     | Who                                                    | Condition                                              | Reason           |
-| --------------------------------- | -------------------------- | ------------------------------------------------------ | ------------------------------------------------------ | ---------------- |
-| Board totals                      | View                       | President, Vice President, Board member                | Totals only, no personal records                       | No               |
-| Minutes                           | Draft, edit, submit        | Secretary                                              | Draft only; changes create a version                   | No               |
-| Minutes                           | Approve                    | Not decided (D14)                                      | Not the drafter                                        | Yes, to return   |
-| Minutes                           | View                       | Secretary, President; wider audience not decided (D14) | Every view recorded                                    | No               |
-| Decision register                 | View                       | Secretary, President, Board (D14)                      | No private evidence                                    | No               |
-| Role                              | Request a grant or removal | Secretary, President                                   | Start date, role and person named                      | Yes              |
-| Role                              | Authorise                  | President **and** Secretary                            | Two people; not own access. Stand-in not decided (D15) | Yes              |
-| Role                              | Emergency removal          | President or Secretary                                 | Reviewed by the other afterwards (D15)                 | Yes              |
-| Settings, monitoring, failed jobs | View, maintain             | IT administrator                                       | No business approval                                   | Yes, for changes |
-| Personal records                  | Support access             | IT administrator                                       | Approved, time-limited and recorded (D15)              | Yes              |
-| Audit history                     | View                       | President; IT for technical events (D15)               | Every view recorded; nobody edits                      | Yes              |
+| Resource                          | Action                                              | Who                                                    | Condition                                                                                 | Reason           |
+| --------------------------------- | --------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------- | ---------------- |
+| Board totals                      | View                                                | President, Vice President, Board member                | Totals only, no personal records                                                          | No               |
+| Minutes                           | Draft, edit, submit                                 | Secretary                                              | Draft only; changes create a version                                                      | No               |
+| Minutes                           | Approve                                             | Not decided (D14)                                      | Not the drafter                                                                           | Yes, to return   |
+| Minutes                           | View                                                | Secretary, President; wider audience not decided (D14) | Every view recorded                                                                       | No               |
+| Decision register                 | View                                                | Secretary, President, Board (D14)                      | No private evidence                                                                       | No               |
+| Role                              | Request a grant or removal                          | Secretary, President                                   | Start date, role and person named                                                         | Yes              |
+| Role                              | Authorise                                           | President **and** Secretary                            | Two people; not own access                                                                | Yes              |
+| Role                              | Authorise for, or reset, the President or Secretary | Super admin (IT), asked by an officer                  | Two people; not own access. Set by the product lead; to ratify (D15)                      | Yes              |
+| Role                              | Emergency removal                                   | President or Secretary                                 | Reviewed afterwards by the other, or by the super admin when an officer was removed (D15) | Yes              |
+| Settings, monitoring, failed jobs | View, maintain                                      | Super admin (IT)                                       | No business approval                                                                      | Yes, for changes |
+| Personal records                  | Support access                                      | Super admin (IT)                                       | Approved, time-limited and recorded (D15)                                                 | Yes              |
+| Audit history                     | View                                                | President; IT for technical events (D15)               | Every view recorded; nobody edits                                                         | Yes              |
 
 ## Ownership boundaries and delegation
 
@@ -108,7 +109,7 @@ A person may hold more than one role, such as member and Finance Director. Roles
 | Money                   | Finance Director    | Recording, evidence gathering | Either approval of an unmatched transfer, except to a Board-named stand-in |
 | Events and certificates | Education Director  | Drafting, matching            | Submitting the list; release approval                                      |
 | Minutes and handover    | Secretary           | Typing drafts                 | Submission, access authorisation                                           |
-| Technical operation     | IT administrator    | Agreed support tasks          | Emergency access without a record                                          |
+| Technical operation     | Super admin (IT)    | Agreed support tasks          | Emergency access without a record                                          |
 
 A delegation names both people, the exact action, start and end dates, and who approved it. It ends by itself, cannot be
 passed on, and does not let one person give both approvals.

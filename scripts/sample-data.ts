@@ -64,6 +64,7 @@ export async function createSampleRecords(db: Database): Promise<boolean> {
     await sampleFinance(tx, staff, members);
     await sampleEvents(tx, staff, members);
     await sampleGovernance(tx, staff);
+    await sampleAccess(tx, staff);
     await tx.insert(s.notification).values({
       dedupeKey: `${label}-welcome-1`,
       kind: 'membership.welcome',
@@ -863,4 +864,26 @@ async function sampleGovernance(tx: Transaction, staff: Staff) {
   await tx
     .insert(s.decision)
     .values({ ...decision, version: 2, status: 'done', supersedesId: first.id });
+}
+
+async function sampleAccess(tx: Transaction, staff: Staff) {
+  const request = await approve(tx, 'access_change', staff.secretary, [], 1);
+  await tx.insert(s.accessRequest).values({
+    action: 'grant_role',
+    approvalRequestId: request.id,
+    requestedAs: 'secretary',
+    targetName: 'New Example',
+    targetEmail: 'new-officer@example.test',
+    role: 'education_team',
+  });
+  // Ended, and without effect in any case: ICF Nigeria has not decided on delegation (D15).
+  await tx.insert(s.delegation).values({
+    fromUserId: staff.education_director,
+    toUserId: staff.education_team,
+    permission: 'education_workspace:view',
+    startsAt: at('2025-01-01'),
+    endsAt: at('2025-02-01'),
+    reason: `${label} delegation`,
+    approvedBy: staff.president,
+  });
 }

@@ -14,4 +14,16 @@ export default async function setup() {
   await emptyLocalDatabase(ownerUrl);
   await migrateDatabase(ownerUrl, appUrl);
   await migrateDatabase(ownerUrl, appUrl); // a second run must be harmless
+
+  // Only possible while nobody holds either office, so it runs here. access.test.ts checks the result.
+  const { setUpFirstOfficers } = await import('@/modules/governance');
+  const { getDatabase } = await import('@/platform/database/client');
+  const { stopSender } = await import('@/platform/jobs/client');
+  await setUpFirstOfficers(getDatabase(), {
+    president: { name: 'First President', email: 'first-president@example.test' },
+    secretary: { name: 'First Secretary', email: 'first-secretary@example.test' },
+    approval: 'SAMPLE minute 1',
+  });
+  await stopSender();
+  await getDatabase().$client.end();
 }

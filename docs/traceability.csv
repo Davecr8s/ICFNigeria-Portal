@@ -47,11 +47,11 @@ GOV-01,"Essential Board totals: growth, active and lapsed, backlog, dues, balanc
 GOV-02,Board totals for event participation and certificate completion,President,1B,P33,UAT-GOV-02,Ready,,Not run
 GOV-03,"Restricted minutes register with date, owner, status and version",Secretary,1B,P31,UAT-GOV-03,Waiting,,Not run
 GOV-04,Decision register for membership and other approvals,Secretary,1B,P31,UAT-GOV-04,Waiting,,Not run
-GOV-05,"Approve and revoke staff access, ending sessions at once",President,1A,P08,UAT-GOV-05,Waiting,,Not run
+GOV-05,"Approve and revoke staff access, ending sessions at once",President,1A,P08,UAT-GOV-05,Partial,tests/integration/access.test.ts; tests/e2e/account.spec.ts,Not run
 GOV-06,"Leadership handover: new individual accounts, transferred cases, preserved history",Secretary,1B,P32,UAT-GOV-06,Waiting,,Not run
-SEC-01,"Individual accounts, verified email, strong reset, secure sessions, rate limits, two-step verification for staff and Board",IT reviewer,1A,P08,UAT-SEC-01,Partial,tests/integration/auth.test.ts; tests/e2e/access.spec.ts,Not run
-SEC-02,"Least privilege enforced on the server for pages, data, files, exports and approvals",IT reviewer,1A,P08,UAT-SEC-02,Partial,tests/unit/policy.test.ts; tests/e2e/access.spec.ts; tests/e2e/portal.spec.ts; tests/unit/routes.test.ts,Not run
-SEC-03,"Protected audit of access, exports, roles, decisions, edits, payments and certificates",IT reviewer,1A,P08,UAT-SEC-03,Partial,tests/integration/database.test.ts; tests/integration/auth.test.ts,Not run
+SEC-01,"Individual accounts, verified email, strong reset, secure sessions, rate limits, two-step verification for staff and Board",IT reviewer,1A,P08,UAT-SEC-01,Partial,tests/integration/auth.test.ts; tests/e2e/access.spec.ts; tests/integration/security.test.ts; tests/e2e/account.spec.ts,Not run
+SEC-02,"Least privilege enforced on the server for pages, data, files, exports and approvals",IT reviewer,1A,P08,UAT-SEC-02,Partial,tests/unit/policy.test.ts; tests/e2e/access.spec.ts; tests/e2e/portal.spec.ts; tests/unit/routes.test.ts; tests/integration/security.test.ts; tests/integration/access.test.ts; tests/e2e/account.spec.ts,Not run
+SEC-03,"Protected audit of access, exports, roles, decisions, edits, payments and certificates",IT reviewer,1A,P08,UAT-SEC-03,Partial,tests/integration/database.test.ts; tests/integration/auth.test.ts; tests/integration/security.test.ts; tests/integration/access.test.ts,Not run
 SEC-04,"Encrypted transport, suitable encryption for stored sensitive data, protected secrets",IT reviewer,1A,"P34, P37",UAT-SEC-04,Waiting,,Not run
 SEC-05,Exports limited by role and recorded,IT reviewer,1A,P22,UAT-SEC-05,Ready,,Not run
 SEC-06,No card details stored; gateway-hosted checkout; payment secrets never sent to the browser,Finance Director,1A,"P17, P34",UAT-SEC-06,Ready,,Not run
