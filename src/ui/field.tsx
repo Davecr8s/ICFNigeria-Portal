@@ -5,7 +5,7 @@ import { Icon } from './icons';
 type Extras = { label: string; hint?: string; error?: string };
 
 const control =
-  'w-full min-h-11 rounded-control border border-control bg-white px-3 py-2 text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:border-line disabled:bg-line disabled:text-muted aria-invalid:border-2 aria-invalid:border-danger';
+  'file:rounded-control file:bg-paper file:text-ink file:mr-3 file:cursor-pointer file:border-0 file:px-3 file:py-1.5 file:font-semibold w-full min-h-11 rounded-control border border-control bg-white px-3 py-2 text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:border-line disabled:bg-line disabled:text-muted aria-invalid:border-2 aria-invalid:border-danger';
 
 function useField({ hint, error }: Extras, givenId?: string) {
   const generated = useId();

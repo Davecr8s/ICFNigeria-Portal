@@ -62,6 +62,7 @@ export const protectedRoutes = [
     anyOf: ['audit:view', 'audit_technical:view'],
     inMenu: true,
   },
+  { path: '/staff/jobs', label: 'Background jobs', anyOf: ['jobs:manage'], inMenu: true },
   { path: '/board', label: 'Board overview', anyOf: ['board_overview:view'], inMenu: true },
 ] as const satisfies readonly Route[];
 
@@ -76,13 +77,17 @@ export const openRoutes = [
   '/reset-password',
   '/verify-email',
   '/account/security',
+  '/account/messages',
   '/account/confirm',
   '/no-access',
   '/go',
   '/style-guide',
   '/style-guide/queue',
+  '/style-guide/files',
   '/api/health',
   '/api/session',
+  '/api/files',
+  '/api/files/[id]',
   '/api/auth/[...all]',
 ];
 

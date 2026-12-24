@@ -74,6 +74,9 @@ export async function createSampleRecords(db: Database): Promise<boolean> {
       status: 'cancelled',
       settledAt: new Date(),
     });
+    await tx
+      .insert(s.optionalMessageChoice)
+      .values({ userId: staff.member, agreed: false, wording: `${label} wording` });
     await tx.insert(s.auditEvent).values({
       action: 'sample_data.created',
       targetType: 'database',

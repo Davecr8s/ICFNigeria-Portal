@@ -2,6 +2,38 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 24 December 2026: P09 private files, background jobs and messages
+
+**Done:** private storage for six kinds of file, with quarantine, checks, one access list and two-minute download links. Every email now
+goes through one queue that holds only a reference, with new page and plain-text templates. New pages: Messages for everyone signed
+in, and Background jobs for the super admin. See [decision 11](decisions/0011-private-files-and-messages.md) and the
+[failed jobs runbook](runbooks/failed-jobs.md). Added migration `0005`, the setting `SCAN_MODE` and the package `sharp`.
+
+**Verified on this computer (UAT-SEC-07 and UAT-OPS-05, developer checks only):** format, lint, type check, 157 unit tests, 226 database
+tests (41 new), 74 browser tests (5 new), build and dependency audit (0 vulnerabilities).
+Covered: a renamed program, the standard test virus, scripts, locked, damaged, oversized and enormous files; tricky names; every role
+and a visitor against each kind of file; changed, copied and bare links. The two-minute limit was tested by calculation, not by waiting.
+Messages: three workers at once, a failure and retry, a stop just after sending, no email service, and a job that used its last attempt
+and was queued again by the super admin. An axe scan of the three new screens and one email at 390, 768 and 1440 pixels found no
+violations. Screenshots are in `docs/evidence/p09`.
+
+**Upgrade from P08, rehearsed:** no existing record changed. An email queued by P08 was delivered by the new worker. A message queued by the new
+version waited untouched while P08 ran, then went out. Of P08's 185 database tests, 183 passed on the new tables. The other two failed for
+known reasons: one counts protected tables, now 20 instead of 19, and one needs a setup step that the rehearsal leaves out.
+
+**Fixed on the way:** the queue library would have sent only one email every two seconds. It now carries on while more are waiting.
+
+**Not verified:** a real email, storage or scanning service, delivery to an inbox, any server, CI on GitHub, screen readers, and browsers
+other than Chromium. No acceptance test has been run.
+
+**Limits:** the local scanner knows only the test virus, so real uploads stay closed until D19. If the worker stops just after an email is
+accepted, only the provider can prevent a second copy, so D18 must require a unique key for each message. Nobody is alerted to a failed job yet
+(OPS-04). No feature uses files yet: the only upload page is a sample that does not exist on a real server.
+
+**Decisions needed:** D15 for staff access to files, D18, D19, and D21 for how long each kind of file is kept.
+
+**Suggested next step:** P10, the membership application.
+
 ## 24 December 2026: P08 sign-in, staff access and audit
 
 **Done:** screens for forgotten password, email confirmation, two-step setup, code and backup-code sign-in, ending sessions and changing

@@ -2,7 +2,12 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Client, escapeIdentifier } from 'pg';
 import { PgBoss } from 'pg-boss';
-import { failedQueue, queueNames, queueOptions, retention } from '../src/platform/jobs/queues';
+import {
+  failedQueue,
+  failedQueueOptions,
+  queueNames,
+  queueOptions,
+} from '../src/platform/jobs/queues';
 
 /**
  * Applies migrations as the owner role, creates job queues, then grants the app role
@@ -27,7 +32,7 @@ export async function migrateDatabase(ownerUrl: string, appUrl: string): Promise
     try {
       for (const name of queueNames) {
         for (const [queue, options] of [
-          [failedQueue(name), retention],
+          [failedQueue(name), failedQueueOptions(name)],
           [name, { ...queueOptions, deadLetter: failedQueue(name) }],
         ] as const) {
           if (await boss.getQueue(queue)) await boss.updateQueue(queue, options);

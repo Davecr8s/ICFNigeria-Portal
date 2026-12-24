@@ -24,6 +24,19 @@ export const permissions = [
   'access:remove',
   'audit:view',
   'audit_technical:view',
+  'jobs:manage',
+  // Private files. src/platform/files/access.ts says which file each one opens.
+  'credential_file:upload',
+  'credential_file:view',
+  'headshot_file:upload',
+  'headshot_file:view',
+  'minutes_file:upload',
+  'minutes_file:view',
+  'finance_file:upload',
+  'bank_file:view',
+  'match_evidence:view',
+  'receipt_file:view',
+  'certificate_file:view',
 ] as const;
 
 export type Permission = (typeof permissions)[number];
@@ -40,7 +53,13 @@ const officer = [
  * at Gate 0. A role holds only what is listed here; everything else is denied.
  */
 export const grants: Readonly<Record<Role, readonly Permission[]>> = {
-  applicant: ['application_area:view', 'own_application:view', 'own_invoice:view'],
+  applicant: [
+    'application_area:view',
+    'own_application:view',
+    'own_invoice:view',
+    'credential_file:upload',
+    'headshot_file:upload',
+  ],
   member: [
     'member_area:view',
     'own_profile:view',
@@ -48,22 +67,38 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'own_receipt:view',
     'own_registration:view',
     'own_certificate:view',
+    'credential_file:upload',
+    'headshot_file:upload',
   ],
-  membership_director: ['membership_workspace:view'],
-  membership_support: ['membership_workspace:view'],
-  finance_director: ['finance_workspace:view'],
-  education_director: ['education_workspace:view'],
-  education_team: ['education_workspace:view'],
-  president: ['board_overview:view', 'governance_workspace:view', 'audit:view', ...officer],
+  membership_director: ['membership_workspace:view', 'credential_file:view', 'headshot_file:view'],
+  membership_support: ['membership_workspace:view', 'credential_file:view', 'headshot_file:view'],
+  finance_director: [
+    'finance_workspace:view',
+    'finance_file:upload',
+    'bank_file:view',
+    'match_evidence:view',
+    'receipt_file:view',
+  ],
+  education_director: ['education_workspace:view', 'certificate_file:view'],
+  education_team: ['education_workspace:view', 'certificate_file:view'],
+  president: [
+    'board_overview:view',
+    'governance_workspace:view',
+    'audit:view',
+    'minutes_file:view',
+    'match_evidence:view',
+    ...officer,
+  ],
   vice_president: ['board_overview:view'],
   board_member: ['board_overview:view'],
-  secretary: ['governance_workspace:view', ...officer],
+  secretary: ['governance_workspace:view', 'minutes_file:upload', 'minutes_file:view', ...officer],
   // Also the super admin: approves only what concerns the President or the Secretary.
   it_admin: [
     'system_workspace:view',
     'audit_technical:view',
     'access:view',
     'access:authorise_officer',
+    'jobs:manage',
   ],
 };
 

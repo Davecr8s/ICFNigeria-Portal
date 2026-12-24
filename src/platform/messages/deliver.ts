@@ -1,0 +1,126 @@
+import { createEmailVerificationToken } from 'better-auth/api';
+import { and, eq, inArray, lt, or, sql } from 'drizzle-orm';
+import { createPasswordLink } from '../auth/links';
+import { isDeployed, isTestIdentity } from '../auth/test-identity';
+import { getEnv } from '../config/env';
+import type { Database } from '../database/client';
+import { notification, user } from '../database/schema';
+import type { EmailSender } from '../email/email';
+import { JobError } from '../jobs/run';
+import { isMessageKind, messageKind, type MessageKind } from './kinds';
+import { mayReceive } from './queue';
+import { renderMessage } from './render';
+
+/** An attempt older than this was cut off, so another may take over. Longer than any send should take. */
+export const claimSeconds = 120;
+
+type Person = { id: string; email: string; emailVerified: boolean };
+
+async function linkFor(db: Database, kind: MessageKind, person: Person): Promise<string | null> {
+  const { APP_URL, AUTH_SECRET } = getEnv();
+  const hours = kind.linkHours ?? 1;
+  switch (kind.action?.link) {
+    case 'password':
+      return createPasswordLink(db, person.id, hours);
+    case 'confirm_email': {
+      const token = await createEmailVerificationToken(
+        AUTH_SECRET,
+        person.email,
+        undefined,
+        hours * 3600,
+        { userId: person.id },
+      );
+      const query = new URLSearchParams({ token, callbackURL: '/verify-email?confirmed=1' });
+      return `${APP_URL}/api/auth/verify-email?${query}`;
+    }
+    case 'sign_in':
+      return `${APP_URL}/sign-in`;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Sends one message. One worker claims it first, so two cannot send it together. The key is the same on
+ * every attempt. Without a provider the message is held, not lost: housekeeping queues it again later.
+ */
+export function createDelivery(db: Database, sender: EmailSender | null) {
+  return async ({ notificationId }: { notificationId: string }): Promise<string> => {
+    const settle = async (
+      status: 'queued' | 'held' | 'sent' | 'cancelled',
+      lastError: string | null,
+    ) => {
+      await db
+        .update(notification)
+        .set({
+          status,
+          lastError,
+          settledAt: status === 'sent' || status === 'cancelled' ? new Date() : null,
+        })
+        .where(and(eq(notification.id, notificationId), eq(notification.status, 'sending')));
+      return lastError ?? status;
+    };
+
+    const [message] = await db
+      .update(notification)
+      .set({
+        status: 'sending',
+        claimedAt: sql`now()`,
+        attempts: sql`${notification.attempts} + 1`,
+      })
+      .where(
+        and(
+          eq(notification.id, notificationId),
+          or(
+            inArray(notification.status, ['queued', 'held']),
+            and(
+              eq(notification.status, 'sending'),
+              lt(notification.claimedAt, sql`now() - make_interval(secs => ${claimSeconds})`),
+            ),
+          ),
+        ),
+      )
+      .returning();
+    if (!message) {
+      const [current] = await db
+        .select({ status: notification.status })
+        .from(notification)
+        .where(eq(notification.id, notificationId));
+      if (current?.status === 'sending') throw new JobError('being_sent');
+      return 'nothing_to_send';
+    }
+
+    if (!isMessageKind(message.kind)) return settle('cancelled', 'unknown_kind');
+    const kind = messageKind(message.kind);
+    const [person] = message.recipientUserId
+      ? await db
+          .select({ id: user.id, email: user.email, emailVerified: user.emailVerified })
+          .from(user)
+          .where(eq(user.id, message.recipientUserId))
+      : [];
+    if (!person) return settle('cancelled', 'no_recipient');
+    if (isDeployed(getEnv().APP_ENV) && isTestIdentity(person.email))
+      return settle('cancelled', 'test_address');
+    if (!(await mayReceive(db, kind.stream, person.id))) return settle('cancelled', 'not_agreed');
+    if (kind.action?.link === 'confirm_email' && person.emailVerified)
+      return settle('cancelled', 'not_needed');
+    const age = Date.now() - message.createdAt.getTime();
+    if (kind.staleAfterHours && age > kind.staleAfterHours * 3_600_000)
+      return settle('cancelled', 'too_old');
+    if (!sender) return settle('held', 'not_configured');
+
+    try {
+      const link = await linkFor(db, kind, person);
+      await sender.send({
+        key: `${message.kind}-${message.id}`,
+        stream: kind.stream,
+        to: person.email,
+        ...renderMessage(kind, link),
+      });
+    } catch {
+      await settle('queued', 'not_sent');
+      throw new JobError('not_sent');
+    }
+    return settle('sent', null);
+  };
+}

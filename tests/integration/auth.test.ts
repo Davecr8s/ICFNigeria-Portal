@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { hashPassword } from 'better-auth/crypto';
-import { eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { getAuth } from '@/platform/auth/auth';
 import { getDatabase } from '@/platform/database/client';
 import { account, auditEvent, session, user } from '@/platform/database/schema';
 import { stopSender } from '@/platform/jobs/client';
+import { lastEmailTo } from './people';
 
 const db = getDatabase();
 const password = 'synthetic-password-1';
@@ -82,12 +83,5 @@ it('limits repeated sign-in attempts', async () => {
 it('queues a password reset email', async () => {
   const response = await post('/request-password-reset', { email: verified.email }, '10.0.0.6');
   expect(response.status).toBe(200);
-  await expect
-    .poll(async () => {
-      const found = await db.execute(
-        sql`select 1 from pgboss.job where name = 'email.send' and data->>'to' = ${verified.email}`,
-      );
-      return found.rows.length;
-    })
-    .toBe(1);
+  await expect.poll(() => lastEmailTo(verified.email)).toContain('/reset-password?token=');
 });

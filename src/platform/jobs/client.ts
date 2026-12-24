@@ -3,7 +3,7 @@ import { PgBoss, fromDrizzle } from 'pg-boss';
 import { getEnv } from '../config/env';
 import type { Executor } from '../database/client';
 import { logger } from '../logging/logger';
-import { queues, type JobData, type QueueName } from './queues';
+import { acceptsJobs, queues, type JobData, type QueueName } from './queues';
 
 /** Queue tables are created by `db:migrate`; the running app has no rights to change them. */
 export function createBoss(role: 'sender' | 'worker'): PgBoss {
@@ -38,17 +38,22 @@ export async function stopSender(): Promise<void> {
 }
 
 /**
- * Queues a job through the given executor. Inside a transaction the job is committed
- * with the business change, or not at all.
+ * Queues a job through the given executor. Inside a transaction the job is committed with the
+ * business change, or not at all. With a `key`, asking twice queues it once: returns false then.
  */
 export async function enqueue<Q extends QueueName>(
   executor: Executor,
   name: Q,
   data: JobData<Q>,
-): Promise<string> {
+  key?: string,
+): Promise<string | false> {
+  if (!acceptsJobs(name)) throw new Error(`Queue ${name} is not open`);
   const payload = queues[name].parse(data);
   const boss = await getSender();
-  const id = await boss.send(name, payload, { db: fromDrizzle(executor, sql) });
-  if (!id) throw new Error(`Job was not accepted by queue ${name}`);
-  return id;
+  const id = await boss.send(name, payload, {
+    ...(key && { id: key }),
+    db: fromDrizzle(executor, sql),
+  });
+  if (!id && !key) throw new Error(`Job was not accepted by queue ${name}`);
+  return id ?? false;
 }

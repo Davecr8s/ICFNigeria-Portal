@@ -9,7 +9,7 @@ in the step named.
   event and jobs in one transaction. It returns an ID or a named business error.
 - A **query** reads. It authorises first, selects only fields the person may see, and always has a page limit.
 - Pages call queries on the server. Forms call commands through server actions. There is no general public API.
-- HTTP routes exist only for sign-in, the time left in a session, health, downloads and provider webhooks.
+- HTTP routes exist only for sign-in, the time left in a session, health, files and provider webhooks.
 
 | Module        | Owns                                                            | Planned commands                                                                                  | Planned queries                               | Step            |
 | ------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------- | --------------- |
@@ -25,13 +25,21 @@ For example, posting a payment asks membership to evaluate activation; finance n
 
 ## HTTP endpoints
 
-| Endpoint                      | State          | Contract                                                         |
-| ----------------------------- | -------------- | ---------------------------------------------------------------- |
-| `GET /api/health`             | Exists         | 200 or 503 with `status` and `database`. No detail about a fault |
-| `/api/auth/*`                 | Exists         | Managed by Better Auth. Registration is closed                   |
-| `GET /go`                     | Exists         | Redirects a signed-in person to their area                       |
-| `POST /api/webhooks/payments` | _Planned, P18_ | See below                                                        |
-| `GET /api/files/{id}`         | _Planned, P09_ | Authorised on every request. Missing and forbidden look the same |
+| Endpoint                      | State          | Contract                                                                                |
+| ----------------------------- | -------------- | --------------------------------------------------------------------------------------- |
+| `GET /api/health`             | Exists         | 200 or 503 with `status` and `database`. No detail about a fault                        |
+| `/api/auth/*`                 | Exists         | Managed by Better Auth. Registration is closed                                          |
+| `GET /go`                     | Exists         | Redirects a signed-in person to their area                                              |
+| `POST /api/webhooks/payments` | _Planned, P18_ | See below                                                                               |
+| `POST /api/files`             | Exists         | One file and its kind, from our own pages only. 201 with an ID, or a named problem      |
+| `GET /api/files/{id}`         | Exists         | Needs a two-minute link for this session, and permission. Every refusal is the same 404 |
+
+## Files and messages
+
+- To attach a file: `POST /api/files`, then save the returned ID on your record in the same way as any other field. Add the record to the
+  list in `src/platform/files/access.ts`. Without that, nobody can open the file.
+- To send a message: `queueMessage(tx, { kind, to, about, key })`. The same `key` never makes a second message.
+- To remove a file: `removeFile(tx, actorId, fileId, reason)`. It closes at once and is erased by a job.
 
 ## Webhooks (_planned_)
 

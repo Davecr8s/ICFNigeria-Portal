@@ -13,4 +13,4 @@
 | "Too many attempts"                         | Wait 15 minutes. If the person did not cause it, check the audit history for failed sign-ins                                                                                                                          |
 | Startup says "a test account exists"        | The database holds an address ending in `.test`. Stop. Find out how it got there before doing anything else, because sample data may be mixed with real records                                                       |
 
-Until an email provider is connected (P09, D18), links are saved to `.data/email` on a developer's computer and are not sent.
+Until an email provider is connected (D18), links are saved to `.data/email` on a developer's computer and are not sent.

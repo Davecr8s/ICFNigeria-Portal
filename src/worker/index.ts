@@ -1,41 +1,78 @@
-import { removeOldLimits } from '@/platform/auth/limits';
 import { getEnv } from '@/platform/config/env';
 import { checkStartup } from '@/platform/config/startup';
 import { getDatabase } from '@/platform/database/client';
-import { createEmailSender } from '@/platform/email/email';
-import { createBoss } from '@/platform/jobs/client';
-import { failedQueue } from '@/platform/jobs/queues';
+import { createEmailSender, emailReady } from '@/platform/email/email';
+import { createFileCheck } from '@/platform/files/check';
+import { createFileErase } from '@/platform/files/retention';
+import { createScanner } from '@/platform/files/scanner';
+import { uploadsReady } from '@/platform/files/upload';
+import { createBoss, stopSender } from '@/platform/jobs/client';
+import { JobError, runQueue } from '@/platform/jobs/run';
 import { logger } from '@/platform/logging/logger';
-import { createEmailHandler } from './handlers';
+import { createDelivery } from '@/platform/messages/deliver';
+import { createStorage, storageReady } from '@/platform/storage/storage';
+import { keepHouse } from './housekeeping';
 
 await checkStartup();
 const env = getEnv();
+const db = getDatabase();
 const boss = createBoss('worker');
 await boss.start();
 
-const sendEmail = createEmailHandler(createEmailSender(env));
-await boss.work('email.send', async (jobs) => {
-  const jobIds = jobs.map((job) => job.id);
+const ready = { email: emailReady(env), files: uploadsReady() };
+const sender = createEmailSender(env);
+/** Without its service a job fails, waits and shows on the Background jobs page. */
+const notConfigured = async (): Promise<string> => {
+  throw new JobError('not_configured');
+};
+
+await runQueue(boss, 'message.send', createDelivery(db, ready.email ? sender : null));
+await runQueue(
+  boss,
+  'file.check',
+  ready.files ? createFileCheck(db, createStorage(env), createScanner(env)) : notConfigured,
+);
+await runQueue(
+  boss,
+  'file.erase',
+  storageReady(env) ? createFileErase(db, createStorage(env)) : notConfigured,
+);
+// Emails queued by the version before P09.
+await runQueue(boss, 'email.send', async ({ to, subject, text }, jobId) => {
+  if (!ready.email) throw new JobError('not_configured');
+  const html = `<!doctype html><html lang="en"><title>Message</title><body><pre style="white-space:pre-wrap">${text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</pre></body></html>`;
+  await sender.send({
+    key: `email.send-${jobId}`,
+    stream: 'transactional',
+    to,
+    subject,
+    text,
+    html,
+  });
+  return 'sent';
+});
+
+async function housekeeping() {
   try {
-    await sendEmail(jobs);
-    logger.info({ jobIds }, 'email sent');
+    const counts = await keepHouse(db, ready);
+    if (counts.messagesFailed) logger.error(counts, 'messages failed after all retries');
+    else logger.debug(counts, 'housekeeping done');
   } catch (error) {
-    logger.warn({ jobIds, err: (error as Error).name }, 'email attempt failed');
-    throw error;
+    logger.error({ err: (error as Error).name }, 'housekeeping failed');
   }
-});
-await boss.work(failedQueue('email.send'), async (jobs) => {
-  logger.error({ jobIds: jobs.map((job) => job.id) }, 'email failed after all retries');
-});
-await removeOldLimits(getDatabase());
-logger.info({ environment: env.APP_ENV }, 'worker started');
+}
+await housekeeping();
+const timer = setInterval(housekeeping, 3 * 60_000);
+logger.info({ environment: env.APP_ENV, ...ready }, 'worker started');
 
 let stopping = false;
 async function stop() {
   if (stopping) return;
   stopping = true;
+  clearInterval(timer);
   await boss.stop({ graceful: true, timeout: 20_000 });
-  await getDatabase().$client.end();
+  await stopSender();
+  await db.$client.end();
   process.exit(0);
 }
 process.on('SIGINT', stop);

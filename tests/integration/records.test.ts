@@ -179,7 +179,7 @@ describe('structure', () => {
         'approval_decision',
       ]),
     );
-    expect(fixed.length).toBe(19);
+    expect(fixed.length).toBe(20);
   });
 
   it('protects history from the owner role too', async () => {
@@ -194,6 +194,10 @@ describe('structure', () => {
       'delete from delegation',
       'truncate chapter_status_change',
       'truncate receipt cascade',
+      'delete from stored_file',
+      `update stored_file set sha256 = repeat('0', 64)`,
+      `update notification set kind = 'other'`,
+      'update optional_message_choice set agreed = true',
     ])
       expect(message(await owner.query(statement).catch((error: unknown) => error))).toMatch(
         /append-only|cannot be changed/,

@@ -1,8 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { sql } from 'drizzle-orm';
 import { getDatabase } from '../../src/platform/database/client';
+import type { EmailMessage } from '../../src/platform/email/email';
 import { totp } from '../totp';
 import { createAccount, signInAs } from './accounts';
 
@@ -17,16 +19,27 @@ async function fillSignIn(page: Page, email: string, secret = password) {
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
-/** The app only queues email, so the link is read from the queue in the test database. */
+/** The worker saves each email as a file instead of sending it. */
 async function linkSentTo(email: string) {
+  const folder = '.data/test/email';
   let text = '';
   await expect
-    .poll(async () => {
-      const { rows } = await getDatabase().execute<{ text: string }>(
-        sql`select data->>'text' as text from pgboss.job where name = 'email.send' and data->>'to' = ${email} order by created_on desc limit 1`,
-      );
-      return (text = rows[0]?.text ?? '');
-    })
+    .poll(
+      async () => {
+        const names = await readdir(folder).catch(() => []);
+        const saved = await Promise.all(
+          names
+            .filter((name) => name.endsWith('.json'))
+            .map(async (name) => ({
+              ...(JSON.parse(await readFile(`${folder}/${name}`, 'utf8')) as EmailMessage),
+              at: (await stat(`${folder}/${name}`)).mtimeMs,
+            })),
+        );
+        const newest = saved.filter(({ to }) => to === email).sort((a, b) => b.at - a.at)[0];
+        return (text = newest?.text ?? '');
+      },
+      { timeout: 20_000 },
+    )
     .toContain('http');
   return text.match(/https?:\S+/)![0];
 }
@@ -278,6 +291,7 @@ test('staging and production refuse a database that holds test accounts', () => 
         APP_URL: 'https://portal.invalid',
         EMAIL_MODE: 'disabled',
         STORAGE_MODE: 'disabled',
+        SCAN_MODE: 'disabled',
         PAYMENTS_MODE: 'disabled',
       },
       encoding: 'utf8',

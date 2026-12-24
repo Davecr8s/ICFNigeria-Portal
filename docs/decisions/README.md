@@ -1,17 +1,18 @@
 # Decision records
 
-| Record                                                                     | Type         | Status                                 |
-| -------------------------------------------------------------------------- | ------------ | -------------------------------------- |
-| [0001 One modular Next.js application](0001-modular-nextjs-application.md) | Architecture | Accepted                               |
-| [0002 PostgreSQL with Drizzle](0002-postgresql-and-drizzle.md)             | Architecture | Accepted                               |
-| [0003 Better Auth for sign-in](0003-better-auth.md)                        | Architecture | Accepted                               |
-| [0004 Background jobs in PostgreSQL](0004-postgresql-job-queue.md)         | Architecture | Accepted                               |
-| [0005 Hosting](0005-hosting.md)                                            | Architecture | Proposed, waiting for D17              |
-| [0006 Outside services behind adapters](0006-provider-adapters.md)         | Architecture | Approach accepted, providers undecided |
-| [0007 Design system](0007-design-system.md)                                | Architecture | Accepted                               |
-| [0008 Logo, colours and photographs](0008-brand.md)                        | Policy       | Accepted; fonts still open             |
-| [0009 Rules held in the database](0009-rules-in-the-database.md)           | Architecture | Accepted                               |
-| [0010 Sign-in, access approval and audit](0010-access-control.md)          | Architecture | Accepted; roles wait for D15           |
+| Record                                                                      | Type         | Status                                   |
+| --------------------------------------------------------------------------- | ------------ | ---------------------------------------- |
+| [0001 One modular Next.js application](0001-modular-nextjs-application.md)  | Architecture | Accepted                                 |
+| [0002 PostgreSQL with Drizzle](0002-postgresql-and-drizzle.md)              | Architecture | Accepted                                 |
+| [0003 Better Auth for sign-in](0003-better-auth.md)                         | Architecture | Accepted                                 |
+| [0004 Background jobs in PostgreSQL](0004-postgresql-job-queue.md)          | Architecture | Accepted                                 |
+| [0005 Hosting](0005-hosting.md)                                             | Architecture | Proposed, waiting for D17                |
+| [0006 Outside services behind adapters](0006-provider-adapters.md)          | Architecture | Approach accepted, providers undecided   |
+| [0007 Design system](0007-design-system.md)                                 | Architecture | Accepted                                 |
+| [0008 Logo, colours and photographs](0008-brand.md)                         | Policy       | Accepted; fonts still open               |
+| [0009 Rules held in the database](0009-rules-in-the-database.md)            | Architecture | Accepted                                 |
+| [0010 Sign-in, access approval and audit](0010-access-control.md)           | Architecture | Accepted; roles wait for D15             |
+| [0011 Private files, jobs and messages](0011-private-files-and-messages.md) | Architecture | Accepted; providers wait for D18 and D19 |
 
 D22 is partly answered by record 0008. All other questions, D01 to D29, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from

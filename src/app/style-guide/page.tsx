@@ -291,6 +291,12 @@ export default function StyleGuidePage() {
             >
               Open the sample queue
             </Link>
+            <Link
+              href="/style-guide/files"
+              className={`${buttonClass('secondary')} justify-self-start`}
+            >
+              Open the sample files (sign in first)
+            </Link>
           </Section>
 
           <Section name="States">

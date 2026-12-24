@@ -1,13 +1,14 @@
 # Environments and deployment
 
-|           | Development             | Test                       | Staging                            | Production                          |
-| --------- | ----------------------- | -------------------------- | ---------------------------------- | ----------------------------------- |
-| `APP_ENV` | `development`           | `test`                     | `staging`                          | `production`                        |
-| Data      | Synthetic               | Synthetic, erased by tests | Synthetic or approved anonymised   | Real                                |
-| Address   | `http://localhost:3000` | `http://localhost:3210`    | HTTPS, not decided                 | HTTPS, not decided                  |
-| Email     | Saved to disk           | Saved to disk              | Disabled until a provider is added | Disabled until a provider is added  |
-| Payments  | Mock                    | Mock                       | Disabled, later Paystack test mode | Disabled, later live after sign-off |
-| Files     | Local disk              | Local disk                 | Disabled until storage is added    | Disabled until storage is added     |
+|           | Development               | Test                       | Staging                            | Production                          |
+| --------- | ------------------------- | -------------------------- | ---------------------------------- | ----------------------------------- |
+| `APP_ENV` | `development`             | `test`                     | `staging`                          | `production`                        |
+| Data      | Synthetic                 | Synthetic, erased by tests | Synthetic or approved anonymised   | Real                                |
+| Address   | `http://localhost:3000`   | `http://localhost:3210`    | HTTPS, not decided                 | HTTPS, not decided                  |
+| Email     | Saved to disk             | Saved to disk              | Disabled until a provider is added | Disabled until a provider is added  |
+| Payments  | Mock                      | Mock                       | Disabled, later Paystack test mode | Disabled, later live after sign-off |
+| Files     | Local disk                | Local disk                 | Disabled until storage is added    | Disabled until storage is added     |
+| Scanning  | Finds the test virus only | Finds the test virus only  | Disabled, so uploads are refused   | Disabled, so uploads are refused    |
 
 Staging and production **do not exist yet**. Each needs its own database, storage, secrets and provider accounts.
 Nothing is copied from production to another environment.
@@ -15,6 +16,8 @@ Nothing is copied from production to another environment.
 The app and worker check their settings at startup and stop if any are missing or unsafe. For example, a live Paystack
 key is refused outside production. On staging and production they, and the migration command, also stop if the database holds any
 account whose address ends in `.test`. All settings are described in `.env.example`.
+
+Local files and emails are kept in `.data`, which Git ignores. Tests use `.data/test`. The app and worker must share the same storage.
 
 ## Database roles
 

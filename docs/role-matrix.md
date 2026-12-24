@@ -101,6 +101,22 @@ A person may hold more than one role, such as member and Finance Director. Roles
 | Personal records                  | Support access                                      | Super admin (IT)                                       | Approved, time-limited and recorded (D15)                                                 | Yes              |
 | Audit history                     | View                                                | President; IT for technical events (D15)               | Every view recorded; nobody edits                                                         | Yes              |
 
+### Private files
+
+Built in P09. Every opening is recorded. A person's own files also open for that person. Draft, like the rest of this page (D15).
+
+| File                                   | Add                       | Staff who may open it                            |
+| -------------------------------------- | ------------------------- | ------------------------------------------------ |
+| Credential, application or ID evidence | Applicant, Member         | Membership Director, Membership support          |
+| Headshot                               | Applicant, Member         | Membership Director, Membership support          |
+| Minutes                                | Secretary                 | Secretary, President. Wider access waits for D14 |
+| Bank statement                         | Finance Director          | Finance Director                                 |
+| Evidence for matching a transfer       | Finance Director          | Finance Director, President                      |
+| Receipt                                | Nobody. The portal itself | Finance Director                                 |
+| Certificate                            | Nobody. The portal itself | Education Director, Education team               |
+
+The super admin cannot open any of them.
+
 ## Ownership boundaries and delegation
 
 | Area                    | Accountable owner   | May delegate                  | Must not delegate                                                          |

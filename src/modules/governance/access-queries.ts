@@ -134,7 +134,15 @@ export async function getAccessOverview(db: Database, actor: Actor) {
 }
 
 /** IT sees sign-in, session and refusal events only, never business decisions. */
-const technicalPrefixes = ['session.', 'sign_in.', 'password.', 'two_step.', 'email.', 'identity.'];
+const technicalPrefixes = [
+  'session.',
+  'sign_in.',
+  'password.',
+  'two_step.',
+  'email.',
+  'identity.',
+  'job.',
+];
 const technicalActions = ['access.refused'];
 export const auditPageSize = 50;
 

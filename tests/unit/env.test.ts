@@ -17,6 +17,7 @@ describe('parseEnv', () => {
         PAYMENTS_MODE: 'disabled',
         EMAIL_MODE: 'disabled',
         STORAGE_MODE: 'disabled',
+        SCAN_MODE: 'disabled',
       });
     }
     expect(
@@ -62,6 +63,9 @@ describe('parseEnv', () => {
     ['live mode without a key', { ...production, PAYMENTS_MODE: 'live' }, 'PAYSTACK_SECRET_KEY'],
     ['captured email in staging', { ...staging, EMAIL_MODE: 'capture' }, 'EMAIL_MODE'],
     ['local files in production', { ...production, STORAGE_MODE: 'local' }, 'STORAGE_MODE'],
+    ['local files in staging', { ...staging, STORAGE_MODE: 'local' }, 'STORAGE_MODE'],
+    ['the stand-in scanner in staging', { ...staging, SCAN_MODE: 'local' }, 'SCAN_MODE'],
+    ['the stand-in scanner in production', { ...production, SCAN_MODE: 'local' }, 'SCAN_MODE'],
     ['plain http in production', { ...production, APP_URL: 'http://portal.invalid' }, 'APP_URL'],
   ])('rejects %s', (_name, settings, field) => {
     expect(() => parseEnv(settings)).toThrow(field);

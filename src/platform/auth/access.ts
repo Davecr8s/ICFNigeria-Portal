@@ -49,7 +49,7 @@ export async function requireActor(): Promise<Actor> {
 }
 
 /** Records a refusal, at most once a minute for each person and target. */
-async function auditRefusal(actor: Actor, targetType: string, targetId: string) {
+export async function auditRefusal(actor: Actor, targetType: string, targetId: string) {
   const db = getDatabase();
   if (!(await withinLimit(db, 'refusal', `${actor.userId}:${targetType}:${targetId}`))) return;
   await recordAudit(db, {

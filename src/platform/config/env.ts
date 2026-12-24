@@ -17,6 +17,7 @@ const schema = z
     LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error', 'silent']).default('info'),
     EMAIL_MODE: z.enum(['disabled', 'capture']).default('disabled'),
     STORAGE_MODE: z.enum(['disabled', 'local']).default('disabled'),
+    SCAN_MODE: z.enum(['disabled', 'local']).default('disabled'),
     PAYMENTS_MODE: z.enum(['disabled', 'mock', 'test', 'live']).default('disabled'),
     PAYSTACK_SECRET_KEY: z
       .string()
@@ -41,6 +42,7 @@ const schema = z
       if (!env.APP_URL.startsWith('https://')) reject('APP_URL', 'must use https when deployed');
       if (env.EMAIL_MODE === 'capture') reject('EMAIL_MODE', 'capture is for local use only');
       if (env.STORAGE_MODE === 'local') reject('STORAGE_MODE', 'local is for local use only');
+      if (env.SCAN_MODE === 'local') reject('SCAN_MODE', 'local is for local use only');
       if (env.PAYMENTS_MODE === 'mock') reject('PAYMENTS_MODE', 'mock is for local use only');
     }
 

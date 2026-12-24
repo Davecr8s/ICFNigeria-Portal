@@ -1,0 +1,84 @@
+import type { Permission } from '../permissions/policy';
+
+/** Every kind of private file. A file of any other kind cannot be stored or opened. */
+export const fileKinds = [
+  'credential',
+  'headshot',
+  'minutes',
+  'finance_evidence',
+  'receipt',
+  'certificate',
+] as const;
+export type FileKind = (typeof fileKinds)[number];
+
+export const fileTypes = {
+  'application/pdf': { name: 'PDF', extensions: ['pdf'] },
+  'image/jpeg': { name: 'JPG', extensions: ['jpg', 'jpeg'] },
+  'image/png': { name: 'PNG', extensions: ['png'] },
+} as const;
+export type FileType = keyof typeof fileTypes;
+
+const megabyte = 1024 * 1024;
+const documents: readonly FileType[] = ['application/pdf', 'image/jpeg', 'image/png'];
+
+export interface KindRule {
+  label: string;
+  /** Technical defaults, not ICF Nigeria decisions. */
+  maxBytes: number;
+  types: readonly FileType[];
+  /** Who may add one. Null means that only the portal itself creates it. */
+  upload: Permission | null;
+  /** Drawn again as a new image, which drops hidden details such as the place it was taken. */
+  rebuild?: boolean;
+}
+
+export const kindRules: Readonly<Record<FileKind, KindRule>> = {
+  credential: {
+    label: 'Credential or supporting document',
+    maxBytes: 10 * megabyte,
+    types: documents,
+    upload: 'credential_file:upload',
+  },
+  headshot: {
+    label: 'Headshot',
+    maxBytes: 5 * megabyte,
+    types: ['image/jpeg', 'image/png'],
+    upload: 'headshot_file:upload',
+    rebuild: true,
+  },
+  minutes: {
+    label: 'Minutes',
+    maxBytes: 10 * megabyte,
+    types: ['application/pdf'],
+    upload: 'minutes_file:upload',
+  },
+  finance_evidence: {
+    label: 'Financial evidence',
+    maxBytes: 10 * megabyte,
+    types: documents,
+    upload: 'finance_file:upload',
+  },
+  receipt: {
+    label: 'Receipt',
+    maxBytes: 10 * megabyte,
+    types: ['application/pdf'],
+    upload: null,
+  },
+  certificate: {
+    label: 'Certificate',
+    maxBytes: 10 * megabyte,
+    types: ['application/pdf'],
+    upload: null,
+  },
+};
+export const largestFile = Math.max(...fileKinds.map((kind) => kindRules[kind].maxBytes));
+
+/** Why the check refused a file. Stored and shown, so it never holds a file name. */
+export const refusals = {
+  wrong_type: 'The file is not what its name says, or this kind of file is not accepted.',
+  damaged: 'The file is damaged or incomplete.',
+  locked: 'The file is locked with a password, so it cannot be checked.',
+  active_content: 'The document contains a script, program or hidden attachment.',
+  unsafe: 'The file did not pass the safety check.',
+} as const;
+export type Refusal = keyof typeof refusals;

@@ -24,7 +24,7 @@ const allowed: Record<Role, string[]> = {
   vice_president: ['/board'],
   board_member: ['/board'],
   secretary: ['/staff', '/staff/governance', '/staff/access'],
-  it_admin: ['/staff', '/staff/access', '/staff/audit'],
+  it_admin: ['/staff', '/staff/access', '/staff/audit', '/staff/jobs'],
 };
 
 test('visitors are refused every protected page', async ({ request }) => {
@@ -90,9 +90,11 @@ test('protected pages fit every screen size', async ({ page }) => {
       '/staff/access',
       '/staff/audit',
       '/account/security',
+      '/account/messages',
       '/account/confirm',
       '/join',
       '/style-guide/queue',
+      '/style-guide/files',
     ]) {
       await page.goto(path);
       const overflow = await page.evaluate(

@@ -107,25 +107,40 @@ describe('role assignments', () => {
 });
 
 describe('job queue', () => {
-  const job = { to: 'a@example.test', subject: 'Hello', text: 'Hi' };
+  const job = { fileId: randomUUID() };
   const exists = async (id: string) =>
     (await db.execute(sql`select 1 from pgboss.job where id = ${id}`)).rows.length === 1;
 
   it('commits jobs with the transaction and drops them on rollback', async () => {
-    const kept = await db.transaction((tx) => enqueue(tx, 'email.send', job));
-    let dropped = '';
+    const kept = await db.transaction((tx) => enqueue(tx, 'file.erase', job));
+    let dropped: string | false = '';
     await expect(
       db.transaction(async (tx) => {
-        dropped = await enqueue(tx, 'email.send', job);
+        dropped = await enqueue(tx, 'file.erase', job);
         throw new Error('rollback');
       }),
     ).rejects.toThrow('rollback');
-    expect(await exists(kept)).toBe(true);
-    expect(dropped).not.toBe('');
-    expect(await exists(dropped)).toBe(false);
+    expect(await exists(String(kept))).toBe(true);
+    expect(dropped).toBeTruthy();
+    expect(await exists(String(dropped))).toBe(false);
   });
 
   it('refuses a malformed payload', async () => {
-    await expect(enqueue(db, 'email.send', { ...job, to: 'not-an-email' })).rejects.toThrow();
+    await expect(enqueue(db, 'file.erase', { fileId: 'not-an-id' })).rejects.toThrow();
+  });
+
+  it('queues a job once for each key', async () => {
+    const key = randomUUID();
+    expect(await enqueue(db, 'file.erase', job, key)).toBe(key);
+    expect(await enqueue(db, 'file.erase', job, key)).toBe(false);
+  });
+
+  it('keeps imports and documents closed, and adds nothing to the old email queue', async () => {
+    await expect(enqueue(db, 'import.run', { importId: randomUUID() })).rejects.toThrow('not open');
+    await expect(enqueue(db, 'document.create', { documentId: randomUUID() })).rejects.toThrow(
+      'not open',
+    );
+    const old = { to: 'a@example.test', subject: 'Hello', text: 'Hi' };
+    await expect(enqueue(db, 'email.send', old)).rejects.toThrow('not open');
   });
 });

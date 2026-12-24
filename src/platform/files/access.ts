@@ -1,0 +1,228 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { eq } from 'drizzle-orm';
+import { z } from 'zod';
+import { recordAudit } from '../audit/record';
+import { getEnv } from '../config/env';
+import type { Database, Executor } from '../database/client';
+import {
+  allocation,
+  application,
+  applicationEvidence,
+  bankStatement,
+  certificate,
+  invoice,
+  member,
+  memberProfile,
+  minutesVersion,
+  paymentMatch,
+  receipt,
+  registration,
+  storedFile,
+  verifiedCredential,
+  verifiedGlobalId,
+} from '../database/schema';
+import {
+  decide,
+  decideOwn,
+  type Actor,
+  type Decision,
+  type Permission,
+} from '../permissions/policy';
+import { createStorage, type PrivateStorage } from '../storage/storage';
+import { kindRules, type FileKind } from './kinds';
+import { sha256 } from './upload';
+
+type Owner = { ownerId: string | null };
+type Link = {
+  /** The records of this sort that use the file. */
+  find: (db: Executor, fileId: string) => Promise<Owner[]>;
+  /** What the owner of the record needs. */
+  own?: Permission;
+  /** What a member of staff needs. */
+  staff: Permission;
+};
+
+/** The whole list of who may open what. A file linked to anything else opens for nobody. */
+const links: Readonly<Record<FileKind, readonly Link[]>> = {
+  credential: [
+    {
+      own: 'own_application:view',
+      staff: 'credential_file:view',
+      find: (db, id) =>
+        db
+          .select({ ownerId: application.applicantUserId })
+          .from(applicationEvidence)
+          .innerJoin(application, eq(application.id, applicationEvidence.applicationId))
+          .where(eq(applicationEvidence.fileId, id)),
+    },
+    ...[verifiedCredential, verifiedGlobalId].map((table): Link => ({
+      own: 'own_profile:view',
+      staff: 'credential_file:view',
+      find: (db, id) =>
+        db
+          .select({ ownerId: member.userId })
+          .from(table)
+          .innerJoin(member, eq(member.id, table.memberId))
+          .where(eq(table.evidenceFileId, id)),
+    })),
+  ],
+  headshot: [
+    {
+      own: 'own_profile:view',
+      staff: 'headshot_file:view',
+      find: (db, id) =>
+        db
+          .select({ ownerId: member.userId })
+          .from(memberProfile)
+          .innerJoin(member, eq(member.id, memberProfile.memberId))
+          .where(eq(memberProfile.photoFileId, id)),
+    },
+  ],
+  minutes: [
+    {
+      staff: 'minutes_file:view',
+      find: async (db, id) =>
+        (
+          await db
+            .select({ id: minutesVersion.id })
+            .from(minutesVersion)
+            .where(eq(minutesVersion.fileId, id))
+        ).map(() => ({ ownerId: null })),
+    },
+  ],
+  finance_evidence: [
+    {
+      staff: 'bank_file:view',
+      find: async (db, id) =>
+        (
+          await db
+            .select({ id: bankStatement.id })
+            .from(bankStatement)
+            .where(eq(bankStatement.fileId, id))
+        ).map(() => ({ ownerId: null })),
+    },
+    {
+      staff: 'match_evidence:view',
+      find: async (db, id) =>
+        (
+          await db
+            .select({ id: paymentMatch.id })
+            .from(paymentMatch)
+            .where(eq(paymentMatch.evidenceFileId, id))
+        ).map(() => ({ ownerId: null })),
+    },
+  ],
+  receipt: [
+    {
+      own: 'own_receipt:view',
+      staff: 'receipt_file:view',
+      find: (db, id) =>
+        db
+          .select({ ownerId: member.userId })
+          .from(receipt)
+          .innerJoin(allocation, eq(allocation.id, receipt.allocationId))
+          .innerJoin(invoice, eq(invoice.id, allocation.invoiceId))
+          .innerJoin(member, eq(member.id, invoice.memberId))
+          .where(eq(receipt.fileId, id)),
+    },
+  ],
+  certificate: [
+    {
+      own: 'own_certificate:view',
+      staff: 'certificate_file:view',
+      find: (db, id) =>
+        db
+          .select({ ownerId: member.userId })
+          .from(certificate)
+          .innerJoin(registration, eq(registration.id, certificate.registrationId))
+          .innerJoin(member, eq(member.id, registration.memberId))
+          .where(eq(certificate.fileId, id)),
+    },
+  ],
+};
+
+type FileRow = typeof storedFile.$inferSelect;
+export type FileDecision =
+  | { decision: 'allowed'; file: FileRow; as: 'owner' | 'staff' }
+  | { decision: Exclude<Decision, 'allowed'> };
+
+/** Decides from the records that use the file, every time. A file that is not ready opens for nobody. */
+export async function decideFile(
+  db: Executor,
+  actor: Actor | null,
+  fileId: string,
+): Promise<FileDecision> {
+  if (!actor) return { decision: 'unauthenticated' };
+  if (!z.uuid().safeParse(fileId).success) return { decision: 'denied' };
+  const [file] = await db.select().from(storedFile).where(eq(storedFile.id, fileId));
+  if (!file?.kind || file.scanStatus !== 'clean' || file.removedAt) return { decision: 'denied' };
+
+  const answers: Decision[] = [];
+  let linked = false;
+  for (const link of links[file.kind]) {
+    const owners = await link.find(db, file.id);
+    if (!owners.length) continue;
+    linked = true;
+    const own = link.own;
+    if (own && owners.some(({ ownerId }) => decideOwn(actor, own, ownerId) === 'allowed'))
+      return { decision: 'allowed', file, as: 'owner' };
+    answers.push(decide(actor, link.staff));
+  }
+  // Not used by any record yet: only the person who added it, and only while they may add such files.
+  const { upload } = kindRules[file.kind];
+  if (!linked && upload) {
+    const answer = decideOwn(actor, upload, file.uploadedBy);
+    if (answer === 'allowed') return { decision: 'allowed', file, as: 'owner' };
+    answers.push(answer);
+  }
+  if (answers.includes('allowed')) return { decision: 'allowed', file, as: 'staff' };
+  return { decision: answers.includes('mfa_required') ? 'mfa_required' : 'denied' };
+}
+
+export const linkSeconds = 120;
+
+const signature = (fileId: string, sessionId: string, until: number) =>
+  createHmac('sha256', getEnv().AUTH_SECRET)
+    .update(`file-link:${fileId}:${sessionId}:${until}`)
+    .digest('base64url');
+
+/** Works for two minutes, in this person's session only. It adds to the permission check, never replaces it. */
+export function createFileLink(actor: Actor, fileId: string, now = Date.now()): string {
+  const until = Math.floor(now / 1000) + linkSeconds;
+  const key = signature(fileId, actor.sessionId, until);
+  return `/api/files/${fileId}?${new URLSearchParams({ until: String(until), key })}`;
+}
+
+export function isFileLinkValid(
+  actor: Actor,
+  fileId: string,
+  query: URLSearchParams,
+  now = Date.now(),
+): boolean {
+  const until = Number(query.get('until'));
+  const given = Buffer.from(query.get('key') ?? '');
+  if (!Number.isInteger(until) || until * 1000 <= now || until * 1000 > now + linkSeconds * 1000)
+    return false;
+  const expected = Buffer.from(signature(fileId, actor.sessionId, until));
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
+/** Reads an allowed file and records it. Null when the stored copy is missing or was altered. */
+export async function readFileFor(
+  db: Database,
+  actor: Actor,
+  allowed: Extract<FileDecision, { decision: 'allowed' }>,
+  storage: PrivateStorage = createStorage(getEnv()),
+) {
+  const { file } = allowed;
+  const body = await storage.get(file.storageKey);
+  if (!body || sha256(body) !== file.releasedSha256) return null;
+  await recordAudit(db, {
+    actorId: actor.userId,
+    action: 'file.opened',
+    targetType: 'file',
+    targetId: file.id,
+    metadata: { kind: file.kind, as: allowed.as },
+  });
+  return { body, type: file.releasedType!, name: file.originalName };
+}

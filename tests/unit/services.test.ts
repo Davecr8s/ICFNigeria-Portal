@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPaymentGateway, MockPaymentGateway } from '@/modules/finance';
-import { createEmailSender } from '@/platform/email/email';
+import { createEmailSender, type EmailMessage } from '@/platform/email/email';
+import { createScanner } from '@/platform/files/scanner';
 import { createLogger } from '@/platform/logging/logger';
 import { createStorage } from '@/platform/storage/storage';
 
@@ -13,23 +14,36 @@ beforeAll(async () => {
 });
 afterAll(() => rm(directory, { recursive: true, force: true }));
 
+const message: EmailMessage = {
+  key: 'test.kind-1',
+  stream: 'transactional',
+  to: 'a@example.test',
+  subject: 's',
+  text: 't',
+  html: '<!doctype html><body>t</body>',
+};
+
 describe('unconfigured services', () => {
   it('fail instead of pretending to work', async () => {
-    const message = { to: 'a@example.test', subject: 's', text: 't' };
     await expect(createEmailSender({ EMAIL_MODE: 'disabled' }).send(message)).rejects.toThrow();
     expect(() => createStorage({ STORAGE_MODE: 'disabled' })).toThrow();
+    expect(() => createScanner({ SCAN_MODE: 'disabled' })).toThrow();
     for (const PAYMENTS_MODE of ['disabled', 'test', 'live'] as const)
       expect(() => createPaymentGateway({ PAYMENTS_MODE })).toThrow();
   });
 });
 
 describe('email capture', () => {
-  it('writes the message to disk', async () => {
+  it('writes a page and a copy, once for each key', async () => {
     const outbox = path.join(directory, 'email');
-    const message = { to: 'a@example.test', subject: 's', text: 't' };
-    await createEmailSender({ EMAIL_MODE: 'capture' }, outbox).send(message);
-    const [file] = await readdir(outbox);
-    expect(JSON.parse(await readFile(path.join(outbox, file!), 'utf8'))).toEqual(message);
+    const sender = createEmailSender({ EMAIL_MODE: 'capture' }, outbox);
+    await sender.send(message);
+    await sender.send({ ...message, text: 'a second attempt' });
+    expect((await readdir(outbox)).sort()).toEqual(['test.kind-1.html', 'test.kind-1.json']);
+    expect(JSON.parse(await readFile(path.join(outbox, 'test.kind-1.json'), 'utf8'))).toEqual(
+      message,
+    );
+    expect(await readFile(path.join(outbox, 'test.kind-1.html'), 'utf8')).toContain('not sent');
   });
 });
 
@@ -37,9 +51,10 @@ describe('local storage', () => {
   it('stores, reads and deletes', async () => {
     const storage = createStorage({ STORAGE_MODE: 'local' }, directory);
     await storage.put('receipts/one.pdf', Buffer.from('x'));
-    expect(Buffer.from(await storage.get('receipts/one.pdf')).toString()).toBe('x');
+    expect(Buffer.from((await storage.get('receipts/one.pdf'))!).toString()).toBe('x');
     await storage.delete('receipts/one.pdf');
-    await expect(storage.get('receipts/one.pdf')).rejects.toThrow();
+    expect(await storage.get('receipts/one.pdf')).toBeNull();
+    await storage.delete('receipts/one.pdf'); // Repeating it is harmless.
   });
 
   it.each(['../secret', 'a/../../b', '/etc/passwd', 'C:\\x', 'a\\b', '', 'a//b'])(

@@ -15,6 +15,7 @@ export const limits = {
   code: { max: 10, seconds: 15 * minute },
   password: { max: 3, seconds: 15 * minute },
   email: { max: 5, seconds: 60 * minute },
+  upload: { max: 30, seconds: 60 * minute },
   usedCode: { max: 1, seconds: 2 * minute },
   refusal: { max: 1, seconds: minute },
 } as const;

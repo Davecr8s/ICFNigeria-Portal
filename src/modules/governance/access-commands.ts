@@ -1,7 +1,6 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordAudit } from '@/platform/audit/record';
-import { createPasswordLink } from '@/platform/auth/links';
 import { isDeployed, isTestIdentity } from '@/platform/auth/test-identity';
 import { getEnv } from '@/platform/config/env';
 import type { Database, Transaction } from '@/platform/database/client';
@@ -15,7 +14,7 @@ import {
   twoFactor,
   user,
 } from '@/platform/database/schema';
-import { enqueue } from '@/platform/jobs/client';
+import { queueMessage } from '@/platform/messages/queue';
 import { getActiveRoles } from '@/platform/permissions/active-roles';
 import {
   decide,
@@ -42,7 +41,6 @@ export const requestableRoles = [
   ...officers,
 ] as const satisfies readonly Role[];
 const removableRoles: readonly Role[] = requestableRoles;
-const inviteHours = 72;
 
 const reason = z.string().trim().min(5).max(500);
 const day = z.iso.date();
@@ -195,26 +193,12 @@ export async function requestTwoStepReset(
 
 type AccessRequestRow = typeof accessRequest.$inferSelect;
 
-async function notify(tx: Transaction, to: string, subject: string, text: string) {
-  await enqueue(tx, 'email.send', { to, subject, text });
-}
-
 async function hasPassword(tx: Transaction, userId: string) {
   const rows = await tx
     .select({ id: account.id })
     .from(account)
     .where(and(eq(account.userId, userId), eq(account.providerId, 'credential')));
   return rows.length > 0;
-}
-
-async function invite(tx: Transaction, userId: string, to: string, opening: string) {
-  const link = await createPasswordLink(tx, userId, inviteHours);
-  await notify(
-    tx,
-    to,
-    'Your ICF Nigeria Portal access',
-    `${opening}\n\nUse this link within ${inviteHours} hours to choose your own password:\n\n${link}\n\nThen sign in and set up two-step verification. If the link has expired, use "Forgotten your password?" on the sign-in page.\n\nIf you did not expect this, please ignore it and tell ICF Nigeria.`,
-  );
 }
 
 /** Finds the account or creates one that has no password, so nobody else ever knows it. */
@@ -279,20 +263,12 @@ async function applyGrant(tx: Transaction, actor: Actor, request: AccessRequestR
     reason: why,
     metadata: { role: request.role, request: request.id },
   });
-  if (await hasPassword(tx, userId))
-    await notify(
-      tx,
-      request.targetEmail,
-      'Your ICF Nigeria Portal access has changed',
-      `You have been given a new role in the ICF Nigeria Portal. Sign in to see it:\n\n${getEnv().APP_URL}/sign-in`,
-    );
-  else
-    await invite(
-      tx,
-      userId,
-      request.targetEmail,
-      'You have been given access to the ICF Nigeria Portal.',
-    );
+  await queueMessage(tx, {
+    kind: (await hasPassword(tx, userId)) ? 'access.role_changed' : 'access.invited',
+    to: userId,
+    about: ['access_request', request.id],
+    key: request.id,
+  });
 }
 
 async function applyReset(tx: Transaction, actor: Actor, request: AccessRequestRow, why: string) {
@@ -319,7 +295,12 @@ async function applyReset(tx: Transaction, actor: Actor, request: AccessRequestR
     reason: why,
     metadata: { request: request.id, sessions: ended.length },
   });
-  await invite(tx, userId, request.targetEmail, 'Your two-step verification has been reset.');
+  await queueMessage(tx, {
+    kind: 'access.two_step_reset',
+    to: userId,
+    about: ['access_request', request.id],
+    key: request.id,
+  });
 }
 
 const decisionInput = z.object({
@@ -481,7 +462,12 @@ export async function setUpFirstOfficers(db: Database, input: unknown): Promise<
         reason: details.approval,
         metadata: { role, first: true },
       });
-      await invite(tx, userId, address, 'You have been given access to the ICF Nigeria Portal.');
+      await queueMessage(tx, {
+        kind: 'access.invited',
+        to: userId,
+        about: ['user', userId],
+        key: 'first-officers',
+      });
     }
   });
 }

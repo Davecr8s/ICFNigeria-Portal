@@ -17,14 +17,14 @@ flowchart LR
 
 ## Layout
 
-| Folder          | Holds                                                                       | May import                              |
-| --------------- | --------------------------------------------------------------------------- | --------------------------------------- |
-| `src/app`       | Routes and pages                                                            | modules, platform, ui                   |
-| `src/modules/*` | Business areas, each behind an `index.ts`                                   | other modules' `index.ts`, platform, ui |
-| `src/platform`  | Settings, database, sign-in, permissions, audit, jobs, email, storage, logs | platform                                |
-| `src/ui`        | Design tokens and shared components                                         | ui                                      |
-| `src/worker`    | Background job entry point                                                  | modules, platform                       |
-| `db/migrations` | Reviewed SQL, applied in order                                              |                                         |
+| Folder          | Holds                                                                        | May import                              |
+| --------------- | ---------------------------------------------------------------------------- | --------------------------------------- |
+| `src/app`       | Routes and pages                                                             | modules, platform, ui                   |
+| `src/modules/*` | Business areas, each behind an `index.ts`                                    | other modules' `index.ts`, platform, ui |
+| `src/platform`  | Settings, database, sign-in, permissions, audit, jobs, messages, files, logs | platform                                |
+| `src/ui`        | Design tokens and shared components                                          | ui                                      |
+| `src/worker`    | Background job entry point                                                   | modules, platform                       |
+| `db/migrations` | Reviewed SQL, applied in order                                               |                                         |
 
 ## How a request is authorised
 
@@ -36,8 +36,8 @@ flowchart LR
 
 ## Changes and side effects
 
-A business change, its audit event and its queued jobs commit in one transaction. The worker retries failed jobs five
-times with growing delays, then moves them to `<queue>.failed` and logs an error. A job can run more than once, so
+A business change, its audit event and its queued jobs commit in one transaction. The worker retries failed jobs twelve
+times with growing delays, then moves them to `<queue>.failed`, where the Background jobs page shows them. A job can run more than once, so
 handlers must tolerate repeats.
 
 See [contracts](contracts.md) for commands, queries, endpoints and transactions, the [operations plan](operations.md) for

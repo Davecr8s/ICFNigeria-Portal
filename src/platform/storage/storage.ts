@@ -1,14 +1,18 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Env } from '../config/env';
 
 /**
- * Private object storage. Callers authorise access before calling. Validation of
- * uploads, malware scanning and per-file access rules arrive with playbook step P09.
+ * Private object storage. It has no public address: files leave only through the portal, after
+ * src/platform/files/access.ts has decided. A provider is chosen in D19.
  */
 export interface PrivateStorage {
+  /** Writes the whole file or nothing. Writing the same key again replaces it. */
   put(key: string, body: Uint8Array): Promise<void>;
-  get(key: string): Promise<Uint8Array>;
+  /** Null when there is no such file. */
+  get(key: string): Promise<Uint8Array | null>;
+  /** Harmless when the file has gone already. */
   delete(key: string): Promise<void>;
 }
 
@@ -28,20 +32,32 @@ class LocalStorage implements PrivateStorage {
   async put(key: string, body: Uint8Array) {
     const file = this.resolve(key);
     await mkdir(path.dirname(file), { recursive: true });
-    await writeFile(file, body);
+    const partial = `${file}.${randomUUID()}.partial`;
+    await writeFile(partial, body, { mode: 0o600 });
+    await rename(partial, file);
   }
   async get(key: string) {
-    return readFile(this.resolve(key));
+    try {
+      return await readFile(this.resolve(key));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw error;
+    }
   }
   async delete(key: string) {
     await rm(this.resolve(key), { force: true });
   }
 }
 
+export function storageReady(env: Pick<Env, 'STORAGE_MODE'>): boolean {
+  return env.STORAGE_MODE === 'local';
+}
+
 export function createStorage(
-  env: Pick<Env, 'STORAGE_MODE'>,
-  root = path.join('.data', 'storage'),
+  env: Pick<Env, 'STORAGE_MODE'> & Partial<Pick<Env, 'APP_ENV'>>,
+  // Tests keep their files apart from development.
+  root = path.join('.data', env.APP_ENV === 'test' ? 'test/storage' : 'storage'),
 ): PrivateStorage {
-  if (env.STORAGE_MODE !== 'local') throw new Error('Private storage is not configured');
+  if (!storageReady(env)) throw new Error('Private storage is not configured');
   return new LocalStorage(root);
 }

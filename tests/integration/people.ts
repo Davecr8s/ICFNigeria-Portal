@@ -1,9 +1,17 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { hashPassword } from 'better-auth/crypto';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { getAuth } from '@/platform/auth/auth';
 import { getDatabase } from '@/platform/database/client';
-import { account, auditEvent, roleAssignment, session, user } from '@/platform/database/schema';
+import {
+  account,
+  auditEvent,
+  notification,
+  roleAssignment,
+  session,
+  user,
+} from '@/platform/database/schema';
+import { createDelivery } from '@/platform/messages/deliver';
 import type { Role } from '@/platform/permissions/roles';
 import { totp } from '../totp';
 
@@ -94,9 +102,21 @@ export const actionsAbout = async (userId: string) =>
 export const sessionsOf = (userId: string) =>
   db.select().from(session).where(eq(session.userId, userId));
 
+const delivered = new Map<string, string>();
+
+/** Delivers the person's newest email to memory, as the worker would, and returns its words. */
 export async function lastEmailTo(address: string): Promise<string> {
-  const { rows } = await db.execute<{ text: string }>(
-    sql`select data->>'text' as text from pgboss.job where name = 'email.send' and data->>'to' = ${address} order by created_on desc limit 1`,
-  );
-  return rows[0]?.text ?? '';
+  const [newest] = await db
+    .select({ id: notification.id })
+    .from(notification)
+    .innerJoin(user, eq(user.id, notification.recipientUserId))
+    .where(and(eq(user.email, address), eq(notification.byEmail, true)))
+    .orderBy(desc(notification.createdAt))
+    .limit(1);
+  if (!newest) return '';
+  if (!delivered.has(newest.id))
+    await createDelivery(db, {
+      send: async (message) => void delivered.set(newest.id, message.text),
+    })({ notificationId: newest.id });
+  return delivered.get(newest.id) ?? '';
 }

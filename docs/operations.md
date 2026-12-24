@@ -44,15 +44,15 @@ CI has never run because there is no hosted repository.
 
 ## Monitoring
 
-| Signal                           | Alert when             | First action                                  |
-| -------------------------------- | ---------------------- | --------------------------------------------- |
-| `/api/health` from outside       | Two failures in a row  | Check database, then app process              |
-| Failed jobs (`*.failed`)         | Any                    | Find the cause; retry only if safe            |
-| Oldest waiting job               | Over 10 minutes        | Check the worker                              |
-| App errors                       | Unusual rise           | Compare with the latest release               |
-| Payment mismatches               | Any                    | Finance and technical contact review together |
-| Backup                           | Missing or failed      | Run again the same day                        |
-| Disk, memory, certificate expiry | 80% used; 21 days left | Extend or renew                               |
+| Signal                           | Alert when             | First action                                              |
+| -------------------------------- | ---------------------- | --------------------------------------------------------- |
+| `/api/health` from outside       | Two failures in a row  | Check database, then app process                          |
+| Failed jobs (`*.failed`)         | Any                    | Follow the [failed jobs runbook](runbooks/failed-jobs.md) |
+| Oldest waiting job               | Over 10 minutes        | Check the worker                                          |
+| App errors                       | Unusual rise           | Compare with the latest release                           |
+| Payment mismatches               | Any                    | Finance and technical contact review together             |
+| Backup                           | Missing or failed      | Run again the same day                                    |
+| Disk, memory, certificate expiry | 80% used; 21 days left | Extend or renew                                           |
 
 Limits are starting points for D20, not agreed service levels. Tools and contacts are not chosen.
 

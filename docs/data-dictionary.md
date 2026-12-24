@@ -133,44 +133,67 @@ Append-only. The database refuses changes and deletion.
 | `reason`                   | Required by the business rule for decisions     |
 | `metadata`                 | IDs, statuses and counts only                   |
 
-| Events                                                                                                                                                              | Seen by          |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `session.created`, `session.ended`, `sign_in.failed`, `email.confirmed`, `password.reset`, `password.changed`, `identity.confirmed`, `two_step.*`, `access.refused` | President and IT |
-| `role.*`, `access_request.*`, `access.viewed`, `audit.viewed`, `export.created`, `sample_data.created`                                                              | President        |
+| Events                                                                                                                                                                             | Seen by          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `session.created`, `session.ended`, `sign_in.failed`, `email.confirmed`, `password.reset`, `password.changed`, `identity.confirmed`, `two_step.*`, `job.retried`, `access.refused` | President and IT |
+| `role.*`, `access_request.*`, `access.viewed`, `audit.viewed`, `file.*`, `export.created`, `sample_data.created`                                                                   | President        |
 
 An unknown email address is recorded as "unknown", never as typed. Repeated refusals of one page are recorded once a minute.
 
 ## Background jobs
 
-Tables in the `pgboss` schema belong to the job library and are not described here. The only queue is `email.send`, whose
-payload is **P** and **S** (`to`, `subject`, `text`, which may hold a one-time link). Payloads are kept for at most three days
-if unsent and one day once finished. Failures move to `email.send.failed`.
+Tables in the `pgboss` schema belong to the job library and are not described here. Every payload is one internal ID.
+
+| Queue                           | Payload           | Purpose                                                                        |
+| ------------------------------- | ----------------- | ------------------------------------------------------------------------------ |
+| `message.send`                  | `notificationId`  | Send one message by email                                                      |
+| `file.check`, `file.erase`      | `fileId`          | Check a quarantined file. Erase a removed one                                  |
+| `import.run`, `document.create` | An ID             | Reserved. Refused until P12, P21 and P29                                       |
+| `email.send`                    | **P**, **S** text | Emails queued before P09. Finished by the worker, never added to. Remove later |
+
+Unsent jobs are kept for 14 days and finished ones for a day. After the last attempt a job moves to `<queue>.failed` and stays 90 days
+(3 for `email.send`). Only our own short code is kept as the reason, never the provider's words.
 
 ## Shared records
 
 ### `stored_file`
 
-Details of a private file. The file itself will live in private storage (P09). Serves SEC-07.
+Details of a private file. The file itself lives in private storage. A file is checked once, and the row is never deleted. Serves SEC-07.
 
-| Column                                | Meaning                                                     |
-| ------------------------------------- | ----------------------------------------------------------- |
-| `id`, `storage_key`                   | Key, and the unique place in storage                        |
-| `original_name`                       | **P** Name when uploaded                                    |
-| `content_type`, `byte_size`, `sha256` | Type, size and fingerprint                                  |
-| `scan_status`                         | pending, clean or rejected                                  |
-| `uploaded_by`, `created_at`           | Who and when                                                |
-| `removed_at`, `remove_reason`         | The file was removed under a retention rule. This row stays |
+| Column                                              | Meaning                                                                     |
+| --------------------------------------------------- | --------------------------------------------------------------------------- |
+| `id`, `storage_key`                                 | Key, and the unique place in storage                                        |
+| `kind`                                              | One of the six kinds. Empty for rows made before P09, which nobody can open |
+| `original_name`                                     | **P** Name when uploaded                                                    |
+| `content_type`, `byte_size`, `sha256`               | Type, size and fingerprint                                                  |
+| `scan_status`                                       | pending, clean or rejected                                                  |
+| `uploaded_by`, `created_at`                         | Who and when                                                                |
+| `checked_at`, `refusal`                             | When it was checked, and why it was refused                                 |
+| `released_type`, `released_size`, `released_sha256` | The file people can open. A redrawn headshot differs from the upload        |
+| `removed_at`, `remove_reason`                       | The file was refused, or removed for a reason given. This row stays         |
 
 ### `notification`
 
 One row per intended message, so none is sent twice. The job queue delivers it. Serves OPS-05, MEM-12.
 
-| Column                               | Meaning                                                                      |
-| ------------------------------------ | ---------------------------------------------------------------------------- |
-| `id`, `dedupe_key`                   | Key, and a unique name for the message, such as one reminder for one invoice |
-| `kind`, `target_type`, `target_id`   | What it is about                                                             |
-| `recipient_user_id`                  | Who receives it. The address is looked up when sending                       |
-| `status`, `created_at`, `settled_at` | queued, sent, failed or cancelled, with times                                |
+| Column                                 | Meaning                                                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `id`, `dedupe_key`                     | Key, and a unique name for the message, such as one reminder for one invoice                                  |
+| `kind`, `target_type`, `target_id`     | What it is about                                                                                              |
+| `recipient_user_id`                    | Who receives it. The address is looked up when sending                                                        |
+| `status`, `created_at`, `settled_at`   | queued, sending, held (no email service), sent, failed or cancelled, with times. Sent and cancelled are final |
+| `by_email`, `in_portal`, `read_at`     | Where it appears, and when the person read it                                                                 |
+| `attempts`, `claimed_at`, `last_error` | Number of tries, when the last began, and a short code. Never an address                                      |
+
+### `optional_message_choice`
+
+Append-only. Each answer about optional messages. The latest counts, and no answer means no. Nothing optional exists yet. Serves MEM-12.
+
+| Column                 | Meaning                                       |
+| ---------------------- | --------------------------------------------- |
+| `id`, `user_id`        | Key and person                                |
+| `agreed`               | Yes or no                                     |
+| `wording`, `chosen_at` | Which version of the words they saw, and when |
 
 ### `approval_request`
 

@@ -3,12 +3,13 @@ import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
 import { twoFactor } from 'better-auth/plugins';
+import { randomUUID } from 'node:crypto';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { recordAudit } from '../audit/record';
 import { getEnv } from '../config/env';
 import { getDatabase } from '../database/client';
 import * as schema from '../database/schema';
-import { enqueue } from '../jobs/client';
+import { queueMessage } from '../messages/queue';
 import { clearLimit, withinLimit } from './limits';
 import { longestSessionHours } from './session-rules';
 import { idleEnd } from './session-time';
@@ -140,11 +141,18 @@ function createAuth() {
       requireEmailVerification: true,
       minPasswordLength: 12,
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: async ({ user, token }) => {
-        await enqueue(db, 'email.send', {
-          to: user.email,
-          subject: 'Reset your ICF Nigeria Portal password',
-          text: `Use this link within one hour to choose a new password:\n\n${env.APP_URL}/reset-password?token=${token}\n\nIf you did not ask for this, you can ignore this email.`,
+      sendResetPassword: async ({ user: person, token }) => {
+        // The library made its link already. Ours is made when the email goes, so it is never stored.
+        await db.transaction(async (tx) => {
+          await tx
+            .delete(verification)
+            .where(eq(verification.identifier, `reset-password:${token}`));
+          await queueMessage(tx, {
+            kind: 'auth.password_reset',
+            to: person.id,
+            about: ['user', person.id],
+            key: randomUUID(),
+          });
         });
       },
       onPasswordReset: async ({ user: person }) => {
@@ -156,15 +164,16 @@ function createAuth() {
     },
     emailVerification: {
       sendOnSignIn: true,
-      sendVerificationEmail: async ({ user, url }) => {
-        // Decided here, so nobody can send a person a genuine link that leads somewhere else.
-        const link = new URL(url);
-        link.searchParams.set('callbackURL', '/verify-email?confirmed=1');
-        await enqueue(db, 'email.send', {
-          to: user.email,
-          subject: 'Confirm your email address',
-          text: `Use this link to confirm your email address:\n\n${link}`,
-        });
+      sendVerificationEmail: async ({ user: person }) => {
+        // The link is made when the email goes, and always leads back to this portal.
+        await db.transaction((tx) =>
+          queueMessage(tx, {
+            kind: 'auth.email_confirm',
+            to: person.id,
+            about: ['user', person.id],
+            key: randomUUID(),
+          }),
+        );
       },
       afterEmailVerification: async (person) => audit(person.id, 'email.confirmed'),
     },

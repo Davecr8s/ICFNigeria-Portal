@@ -1,14 +1,31 @@
 import { sql } from 'drizzle-orm';
-import { bigint, check, index, pgTable, smallint, text, unique, uuid } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  boolean,
+  check,
+  index,
+  integer,
+  pgTable,
+  smallint,
+  text,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { fileKinds, refusals } from '../../files/kinds';
 import { roles } from '../../permissions/roles';
 import { user } from './access';
 import { createdAt, instant, key, oneOf } from './columns';
 
-/** Details of a private file. The file itself lives in private storage (step P09). */
+/**
+ * Details of a private file. The file itself lives in private storage. It opens only when it is clean,
+ * not removed, and linked to a record the person may see: see src/platform/files/access.ts.
+ */
 export const storedFile = pgTable(
   'stored_file',
   {
     id: key(),
+    /** Empty only for rows made before P09, which nobody can open. */
+    kind: text('kind', { enum: fileKinds }),
     storageKey: text('storage_key').notNull().unique(),
     originalName: text('original_name').notNull(),
     contentType: text('content_type').notNull(),
@@ -21,18 +38,34 @@ export const storedFile = pgTable(
     createdAt: createdAt(),
     removedAt: instant('removed_at'),
     removeReason: text('remove_reason'),
+    // The file that was let out of quarantine. A rebuilt headshot differs from what was uploaded.
+    checkedAt: instant('checked_at'),
+    refusal: text('refusal'),
+    releasedType: text('released_type'),
+    releasedSize: bigint('released_size', { mode: 'number' }),
+    releasedSha256: text('released_sha256'),
   },
   (t) => [
     oneOf('stored_file_scan_status', t.scanStatus, ['pending', 'clean', 'rejected']),
     check('stored_file_size', sql`${t.byteSize} > 0`),
     check('stored_file_sha256', sql`${t.sha256} ~ '^[0-9a-f]{64}$'`),
     check('stored_file_removal', sql`(${t.removedAt} is null) = (${t.removeReason} is null)`),
+    oneOf('stored_file_kind', t.kind, fileKinds),
+    oneOf('stored_file_refusal', t.refusal, Object.keys(refusals)),
+    check(
+      'stored_file_checked',
+      sql`(${t.scanStatus} = 'clean') = (num_nonnulls(${t.releasedType}, ${t.releasedSize}, ${t.releasedSha256}) = 3) and (${t.scanStatus} = 'rejected') = (${t.refusal} is not null) and (${t.scanStatus} = 'pending') = (${t.checkedAt} is null)`,
+    ),
+    index('stored_file_uploader_idx').on(t.uploadedBy, t.createdAt),
   ],
 );
 
-const notificationStatuses = ['queued', 'sent', 'failed', 'cancelled'] as const;
+const notificationStatuses = ['queued', 'sending', 'held', 'sent', 'failed', 'cancelled'] as const;
 
-/** One row per intended message. The job queue delivers it; this stops it being sent twice. */
+/**
+ * One row per intended message. The job queue delivers it; this stops it being sent twice. The words
+ * come from the kind, so no personal details or links are kept here.
+ */
 export const notification = pgTable(
   'notification',
   {
@@ -45,11 +78,41 @@ export const notification = pgTable(
     status: text('status', { enum: notificationStatuses }).notNull().default('queued'),
     createdAt: createdAt(),
     settledAt: instant('settled_at'),
+    byEmail: boolean('by_email').notNull().default(true),
+    inPortal: boolean('in_portal').notNull().default(false),
+    readAt: instant('read_at'),
+    attempts: integer('attempts').notNull().default(0),
+    claimedAt: instant('claimed_at'),
+    lastError: text('last_error'),
   },
   (t) => [
     oneOf('notification_status', t.status, notificationStatuses),
     index('notification_target_idx').on(t.targetType, t.targetId),
+    index('notification_recipient_idx').on(t.recipientUserId, t.createdAt),
+    index('notification_waiting_idx')
+      .on(t.createdAt)
+      .where(sql`${t.status} in ('queued', 'sending', 'held')`),
+    check('notification_error_code', sql`${t.lastError} ~ '^[a-z_]{1,40}$'`),
   ],
+);
+
+/**
+ * Append-only. Whether a person agreed to optional messages, such as news. The latest row counts, and
+ * no row means no. Nothing optional can be sent yet: the wording and purpose wait for D21 and D24.
+ */
+export const optionalMessageChoice = pgTable(
+  'optional_message_choice',
+  {
+    id: key(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    agreed: boolean('agreed').notNull(),
+    /** The version of the words the person was shown. */
+    wording: text('wording').notNull(),
+    chosenAt: instant('chosen_at').notNull().defaultNow(),
+  },
+  (t) => [index('optional_message_choice_user_idx').on(t.userId, t.chosenAt)],
 );
 
 export const approvalKinds = [
