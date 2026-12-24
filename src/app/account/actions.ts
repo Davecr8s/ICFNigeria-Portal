@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { requireActor } from '@/platform/auth/access';
+import { requireActor, requireConfirmation } from '@/platform/auth/access';
 import {
   changePassword,
   confirmIdentity,
@@ -11,6 +11,8 @@ import {
   replaceBackupCodes,
   type AccountResult,
 } from '@/platform/auth/account';
+import { requestOwnEmailChange, type EmailChangeResult } from '@/platform/auth/email-change';
+import { getDatabase } from '@/platform/database/client';
 import type { FormState } from '../action-form';
 import { safeReturn } from './safe-return';
 
@@ -47,6 +49,21 @@ export async function changePasswordAction(_: FormState, form: FormData): Promis
   if (result !== 'ok') return { error: problems[result] };
   revalidatePath('/account/security');
   return { done: 'Your password has been changed and your other sessions have ended.' };
+}
+
+const emailProblems: Record<Exclude<EmailChangeResult, 'sent'>, string> = {
+  invalid_email: 'Check the new email address.',
+  confirmation_needed: 'Confirm that it is you, then try again.',
+  too_many: 'Too many requests. Try again in an hour.',
+  recovery_open: 'ICF Nigeria is already moving this account to another address.',
+};
+
+export async function changeEmailAction(_: FormState, form: FormData): Promise<FormState> {
+  const actor = await requireActor();
+  requireConfirmation(actor, '/account/security');
+  const result = await requestOwnEmailChange(getDatabase(), actor, form.get('email'));
+  if (result !== 'sent') return { error: emailProblems[result] };
+  return { done: 'Open the link we sent to the new address. It works for 24 hours.' };
 }
 
 export async function replaceBackupCodesAction(_: FormState, form: FormData): Promise<FormState> {

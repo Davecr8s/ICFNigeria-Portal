@@ -13,7 +13,7 @@ in the step named.
 
 | Module        | Owns                                                            | Planned commands                                                                                                                                                                                                                 | Planned queries                                                                                                                     | Step            |
 | ------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| identity      | Member, Chapter ID, Global evidence, profile, Chapter status    | link Global ID, merge, request and approve protected change, change status                                                                                                                                                       | own profile, directory                                                                                                              | P13, P14        |
+| identity      | Member, Chapter ID, Global evidence, profile, Chapter status    | edit profile. Built: request, decide and withdraw a protected change, invite, cancel and answer an invitation                                                                                                                    | directory. Built: member list, one member, own record, status requests                                                              | P13, P14        |
 | membership    | Application, import, term                                       | open renewal, evaluate activation. Built: start, check, decide a row of, approve, cancel and export an import, save step, add and remove document, submit, reply, withdraw, assign, review document, request information, decide | renewal status. Built: own application, application list, one application for review, totals for the Board, import list, one import | P10 to P12, P16 |
 | finance       | Fee schedule, invoice, payment, allocation, receipt, settlement | issue and void invoice, start checkout, post verified payment, propose and approve match, reverse                                                                                                                                | balance, ledger, exceptions, reconciliation                                                                                         | P15, P17 to P21 |
 | education     | Event, registration, attendance, certificate                    | publish, register, import attendance, submit and approve list, issue, withdraw                                                                                                                                                   | calendar, attendance review, own certificates                                                                                       | P26 to P30      |
@@ -25,16 +25,17 @@ For example, posting a payment asks membership to evaluate activation; finance n
 
 ## HTTP endpoints
 
-| Endpoint                      | State          | Contract                                                                                  |
-| ----------------------------- | -------------- | ----------------------------------------------------------------------------------------- |
-| `GET /api/health`             | Exists         | 200 or 503 with `status` and `database`. No detail about a fault                          |
-| `/api/auth/*`                 | Exists         | Managed by Better Auth. Registration is closed                                            |
-| `GET /go`                     | Exists         | Redirects a signed-in person to their area                                                |
-| `POST /api/webhooks/payments` | _Planned, P18_ | See below                                                                                 |
-| `POST /api/join`              | Exists         | An email address, from our own pages only. The same 200 for every valid address           |
-| `POST /api/files`             | Exists         | One file and its kind, from our own pages only. 201 with an ID, or a named problem        |
-| `POST /api/imports`           | Exists         | The log of one import as CSV, with a reason, from our own pages only. Membership Director |
-| `GET /api/files/{id}`         | Exists         | Needs a two-minute link for this session, and permission. Every refusal is the same 404   |
+| Endpoint                      | State          | Contract                                                                                                |
+| ----------------------------- | -------------- | ------------------------------------------------------------------------------------------------------- |
+| `GET /api/health`             | Exists         | 200 or 503 with `status` and `database`. No detail about a fault                                        |
+| `/api/auth/*`                 | Exists         | Managed by Better Auth. Registration is closed                                                          |
+| `GET /go`                     | Exists         | Redirects a signed-in person to their area                                                              |
+| `POST /api/webhooks/payments` | _Planned, P18_ | See below                                                                                               |
+| `POST /api/join`              | Exists         | An email address, from our own pages only. The same 200 for every valid address                         |
+| `POST /api/email-change`      | Exists         | The token from the email, from our own pages only. 200 with the next address, or 400 for every bad link |
+| `POST /api/files`             | Exists         | One file and its kind, from our own pages only. 201 with an ID, or a named problem                      |
+| `POST /api/imports`           | Exists         | The log of one import as CSV, with a reason, from our own pages only. Membership Director               |
+| `GET /api/files/{id}`         | Exists         | Needs a two-minute link for this session, and permission. Every refusal is the same 404                 |
 
 ## Files and messages
 
@@ -62,17 +63,19 @@ For example, posting a payment asks membership to evaluate activation; finance n
 
 These steps belong in one transaction, together with their audit event and jobs:
 
-| Action                   | Written together                                                                | What makes a repeat harmless                                            |
-| ------------------------ | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Send an application      | Version, agreements, application change, possible matches, messages             | One open application; a sent one answers with its reference             |
-| Decide an application    | Application change, message and, on approval, pending member, profile and claim | The starting status and the version on screen must be current           |
-| Commit an import         | Approval, member records or findings, an outcome for every row                  | One commit for each import; rows are sorted again and must be unchanged |
-| Issue an invoice         | Lines, then status issued                                                       | Unique invoice reference                                                |
-| Post a payment           | Attempt verified, payment, allocation, receipt                                  | Provider and its reference are unique                                   |
-| Post an unclear transfer | Payment, one allocation and receipt per approved line                           | A bank entry and a match post once                                      |
-| Refund                   | Adjustment posted, allocation reversed, any new allocation                      | An allocation is reversed once                                          |
-| Issue certificates       | Certificate per approved item, notification                                     | One certificate per item                                                |
-| Change Chapter status    | Status change (updates the member), membership term if one starts               | The starting status must be current                                     |
+| Action                     | Written together                                                                | What makes a repeat harmless                                            |
+| -------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Send an application        | Version, agreements, application change, possible matches, messages             | One open application; a sent one answers with its reference             |
+| Decide an application      | Application change, message and, on approval, pending member, profile and claim | The starting status and the version on screen must be current           |
+| Commit an import           | Approval, member records or findings, an outcome for every row                  | One commit for each import; rows are sorted again and must be unchanged |
+| Approve a protected change | Approval, end of the old value, new value or merge, messages                    | One open request of each kind; the old value must be unchanged          |
+| Confirm a new email        | New address, end of all sessions, message to the old address                    | The link works once                                                     |
+| Issue an invoice           | Lines, then status issued                                                       | Unique invoice reference                                                |
+| Post a payment             | Attempt verified, payment, allocation, receipt                                  | Provider and its reference are unique                                   |
+| Post an unclear transfer   | Payment, one allocation and receipt per approved line                           | A bank entry and a match post once                                      |
+| Refund                     | Adjustment posted, allocation reversed, any new allocation                      | An allocation is reversed once                                          |
+| Issue certificates         | Certificate per approved item, notification                                     | One certificate per item                                                |
+| Change Chapter status      | Status change (updates the member), membership term if one starts               | The starting status must be current                                     |
 
 ## Errors
 

@@ -36,6 +36,9 @@ An outline for the foundation. It is reviewed in full at playbook step P34 and i
 ## Things to know
 
 - Queued messages hold no address, words or link. A reset link exists from the moment of sending until it is used or expires.
+- A link to confirm a new email is stored only as a fingerprint. Opening it changes nothing until a person presses the button.
+- Whoever controls a member's mailbox can reset that member's password. A lost email therefore needs two people from Membership, and the old
+  address is warned.
 - Locally, emails with working links are saved as files in `.data/email`. Staging and production refuse that setting.
 - `package.json` overrides an old `esbuild` nested inside `drizzle-kit` that had a security advisory. Remove the
   override when `drizzle-kit` drops it.

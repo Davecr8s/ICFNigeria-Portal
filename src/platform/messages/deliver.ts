@@ -1,10 +1,11 @@
 import { createEmailVerificationToken } from 'better-auth/api';
 import { and, eq, inArray, lt, or, sql } from 'drizzle-orm';
+import { createEmailChangeLink } from '../auth/email-change';
 import { createPasswordLink } from '../auth/links';
 import { isDeployed, isTestIdentity } from '../auth/test-identity';
 import { getEnv } from '../config/env';
 import type { Database } from '../database/client';
-import { notification, user } from '../database/schema';
+import { emailChange, notification, user } from '../database/schema';
 import type { EmailSender } from '../email/email';
 import { JobError } from '../jobs/run';
 import { isMessageKind, messageKind, type MessageKind } from './kinds';
@@ -24,6 +25,7 @@ async function linkFor(
   db: Database,
   kind: MessageKind,
   person: Person | undefined,
+  changeId: string | undefined,
 ): Promise<string | null> {
   const { APP_URL, AUTH_SECRET } = getEnv();
   const hours = kind.linkHours ?? 1;
@@ -43,6 +45,9 @@ async function linkFor(
       const query = new URLSearchParams({ token, callbackURL: '/verify-email?confirmed=1' });
       return `${APP_URL}/api/auth/verify-email?${query}`;
     }
+    case 'change_email':
+      if (!changeId) throw new Error('This link needs a change of address');
+      return createEmailChangeLink(db, changeId);
     case 'sign_in':
       return `${APP_URL}/sign-in`;
     default:
@@ -110,7 +115,16 @@ export function createDelivery(db: Database, sender: EmailSender | null) {
       : [];
     const mailbox = message.recipientMailbox;
     if (!person && !mailbox) return settle('cancelled', 'no_recipient');
-    const address = person?.email ?? mailboxAddress(mailbox!);
+    // A message about a change of address goes to one of its two addresses, whichever is in use by now.
+    const [change] = kind.sentTo
+      ? await db.select().from(emailChange).where(eq(emailChange.id, message.targetId))
+      : [];
+    if (kind.sentTo && !change) return settle('cancelled', 'no_recipient');
+    if (kind.sentTo === 'new_address' && (change!.settledAt || change!.expiresAt < new Date()))
+      return settle('cancelled', 'not_needed');
+    const address = change
+      ? change[kind.sentTo === 'new_address' ? 'newEmail' : 'oldEmail']
+      : (person?.email ?? mailboxAddress(mailbox!));
     if (!address) return settle('held', 'no_mailbox');
     if (isDeployed(getEnv().APP_ENV) && isTestIdentity(address))
       return settle('cancelled', 'test_address');
@@ -124,7 +138,7 @@ export function createDelivery(db: Database, sender: EmailSender | null) {
     if (!sender) return settle('held', 'not_configured');
 
     try {
-      const link = await linkFor(db, kind, person);
+      const link = await linkFor(db, kind, person, change?.id);
       await sender.send({
         key: `${message.kind}-${message.id}`,
         stream: kind.stream,

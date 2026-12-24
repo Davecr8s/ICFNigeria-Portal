@@ -21,6 +21,7 @@ Sign in as `member@example.test`, or as staff such as `secretary@example.test`. 
 two-step verification first, so have an authenticator app ready. Emails are saved to `.data/email` and never sent.
 To apply as a new person, open http://localhost:3000/join, enter an invented `@example.test` address, then open the link in the newest file in `.data/email`.
 To review it, sign in as `membership-director@example.test` and open Membership.
+To see member records, open Members there. To decide about a suspension, sign in as `president@example.test` and open Membership status requests.
 To try files, sign in as a member and open http://localhost:3000/style-guide/files with the worker running. Use invented files only.
 
 ## Commands

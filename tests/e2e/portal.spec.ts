@@ -15,12 +15,29 @@ const member = [
 const allowed: Record<Role, string[]> = {
   applicant: ['/application', '/application/form'],
   member,
-  membership_director: ['/staff', '/staff/membership', '/staff/membership/imports'],
-  membership_support: ['/staff', '/staff/membership', '/staff/membership/imports'],
+  membership_director: [
+    '/staff',
+    '/staff/membership',
+    '/staff/membership/imports',
+    '/staff/membership/members',
+  ],
+  membership_support: [
+    '/staff',
+    '/staff/membership',
+    '/staff/membership/imports',
+    '/staff/membership/members',
+  ],
   finance_director: ['/staff', '/staff/finance'],
   education_director: ['/staff', '/staff/education'],
   education_team: ['/staff', '/staff/education'],
-  president: ['/board', '/staff', '/staff/governance', '/staff/access', '/staff/audit'],
+  president: [
+    '/board',
+    '/staff',
+    '/staff/governance',
+    '/staff/status',
+    '/staff/access',
+    '/staff/audit',
+  ],
   vice_president: ['/board'],
   board_member: ['/board'],
   secretary: ['/staff', '/staff/governance', '/staff/access'],
@@ -67,7 +84,7 @@ test('a member sees their own account and no invented figures', async ({ page })
   await expect(page.getByRole('main')).toContainText('not open here yet');
   await expect(page.getByRole('main')).not.toContainText(/\d/);
   await page.getByRole('link', { name: 'View your profile' }).click();
-  await expect(page.getByText('Synthetic member', { exact: true })).toBeVisible();
+  await expect(page.getByText('Synthetic member', { exact: true })).toHaveCount(2);
   await expect(page.getByRole('link', { name: 'Your profile' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -94,6 +111,7 @@ test('protected pages fit every screen size', async ({ page }) => {
       '/board',
       '/staff/governance',
       '/staff/access',
+      '/staff/status',
       '/staff/audit',
       '/account/security',
       '/account/messages',

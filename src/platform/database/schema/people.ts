@@ -1,8 +1,18 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, date, index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  date,
+  index,
+  pgTable,
+  text,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
 import { user } from './access';
 import { createdAt, instant, key, oneOf, steps, updatedAt } from './columns';
-import { storedFile } from './shared';
+import { approvalRequest, storedFile } from './shared';
 import { chapterStatuses, chapterTransitions } from './transitions';
 
 /**
@@ -48,6 +58,10 @@ export const chapterStatusChange = pgTable(
     toStatus: text('to_status', { enum: chapterStatuses }).notNull(),
     reason: text('reason').notNull(),
     actorId: text('actor_id').references(() => user.id, { onDelete: 'restrict' }),
+    // Needed to suspend, to lift a suspension and to close a membership. See migration 0009.
+    requestId: uuid('request_id')
+      .unique()
+      .references((): AnyPgColumn => memberRequest.id, { onDelete: 'restrict' }),
     changedAt: instant('changed_at').notNull().defaultNow(),
   },
   (t) => [
@@ -162,5 +176,153 @@ export const globalStatusCheck = pgTable(
   (t) => [
     oneOf('global_status_check_status', t.status, globalStatuses),
     index('global_status_check_member_idx').on(t.memberId, t.recordedAt),
+  ],
+);
+
+export const memberRequestKinds = [
+  'global_id',
+  'global_id_end',
+  'credential',
+  'merge',
+  'link_account',
+  'recover_email',
+  'chapter_status',
+] as const;
+export const mergeBases = ['document', 'global_id', 'contact', 'name_or_email'] as const;
+
+/**
+ * A protected change that one person asks for and another decides. The reason and the decision are in the
+ * shared approval tables. `value` is the new one, and `old_value` what stood there when it was asked.
+ */
+export const memberRequest = pgTable(
+  'member_request',
+  {
+    id: key(),
+    approvalRequestId: uuid('approval_request_id')
+      .notNull()
+      .unique()
+      .references(() => approvalRequest.id, { onDelete: 'restrict' }),
+    kind: text('kind', { enum: memberRequestKinds }).notNull(),
+    memberId: uuid('member_id')
+      .notNull()
+      .references(() => member.id, { onDelete: 'restrict' }),
+    /** The duplicate, for a merge. It is closed and linked, never deleted. */
+    otherMemberId: uuid('other_member_id').references(() => member.id, { onDelete: 'restrict' }),
+    value: text('value'),
+    oldValue: text('old_value'),
+    validUntil: date('valid_until'),
+    /** The day the evidence describes. */
+    evidenceOn: date('evidence_on'),
+    basis: text('basis', { enum: mergeBases }),
+    evidenceFileId: uuid('evidence_file_id').references(() => storedFile.id, {
+      onDelete: 'restrict',
+    }),
+    createdAt: createdAt(),
+    /** Set once approved, returned or withdrawn. */
+    settledAt: instant('settled_at'),
+    appliedAt: instant('applied_at'),
+  },
+  (t) => [
+    oneOf('member_request_kind', t.kind, memberRequestKinds),
+    oneOf('member_request_basis', t.basis, mergeBases),
+    check(
+      'member_request_merge',
+      sql`(${t.kind} = 'merge') = (${t.otherMemberId} is not null) and (${t.kind} = 'merge') = (${t.basis} is not null) and ${t.otherMemberId} is distinct from ${t.memberId}`,
+    ),
+    check(
+      'member_request_value',
+      sql`(${t.value} is null) = (${t.kind} in ('merge', 'global_id_end'))`,
+    ),
+    check('member_request_applied', sql`${t.appliedAt} is null or ${t.settledAt} is not null`),
+    uniqueIndex('member_request_one_open')
+      .on(t.memberId, t.kind)
+      .where(sql`${t.settledAt} is null`),
+    index('member_request_open_idx').on(t.settledAt, t.createdAt),
+  ],
+);
+
+/** Two records of one person, joined. Nothing moves except the account: the history stays where it was written. */
+export const memberMerge = pgTable('member_merge', {
+  requestId: uuid('request_id')
+    .primaryKey()
+    .references(() => memberRequest.id, { onDelete: 'restrict' }),
+  /** The record that stays in use. */
+  memberId: uuid('member_id')
+    .notNull()
+    .references(() => member.id, { onDelete: 'restrict' }),
+  duplicateMemberId: uuid('duplicate_member_id')
+    .notNull()
+    .unique()
+    .references(() => member.id, { onDelete: 'restrict' }),
+  accountMoved: boolean('account_moved').notNull(),
+  mergedAt: instant('merged_at').notNull().defaultNow(),
+});
+
+export const inviteAnswers = ['accepted', 'declined', 'cancelled'] as const;
+
+/** Offers a record to one account. The person signs in with that address and says that the record is theirs. */
+export const memberInvite = pgTable(
+  'member_invite',
+  {
+    id: key(),
+    memberId: uuid('member_id')
+      .notNull()
+      .references(() => member.id, { onDelete: 'restrict' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    /** Set when the address already had an account, so two people agreed. */
+    requestId: uuid('request_id')
+      .unique()
+      .references(() => memberRequest.id, { onDelete: 'restrict' }),
+    reason: text('reason').notNull(),
+    invitedBy: text('invited_by')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    createdAt: createdAt(),
+    expiresAt: instant('expires_at').notNull(),
+    answer: text('answer', { enum: inviteAnswers }),
+    answeredAt: instant('answered_at'),
+  },
+  (t) => [
+    oneOf('member_invite_answer', t.answer, inviteAnswers),
+    check('member_invite_answered', sql`(${t.answer} is null) = (${t.answeredAt} is null)`),
+    uniqueIndex('member_invite_one_per_member')
+      .on(t.memberId)
+      .where(sql`${t.answer} is null`),
+    uniqueIndex('member_invite_one_per_user')
+      .on(t.userId)
+      .where(sql`${t.answer} is null`),
+  ],
+);
+
+export const emailChangeResults = ['used', 'cancelled'] as const;
+
+/** A new sign-in address that waits until someone opens the link sent to it. Holds a fingerprint of the link only. */
+export const emailChange = pgTable(
+  'email_change',
+  {
+    id: key(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    /** Set for a recovery that Membership approved. Empty when the person asked while signed in. */
+    requestId: uuid('request_id')
+      .unique()
+      .references(() => memberRequest.id, { onDelete: 'restrict' }),
+    oldEmail: text('old_email').notNull(),
+    newEmail: text('new_email').notNull(),
+    tokenHash: text('token_hash').unique(),
+    createdAt: createdAt(),
+    expiresAt: instant('expires_at').notNull(),
+    result: text('result', { enum: emailChangeResults }),
+    settledAt: instant('settled_at'),
+  },
+  (t) => [
+    oneOf('email_change_result', t.result, emailChangeResults),
+    check('email_change_settled', sql`(${t.result} is null) = (${t.settledAt} is null)`),
+    uniqueIndex('email_change_one_open')
+      .on(t.userId)
+      .where(sql`${t.settledAt} is null`),
   ],
 );

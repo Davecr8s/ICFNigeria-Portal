@@ -27,6 +27,7 @@ describe('parseEnv', () => {
         SCAN_MODE: 'disabled',
         APPLICATIONS_MODE: 'closed',
         IMPORTS_MODE: 'closed',
+        STATUS_CHANGES_MODE: 'closed',
       });
     }
     expect(
@@ -56,6 +57,13 @@ describe('parseEnv', () => {
         expect(() => parseEnv({ ...settings, IMPORTS_MODE: 'open' })).toThrow(
           `${name}: is required before imports open`,
         );
+  });
+
+  it('keeps status changes closed outside this computer until the rules are approved', () => {
+    expect(parseEnv(base).STATUS_CHANGES_MODE).toBe('closed');
+    expect(parseEnv({ ...base, STATUS_CHANGES_MODE: 'open' }).STATUS_CHANGES_MODE).toBe('open');
+    for (const settings of [staging, production])
+      expect(() => parseEnv({ ...settings, STATUS_CHANGES_MODE: 'open' })).toThrow('D28');
   });
 
   it('treats an empty public link as not confirmed', () => {

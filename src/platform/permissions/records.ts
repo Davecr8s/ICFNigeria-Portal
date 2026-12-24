@@ -10,7 +10,8 @@ import {
   receipt,
   registration,
 } from '../database/schema';
-import { decideOwn, type Actor, type Decision, type Permission } from './policy';
+import { type Actor, type Decision, type Permission } from './policy';
+import { decideOwnInStanding, memberOwner } from './standing';
 
 /** Finds the account that owns a record. Every kind of personal record must be listed here. */
 const owners = {
@@ -20,16 +21,16 @@ const owners = {
       .from(application)
       .where(eq(application.id, id)),
   profile: (db: Executor, id: string) =>
-    db.select({ userId: member.userId }).from(member).where(eq(member.id, id)),
+    db.select({ userId: memberOwner }).from(member).where(eq(member.id, id)),
   invoice: (db: Executor, id: string) =>
     db
-      .select({ userId: member.userId })
+      .select({ userId: memberOwner })
       .from(invoice)
       .innerJoin(member, eq(member.id, invoice.memberId))
       .where(eq(invoice.id, id)),
   receipt: (db: Executor, id: string) =>
     db
-      .select({ userId: member.userId })
+      .select({ userId: memberOwner })
       .from(receipt)
       .innerJoin(allocation, eq(allocation.id, receipt.allocationId))
       .innerJoin(invoice, eq(invoice.id, allocation.invoiceId))
@@ -37,13 +38,13 @@ const owners = {
       .where(eq(receipt.id, id)),
   registration: (db: Executor, id: string) =>
     db
-      .select({ userId: member.userId })
+      .select({ userId: memberOwner })
       .from(registration)
       .innerJoin(member, eq(member.id, registration.memberId))
       .where(eq(registration.id, id)),
   certificate: (db: Executor, id: string) =>
     db
-      .select({ userId: member.userId })
+      .select({ userId: memberOwner })
       .from(certificate)
       .innerJoin(registration, eq(registration.id, certificate.registrationId))
       .innerJoin(member, eq(member.id, registration.memberId))
@@ -60,7 +61,8 @@ export async function decideRecord(
   id: string,
 ): Promise<Decision> {
   const permission: Permission = `own_${kind}:view`;
-  if (!z.uuid().safeParse(id).success) return decideOwn(actor, permission, null);
+  if (!z.uuid().safeParse(id).success)
+    return decideOwnInStanding(executor, actor, permission, null);
   const [row] = await owners[kind](executor, id);
-  return decideOwn(actor, permission, row?.userId ?? null);
+  return decideOwnInStanding(executor, actor, permission, row?.userId ?? null);
 }

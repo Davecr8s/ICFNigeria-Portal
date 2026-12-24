@@ -54,6 +54,18 @@ export const protectedRoutes = [
     anyOf: ['import:prepare'],
     inMenu: false,
   },
+  {
+    path: '/staff/membership/members',
+    label: 'Members',
+    anyOf: ['identity:view'],
+    inMenu: false,
+  },
+  {
+    path: '/staff/status',
+    label: 'Membership status requests',
+    anyOf: ['chapter_status:approve'],
+    inMenu: true,
+  },
   { path: '/staff/finance', label: 'Finance', anyOf: ['finance_workspace:view'], inMenu: true },
   {
     path: '/staff/education',
@@ -91,6 +103,8 @@ export const openRoutes = [
   '/account/security',
   '/account/messages',
   '/account/confirm',
+  '/account/claim',
+  '/email-change',
   '/no-access',
   '/go',
   '/style-guide',
@@ -101,6 +115,7 @@ export const openRoutes = [
   '/api/files',
   '/api/imports',
   '/api/join',
+  '/api/email-change',
   '/api/files/[id]',
   '/api/auth/[...all]',
 ];

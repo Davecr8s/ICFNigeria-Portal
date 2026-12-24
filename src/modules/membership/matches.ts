@@ -5,6 +5,7 @@ import {
   application,
   applicationMatch,
   member,
+  memberMerge,
   memberProfile,
   user,
   verifiedGlobalId,
@@ -82,7 +83,10 @@ export async function recordMatches(
     .leftJoin(
       verifiedGlobalId,
       and(eq(verifiedGlobalId.memberId, member.id), isNull(verifiedGlobalId.endedAt)),
-    );
+    )
+    // A joined record is history. The record that was kept has its details.
+    .leftJoin(memberMerge, eq(memberMerge.duplicateMemberId, member.id))
+    .where(isNull(memberMerge.duplicateMemberId));
   const others = await tx
     .select({ id: application.id, answers: application.answers, email: user.email })
     .from(application)

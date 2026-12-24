@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
-import { requirePermission } from '@/platform/auth/access';
+import { requirePermission, requireStanding } from '@/platform/auth/access';
 import { PageState } from '@/ui/page-state';
 import { accessTo, labelOf } from '@/app/routes';
 
 export const metadata: Metadata = { title: labelOf('/member/billing') };
 
 export default async function BillingPage() {
-  await requirePermission(...accessTo('/member/billing'));
+  const actor = await requirePermission(...accessTo('/member/billing'));
+  await requireStanding(actor, 'current', 'waiting');
   return (
     <>
       <h1 className="text-title">{labelOf('/member/billing')}</h1>

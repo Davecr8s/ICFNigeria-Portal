@@ -60,6 +60,7 @@ export async function createSampleRecords(db: Database): Promise<boolean> {
 
     const staff = await sampleStaff(tx);
     const members = await sampleMembers(tx, staff);
+    await sampleIdentity(tx, staff, members);
     await sampleApplications(tx, staff, members.dayo);
     await sampleImport(tx, staff, members);
     await sampleFinance(tx, staff, members);
@@ -141,6 +142,29 @@ async function sampleFile(tx: Transaction, name: string, uploadedBy: string) {
   return one(await tx.insert(s.storedFile).values(values).returning()).id;
 }
 
+/** A change to a member record, asked for by one person and approved by another. */
+async function approvedChange(
+  tx: Transaction,
+  requestedBy: string,
+  approver: [string, Role],
+  values: Omit<typeof s.memberRequest.$inferInsert, 'approvalRequestId'>,
+  apply: (requestId: string) => Promise<unknown>,
+) {
+  const approval = await approve(tx, 'member_change', requestedBy, [approver]);
+  const { id } = one(
+    await tx
+      .insert(s.memberRequest)
+      .values({ ...values, approvalRequestId: approval.id })
+      .returning(),
+  );
+  await approval.decide();
+  await apply(id);
+  await tx
+    .update(s.memberRequest)
+    .set({ settledAt: new Date(), appliedAt: new Date() })
+    .where(eq(s.memberRequest.id, id));
+}
+
 async function sampleMembers(tx: Transaction, staff: Staff) {
   type Status = (typeof s.chapterStatuses)[number];
   const create = async (
@@ -162,14 +186,27 @@ async function sampleMembers(tx: Transaction, staff: Staff) {
     );
     let fromStatus: Status | null = null;
     for (const [date, toStatus] of history) {
-      await tx.insert(s.chapterStatusChange).values({
+      const change = {
         memberId: id,
         fromStatus,
         toStatus,
         reason: `${label} history`,
         actorId: staff.membership_director,
         changedAt: at(date),
-      });
+      };
+      // Suspending and closing need the President.
+      if (fromStatus && (toStatus === 'suspended' || toStatus === 'closed'))
+        await approvedChange(
+          tx,
+          staff.membership_director,
+          [staff.president, 'president'],
+          { kind: 'chapter_status', memberId: id, oldValue: fromStatus, value: toStatus },
+          (requestId) =>
+            tx
+              .insert(s.chapterStatusChange)
+              .values({ ...change, actorId: staff.president, requestId }),
+        );
+      else await tx.insert(s.chapterStatusChange).values(change);
       fromStatus = toStatus;
     }
     return id;
@@ -237,11 +274,88 @@ async function sampleMembers(tx: Transaction, staff: Staff) {
   await tx.insert(s.membershipTerm).values([
     { ...term, memberId: members.ada, startsOn: '2024-01-01', endsOn: '2024-12-31' },
     { ...term, memberId: members.ada },
+    // Covers today, so that the member account opens the member area.
+    {
+      ...term,
+      memberId: members.ada,
+      startsOn: `${new Date().getUTCFullYear()}-01-01`,
+      endsOn: `${new Date().getUTCFullYear() + 1}-01-31`,
+    },
     { ...term, memberId: members.bayo },
     { ...term, memberId: members.efe, endedEarlyOn: '2025-02-01', endReason: `${label} ending` },
     { ...term, memberId: members.gozie },
   ]);
   return members;
+}
+
+/** A joined duplicate, a request that waits, an open invitation and a cancelled change of address. */
+async function sampleIdentity(tx: Transaction, staff: Staff, members: Members) {
+  const twin = one(
+    await tx
+      .insert(s.member)
+      .values({ fullName: 'Bayo B. Example', contactEmail: 'bayo.b@example.test' })
+      .returning(),
+  );
+  const step = { memberId: twin.id, reason: `${label} history` };
+  await tx
+    .insert(s.chapterStatusChange)
+    .values({ ...step, toStatus: 'pending', changedAt: at('2025-02-01') });
+  await approvedChange(
+    tx,
+    staff.membership_support,
+    [staff.membership_director, 'membership_director'],
+    { kind: 'merge', memberId: members.bayo, otherMemberId: twin.id, basis: 'document' },
+    async (requestId) => {
+      await tx.insert(s.memberMerge).values({
+        requestId,
+        memberId: members.bayo,
+        duplicateMemberId: twin.id,
+        accountMoved: false,
+      });
+      await tx.insert(s.chapterStatusChange).values({
+        ...step,
+        fromStatus: 'pending',
+        toStatus: 'closed',
+        actorId: staff.membership_director,
+        changedAt: at('2025-02-02'),
+      });
+    },
+  );
+  const waiting = await approve(tx, 'member_change', staff.membership_support, []);
+  await tx.insert(s.memberRequest).values({
+    approvalRequestId: waiting.id,
+    kind: 'global_id',
+    memberId: members.bayo,
+    value: `${label}-G2`,
+    validUntil: '2025-12-31',
+    evidenceOn: '2025-02-01',
+  });
+  const invited = randomUUID();
+  await tx
+    .insert(s.user)
+    .values({ id: invited, name: 'Gozie Example', email: 'gozie@example.test' });
+  await tx.insert(s.memberInvite).values({
+    memberId: members.gozie,
+    userId: invited,
+    reason: `${label} invitation`,
+    invitedBy: staff.membership_director,
+    expiresAt: new Date(Date.now() + 14 * 86_400_000),
+  });
+  const change = one(
+    await tx
+      .insert(s.emailChange)
+      .values({
+        userId: staff.member,
+        oldEmail: 'member@example.test',
+        newEmail: 'member.new@example.test',
+        expiresAt: new Date(Date.now() + 86_400_000),
+      })
+      .returning(),
+  );
+  await tx
+    .update(s.emailChange)
+    .set({ result: 'cancelled', settledAt: new Date() })
+    .where(eq(s.emailChange.id, change.id));
 }
 
 async function sampleApplications(tx: Transaction, staff: Staff, dayo: string) {

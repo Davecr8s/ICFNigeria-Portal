@@ -16,6 +16,7 @@ import {
   type Permission,
 } from '../permissions/policy';
 import { decideRecord, type RecordKind } from '../permissions/records';
+import { getStanding, type Standing } from '../permissions/standing';
 import { getAuth } from './auth';
 import { withinLimit } from './limits';
 
@@ -71,6 +72,13 @@ export async function requirePermission(...anyOf: [Permission, ...Permission[]])
   if (decisions.includes('mfa_required')) redirect('/no-access?reason=mfa');
   await auditRefusal(actor, 'permission', anyOf[0]);
   redirect('/no-access');
+}
+
+/** For a part of the member area that only some Chapter statuses open. Read on every request. */
+export async function requireStanding(actor: Actor, ...allowed: Standing[]): Promise<void> {
+  if (allowed.includes(await getStanding(getDatabase(), actor.userId))) return;
+  await auditRefusal(actor, 'permission', 'membership_standing');
+  redirect('/no-access?reason=membership');
 }
 
 /** For a page, file or action about one person's record. A missing and a forbidden record look the same. */

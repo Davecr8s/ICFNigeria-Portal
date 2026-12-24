@@ -11,7 +11,9 @@ export interface MessageKind {
   heading: string;
   paragraphs: readonly string[];
   /** The link is made when the message is sent, and is never stored with it. */
-  action?: { label: string; link: 'password' | 'confirm_email' | 'sign_in' };
+  action?: { label: string; link: 'password' | 'confirm_email' | 'change_email' | 'sign_in' };
+  /** For a change of address: which of the two gets it. Otherwise the person's current one. */
+  sentTo?: 'new_address' | 'old_address';
   /** How long a one-time link works, in hours. */
   linkHours?: number;
 }
@@ -144,6 +146,93 @@ export const messageKinds = {
     subject: 'An import is ready for review',
     heading: 'An import has been checked and is ready for review',
     paragraphs: ['Open Imports in the Membership workspace to see it.'],
+  },
+  'member.invited': {
+    stream: 'transactional',
+    inPortal: false,
+    byEmail: true,
+    subject: 'Your ICF Nigeria membership record',
+    heading: 'Open your membership record',
+    paragraphs: [
+      'Use this link within 72 hours to choose a password. Then sign in and confirm that the record is yours.',
+      'If the link has expired, use "Forgotten your password?" on the sign-in page.',
+      unexpected,
+    ],
+    action: { label: 'Choose a password', link: 'password' },
+    linkHours: 72,
+  },
+  'member.offered': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'Your ICF Nigeria membership record',
+    heading: 'A membership record is waiting for you',
+    paragraphs: ['Sign in to confirm that the record is yours.', unexpected],
+    action: { label: 'Sign in', link: 'sign_in' },
+  },
+  'member.request_waiting': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: false,
+    subject: 'A change is waiting for your decision',
+    heading: 'A change to a member record is waiting for your decision',
+    paragraphs: ['Open Members in the Membership workspace, or Membership status, to see it.'],
+  },
+  'member.request_decided': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'Your request to ICF Nigeria',
+    heading: 'There is a decision on your request',
+    paragraphs: ['Sign in and open your profile to see it.'],
+    action: { label: 'Sign in', link: 'sign_in' },
+  },
+  'member.status_changed': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'Your ICF Nigeria membership record',
+    heading: 'Your membership record has changed',
+    paragraphs: ['Sign in and open your profile to see it.', unexpected],
+    action: { label: 'Sign in', link: 'sign_in' },
+  },
+  'email.change_confirm': {
+    stream: 'transactional',
+    inPortal: false,
+    byEmail: true,
+    staleAfterHours: 24,
+    subject: 'Confirm your new email address',
+    heading: 'Confirm your new email address',
+    paragraphs: [
+      'Use this link within 24 hours to sign in to the ICF Nigeria Portal with this address from now on.',
+      ignore,
+    ],
+    action: { label: 'Use this address', link: 'change_email' },
+    sentTo: 'new_address',
+  },
+  'email.recovery_started': {
+    stream: 'transactional',
+    inPortal: false,
+    byEmail: true,
+    subject: 'Your ICF Nigeria Portal account',
+    heading: 'Your sign-in address is about to change',
+    paragraphs: [
+      'ICF Nigeria has agreed to move your account to a new email address, because we were told that you can no longer use this one.',
+      'If this is wrong, tell ICF Nigeria at once.',
+    ],
+    sentTo: 'old_address',
+  },
+  'email.changed': {
+    stream: 'transactional',
+    inPortal: false,
+    byEmail: true,
+    subject: 'Your ICF Nigeria Portal account',
+    heading: 'Your sign-in address has changed',
+    paragraphs: [
+      'This address no longer signs in to the ICF Nigeria Portal.',
+      'If you did not change it, tell ICF Nigeria at once.',
+    ],
+    sentTo: 'old_address',
   },
   'access.invited': {
     stream: 'transactional',

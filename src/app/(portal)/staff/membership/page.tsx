@@ -55,7 +55,10 @@ export default async function MembershipWorkspacePage({
   return (
     <>
       <h1 className="text-title">{labelOf(path)}</h1>
-      <p>
+      <p className="flex flex-wrap gap-x-8">
+        <Link href="/staff/membership/members" className={link}>
+          Members
+        </Link>
         <Link href="/staff/membership/imports" className={link}>
           Imports: Master List and ICF Global reports
         </Link>

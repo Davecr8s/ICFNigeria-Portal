@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { accessTo, labelOf } from '@/app/routes';
+import { chapterStatusNames, getOwnRecord } from '@/modules/identity';
 import { requirePermission } from '@/platform/auth/access';
+import { getDatabase } from '@/platform/database/client';
 import { buttonClass } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { PageState } from '@/ui/page-state';
@@ -10,10 +12,19 @@ import { StatusList } from '@/ui/status-list';
 export const metadata: Metadata = { title: labelOf('/member') };
 
 export default async function MemberPage() {
-  await requirePermission(...accessTo('/member'));
+  const actor = await requirePermission(...accessTo('/member'));
+  const record = await getOwnRecord(getDatabase(), actor);
   return (
     <>
       <h1 className="text-title">{labelOf('/member')}</h1>
+      {record && (
+        <Card title="Your membership">
+          <p className="wrap-anywhere">
+            Chapter status: <strong>{chapterStatusNames[record.status]}</strong>
+            {record.chapterId && `. Chapter ID: ${record.chapterId}`}
+          </p>
+        </Card>
+      )}
       <PageState
         kind="notOpen"
         title="Membership services are not open here yet"
@@ -28,7 +39,6 @@ export default async function MemberPage() {
       <Card title="At a glance">
         <StatusList
           items={[
-            'Membership status',
             'Next action',
             'Amount due and date',
             'Application progress',

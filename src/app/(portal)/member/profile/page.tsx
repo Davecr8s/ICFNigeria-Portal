@@ -1,19 +1,23 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { accessTo, labelOf } from '@/app/routes';
+import { getOwnRecord } from '@/modules/identity';
 import { requirePermission } from '@/platform/auth/access';
 import { getOwnAccount } from '@/platform/auth/own-account';
+import { getDatabase } from '@/platform/database/client';
 import type { Actor } from '@/platform/permissions/policy';
 import { Card } from '@/ui/card';
 import { PageState } from '@/ui/page-state';
 import { Skeleton } from '@/ui/skeleton';
 import { Chip } from '@/ui/status';
+import { OwnRecord } from './record';
 
 export const metadata: Metadata = { title: labelOf('/member/profile') };
 
 export default async function ProfilePage() {
   // Finish this before showing a loading state: once streaming starts, a refusal cannot redirect properly.
   const actor = await requirePermission(...accessTo('/member/profile'));
+  const record = await getOwnRecord(getDatabase(), actor);
   return (
     <>
       <h1 className="text-title">{labelOf('/member/profile')}</h1>
@@ -22,6 +26,13 @@ export default async function ProfilePage() {
           <AccountDetails actor={actor} />
         </Suspense>
       </Card>
+      {record ? (
+        <OwnRecord record={record} />
+      ) : (
+        <PageState kind="empty" title="Your account is not connected to a membership record">
+          Contact ICF Nigeria Membership if you are a member.
+        </PageState>
+      )}
       <PageState kind="notOpen" title="Profile details are not open yet">
         You will be able to add your biography, coaching niche and contact choices here.
       </PageState>

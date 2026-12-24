@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
-import { requirePermission } from '@/platform/auth/access';
+import { requirePermission, requireStanding } from '@/platform/auth/access';
 import { PageState } from '@/ui/page-state';
 import { accessTo, labelOf } from '@/app/routes';
 
 export const metadata: Metadata = { title: labelOf('/member/events') };
 
 export default async function EventsPage() {
-  await requirePermission(...accessTo('/member/events'));
+  const actor = await requirePermission(...accessTo('/member/events'));
+  await requireStanding(actor, 'current');
   return (
     <>
       <h1 className="text-title">{labelOf('/member/events')}</h1>

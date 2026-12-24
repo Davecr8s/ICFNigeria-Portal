@@ -2,9 +2,43 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { expect, type APIRequestContext } from '@playwright/test';
 import { hashPassword } from 'better-auth/crypto';
 import { getDatabase } from '../../src/platform/database/client';
-import { account, roleAssignment, user } from '../../src/platform/database/schema';
+import {
+  account,
+  chapterStatusChange,
+  member,
+  membershipTerm,
+  roleAssignment,
+  user,
+} from '../../src/platform/database/schema';
 import { totp } from '../totp';
 import type { Role } from '../../src/platform/permissions/roles';
+
+/** Letters only, so that a test can check that a page holds no figures. */
+export const letters = () =>
+  [...randomBytes(8)].map((byte) => String.fromCharCode(65 + (byte % 26))).join('');
+
+/** An invented member record. An active one has a term that covers today. */
+export async function createRecord(
+  name: string,
+  { userId, pending = false }: { userId?: string; pending?: boolean } = {},
+) {
+  return getDatabase().transaction(async (tx) => {
+    const [row] = await tx
+      .insert(member)
+      .values({ fullName: name, userId, chapterId: pending ? null : `T-${letters()}` })
+      .returning();
+    const memberId = row!.id;
+    const toStatus = pending ? 'pending' : 'active';
+    await tx.insert(chapterStatusChange).values({ memberId, toStatus, reason: 'Browser test' });
+    const day = (offset: number) =>
+      new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+    if (!pending)
+      await tx
+        .insert(membershipTerm)
+        .values({ memberId, tierCode: 'T', startsOn: day(-30), endsOn: day(300) });
+    return row!;
+  });
+}
 
 /** A fresh invented account in the test database, so that tests never share a sign-in. */
 export async function createAccount(role: Role, name = `Synthetic ${role}`) {
@@ -20,6 +54,8 @@ export async function createAccount(role: Role, name = `Synthetic ${role}`) {
       .values({ id: randomUUID(), accountId: id, providerId: 'credential', userId: id, password });
     await tx.insert(roleAssignment).values({ userId: id, role, grantReason: 'Browser test' });
   });
+  // Without a record the member area shows almost nothing.
+  if (role === 'member') await createRecord(name, { userId: id });
   return { id, email, name };
 }
 

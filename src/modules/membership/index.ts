@@ -55,3 +55,5 @@ export {
   type ImportProblem,
   type RowList,
 } from './imports';
+export { globalKey } from './import-rows';
+export { compare as compareIdentities, type Known } from './matches';

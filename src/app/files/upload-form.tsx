@@ -24,6 +24,8 @@ export function UploadForm({
   attach,
   children,
   added = 'Added to the list above.',
+  optional = false,
+  submit = 'Send file',
 }: {
   kind: FileKind;
   /** Links the stored file to a record. Receives `file` and the values of `children`. */
@@ -32,6 +34,9 @@ export function UploadForm({
   children?: ReactNode;
   /** Shown when `attach` has worked. */
   added?: string;
+  /** The form can also be sent without a file. */
+  optional?: boolean;
+  submit?: string;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string>();
@@ -50,6 +55,21 @@ export function UploadForm({
     const file = details.get('file');
     if (file instanceof File && file.size > rule.maxBytes) return setError(problems.too_large);
     setPending(true);
+    if (optional && attach && !(file instanceof File && file.size > 0)) {
+      details.delete('file');
+      try {
+        const problem = (await attach({}, details)).error;
+        if (problem) setError(problem);
+        else {
+          form.reset();
+          setDone(true);
+        }
+        router.refresh();
+      } catch {
+        setError(failed);
+      }
+      return setPending(false);
+    }
     const body = new FormData();
     body.set('kind', kind);
     if (file) body.set('file', file);
@@ -79,7 +99,7 @@ export function UploadForm({
     <form onSubmit={send} className="grid max-w-md justify-items-stretch gap-4">
       {children}
       <Field
-        label={rule.label}
+        label={optional ? `${rule.label}, if you have one` : rule.label}
         hint={`${list}, up to ${rule.maxBytes / 1024 / 1024} MB. ${rule.hint ? `${rule.hint} ` : ''}It is checked before anyone can open it.`}
         error={error}
         name="file"
@@ -87,13 +107,13 @@ export function UploadForm({
         accept={rule.types
           .flatMap((type) => fileTypes[type].extensions.map((extension) => `.${extension}`))
           .join(',')}
-        required
+        required={!optional}
       />
       <div role="status" className="empty:hidden">
         {done && <Alert tone="success" title={attach ? added : 'Received. It is being checked.'} />}
       </div>
       <Button type="submit" disabled={pending}>
-        {pending ? 'Sending…' : 'Send file'}
+        {pending ? 'Sending…' : submit}
       </Button>
     </form>
   );

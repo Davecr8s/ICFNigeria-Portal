@@ -21,6 +21,7 @@ import {
   importRowOutcome,
   importSources,
   member,
+  memberMerge,
   membershipTerm,
   storedFile,
   user,
@@ -293,7 +294,10 @@ async function knownMembers(db: Executor): Promise<KnownMember[]> {
     .leftJoin(
       verifiedGlobalId,
       and(eq(verifiedGlobalId.memberId, member.id), isNull(verifiedGlobalId.endedAt)),
-    );
+    )
+    // A joined record is history. The record that was kept has its details.
+    .leftJoin(memberMerge, eq(memberMerge.duplicateMemberId, member.id))
+    .where(isNull(memberMerge.duplicateMemberId));
   const findings = await db
     .selectDistinctOn([globalStatusCheck.memberId], {
       memberId: globalStatusCheck.memberId,

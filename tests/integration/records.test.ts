@@ -179,7 +179,7 @@ describe('structure', () => {
         'approval_decision',
       ]),
     );
-    expect(fixed.length).toBe(29);
+    expect(fixed.length).toBe(30);
   });
 
   it('protects history from the owner role too', async () => {
@@ -274,7 +274,7 @@ describe('people', () => {
     [
       'the next term',
       'accepted',
-      `insert into membership_term (member_id, tier_code, starts_on, ends_on) values (${member('Ada')}, 'T', '2026-01-01', '2026-12-31')`,
+      `insert into membership_term (member_id, tier_code, starts_on, ends_on) values (${member('Bayo')}, 'T', '2026-01-01', '2026-12-31')`,
     ],
   ]);
 });

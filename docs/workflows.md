@@ -169,6 +169,22 @@ Examples: a valid Global member who has not paid is _Valid, Pending, Due_. A lon
 _Not claimed, Active, Paid_. A member whose Global membership ends mid-term becomes _Expired, Active, Paid_, and Membership
 is alerted; whether anything else follows is rule D02.
 
+### Protected changes
+
+```mermaid
+flowchart LR
+  A[Member or Membership asks, with a reason] --> B{Anything that contradicts it?}
+  B -->|Yes| C[Held, with the reasons shown]
+  B -->|No| D{A second person decides}
+  C -->|Cleared up| D
+  C -->|Turned down or withdrawn| F[Record unchanged]
+  D -->|Approve| E[Old value ends and stays in the history]
+  D -->|Do not approve| F
+```
+
+This covers the ICF Global ID, credential, joining a duplicate, offering a record to an account, a lost email and Chapter status. See
+[decision 15](decisions/0015-identity-and-status.md).
+
 ### Chapter status transitions
 
 ```mermaid
@@ -184,6 +200,10 @@ stateDiagram-v2
   Lapsed --> Closed: rule D03
   Suspended --> Closed: rule D28
 ```
+
+Suspending, lifting a suspension and closing need a request by the Membership Director and the President's approval. This is a draft, and is closed
+outside development and test until D28. A person can never set Active from Pending or Lapsed by hand. A joined duplicate goes from Pending to
+Closed.
 
 The Chapter ID survives every transition. Any transition not shown is refused. Reopening a closed membership is not defined
 (D28). Imported members enter as Pending (decision 14). Their approved status is set during the authorised migration.

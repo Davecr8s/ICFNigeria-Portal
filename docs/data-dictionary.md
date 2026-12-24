@@ -223,24 +223,25 @@ Append-only. One return closes the request; a new request is then needed.
 
 One person known to the chapter, separate from the sign-in account. Serves MEM-05, MEM-09.
 
-| Column                       | Meaning                                                                 |
-| ---------------------------- | ----------------------------------------------------------------------- |
-| `id`                         | Internal key                                                            |
-| `user_id`                    | Linked account. Empty for a member who has not signed in                |
-| `chapter_id`                 | Permanent, unique ID. Set once, never changed. Its format waits for D06 |
-| `full_name`, `contact_email` | **P** Name and contact address                                          |
-| `chapter_status`             | Current status. Changed only through the table below                    |
-| `created_at`, `updated_at`   | Record times                                                            |
+| Column                       | Meaning                                                                                         |
+| ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| `id`                         | Internal key                                                                                    |
+| `user_id`                    | Linked account. Empty for a member who has not signed in, or whose record was joined to another |
+| `chapter_id`                 | Permanent, unique ID. Set once, never changed. Its format waits for D06                         |
+| `full_name`, `contact_email` | **P** Name and contact address                                                                  |
+| `chapter_status`             | Current status. Changed only through the table below                                            |
+| `created_at`, `updated_at`   | Record times                                                                                    |
 
 ### `chapter_status_change`
 
 Append-only history. Adding a row changes the member's status in the same step.
 
-| Column                             | Meaning                                        |
-| ---------------------------------- | ---------------------------------------------- |
-| `id`, `member_id`                  | Keys                                           |
-| `from_status`, `to_status`         | The step. An empty start marks the first entry |
-| `reason`, `actor_id`, `changed_at` | Why, who (empty for the system) and when       |
+| Column                             | Meaning                                                                    |
+| ---------------------------------- | -------------------------------------------------------------------------- |
+| `id`, `member_id`                  | Keys                                                                       |
+| `from_status`, `to_status`         | The step. An empty start marks the first entry                             |
+| `reason`, `actor_id`, `changed_at` | Why, who (empty for the system) and when                                   |
+| `request_id`                       | The approved request. Needed to suspend, to lift a suspension and to close |
 
 ### `member_profile`
 
@@ -309,6 +310,57 @@ A period of membership. Terms of one member cannot overlap. Serves MEM-11.
 | `tier_code`, `starts_on`, `ends_on` | Tier and dates from the approved rules (D02, D03) |
 | `ended_early_on`, `end_reason`      | An early end                                      |
 | `created_by`, `created_at`          | Who and when                                      |
+
+### `member_request`
+
+A change to protected details that waits for a second person. The approval itself is an `approval_request`. One of each kind may be open for a
+member. Serves MEM-06, MEM-08, MEM-14.
+
+| Column                                   | Meaning                                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `id`, `approval_request_id`              | Key, and the approval it waits for                                                         |
+| `kind`                                   | global_id, global_id_end, credential, merge, link_account, recover_email or chapter_status |
+| `member_id`, `other_member_id`           | The record, and the duplicate in a merge                                                   |
+| `value`, `old_value`                     | **P** What it would become, and what it was when asked. May hold an email or a Global ID   |
+| `valid_until`, `evidence_on`             | Last day and date of the evidence                                                          |
+| `basis`                                  | What shows that two records are one person: document, global_id, contact or name_or_email  |
+| `evidence_file_id`                       | The document, if any                                                                       |
+| `created_at`, `settled_at`, `applied_at` | When asked, when closed, and when the change was made                                      |
+
+### `member_merge`
+
+Append-only. A duplicate that was joined to the record that stays. Nothing new can be written to the duplicate. Serves MEM-08.
+
+| Column                             | Meaning                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------ |
+| `request_id`                       | Key, and the approved request                                                  |
+| `member_id`, `duplicate_member_id` | The record that stays, and the one that was closed. A duplicate is joined once |
+| `account_moved`, `merged_at`       | Whether a sign-in account moved with it, and when                              |
+
+### `member_invite`
+
+An existing record offered to an account. Only that account can answer. One may be open for each member and each account. Serves MIG-04.
+
+| Column                               | Meaning                                               |
+| ------------------------------------ | ----------------------------------------------------- |
+| `id`, `member_id`, `user_id`         | Key, the record and the account                       |
+| `request_id`                         | The approved request, when the account existed before |
+| `reason`, `invited_by`, `created_at` | Why, who and when                                     |
+| `expires_at`                         | After this it cannot be accepted                      |
+| `answer`, `answered_at`              | accepted, declined or cancelled, and when             |
+
+### `email_change`
+
+A new sign-in address that waits for its link. The account keeps the old one until then.
+
+| Column                     | Meaning                                                                     |
+| -------------------------- | --------------------------------------------------------------------------- |
+| `id`, `user_id`            | Key and account                                                             |
+| `request_id`               | The approved recovery. Empty when the person asked themselves               |
+| `old_email`, `new_email`   | **P** The two addresses                                                     |
+| `token_hash`               | **S** Fingerprint of the link in the email. The link itself is never stored |
+| `created_at`, `expires_at` | When asked, and when the link stops working                                 |
+| `result`, `settled_at`     | used or cancelled, and when                                                 |
 
 ## Applications
 

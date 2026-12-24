@@ -269,6 +269,7 @@ test('staging and production refuse a database that holds test accounts', () => 
         PAYMENTS_MODE: 'disabled',
         APPLICATIONS_MODE: 'closed',
         IMPORTS_MODE: 'closed',
+        STATUS_CHANGES_MODE: 'closed',
         MEMBERSHIP_ALERT_EMAIL: '',
       },
       encoding: 'utf8',

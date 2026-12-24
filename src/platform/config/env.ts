@@ -33,6 +33,7 @@ const schema = z
       .optional()
       .transform((value) => value || undefined),
     IMPORTS_MODE: z.enum(['closed', 'open']).default('closed'),
+    STATUS_CHANGES_MODE: z.enum(['closed', 'open']).default('closed'),
     WEBSITE_URL: publicLink,
     JOIN_URL: publicLink,
     RENEW_URL: publicLink,
@@ -72,6 +73,10 @@ const schema = z
       for (const [name, value] of Object.entries(needed))
         if (!value) reject(name, 'is required before applications can open');
     }
+
+    // Who may suspend or close a membership is only a draft until the Board decides (D28).
+    if (deployed && env.STATUS_CHANGES_MODE === 'open')
+      reject('STATUS_CHANGES_MODE', 'must stay closed until the rules are approved (D28)');
 
     // An imported file holds many people's details, so it needs real storage and a real scanner.
     if (deployed && env.IMPORTS_MODE === 'open') {

@@ -7,3 +7,4 @@ export {
   type VerifiedTransaction,
 } from './payment-gateway';
 export { joiningFeesApproved } from './fees';
+export { billingStatusOf, worstOf, type BillingStatus } from './billing';

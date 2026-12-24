@@ -2,6 +2,47 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 24 December 2026: P13 member identity, protected changes and Chapter status
+
+**Done:** Membership has a searchable list of members and one page for each, with Chapter ID, Global status, Chapter status and billing status kept
+apart, and the full history. A new Global ID or credential, joining a duplicate, offering a record to an account and moving an account to a new
+email each need a second person. The Director asks for a suspension, its end or a closure, and the President decides. An existing member can be
+invited to claim their record. Anyone can change their sign-in email. What a member can open now follows their Chapter status on every request. See
+[decision 15](decisions/0015-identity-and-status.md). Added migration `0009` and the setting `STATUS_CHANGES_MODE`, closed by default and
+refused when open in staging and production. No new package.
+
+**Verified on this computer (parts of UAT-MEM-05, 06, 08, 09 and 14, developer checks only, invented data):** format, lint, type check,
+293 unit tests (34 new), 328 database tests (28 new), 95 browser tests (6 new), build and dependency audit (0 vulnerabilities).
+Covered: every pair of Chapter statuses, allowed or refused; status changes refused by the database without an approved request; a new Global ID,
+a renewed one, a removed one and a new credential, each with the same Chapter ID; an invoice kept through a new Global ID; two approvals at once;
+two members and one Global ID; two offers to one account; two merges of one duplicate; eight kinds of suspicious merge, each held and audited
+with nothing changed; expired, cancelled, declined, reused and other people's invitations; expired and reused email links; an address taken
+meanwhile; every role. An axe scan of six screens at 390, 768 and 1440 pixels found no violations. Screenshots are in `docs/evidence/p13`.
+
+**Upgrade from P12, rehearsed:** no existing record changed. Of P12's 300 database tests, 298 passed on the new tables. The other two failed for
+known reasons: one counts protected tables, now 30 instead of 29, and one needs a setup step that the rehearsal leaves out. The local development
+database was then upgraded with every existing record unchanged.
+
+**Tests changed on purpose:** Membership may now add evidence files; browser test members have a member record; one test of "the next term" uses
+another invented member, because the first now has a current term; the staging start-up test closes status changes.
+
+**Fixed on the way:** a heading on the President's page skipped a level; a request did not say who decides it.
+
+**Seen once:** the module boundary unit test failed while both local servers were starting, and passed in the full run straight after. The
+message was not kept; a time limit under load is the likely cause.
+
+**Not verified:** a delivered email, any server, CI on GitHub, screen readers, a real phone, and browsers other than Chromium. A joined record's
+receipts and certificates were not tested one by one, only its invoices. Going back to P12 was not rehearsed. No acceptance test has been run.
+
+**Limits:** a joined record cannot be separated. Two records that both have a Chapter ID cannot be joined. Tiers cannot change (D02). Lapsing,
+renewal and activation do not exist yet (P16, P18). The directory, events, certificates and billing pages follow the status, but are still
+placeholders. A member who lost both their email and their second step has no route yet.
+
+**Decisions needed:** D28 for suspension, closure, reopening and appeal; D03 for what each status opens; D15 for the draft approvers; D06 for new
+Chapter IDs and for two records that both have one; D02 for tiers.
+
+**Suggested next step:** P14, profile and member directory. It needs D05.
+
 ## 24 December 2026: P12 imports
 
 **Done:** Membership can add a CSV of the Chapter Master List or a dated ICF Global report, match its columns and have every row checked in a

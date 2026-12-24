@@ -1,11 +1,12 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordAudit } from '../audit/record';
 import { getEnv } from '../config/env';
 import type { Database, Executor } from '../database/client';
 import {
   allocation,
+  approvalRequest,
   application,
   applicationEvidence,
   bankStatement,
@@ -14,6 +15,7 @@ import {
   invoice,
   member,
   memberProfile,
+  memberRequest,
   minutesVersion,
   paymentMatch,
   receipt,
@@ -29,6 +31,7 @@ import {
   type Decision,
   type Permission,
 } from '../permissions/policy';
+import { decideOwnInStanding, memberOwner } from '../permissions/standing';
 import { createStorage, type PrivateStorage } from '../storage/storage';
 import { kindRules, type FileKind } from './kinds';
 import { sha256 } from './upload';
@@ -61,11 +64,34 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
       staff: 'credential_file:view',
       find: (db, id) =>
         db
-          .select({ ownerId: member.userId })
+          .select({ ownerId: memberOwner })
           .from(table)
           .innerJoin(member, eq(member.id, table.memberId))
           .where(eq(table.evidenceFileId, id)),
     })),
+    {
+      // The person who asked. Evidence about a member that staff added opens for staff only.
+      own: 'own_profile:view',
+      staff: 'credential_file:view',
+      find: (db, id) =>
+        db
+          .select({ ownerId: approvalRequest.requestedBy })
+          .from(memberRequest)
+          .innerJoin(approvalRequest, eq(approvalRequest.id, memberRequest.approvalRequestId))
+          .where(eq(memberRequest.evidenceFileId, id)),
+    },
+    {
+      // Whoever decides on a suspension or a closure sees the evidence for that request, and no other.
+      staff: 'chapter_status:approve',
+      find: (db, id) =>
+        db
+          .select({ ownerId: approvalRequest.requestedBy })
+          .from(memberRequest)
+          .innerJoin(approvalRequest, eq(approvalRequest.id, memberRequest.approvalRequestId))
+          .where(
+            and(eq(memberRequest.evidenceFileId, id), eq(memberRequest.kind, 'chapter_status')),
+          ),
+    },
   ],
   headshot: [
     {
@@ -73,7 +99,7 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
       staff: 'headshot_file:view',
       find: (db, id) =>
         db
-          .select({ ownerId: member.userId })
+          .select({ ownerId: memberOwner })
           .from(memberProfile)
           .innerJoin(member, eq(member.id, memberProfile.memberId))
           .where(eq(memberProfile.photoFileId, id)),
@@ -119,7 +145,7 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
       staff: 'receipt_file:view',
       find: (db, id) =>
         db
-          .select({ ownerId: member.userId })
+          .select({ ownerId: memberOwner })
           .from(receipt)
           .innerJoin(allocation, eq(allocation.id, receipt.allocationId))
           .innerJoin(invoice, eq(invoice.id, allocation.invoiceId))
@@ -133,7 +159,7 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
       staff: 'certificate_file:view',
       find: (db, id) =>
         db
-          .select({ ownerId: member.userId })
+          .select({ ownerId: memberOwner })
           .from(certificate)
           .innerJoin(registration, eq(registration.id, certificate.registrationId))
           .innerJoin(member, eq(member.id, registration.memberId))
@@ -176,9 +202,9 @@ export async function decideFile(
     const owners = await link.find(db, file.id);
     if (!owners.length) continue;
     linked = true;
-    const own = link.own;
-    if (own && owners.some(({ ownerId }) => decideOwn(actor, own, ownerId) === 'allowed'))
-      return { decision: 'allowed', file, as: 'owner' };
+    for (const { ownerId } of link.own ? owners : [])
+      if ((await decideOwnInStanding(db, actor, link.own!, ownerId)) === 'allowed')
+        return { decision: 'allowed', file, as: 'owner' };
     answers.push(decide(actor, link.staff));
   }
   // Not used by any record yet: only the person who added it, and only while they may add such files.

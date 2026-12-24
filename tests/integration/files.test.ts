@@ -63,7 +63,7 @@ const jobsFor = async (fileId: string, queue = 'file.check') =>
 describe('adding a file', () => {
   it('is closed to every role that may not add that kind', async () => {
     const may: Record<FileKind, Role[]> = {
-      credential: ['applicant', 'member'],
+      credential: ['applicant', 'member', 'membership_director', 'membership_support'],
       headshot: ['applicant', 'member'],
       minutes: ['secretary'],
       finance_evidence: ['finance_director'],

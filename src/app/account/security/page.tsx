@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { requireActor } from '@/platform/auth/access';
 import { listOwnSessions } from '@/platform/auth/account';
+import { getOwnAccount } from '@/platform/auth/own-account';
 import { idleMinutes, longestSessionHours } from '@/platform/auth/session-rules';
 import { needsMfa } from '@/platform/permissions/policy';
 import { Card } from '@/ui/card';
@@ -11,6 +12,7 @@ import { formatTime } from '../../format';
 import { PageShell } from '../../page-shell';
 import { AccountActions } from '../account-actions';
 import {
+  changeEmailAction,
   changePasswordAction,
   endOtherSessionsAction,
   endSessionAction,
@@ -23,6 +25,7 @@ export const metadata: Metadata = { title: 'Account security' };
 
 export default async function SecurityPage() {
   const actor = await requireActor();
+  const account = await getOwnAccount(actor);
   const sessions = await listOwnSessions(actor);
   const required = actor.roles.some(needsMfa);
   return (
@@ -99,6 +102,25 @@ export default async function SecurityPage() {
                 variant="secondary"
               />
             )}
+          </div>
+        </Card>
+
+        <Card title="Change your email">
+          <div className="grid gap-5">
+            <p>
+              You sign in with <strong className="wrap-anywhere">{account.email}</strong>. It stays
+              in use until you open the link we send to the new address.
+            </p>
+            <ActionForm action={changeEmailAction} submit="Send the link">
+              <Field
+                label="New email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                maxLength={254}
+                required
+              />
+            </ActionForm>
           </div>
         </Card>
 
