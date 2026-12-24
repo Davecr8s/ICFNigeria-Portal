@@ -35,6 +35,15 @@ The photographs are generated. Describe the scene in alternative text, and never
 Supply a new hero photograph at 1800 by 1500 pixels, with faces away from the bottom right corner. Make AVIF copies (quality 48) 390,
 720, 768, 1080 and 1800 pixels wide, and a WebP copy 720 wide.
 
+## Signed-in pages
+
+- List every protected page in `src/app/routes.ts`. Tests fail if a page is missing or checks a different permission.
+- Finish the permission check before showing a loading state. Once streaming starts, a refusal can no longer redirect properly.
+- Set `inMenu` to true only when the feature works.
+- Use the page states honestly: empty means we looked and found nothing, not open means the feature does not exist, and error means
+  we could not find out. Never show 0 for something we have not counted.
+- Build work lists with `Queue`. The Board page takes totals only.
+
 ## Public pages
 
 - Public links come from settings (`WEBSITE_URL`, `JOIN_URL`, `RENEW_URL`, `EVENTS_URL`, `SUPPORT_URL`, `PRIVACY_URL`). Leave each empty
@@ -47,4 +56,4 @@ Supply a new hero photograph at 1800 by 1500 pixels, with faces away from the bo
 
 ## Evidence
 
-Screens at 390, 768 and 1440 pixels: [design system](evidence/p04) and [entry page](evidence/p05).
+Screens at 390, 768 and 1440 pixels: [design system](evidence/p04), [entry page](evidence/p05), [signed-in areas](evidence/p06).

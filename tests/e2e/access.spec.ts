@@ -32,8 +32,6 @@ test('a member reaches only the member area, and sign-out ends access', async ({
 test('staff without two-step verification are held back', async ({ page }) => {
   await signIn(page, 'finance-director');
   await expect(page.getByRole('alert')).toBeEmpty();
-  await expect(page).toHaveURL(/\/no-access/);
-  await page.goto('/staff');
   await expect(page).toHaveURL(/\/no-access\?reason=mfa$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Two-step verification needed');
 });

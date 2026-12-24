@@ -2,7 +2,7 @@
 
 **Status: draft for Gate 0. ICF Nigeria has not ratified it (D15).** It follows proposal §7 and the discovery responses,
 and fills gaps with our own cautious proposals, which ICF Nigeria should challenge. The
-code grants entry to each area only; the permissions below are built with each feature after approval. Anything not listed
+code grants entry to each area only, including an applicant's own application area; the permissions below are built with each feature after approval. Anything not listed
 is refused.
 
 ## Roles

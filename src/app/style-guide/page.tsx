@@ -9,6 +9,7 @@ import { colorPairs } from '@/ui/color-pairs';
 import { Checkbox, Field, SelectField, TextAreaField } from '@/ui/field';
 import { Navigation } from '@/ui/navigation';
 import { PageShell } from '../page-shell';
+import { PageState } from '@/ui/page-state';
 import { Skeleton } from '@/ui/skeleton';
 import { Alert, Chip } from '@/ui/status';
 import { Table, type Column } from '@/ui/table';
@@ -25,6 +26,8 @@ const sections = [
   'Forms',
   'Status',
   'Table',
+  'Queue',
+  'States',
   'Cards',
   'Dialog',
   'Navigation',
@@ -281,9 +284,35 @@ export default function StyleGuidePage() {
             />
           </Section>
 
+          <Section name="Queue">
+            <Link
+              href="/style-guide/queue"
+              className={`${buttonClass('secondary')} justify-self-start`}
+            >
+              Open the sample queue
+            </Link>
+          </Section>
+
+          <Section name="States">
+            <Skeleton label="Loading sample" />
+            <PageState kind="empty" title="No invoices yet" />
+            <PageState kind="pending" title="Your application is being reviewed">
+              You do not need to do anything.
+            </PageState>
+            <PageState kind="notOpen" title="Not open yet" />
+            <PageState
+              kind="error"
+              title="This page could not be loaded"
+              action={<Button>Try again</Button>}
+            >
+              Nothing was changed.
+            </PageState>
+          </Section>
+
           <Section name="Cards">
             <div className="grid gap-5 md:grid-cols-2">
               <Card
+                level="h3"
                 title="Your membership"
                 status={<Chip tone="success">Active</Chip>}
                 action={
@@ -294,7 +323,7 @@ export default function StyleGuidePage() {
               >
                 Sample member record
               </Card>
-              <Card title="Upcoming learning">
+              <Card level="h3" title="Upcoming learning">
                 <Skeleton label="Loading events" />
               </Card>
             </div>

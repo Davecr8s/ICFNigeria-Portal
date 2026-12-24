@@ -31,7 +31,12 @@ it.each([
 ])('style guide in %s is hidden: %s', async (environment, hidden) => {
   vi.resetModules();
   vi.doMock('@/platform/config/env', () => ({ getEnv: () => ({ APP_ENV: environment }) }));
+  vi.doMock('next/server', () => ({ connection: async () => undefined }));
   const { default: StyleGuidePage } = await import('@/app/style-guide/page');
+  const queue = await import('@/app/style-guide/queue/page');
+  const props = { searchParams: Promise.resolve({}) };
+  if (hidden) await expect(queue.default(props)).rejects.toThrow(/404/);
+  else expect(await queue.default(props)).toBeTruthy();
   if (hidden) expect(() => StyleGuidePage()).toThrow(/404/);
   else expect(StyleGuidePage()).toBeTruthy();
 });

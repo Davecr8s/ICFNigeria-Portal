@@ -2,6 +2,27 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 24 December 2026: P06 signed-in areas
+
+**Done:** protected pages for applicants, members, staff and the Board in one shared frame, driven by a single route list. Added
+menus by role, a `/join` page, honest page states and a reusable work queue. Applicants gained permission to open their own
+application area. A member's profile page shows their own account from the database.
+
+**Not open, and labelled so:** applications, dues, directory, events, certificates, every staff tool and Board figures. They have
+no data until P07 and later steps. The queue is shown with invented records in the style guide only.
+
+**Verified on this computer:** format, lint, type check, 97 unit tests, 11 database tests, 49 browser tests, build and dependency
+audit. All 12 roles and a visitor were tried on all 13 protected pages by direct address, against a list written by hand from the
+role matrix. Staff and Board test accounts completed real two-step verification. An axe scan of 12 screens at 390, 768 and 1440
+pixels found no violations.
+
+**Not verified:** the loading and error states were tested as components, not by breaking a running page. No screen reader, and
+Chromium only.
+
+**Limits:** staff and Board cannot enter until P08 adds the two-step verification screens. The role matrix is still a draft (D15).
+
+**Suggested next step:** P07, the database for membership, money, events and records.
+
 ## 24 December 2026: P05 portal entry page
 
 **Done:** the home page now has an action panel, the joining steps from the proposal, a responsive menu and a footer. Six

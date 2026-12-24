@@ -50,7 +50,7 @@ GOV-04,Decision register for membership and other approvals,Secretary,1B,P31,UAT
 GOV-05,"Approve and revoke staff access, ending sessions at once",President,1A,P08,UAT-GOV-05,Waiting,,Not run
 GOV-06,"Leadership handover: new individual accounts, transferred cases, preserved history",Secretary,1B,P32,UAT-GOV-06,Waiting,,Not run
 SEC-01,"Individual accounts, verified email, strong reset, secure sessions, rate limits, two-step verification for staff and Board",IT reviewer,1A,P08,UAT-SEC-01,Partial,tests/integration/auth.test.ts; tests/e2e/access.spec.ts,Not run
-SEC-02,"Least privilege enforced on the server for pages, data, files, exports and approvals",IT reviewer,1A,P08,UAT-SEC-02,Partial,tests/unit/policy.test.ts; tests/e2e/access.spec.ts,Not run
+SEC-02,"Least privilege enforced on the server for pages, data, files, exports and approvals",IT reviewer,1A,P08,UAT-SEC-02,Partial,tests/unit/policy.test.ts; tests/e2e/access.spec.ts; tests/e2e/portal.spec.ts; tests/unit/routes.test.ts,Not run
 SEC-03,"Protected audit of access, exports, roles, decisions, edits, payments and certificates",IT reviewer,1A,P08,UAT-SEC-03,Partial,tests/integration/database.test.ts; tests/integration/auth.test.ts,Not run
 SEC-04,"Encrypted transport, suitable encryption for stored sensitive data, protected secrets",IT reviewer,1A,"P34, P37",UAT-SEC-04,Waiting,,Not run
 SEC-05,Exports limited by role and recorded,IT reviewer,1A,P22,UAT-SEC-05,Ready,,Not run
@@ -68,7 +68,7 @@ UX-01,"Responsive on phone and desktop, keyboard usable, readable contrast, clea
 UX-02,Usable on slow connections,IT reviewer,1A,P35,UAT-UX-02,Waiting,,Not run
 UX-03,Visual match with the public website and approved brand,Board delegate,1A,"P04, P05",UAT-UX-03,Waiting,,Not run
 UX-04,"Join, Renew, Member Login and event links from the public website, without copying member data",IT reviewer,1A,P05,UAT-UX-04,Partial,tests/e2e/entry.spec.ts,Not run
-UX-05,"Separate member, staff and Board workspaces with clear next actions",Board delegate,1A,P06,UAT-UX-05,Partial,tests/e2e/access.spec.ts,Not run
+UX-05,"Separate member, staff and Board workspaces with clear next actions",Board delegate,1A,P06,UAT-UX-05,Partial,tests/e2e/access.spec.ts; tests/e2e/portal.spec.ts; tests/unit/routes.test.ts,Not run
 OPS-01,"Separate development, staging and live environments, secrets and roles",IT reviewer,1A,P37,UAT-OPS-01,Partial,tests/unit/env.test.ts; tests/e2e/access.spec.ts,Not run
 OPS-02,Infrastructure and website assessment before hosting is chosen,IT reviewer,1A,P03,UAT-OPS-02,Waiting,,Not run
 OPS-03,"Encrypted scheduled backups, agreed recovery targets and a successful restore",IT reviewer,1A,P37,UAT-OPS-03,Waiting,,Not run

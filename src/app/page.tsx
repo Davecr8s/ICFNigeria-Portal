@@ -4,13 +4,8 @@ import { getEnv } from '@/platform/config/env';
 import { buttonClass } from '@/ui/button';
 import { Icon } from '@/ui/icons';
 import { HeroPhotos } from './hero-photos';
+import { JoiningSteps } from './joining-steps';
 import { PageShell } from './page-shell';
-
-const steps = [
-  ['Apply', 'Send your details and supporting documents.'],
-  ['Review', 'The Membership team checks your application and may ask for more.'],
-  ['Pay', 'If you are approved, you receive an invoice. Membership follows confirmed payment.'],
-] as const;
 
 export default async function HomePage() {
   await connection();
@@ -64,16 +59,7 @@ export default async function HomePage() {
       <section id="how-to-join" className="pt-section">
         <h2 className="text-title">How to join</h2>
         {!env.JOIN_URL && <p className="mt-3">These steps apply once applications open.</p>}
-        <ol className="mt-8 grid gap-8 md:grid-cols-3">
-          {steps.map(([title, text], index) => (
-            <li key={title} className="border-indigo border-t-4 pt-4">
-              <h3 className="text-heading">
-                {index + 1}. {title}
-              </h3>
-              <p className="mt-2 max-w-prose">{text}</p>
-            </li>
-          ))}
-        </ol>
+        <JoiningSteps />
       </section>
     </PageShell>
   );

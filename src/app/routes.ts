@@ -1,0 +1,111 @@
+import { decide, type Actor, type Permission } from '@/platform/permissions/policy';
+
+type Route = {
+  path: string;
+  label: string;
+  anyOf: readonly [Permission, ...Permission[]];
+  /** False keeps the page out of every menu until its feature opens. The page still checks access. */
+  inMenu: boolean;
+};
+
+const member = ['member_area:view'] as const;
+
+/** Every protected page. A unit test fails if a page is missing here or checks something else. */
+export const protectedRoutes = [
+  {
+    path: '/application',
+    label: 'Your application',
+    anyOf: ['application_area:view'],
+    inMenu: true,
+  },
+  { path: '/member', label: 'Your membership', anyOf: member, inMenu: true },
+  { path: '/member/profile', label: 'Your profile', anyOf: member, inMenu: true },
+  { path: '/member/billing', label: 'Renewal and dues', anyOf: member, inMenu: false },
+  { path: '/member/directory', label: 'Member directory', anyOf: member, inMenu: false },
+  { path: '/member/events', label: 'Learning and events', anyOf: member, inMenu: false },
+  { path: '/member/certificates', label: 'Your certificates', anyOf: member, inMenu: false },
+  {
+    path: '/staff',
+    label: 'Staff home',
+    anyOf: [
+      'membership_workspace:view',
+      'finance_workspace:view',
+      'education_workspace:view',
+      'governance_workspace:view',
+      'system_workspace:view',
+    ],
+    inMenu: true,
+  },
+  {
+    path: '/staff/membership',
+    label: 'Membership',
+    anyOf: ['membership_workspace:view'],
+    inMenu: true,
+  },
+  { path: '/staff/finance', label: 'Finance', anyOf: ['finance_workspace:view'], inMenu: true },
+  {
+    path: '/staff/education',
+    label: 'Education',
+    anyOf: ['education_workspace:view'],
+    inMenu: true,
+  },
+  {
+    path: '/staff/governance',
+    label: 'Governance',
+    anyOf: ['governance_workspace:view'],
+    inMenu: true,
+  },
+  { path: '/board', label: 'Board overview', anyOf: ['board_overview:view'], inMenu: true },
+] as const satisfies readonly Route[];
+
+export type ProtectedPath = (typeof protectedRoutes)[number]['path'];
+
+/** Pages and endpoints that anyone may reach, or that make their own check. */
+export const openRoutes = [
+  '/',
+  '/join',
+  '/sign-in',
+  '/no-access',
+  '/go',
+  '/style-guide',
+  '/style-guide/queue',
+  '/api/health',
+  '/api/auth/[...all]',
+];
+
+function find(path: ProtectedPath): Route {
+  return protectedRoutes.find((route) => route.path === path)!;
+}
+
+/** The permissions that open a page: `await requirePermission(...accessTo('/member'))`. */
+export const accessTo = (path: ProtectedPath) => find(path).anyOf;
+export const labelOf = (path: ProtectedPath) => find(path).label;
+
+const reachable = (actor: Actor, route: Route, answer = 'allowed') =>
+  route.anyOf.some((permission) => decide(actor, permission) === answer);
+
+export function staffWorkspaces(actor: Actor) {
+  return protectedRoutes.filter(
+    (route) => route.path.startsWith('/staff/') && reachable(actor, route),
+  );
+}
+
+/** Convenience only: hiding a link is not access control. */
+export function menuFor(actor: Actor) {
+  const routes = protectedRoutes.filter((route) => route.inMenu && reachable(actor, route));
+  // A person with one workspace goes straight to it.
+  const single = staffWorkspaces(actor).length === 1;
+  return routes
+    .filter((route) => !(single && route.path === '/staff'))
+    .map(({ label, path }) => ({ label, href: path }));
+}
+
+/** Where a person lands after signing in. A page they cannot open yet explains why. */
+export function homeFor(actor: Actor): ProtectedPath {
+  const areas = ['/staff', '/board', '/member', '/application'] as const;
+  return (
+    areas.find((path) => reachable(actor, find(path))) ??
+    areas.find((path) => reachable(actor, find(path), 'mfa_required')) ??
+    '/member'
+  );
+}

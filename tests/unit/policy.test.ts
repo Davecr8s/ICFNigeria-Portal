@@ -23,7 +23,7 @@ describe('decide', () => {
     for (const role of roles) {
       for (const permission of grants[role]) {
         expect(decide({ userId: 'u', roles: [role], mfaEnabled: false }, permission)).toBe(
-          role === 'member' ? 'allowed' : 'mfa_required',
+          role === 'member' || role === 'applicant' ? 'allowed' : 'mfa_required',
         );
       }
     }

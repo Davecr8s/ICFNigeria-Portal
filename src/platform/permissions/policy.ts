@@ -1,6 +1,7 @@
 import type { Role } from './roles';
 
 export const permissions = [
+  'application_area:view',
   'member_area:view',
   'membership_workspace:view',
   'finance_workspace:view',
@@ -17,7 +18,7 @@ export type Permission = (typeof permissions)[number];
  * at Gate 0. A role holds only what is listed here; everything else is denied.
  */
 export const grants: Readonly<Record<Role, readonly Permission[]>> = {
-  applicant: [],
+  applicant: ['application_area:view'],
   member: ['member_area:view'],
   membership_director: ['membership_workspace:view'],
   membership_support: ['membership_workspace:view'],

@@ -1,0 +1,122 @@
+import { expect, test } from '@playwright/test';
+import { protectedRoutes } from '../../src/app/routes';
+import { roles, type Role } from '../../src/platform/permissions/roles';
+import { signInAs } from './accounts';
+
+// Written out by hand from docs/role-matrix.md, so that a mistake in the policy file is caught.
+const member = [
+  '/member',
+  '/member/profile',
+  '/member/billing',
+  '/member/directory',
+  '/member/events',
+  '/member/certificates',
+];
+const allowed: Record<Role, string[]> = {
+  applicant: ['/application'],
+  member,
+  membership_director: ['/staff', '/staff/membership'],
+  membership_support: ['/staff', '/staff/membership'],
+  finance_director: ['/staff', '/staff/finance'],
+  education_director: ['/staff', '/staff/education'],
+  education_team: ['/staff', '/staff/education'],
+  president: ['/board', '/staff', '/staff/governance'],
+  vice_president: ['/board'],
+  board_member: ['/board'],
+  secretary: ['/staff', '/staff/governance'],
+  it_admin: ['/staff'],
+};
+
+test('visitors are refused every protected page', async ({ request }) => {
+  for (const { path } of protectedRoutes) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(307);
+    expect(response.headers().location, path).toBe('/sign-in');
+  }
+});
+
+for (const role of roles) {
+  test(`${role} opens only its own pages, and its menu matches`, async ({ page }) => {
+    await signInAs(page.request, role);
+    for (const { path } of protectedRoutes) {
+      const response = await page.request.get(path, { maxRedirects: 0 });
+      const location = response.headers().location;
+      if (!allowed[role].includes(path)) {
+        expect([response.status(), location], `${role} ${path}`).toEqual([307, '/no-access']);
+      } else if (path === '/staff' && role !== 'it_admin') {
+        expect([response.status(), location]).toEqual([
+          307,
+          allowed[role].find((item) => item.startsWith('/staff/')),
+        ]);
+      } else {
+        expect(response.status(), `${role} ${path}`).toBe(200);
+      }
+    }
+
+    await page.goto('/go');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const menu = page.getByRole('navigation', { name: 'Your areas' });
+    await expect(menu.locator('[aria-current="page"]:visible')).toHaveCount(1);
+    for (const link of await menu.getByRole('link').all())
+      expect(allowed[role]).toContain(await link.getAttribute('href'));
+  });
+}
+
+test('a member sees their own account and no invented figures', async ({ page }) => {
+  await signInAs(page.request, 'member');
+  await page.goto('/member');
+  await expect(page.getByRole('main')).toContainText('not open here yet');
+  await expect(page.getByRole('main')).not.toContainText(/\d/);
+  await page.getByRole('link', { name: 'View your profile' }).click();
+  await expect(page.getByText('Synthetic member', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Your profile' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+});
+
+test('the Board page holds no figures or names', async ({ page }) => {
+  await signInAs(page.request, 'board_member');
+  await page.goto('/board');
+  await expect(page.getByRole('main')).toContainText('No data yet');
+  await expect(page.getByRole('main')).not.toContainText(/\d|@|Synthetic/);
+});
+
+test('protected pages fit every screen size', async ({ page }) => {
+  await signInAs(page.request, 'president');
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/board', '/staff/governance', '/join', '/style-guide/queue']) {
+      await page.goto(path);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `${path} at ${width}px`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test('the queue searches, filters, pages and opens a record by keyboard', async ({ page }) => {
+  await page.goto('/style-guide/queue');
+  await expect(page.getByText('23 results')).toBeVisible();
+  await page.getByRole('link', { name: 'Next' }).press('Enter');
+  await expect(page.getByText('Page 2 of 3')).toBeVisible();
+
+  await page.getByLabel('Search').fill('ada');
+  await page.getByLabel('Status').selectOption('New');
+  await page.getByLabel('Search').press('Enter');
+  await expect(page).toHaveURL(/\?q=ada&status=New$/);
+  await expect(page.getByText('2 results')).toBeVisible();
+
+  await page.getByRole('link', { name: 'SAMPLE-001' }).press('Enter');
+  const heading = page.getByRole('heading', { name: 'Ada Example 1' });
+  await expect(heading).toBeFocused();
+  await page.getByRole('link', { name: 'Back to the list' }).press('Enter');
+  await expect(heading).toBeHidden();
+  await expect(page.getByLabel('Search')).toHaveValue('ada');
+
+  await page.goto('/style-guide/queue?q=zzz');
+  await expect(page.getByText('No matches')).toBeVisible();
+  await page.goto('/style-guide/queue?item=SAMPLE-999');
+  await expect(page.getByRole('heading', { name: 'Record not found' })).toBeVisible();
+});

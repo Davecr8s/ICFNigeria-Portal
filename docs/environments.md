@@ -31,4 +31,5 @@ key is refused outside production. All settings are described in `.env.example`.
 To go back, redeploy the previous build. Migrations only move forward, so each must keep the previous version working.
 
 The reverse proxy must handle TLS and **replace** any incoming `X-Forwarded-For` header with the real client address.
-Sign-in limits depend on it. The host must also supply the correct system time and restart failed processes.
+Sign-in limits depend on it. Its access log must leave out query strings, because staff searches put
+names in the address. The host must also supply the correct system time and restart failed processes.
