@@ -132,7 +132,7 @@ Steps are playbook steps. Every acceptance scenario uses synthetic data.
 | UX-01 | Responsive on phone and desktop, keyboard usable, readable contrast, clear errors              | §9 p10, §11 p12 | All         | OPS-01      | 1A      | P04, P35 | Join, renew and staff review work at 320 px and by keyboard alone         | Partial |
 | UX-02 | Usable on slow connections                                                                     | §9 p10          | Member      | UX-01, D20  | 1A      | P35      | Key pages meet an agreed load time on a simulated slow connection         | Waiting |
 | UX-03 | Visual match with the public website and approved brand                                        | §3 p4           | Board       | UX-01, D22  | 1A      | P04, P05 | The Board's nominee approves screens at three sizes                       | Waiting |
-| UX-04 | Join, Renew, Member Login and event links from the public website, without copying member data | §3 p4           | Public, IT  | OPS-01, D17 | 1A      | P05      | Each website link reaches the right portal page; event links open with 1B | Waiting |
+| UX-04 | Join, Renew, Member Login and event links from the public website, without copying member data | §3 p4           | Public, IT  | OPS-01, D17 | 1A      | P05      | Each website link reaches the right portal page; event links open with 1B | Partial |
 | UX-05 | Separate member, staff and Board workspaces with clear next actions                            | §3 p4           | All         | SEC-02      | 1A      | P06      | Each role lands in its own area and sees only its tools                   | Partial |
 
 ### OPS: operations and assurance

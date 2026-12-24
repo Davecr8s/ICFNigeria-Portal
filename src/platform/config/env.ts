@@ -2,6 +2,12 @@ import { z } from 'zod';
 
 const placeholder = /change-me|replace-me|example/i;
 
+/** Optional public link. Empty means ICF Nigeria has not confirmed it, so the page says it is unavailable. */
+const publicLink = z
+  .union([z.literal(''), z.url({ protocol: /^https$/, hostname: z.regexes.domain })])
+  .optional()
+  .transform((value) => value || undefined);
+
 const schema = z
   .object({
     APP_ENV: z.enum(['development', 'test', 'staging', 'production']),
@@ -16,6 +22,12 @@ const schema = z
       .string()
       .optional()
       .transform((value) => value || undefined),
+    WEBSITE_URL: publicLink,
+    JOIN_URL: publicLink,
+    RENEW_URL: publicLink,
+    EVENTS_URL: publicLink,
+    SUPPORT_URL: publicLink,
+    PRIVACY_URL: publicLink,
   })
   .superRefine((env, ctx) => {
     const reject = (path: string, message: string) =>

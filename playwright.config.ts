@@ -4,6 +4,14 @@ import { loadEnvFile } from './scripts/load-env';
 loadEnvFile('.env.test.local');
 process.env.SEED_PASSWORD ||= 'synthetic-password-e2e';
 
+const publicLinks = (site: string) =>
+  Object.fromEntries(
+    ['WEBSITE', 'JOIN', 'RENEW', 'EVENTS', 'SUPPORT', 'PRIVACY'].map((name) => [
+      `${name}_URL`,
+      site && `${site}/${name.toLowerCase()}`,
+    ]),
+  );
+
 export default defineConfig({
   testDir: 'tests/e2e',
   globalSetup: './tests/e2e/global-setup.ts',
@@ -19,10 +27,23 @@ export default defineConfig({
     },
   ],
   // Runs the production build, so `npm run build` must come first.
-  webServer: {
-    command: 'npx next start --port 3210',
-    url: `${process.env.APP_URL}/api/health`,
-    reuseExistingServer: false,
-    env: { ...(process.env as Record<string, string>) },
-  },
+  webServer: [
+    {
+      command: 'npx next start --port 3210',
+      url: `${process.env.APP_URL}/api/health`,
+      reuseExistingServer: false,
+      env: { ...(process.env as Record<string, string>), ...publicLinks('') },
+    },
+    {
+      // The same build with every public link confirmed. See entry.spec.ts.
+      command: 'npx next start --port 3211',
+      url: 'http://localhost:3211/api/health',
+      reuseExistingServer: false,
+      env: {
+        ...(process.env as Record<string, string>),
+        ...publicLinks('https://www.example.test'),
+        APP_URL: 'http://localhost:3211',
+      },
+    },
+  ],
 });

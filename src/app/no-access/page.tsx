@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { Message, Shell } from '@/ui/shell';
+import { Message } from '@/ui/shell';
+import { PageShell } from '../page-shell';
 import { SignOutButton } from '../sign-out-button';
 
 export const metadata: Metadata = { title: 'No access' };
@@ -11,7 +12,7 @@ export default async function NoAccessPage({
 }) {
   const needsMfa = (await searchParams).reason === 'mfa';
   return (
-    <Shell actions={<SignOutButton />}>
+    <PageShell actions={<SignOutButton />}>
       <Message title={needsMfa ? 'Two-step verification needed' : 'You do not have access'}>
         <p>
           {needsMfa
@@ -19,6 +20,6 @@ export default async function NoAccessPage({
             : 'Your account does not include this area. If you think it should, contact the ICF Nigeria office.'}
         </p>
       </Message>
-    </Shell>
+    </PageShell>
   );
 }

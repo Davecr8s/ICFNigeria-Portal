@@ -24,17 +24,27 @@ energy only; none of its assets, wording or layouts are used.
 
 Originals stay in `images/`, outside Git.
 
-| File                                                | Use                       | Still useful                                                                  |
-| --------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------- |
-| `public/brand/icf-nigeria.png`                      | Header, on white only     | ICF brand guidelines and a vector file                                        |
-| `public/brand/icf-nigeria-white.png`                | Dark areas: indigo or ink | Check against ICF brand guidelines. Made by us from the supplied logo's shape |
-| `public/hero/*.webp` (five photographs, four sizes) | Home page                 | Nothing                                                                       |
+| File                                                                       | Use                       | Still useful                                                                  |
+| -------------------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------- |
+| `public/brand/icf-nigeria.png`                                             | Header, on white only     | ICF brand guidelines and a vector file                                        |
+| `public/brand/icf-nigeria-white.png`                                       | Dark areas: indigo or ink | Check against ICF brand guidelines. Made by us from the supplied logo's shape |
+| `public/hero/` (five photographs, five AVIF sizes each, one WebP fallback) | Home page                 | Nothing                                                                       |
 
 The photographs are generated. Describe the scene in alternative text, and never present the people as members.
 
-A new hero photograph needs a 6 to 5 shape at 1800 by 1500, 768 by 640, 720 by 600 and 390 by 325 pixels, with faces away from the
-bottom right corner.
+Supply a new hero photograph at 1800 by 1500 pixels, with faces away from the bottom right corner. Make AVIF copies (quality 48) 390,
+720, 768, 1080 and 1800 pixels wide, and a WebP copy 720 wide.
+
+## Public pages
+
+- Public links come from settings (`WEBSITE_URL`, `JOIN_URL`, `RENEW_URL`, `EVENTS_URL`, `SUPPORT_URL`, `PRIVACY_URL`). Leave each empty
+  until ICF Nigeria confirms it. The page then says it is not open or not available, and never shows a dead link.
+- Do not link to the current website, icfnigeria.org, while its replacement is being developed (product lead, 24 December 2026).
+- The menu and links work before scripts load.
+- There is no analytics. Adding any needs the privacy lead's review (D21).
+- Keep the home page light: on a slow phone connection the photograph should appear within 5 seconds. This is our own target
+  until D20 is settled.
 
 ## Evidence
 
-Screens at 390, 768 and 1440 pixels are in [evidence/p04](evidence/p04).
+Screens at 390, 768 and 1440 pixels: [design system](evidence/p04) and [entry page](evidence/p05).

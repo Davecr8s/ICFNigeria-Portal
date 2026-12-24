@@ -8,7 +8,7 @@ import { Card } from '@/ui/card';
 import { colorPairs } from '@/ui/color-pairs';
 import { Checkbox, Field, SelectField, TextAreaField } from '@/ui/field';
 import { Navigation } from '@/ui/navigation';
-import { Shell } from '@/ui/shell';
+import { PageShell } from '../page-shell';
 import { Skeleton } from '@/ui/skeleton';
 import { Alert, Chip } from '@/ui/status';
 import { Table, type Column } from '@/ui/table';
@@ -105,7 +105,7 @@ function Section({ name, children }: { name: string; children: ReactNode }) {
 export default function StyleGuidePage() {
   if (getEnv().APP_ENV === 'production') notFound();
   return (
-    <Shell>
+    <PageShell>
       <h1 className="font-display text-display mb-section font-black">Style guide</h1>
       <div className="grid gap-10 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-16">
         <div className="lg:sticky lg:top-6 lg:self-start">
@@ -319,6 +319,6 @@ export default function StyleGuidePage() {
           </Section>
         </div>
       </div>
-    </Shell>
+    </PageShell>
   );
 }

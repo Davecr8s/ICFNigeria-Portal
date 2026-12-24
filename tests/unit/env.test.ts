@@ -24,8 +24,16 @@ describe('parseEnv', () => {
     ).toMatchObject({ PAYMENTS_MODE: 'live' });
   });
 
+  it('treats an empty public link as not confirmed', () => {
+    const env = parseEnv({ ...base, JOIN_URL: '', EVENTS_URL: 'https://www.example.test/events' });
+    expect(env.JOIN_URL).toBeUndefined();
+    expect(env.EVENTS_URL).toBe('https://www.example.test/events');
+  });
+
   it.each([
     ['missing database', { ...base, DATABASE_URL: undefined }, 'DATABASE_URL'],
+    ['insecure public link', { ...base, JOIN_URL: 'http://icf.invalid' }, 'JOIN_URL'],
+    ['script as a public link', { ...base, WEBSITE_URL: 'javascript:alert(1)' }, 'WEBSITE_URL'],
     ['short secret', { ...base, AUTH_SECRET: 'short' }, 'AUTH_SECRET'],
     ['template secret', { ...base, AUTH_SECRET: 'change-me-'.repeat(5) }, 'AUTH_SECRET'],
     [

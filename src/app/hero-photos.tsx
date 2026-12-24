@@ -16,22 +16,26 @@ export function HeroPhotos() {
   const photo = photos[index]!;
   const move = (step: number) => setIndex((index + step + photos.length) % photos.length);
   return (
-    <div role="group" aria-label="Photographs" className="on-ink bg-line relative">
+    <div role="group" aria-label="Photographs" className="on-ink bg-line relative lg:h-full">
       <div aria-live="polite">
-        {/* next/image writes inline styles, which the security policy blocks. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`/hero/${photo.file}-720.webp`}
-          srcSet={[390, 720, 768, 1800]
-            .map((width) => `/hero/${photo.file}-${width}.webp ${width}w`)
-            .join(', ')}
-          sizes="(min-width: 1024px) min(61vw, 720px), 100vw"
-          width={720}
-          height={600}
-          alt={photo.alt}
-          fetchPriority={index === 0 ? 'high' : 'auto'}
-          className="aspect-[6/5] h-auto w-full object-cover"
-        />
+        <picture>
+          <source
+            type="image/avif"
+            srcSet={[390, 720, 768, 1080, 1800]
+              .map((width) => `/hero/${photo.file}-${width}.avif ${width}w`)
+              .join(', ')}
+            sizes="(min-width: 1024px) min(61vw, 720px), calc(100vw - 2.5rem)"
+          />
+          {/* next/image writes inline styles, which the security policy blocks. */}
+          <img
+            src={`/hero/${photo.file}-720.webp`}
+            width={720}
+            height={600}
+            alt={photo.alt}
+            fetchPriority={index === 0 ? 'high' : 'auto'}
+            className="aspect-[6/5] h-auto w-full object-cover lg:absolute lg:inset-0 lg:h-full"
+          />
+        </picture>
       </div>
       <div className="bg-indigo-dark absolute right-0 bottom-0 flex text-white">
         {(['left', 'right'] as const).map((side) => (

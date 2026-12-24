@@ -23,7 +23,11 @@ for (const width of [320, 390, 768, 1440]) {
 test('the logo and every hero photograph load', async ({ page }) => {
   await page.goto('/');
   const loaded = (image: HTMLImageElement) => image.complete && image.naturalWidth > 0;
-  await expect.poll(() => page.getByAltText('ICF Nigeria Chapter').evaluate(loaded)).toBe(true);
+  for (const area of ['banner', 'contentinfo'] as const) {
+    const logo = page.getByRole(area).getByAltText('ICF Nigeria Chapter');
+    await logo.scrollIntoViewIfNeeded();
+    await expect.poll(() => logo.evaluate(loaded)).toBe(true);
+  }
 
   const photo = page.getByRole('group', { name: 'Photographs' }).getByRole('img');
   const seen = new Set<string>();

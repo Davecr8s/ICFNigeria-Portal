@@ -2,6 +2,31 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 24 December 2026: P05 portal entry page
+
+**Done:** the home page now has an action panel, the joining steps from the proposal, a responsive menu and a footer. Six
+optional settings hold the public links, and unconfirmed ones are shown as not available. No analytics, figures or testimonials.
+
+**Verified on this computer:** format, lint, type check, 74 unit tests, 11 database tests, 32 browser tests, build (also without
+settings) and dependency audit. Browser tests cover links unset and set, every internal link, the phone menu by keyboard and
+without scripts, reduced motion and photo size. An axe scan found no violations at 390, 768 and 1440 pixels, and the screens
+were reviewed by eye.
+
+**Speed:** simulated phone at 400 kbit/s with 400 ms delay, two runs. The main photograph appeared after 3.7 seconds; it took
+11.9 before this step. The first text appeared after 1.7 seconds.
+
+**Not verified:** a screen reader, browsers other than Chromium, a real phone network, or real ICF Nigeria addresses. UAT-UX-04 stays
+partial until the website links to the portal and the Join and Renew journeys exist.
+
+**Answered by the product lead:** the official website is icfnigeria.org. The portal does not link to it for now, because a new site
+is being developed, so `WEBSITE_URL` stays empty. Join, Renew and Events stay "Not open yet". The three joining steps go ahead as
+written.
+
+**Waiting for ICF Nigeria:** the support page and the privacy notice (D17, D21). The Membership Director's own confirmation of the
+joining steps has not been seen; add its date here when it is received.
+
+**Suggested next step:** P06.
+
 ## 24 December 2026: white logo
 
 **Done:** made an all-white logo from the supplied file's own outline, for dark areas, and added it to the style guide. It is a

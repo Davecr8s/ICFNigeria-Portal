@@ -1,0 +1,119 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const confirmed = 'http://localhost:3211';
+const links = {
+  Join: 'https://www.example.test/join',
+  Renew: 'https://www.example.test/renew',
+  Events: 'https://www.example.test/events',
+};
+
+async function internalLinks(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLAnchorElement>('a[href]')]
+      .map((link) => link.href)
+      .filter((href) => href.startsWith(location.origin)),
+  );
+}
+
+test('unconfirmed links are labelled and cannot be followed', async ({ page }) => {
+  await page.goto('/');
+  const panel = page.getByRole('region', { name: 'Your membership' });
+  for (const label of Object.keys(links)) {
+    await expect(panel.getByRole('listitem').filter({ hasText: label })).toContainText(
+      'Not open yet',
+    );
+    await expect(page.getByRole('link', { name: label, exact: true })).toHaveCount(0);
+  }
+  const footer = page.getByRole('contentinfo');
+  await expect(footer).toContainText('Support: not available yet');
+  await expect(footer).toContainText('Privacy: not available yet');
+  await expect(footer.getByRole('link')).toHaveCount(0);
+});
+
+test('confirmed links open the configured addresses', async ({ page }) => {
+  await page.goto(confirmed);
+  const panel = page.getByRole('region', { name: 'Your membership' });
+  for (const [label, href] of Object.entries(links))
+    await expect(panel.getByRole('link', { name: label })).toHaveAttribute('href', href);
+  const footer = page.getByRole('contentinfo');
+  for (const label of ['ICF Nigeria website', 'Support', 'Privacy'])
+    await expect(footer.getByRole('link', { name: label })).toBeVisible();
+  await expect(page.getByText(/not (open|available) yet/i)).toHaveCount(0);
+  await expect(page.getByText('once applications open')).toHaveCount(0);
+});
+
+test('every internal link reaches a page and an existing section', async ({ page, request }) => {
+  for (const path of ['/', '/sign-in', '/missing-page']) {
+    await page.goto(path);
+    for (const href of new Set(await internalLinks(page))) {
+      const samePage = new URL(href).pathname === path;
+      if (!samePage) expect((await request.get(href)).status(), href).toBe(200);
+      const id = new URL(href).hash.slice(1);
+      if (!id) continue;
+      await page.goto(href);
+      await expect(page.locator(`[id="${id}"]`), href).toHaveCount(1);
+      await page.goto(path);
+    }
+  }
+});
+
+test('the phone menu opens, closes on Escape and reaches its links', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/sign-in');
+  const button = page.locator('header summary');
+  await button.focus();
+  await page.keyboard.press('Enter');
+  const join = page.getByRole('navigation', { name: 'Main' }).getByRole('link', {
+    name: 'How to join',
+  });
+  await expect(join).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(join).toBeHidden();
+  await expect(button).toBeFocused();
+  await page.keyboard.press('Enter');
+  await join.press('Enter');
+  await expect(page.getByRole('heading', { name: 'How to join' })).toBeInViewport();
+});
+
+test('the page and its menu work without scripts', async ({ browser }) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 390, height: 844 },
+  });
+  const page = await context.newPage();
+  await page.goto(process.env.APP_URL!);
+  await page.locator('header summary').click();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Sign in' })
+    .click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in');
+  await context.close();
+});
+
+test('a phone downloads a phone-sized photograph and each font once', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+  });
+  const page = await context.newPage();
+  const files: string[] = [];
+  page.on('request', (request) => files.push(new URL(request.url()).pathname));
+  await page.goto(process.env.APP_URL!, { waitUntil: 'networkidle' });
+  expect(files.filter((file) => file.startsWith('/hero/'))).toEqual(['/hero/networking-720.avif']);
+  const fonts = files.filter((file) => file.endsWith('.woff2'));
+  expect(new Set(fonts).size).toBe(fonts.length);
+  expect(fonts).toHaveLength(2);
+  await expect(page.locator('link[rel="preload"][as="font"]')).toHaveCount(1);
+  await context.close();
+});
+
+test('reduced motion removes transitions', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const seconds = await page
+    .getByRole('region', { name: 'Your membership' })
+    .getByRole('link', { name: 'Sign in' })
+    .evaluate((link) => parseFloat(getComputedStyle(link).transitionDuration));
+  expect(seconds).toBeLessThan(0.001);
+});
