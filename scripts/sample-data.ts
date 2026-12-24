@@ -248,7 +248,7 @@ async function sampleMembers(tx: Transaction, staff: Staff) {
   await tx.insert(s.memberProfile).values({
     memberId: members.ada,
     city: 'Sample City',
-    country: 'Nigeria',
+    country: 'NG',
     showInDirectory: true,
   });
   await tx.insert(s.affiliationClaim).values([

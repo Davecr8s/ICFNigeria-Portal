@@ -9,6 +9,7 @@ export const kindNames: Record<RequestKind, string> = {
   link_account: 'Offer the record to an account',
   recover_email: 'Move the account to a new email',
   chapter_status: 'Change the Chapter status',
+  full_name: 'Correct the name',
 };
 
 export const billingNames: Record<BillingStatus, string> = {
@@ -77,4 +78,6 @@ export const problems: Record<IdentityProblem, string> = {
   account_has_record: 'That account already has a member record.',
   changed: 'Something changed at the same moment. Reload the page and look again.',
   too_many: 'You have sent many requests. Try again in an hour.',
+  not_team: 'Choose someone in Membership who is not the person who asked.',
+  not_assigned: 'Give the request to someone first.',
 };

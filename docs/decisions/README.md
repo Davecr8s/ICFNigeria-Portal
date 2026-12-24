@@ -17,6 +17,7 @@
 | [0013 Reviewing applications](0013-application-review.md)                                 | Policy       | Accepted; Board to confirm in writing             |
 | [0014 Importing members and ICF Global reports](0014-imports.md)                          | Policy       | Accepted for invented data; D04, D06 and D15 open |
 | [0015 Member identity, protected changes and Chapter status](0015-identity-and-status.md) | Policy       | Accepted for invented data; D03, D15 and D28 open |
+| [0016 Member profile, directory and privacy requests](0016-profile-and-directory.md)      | Policy       | Accepted for invented data; D05, D15 and D21 open |
 
 D22 is partly answered by record 0008, and D10 by record 0013 until the Board confirms it. All other questions, D01 to D29, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from

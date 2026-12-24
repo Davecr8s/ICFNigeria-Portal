@@ -28,6 +28,7 @@ describe('parseEnv', () => {
         APPLICATIONS_MODE: 'closed',
         IMPORTS_MODE: 'closed',
         STATUS_CHANGES_MODE: 'closed',
+        DIRECTORY_MODE: 'closed',
       });
     }
     expect(
@@ -64,6 +65,12 @@ describe('parseEnv', () => {
     expect(parseEnv({ ...base, STATUS_CHANGES_MODE: 'open' }).STATUS_CHANGES_MODE).toBe('open');
     for (const settings of [staging, production])
       expect(() => parseEnv({ ...settings, STATUS_CHANGES_MODE: 'open' })).toThrow('D28');
+  });
+
+  it('keeps the member directory closed outside this computer until its fields are approved', () => {
+    expect(parseEnv({ ...base, DIRECTORY_MODE: 'open' }).DIRECTORY_MODE).toBe('open');
+    for (const settings of [staging, production])
+      expect(() => parseEnv({ ...settings, DIRECTORY_MODE: 'open' })).toThrow('D05');
   });
 
   it('treats an empty public link as not confirmed', () => {

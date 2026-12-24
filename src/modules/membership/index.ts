@@ -23,6 +23,7 @@ export {
   type GlobalEvidence,
 } from './review';
 export {
+  birthdayField,
   countries,
   countryName,
   credentials,
@@ -30,7 +31,11 @@ export {
   documentKinds,
   documentLimit,
   incompleteSteps,
+  linkedinField,
+  nameField,
   needsDocument,
+  optionalPhoneField,
+  optionalText,
   steps,
   type Step,
 } from './fields';

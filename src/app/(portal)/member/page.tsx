@@ -1,19 +1,28 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { accessTo, labelOf } from '@/app/routes';
-import { chapterStatusNames, getOwnRecord } from '@/modules/identity';
+import {
+  chapterStatusNames,
+  getOwnProfile,
+  getOwnRecord,
+  mayUseDirectory,
+} from '@/modules/identity';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { buttonClass } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { PageState } from '@/ui/page-state';
 import { StatusList } from '@/ui/status-list';
+import { ProfileTasks } from './profile-tasks';
 
 export const metadata: Metadata = { title: labelOf('/member') };
 
 export default async function MemberPage() {
   const actor = await requirePermission(...accessTo('/member'));
-  const record = await getOwnRecord(getDatabase(), actor);
+  const db = getDatabase();
+  const record = await getOwnRecord(db, actor);
+  const profile = await getOwnProfile(db, actor);
+  const directory = await mayUseDirectory(db, actor);
   return (
     <>
       <h1 className="text-title">{labelOf('/member')}</h1>
@@ -25,9 +34,22 @@ export default async function MemberPage() {
           </p>
         </Card>
       )}
+      {profile && <ProfileTasks tasks={profile.tasks} />}
+      {directory && (
+        <Card
+          title={labelOf('/member/directory')}
+          action={
+            <Link href="/member/directory" className={buttonClass('secondary')}>
+              Search the directory
+            </Link>
+          }
+        >
+          <p>Find other current members who chose to appear.</p>
+        </Card>
+      )}
       <PageState
         kind="notOpen"
-        title="Membership services are not open here yet"
+        title="Renewals, payments and events are not open here yet"
         action={
           <Link href="/member/profile" className={buttonClass('secondary')}>
             View your profile
@@ -43,7 +65,6 @@ export default async function MemberPage() {
             'Amount due and date',
             'Application progress',
             'Upcoming learning',
-            'Profile tasks',
           ]}
           status="Not open yet"
         />

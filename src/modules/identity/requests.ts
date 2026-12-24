@@ -1,6 +1,6 @@
 import { and, eq, gt, isNull, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { credentials, globalKey } from '@/modules/membership';
+import { credentials, globalKey, nameField } from '@/modules/membership';
 import {
   emailAddress,
   findAccount,
@@ -109,6 +109,11 @@ const rules: Record<RequestKind, { prepare: Permission; approve: Permission; act
     approve: 'chapter_status:approve',
     actingRole: 'president',
   },
+  full_name: {
+    prepare: 'identity:prepare',
+    approve: 'identity:approve',
+    actingRole: 'membership_director',
+  },
 };
 export const ruleFor = (kind: RequestKind) => rules[kind];
 
@@ -150,6 +155,7 @@ const inputs = {
   link_account: z.object({ ...common, value: emailAddress }),
   recover_email: z.object({ ...common, value: emailAddress }),
   chapter_status: z.object({ ...common, value: z.enum(chapterStatuses) }),
+  full_name: z.object({ ...common, value: nameField }),
 } as const;
 
 type Details = Pick<
@@ -183,14 +189,16 @@ export async function requestMemberChange(
   });
 }
 
-/** A member asks to change their own Global ID or credential, with a document. */
+const ownKinds: readonly RequestKind[] = ['global_id', 'credential', 'full_name'];
+
+/** A member asks to change their own Global ID, credential or name, with a document. */
 export async function requestOwnChange(
   db: Database,
   actor: Actor,
   input: unknown,
 ): Promise<string> {
   const kind = readKind(input);
-  if (kind !== 'global_id' && kind !== 'credential') throw new IdentityError('not_allowed');
+  if (!ownKinds.includes(kind)) throw new IdentityError('not_allowed');
   if ((await decideOwnInStanding(db, actor, 'own_profile:request', actor.userId)) !== 'allowed')
     throw new IdentityError('not_allowed');
   if (!(await withinLimit(db, 'saveRequest', actor.userId))) throw new IdentityError('too_many');
@@ -322,6 +330,11 @@ async function readDetails(
       if (refused) throw new IdentityError(refused);
       return { value, oldValue: row.chapterStatus };
     }
+    case 'full_name': {
+      const { value } = parse(inputs.full_name, input);
+      if (value === row.fullName) throw new IdentityError('nothing_to_change');
+      return { value, oldValue: row.fullName };
+    }
   }
 }
 
@@ -452,6 +465,9 @@ export async function holdsFor(db: Executor, request: MemberRequestRow): Promise
     }
     case 'chapter_status':
       if (row!.chapterStatus !== request.oldValue) holds.push('changed_since');
+      break;
+    case 'full_name':
+      if (row!.fullName !== request.oldValue) holds.push('changed_since');
   }
   return holds;
 }
@@ -711,6 +727,18 @@ async function apply(
           key: request.id,
         });
       return { from: row.chapterStatus, to: request.value };
+    case 'full_name':
+      await tx
+        .update(member)
+        .set({ fullName: request.value!, updatedAt: new Date() })
+        .where(eq(member.id, row.id));
+      // The account shows the same name.
+      if (row.userId)
+        await tx
+          .update(user)
+          .set({ name: request.value!, updatedAt: new Date() })
+          .where(eq(user.id, row.userId));
+      return {};
   }
 }
 

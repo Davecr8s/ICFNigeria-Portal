@@ -86,3 +86,7 @@ export async function rebuildImage(
     .toBuffer();
   return { type: 'image/jpeg', body };
 }
+
+/** A small square copy for lists and pages, so the full picture never leaves for another member. */
+export const smallCopy = (bytes: Uint8Array) =>
+  open(bytes).resize({ width: 400, height: 400, fit: 'cover' }).webp({ quality: 80 }).toBuffer();

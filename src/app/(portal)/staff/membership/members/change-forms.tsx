@@ -73,6 +73,17 @@ export const CredentialFields = () => (
   </>
 );
 
+export const NameField = () => (
+  <Field
+    label="Correct full name"
+    hint="As it should appear on the membership record."
+    name="value"
+    maxLength={120}
+    autoComplete="off"
+    required
+  />
+);
+
 /** Every form here only asks. Another person approves before the record changes. */
 export function ChangeForms({ person, actor }: { person: MemberView; actor: Actor }) {
   const can = (permission: Parameters<typeof decide>[1]) => decide(actor, permission) === 'allowed';
@@ -110,6 +121,7 @@ export function ChangeForms({ person, actor }: { person: MemberView; actor: Acto
           )}
           {person.global.verified && ask('global_id_end', 'Remove the ICF Global ID', null)}
           {ask('credential', 'Change the credential', <CredentialFields />)}
+          {ask('full_name', 'Correct the name', <NameField />)}
           {ask(
             'merge',
             'Join a duplicate to this record',

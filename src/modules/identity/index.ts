@@ -21,3 +21,46 @@ export {
   withdrawMemberRequest,
 } from './requests';
 export { statusChoices, type ChapterStatus, type RequestKind } from './rules';
+export {
+  getOwnProfile,
+  removeOwnPhoto,
+  setOwnPhoto,
+  updateOwnProfile,
+  type OwnProfile,
+} from './profile';
+export {
+  biographyLimit,
+  nigerianStates,
+  type ProfileErrors,
+  type ProfileFields,
+  type ProfileTask,
+} from './profile-fields';
+export {
+  directoryCredentials,
+  directoryOpen,
+  directoryPageSize,
+  getDirectoryEntry,
+  getOwnEntry,
+  mayUseDirectory,
+  readDirectorySearch,
+  readPhoto,
+  searchDirectory,
+  type DirectoryEntry,
+  type DirectorySearch,
+} from './directory';
+export {
+  askPrivacy,
+  assignPrivacy,
+  closePrivacy,
+  countOpenPrivacy,
+  getPrivacy,
+  listOwnPrivacy,
+  listPrivacy,
+  privacyFilters,
+  privacyKindNames,
+  privacyPageSize,
+  privacyStatusNames,
+  withdrawPrivacy,
+  type PrivacyStatus,
+  type PrivacyView,
+} from './privacy';

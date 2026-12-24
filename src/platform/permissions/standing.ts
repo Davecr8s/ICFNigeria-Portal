@@ -39,11 +39,13 @@ export async function getStanding(db: Executor, userId: string): Promise<Standin
 /** DRAFT until ICF Nigeria answers D03 and D28. A permission that is not listed does not depend on the status. */
 export const standingNeeded: Partial<Record<Permission, readonly Standing[]>> = {
   'own_profile:view': ['current', 'waiting', 'ended'],
+  'own_profile:edit': ['current', 'waiting'],
   'own_profile:request': ['current', 'waiting', 'ended'],
   'own_receipt:view': ['current', 'waiting', 'ended'],
   'own_invoice:view': ['current', 'waiting'],
   'own_registration:view': ['current'],
   'own_certificate:view': ['current'],
+  'directory:view': ['current'],
 };
 
 /** The owner of a record, who must also have a Chapter status that opens it. */

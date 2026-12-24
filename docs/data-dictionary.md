@@ -247,13 +247,38 @@ Append-only history. Adding a row changes the member's status in the same step.
 
 What a member chooses to add. Everything is optional and hidden by default. Serves MEM-13, MEM-15, MEM-18.
 
-| Column                                                         | Meaning                                                          |
-| -------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `member_id`                                                    | Key                                                              |
-| `phone`, `city`, `country`, `birthday`                         | **P** Contact and personal details. The final list waits for D05 |
-| `biography`, `coaching_niche`, `linkedin_url`, `photo_file_id` | **P** Professional details                                       |
-| `show_in_directory`, `show_email`, `show_phone`                | The member's own choices. All start as no                        |
-| `updated_at`                                                   | Record time                                                      |
+| Column                                                         | Meaning                                                                                                                                                          |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `member_id`                                                    | Key                                                                                                                                                              |
+| `phone`, `city`, `region`, `country`, `birthday`               | **P** Contact and personal details. `region` is a state of Nigeria, or a region elsewhere. Nobody but the member sees the birthday. The final list waits for D05 |
+| `biography`, `coaching_niche`, `linkedin_url`, `photo_file_id` | **P** Professional details                                                                                                                                       |
+| `show_in_directory`, `show_email`, `show_phone`                | The member's own choices. All start as no                                                                                                                        |
+| `updated_at`                                                   | Record time                                                                                                                                                      |
+
+### `privacy_request`
+
+What a person asks about their own data. A person in Membership answers it; the portal changes nothing by itself. Serves SEC-08.
+
+| Column                     | Meaning                                                            |
+| -------------------------- | ------------------------------------------------------------------ |
+| `id`, `user_id`            | Keys. The person who asked, with or without a member record        |
+| `kind`                     | correction, copy, deletion or limit. One open request of each kind |
+| `details`, `answer`        | **P** What they asked, and what they were told                     |
+| `status`                   | received, assigned, done, declined or withdrawn                    |
+| `assigned_to`              | Who handles it. Never the person who asked                         |
+| `settled_by`, `settled_at` | Who ended it and when. Nothing changes afterwards                  |
+| `created_at`               | Record time                                                        |
+
+### `privacy_request_step`
+
+Every step of a privacy request. Append-only.
+
+| Column                   | Meaning                                             |
+| ------------------------ | --------------------------------------------------- |
+| `id`, `request_id`       | Keys                                                |
+| `status`, `assigned_to`  | The step, and who received the request              |
+| `note`                   | **P** For Membership only. The person never sees it |
+| `actor_id`, `created_at` | Who and when                                        |
 
 ### `affiliation_claim`
 
@@ -316,16 +341,16 @@ A period of membership. Terms of one member cannot overlap. Serves MEM-11.
 A change to protected details that waits for a second person. The approval itself is an `approval_request`. One of each kind may be open for a
 member. Serves MEM-06, MEM-08, MEM-14.
 
-| Column                                   | Meaning                                                                                    |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `id`, `approval_request_id`              | Key, and the approval it waits for                                                         |
-| `kind`                                   | global_id, global_id_end, credential, merge, link_account, recover_email or chapter_status |
-| `member_id`, `other_member_id`           | The record, and the duplicate in a merge                                                   |
-| `value`, `old_value`                     | **P** What it would become, and what it was when asked. May hold an email or a Global ID   |
-| `valid_until`, `evidence_on`             | Last day and date of the evidence                                                          |
-| `basis`                                  | What shows that two records are one person: document, global_id, contact or name_or_email  |
-| `evidence_file_id`                       | The document, if any                                                                       |
-| `created_at`, `settled_at`, `applied_at` | When asked, when closed, and when the change was made                                      |
+| Column                                   | Meaning                                                                                               |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `id`, `approval_request_id`              | Key, and the approval it waits for                                                                    |
+| `kind`                                   | global_id, global_id_end, credential, merge, link_account, recover_email, chapter_status or full_name |
+| `member_id`, `other_member_id`           | The record, and the duplicate in a merge                                                              |
+| `value`, `old_value`                     | **P** What it would become, and what it was when asked. May hold an email or a Global ID              |
+| `valid_until`, `evidence_on`             | Last day and date of the evidence                                                                     |
+| `basis`                                  | What shows that two records are one person: document, global_id, contact or name_or_email             |
+| `evidence_file_id`                       | The document, if any                                                                                  |
+| `created_at`, `settled_at`, `applied_at` | When asked, when closed, and when the change was made                                                 |
 
 ### `member_merge`
 

@@ -34,6 +34,7 @@ const schema = z
       .transform((value) => value || undefined),
     IMPORTS_MODE: z.enum(['closed', 'open']).default('closed'),
     STATUS_CHANGES_MODE: z.enum(['closed', 'open']).default('closed'),
+    DIRECTORY_MODE: z.enum(['closed', 'open']).default('closed'),
     WEBSITE_URL: publicLink,
     JOIN_URL: publicLink,
     RENEW_URL: publicLink,
@@ -77,6 +78,10 @@ const schema = z
     // Who may suspend or close a membership is only a draft until the Board decides (D28).
     if (deployed && env.STATUS_CHANGES_MODE === 'open')
       reject('STATUS_CHANGES_MODE', 'must stay closed until the rules are approved (D28)');
+
+    // Which details members may see of each other is not decided.
+    if (deployed && env.DIRECTORY_MODE === 'open')
+      reject('DIRECTORY_MODE', 'must stay closed until its fields are approved (D05)');
 
     // An imported file holds many people's details, so it needs real storage and a real scanner.
     if (deployed && env.IMPORTS_MODE === 'open') {

@@ -13,9 +13,18 @@ type Action = (state: FormState, form: FormData) => Promise<FormState>;
 
 export const day = (date: string) => formatDate(new Date(`${date}T12:00Z`));
 
-export function Fact({ label, children }: { label: string; children: ReactNode }) {
+export function Fact({
+  label,
+  wide = false,
+  children,
+}: {
+  label: string;
+  /** Uses the whole row, for long text. */
+  wide?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div>
+    <div className={wide ? 'sm:col-span-2' : undefined}>
       <dt className="text-muted text-sm font-semibold">{label}</dt>
       <dd className="text-ink wrap-anywhere">{children}</dd>
     </div>

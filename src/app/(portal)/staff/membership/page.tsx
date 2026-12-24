@@ -10,6 +10,7 @@ import {
   queuePageSize,
   statusName,
 } from '@/modules/membership';
+import { countOpenPrivacy } from '@/modules/identity';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { Card } from '@/ui/card';
@@ -51,6 +52,7 @@ export default async function MembershipWorkspacePage({
     );
   }
 
+  const privacy = await countOpenPrivacy(getDatabase(), actor);
   const { rows, total, needs, drafts } = await listApplications(getDatabase(), actor, state);
   return (
     <>
@@ -61,6 +63,9 @@ export default async function MembershipWorkspacePage({
         </Link>
         <Link href="/staff/membership/imports" className={link}>
           Imports: Master List and ICF Global reports
+        </Link>
+        <Link href="/staff/membership/privacy" className={link}>
+          Privacy requests{privacy > 0 && `: ${privacy} open`}
         </Link>
       </p>
       {!applicationsOpen() && <p>New applications are closed at the moment.</p>}

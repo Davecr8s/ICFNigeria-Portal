@@ -20,7 +20,9 @@ export type IdentityProblem =
   | 'invite_open'
   | 'account_has_record'
   | 'changed'
-  | 'too_many';
+  | 'too_many'
+  | 'not_team'
+  | 'not_assigned';
 
 /** A business refusal, named so that pages can explain it. */
 export class IdentityError extends Error {

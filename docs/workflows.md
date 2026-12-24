@@ -182,8 +182,22 @@ flowchart LR
   D -->|Do not approve| F
 ```
 
-This covers the ICF Global ID, credential, joining a duplicate, offering a record to an account, a lost email and Chapter status. See
+This covers the ICF Global ID, credential, name, joining a duplicate, offering a record to an account, a lost email and Chapter status. See
 [decision 15](decisions/0015-identity-and-status.md).
+
+### Privacy requests
+
+```mermaid
+flowchart LR
+  A[Anyone signed in asks] --> B[Membership is told]
+  B --> C[Given to someone in Membership]
+  C --> D{Membership Director answers}
+  D --> E[Done, with the answer]
+  D --> F[Not done, with the reason]
+  A -->|Changes their mind| G[Withdrawn]
+```
+
+A draft until D15 and D21. The portal deletes and changes nothing by itself. See [decision 16](decisions/0016-profile-and-directory.md).
 
 ### Chapter status transitions
 

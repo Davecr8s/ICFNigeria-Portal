@@ -25,6 +25,7 @@ const membership = [
   'import:prepare',
   'identity:view',
   'identity:prepare',
+  'privacy_request:handle',
   'credential_file:upload',
   'credential_file:view',
   'headshot_file:view',
@@ -40,11 +41,13 @@ const matrix: Record<Role, string[]> = {
   member: [
     'member_area:view',
     'own_profile:view',
+    'own_profile:edit',
     'own_profile:request',
     'own_invoice:view',
     'own_receipt:view',
     'own_registration:view',
     'own_certificate:view',
+    'directory:view',
     ...ownFiles,
   ],
   membership_director: [
@@ -54,6 +57,7 @@ const matrix: Record<Role, string[]> = {
     'import:export',
     'identity:approve',
     'chapter_status:request',
+    'privacy_request:close',
   ],
   membership_support: membership,
   finance_director: [

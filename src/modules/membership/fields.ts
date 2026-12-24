@@ -41,7 +41,7 @@ const tidy = (value: unknown) =>
     : '';
 const text = (max: number, missing: string) =>
   z.preprocess(tidy, z.string().min(1, missing).max(max, `Use ${max} characters or fewer.`));
-const optional = (max: number) =>
+export const optionalText = (max: number) =>
   z.preprocess(tidy, z.string().max(max, `Use ${max} characters or fewer.`));
 
 /** Returns the number in international form, such as +2348031234567, or null. */
@@ -62,16 +62,19 @@ export function readLinkedIn(value: string): string | null {
   return profile ? `https://www.linkedin.com/in/${profile.toLowerCase()}` : null;
 }
 
-const phone = text(40, 'Enter your phone number.').transform((value, ctx) => {
-  const number = readPhone(value);
-  if (number) return number;
+const asPhone = (value: string, ctx: z.RefinementCtx) => {
+  const number = value && readPhone(value);
+  if (number || !value) return value && number!;
   ctx.addIssue({
     code: 'custom',
     message: 'Enter the number with its country code, such as +234 803 000 0000.',
   });
   return z.NEVER;
-});
-const birthday = optional(10).refine(
+};
+const phone = text(40, 'Enter your phone number.').transform(asPhone);
+/** Empty, or a number in international form. */
+export const optionalPhoneField = optionalText(40).transform(asPhone);
+export const birthdayField = optionalText(10).refine(
   (value) =>
     value === '' ||
     (z.iso.date().safeParse(value).success &&
@@ -80,40 +83,43 @@ const birthday = optional(10).refine(
   'Enter a real date in the past, or leave this empty.',
 );
 
+export const linkedinField = optionalText(300).transform((value, ctx) => {
+  if (!value) return '';
+  const profile = readLinkedIn(value);
+  if (profile) return profile;
+  ctx.addIssue({
+    code: 'custom',
+    message: 'Enter your profile address, such as linkedin.com/in/your-name.',
+  });
+  return z.NEVER;
+});
+export const nameField = text(120, 'Enter your full name.').refine(
+  (value) => /\p{L}/u.test(value),
+  'Enter your full name.',
+);
+
 export const answerSchemas = {
   about: z.object({
-    fullName: text(120, 'Enter your full name.').refine(
-      (value) => /\p{L}/u.test(value),
-      'Enter your full name.',
-    ),
-    otherNames: optional(200),
+    fullName: nameField,
+    otherNames: optionalText(200),
     phone,
     city: text(80, 'Enter your city or town.'),
     country: z.enum(regions as [string, ...string[]], 'Choose your country.'),
-    birthday,
+    birthday: birthdayField,
   }),
   coaching: z.object({
     credential: z.enum(Object.keys(credentials) as (keyof typeof credentials)[], {
       error: 'Choose a credential, or None.',
     }),
     globalMember: z.enum(['yes', 'no'], 'Choose yes or no.'),
-    globalId: optional(40)
+    globalId: optionalText(40)
       .transform((value) => value.toUpperCase())
       .refine(
         (value) => value === '' || /^[A-Z0-9][A-Z0-9-]*$/.test(value),
         'Use only letters, numbers and hyphens.',
       ),
-    niche: optional(200),
-    linkedin: optional(300).transform((value, ctx) => {
-      if (!value) return '';
-      const profile = readLinkedIn(value);
-      if (profile) return profile;
-      ctx.addIssue({
-        code: 'custom',
-        message: 'Enter your profile address, such as linkedin.com/in/your-name.',
-      });
-      return z.NEVER;
-    }),
+    niche: optionalText(200),
+    linkedin: linkedinField,
   }),
 } as const;
 

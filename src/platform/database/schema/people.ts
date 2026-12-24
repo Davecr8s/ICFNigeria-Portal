@@ -77,6 +77,8 @@ export const memberProfile = pgTable('member_profile', {
     .references(() => member.id, { onDelete: 'restrict' }),
   phone: text('phone'),
   city: text('city'),
+  /** A state of Nigeria, or a region elsewhere. */
+  region: text('region'),
   country: text('country'),
   biography: text('biography'),
   coachingNiche: text('coaching_niche'),
@@ -187,6 +189,7 @@ export const memberRequestKinds = [
   'link_account',
   'recover_email',
   'chapter_status',
+  'full_name',
 ] as const;
 export const mergeBases = ['document', 'global_id', 'contact', 'name_or_email'] as const;
 
@@ -324,5 +327,71 @@ export const emailChange = pgTable(
     uniqueIndex('email_change_one_open')
       .on(t.userId)
       .where(sql`${t.settledAt} is null`),
+  ],
+);
+
+export const privacyKinds = ['correction', 'copy', 'deletion', 'limit'] as const;
+export const privacyStatuses = ['received', 'assigned', 'done', 'declined', 'withdrawn'] as const;
+
+/** What someone asks about their own data. Never carried out by the portal itself: a person answers it. */
+export const privacyRequest = pgTable(
+  'privacy_request',
+  {
+    id: key(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    kind: text('kind', { enum: privacyKinds }).notNull(),
+    details: text('details').notNull(),
+    createdAt: createdAt(),
+    status: text('status', { enum: privacyStatuses }).notNull().default('received'),
+    assignedTo: text('assigned_to').references(() => user.id, { onDelete: 'restrict' }),
+    /** What the person is told. */
+    answer: text('answer'),
+    settledBy: text('settled_by').references(() => user.id, { onDelete: 'restrict' }),
+    settledAt: instant('settled_at'),
+  },
+  (t) => [
+    oneOf('privacy_request_kind', t.kind, privacyKinds),
+    oneOf('privacy_request_status', t.status, privacyStatuses),
+    check(
+      'privacy_request_not_own',
+      sql`${t.assignedTo} is distinct from ${t.userId} and (${t.settledBy} is distinct from ${t.userId} or ${t.status} = 'withdrawn')`,
+    ),
+    check(
+      'privacy_request_assigned',
+      sql`${t.status} not in ('assigned', 'done', 'declined') or ${t.assignedTo} is not null`,
+    ),
+    check(
+      'privacy_request_settled',
+      sql`(${t.status} in ('done', 'declined', 'withdrawn')) = (${t.settledAt} is not null) and (${t.settledAt} is null) = (${t.settledBy} is null) and (${t.status} in ('done', 'declined')) = (${t.answer} is not null)`,
+    ),
+    uniqueIndex('privacy_request_one_open')
+      .on(t.userId, t.kind)
+      .where(sql`${t.settledAt} is null`),
+    index('privacy_request_open_idx').on(t.settledAt, t.createdAt),
+  ],
+);
+
+/** Every step of a privacy request, in order. Append-only. */
+export const privacyRequestStep = pgTable(
+  'privacy_request_step',
+  {
+    id: key(),
+    requestId: uuid('request_id')
+      .notNull()
+      .references(() => privacyRequest.id, { onDelete: 'restrict' }),
+    status: text('status', { enum: privacyStatuses }).notNull(),
+    assignedTo: text('assigned_to').references(() => user.id, { onDelete: 'restrict' }),
+    /** For staff only. The person never sees it. */
+    note: text('note'),
+    actorId: text('actor_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    oneOf('privacy_request_step_status', t.status, privacyStatuses),
+    index('privacy_request_step_request_idx').on(t.requestId, t.createdAt),
   ],
 );

@@ -2,6 +2,40 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 24 December 2026: P14 profile, member directory and privacy requests
+
+**Done:** A member edits their photo, biography, niche, LinkedIn, phone, place, birthday and sharing choices, and sees a preview of what others
+would see. A name correction joins the review queue. Missing details are listed as optional tasks. Current members can search the directory by
+name or niche and filter by country, state and verified credential. Everyone starts hidden. Anyone who signs in can send a privacy request, which
+Membership assigns and the Director answers. See [decision 16](decisions/0016-profile-and-directory.md). Added migration `0010` and the setting
+`DIRECTORY_MODE`, closed by default and refused when open in staging and production. No new package.
+
+**Verified on this computer (parts of UAT-MEM-13, 14, 15, 18, UAT-SEC-02 and UAT-SEC-08, developer checks only, invented data):** format, lint,
+type check, 308 unit tests (15 new), 356 database tests (28 new), 102 browser tests (7 new), build and dependency audit (0 vulnerabilities).
+Covered: protected details added to the form and ignored; an old window and two saves at once; every role; pending, lapsed, suspended, closed and
+joined records, and terms not started or ended; hidden values searched for in the raw answer to page, data and CSV requests; guessed export
+addresses; photos asked for by the wrong person; the hourly limits; privacy requests handled by the wrong person, the person who asked, and two
+people at once. An axe scan of eight screens at 390, 768 and 1440 pixels found no violations. Screenshots are in `docs/evidence/p14`.
+
+**Upgrade from P13, rehearsed:** no existing record changed. Of P13's 328 database tests, 326 passed on the new tables. The other two failed for
+known reasons: one counts protected tables, now 31 instead of 30, and one needs a setup step that the rehearsal leaves out. The local development
+database was then upgraded with every existing record unchanged.
+
+**Tests changed on purpose:** the role matrix, protected table count, page list and start-up settings now include P14.
+
+**Fixed on the way:** a profile without a country could not be saved; a list on the staff page was not marked up correctly for screen readers.
+
+**Not verified:** a delivered email, any server, CI on GitHub, screen readers, a real phone, browsers other than Chromium, and speed with a real
+number of members. The P13 screens were not opened on the upgraded database, only its database tests. No acceptance test has been run.
+
+**Limits:** limits slow down copying but cannot prevent it. Staff cannot edit a member's ordinary fields. Privacy answers have no deadline or
+attached file, and nothing is deleted or exported automatically. When the only Director asks something, a second one must answer.
+
+**Decisions needed:** D05 for the fields shown, starting hidden and the birthday; D15 and D21 for who handles privacy requests, the deadline, the
+notice and retention; D02 for tiers; D03 and D28 for what each status may edit.
+
+**Suggested next step:** P15, dues and invoices. It needs D02 and D03.
+
 ## 24 December 2026: P13 member identity, protected changes and Chapter status
 
 **Done:** Membership has a searchable list of members and one page for each, with Chapter ID, Global status, Chapter status and billing status kept

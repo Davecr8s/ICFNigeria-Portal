@@ -11,12 +11,12 @@ MEM-09,"Separate Global status, Chapter status and billing status, with history"
 MEM-10,Correct tier and dues proposed from approved rules and verified evidence,Membership Director,1A,"P15, P16",UAT-MEM-10,Waiting,,Not run
 MEM-11,"Self-service renewal showing status, dues, balance and renewal date",Membership Director,1A,P16,UAT-MEM-11,Waiting,,Not run
 MEM-12,Renewal reminders that stop after payment or approved exemption,Membership Director,1A,P16,UAT-MEM-12,Waiting,,Not run
-MEM-13,"Self-service edits to contact details, photo, biography, niche, LinkedIn and location",Membership Director,1A,P14,UAT-MEM-13,Waiting,,Not run
-MEM-14,"Changes to credentials, Global affiliation, eligibility or tier need Membership approval",Membership Director,1A,"P13, P14",UAT-MEM-14,Partial,tests/integration/identity.test.ts; tests/e2e/identity.spec.ts,Not run
-MEM-15,Member-only directory of approved professional details with contact privacy,Membership Director,1A,P14,UAT-MEM-15,Waiting,,Not run
+MEM-13,"Self-service edits to contact details, photo, biography, niche, LinkedIn and location",Membership Director,1A,P14,UAT-MEM-13,Partial,tests/unit/profile.test.ts; tests/integration/directory.test.ts; tests/e2e/directory.spec.ts,Not run
+MEM-14,"Changes to credentials, Global affiliation, eligibility or tier need Membership approval",Membership Director,1A,"P13, P14",UAT-MEM-14,Partial,tests/integration/identity.test.ts; tests/e2e/identity.spec.ts; tests/integration/directory.test.ts; tests/e2e/directory.spec.ts,Not run
+MEM-15,Member-only directory of approved professional details with contact privacy,Membership Director,1A,P14,UAT-MEM-15,Partial,tests/integration/directory.test.ts; tests/e2e/directory.spec.ts,Not run
 MEM-16,"Membership dashboard: outstanding dues, status, renewals, applications, growth",Membership Director,1A,P22,UAT-MEM-16,Ready,,Not run
 MEM-17,"Targeted export of unpaid members for follow-up, including WhatsApp checks",Membership Director,1A,"P16, P22",UAT-MEM-17,Waiting,,Not run
-MEM-18,Progressive completion of incomplete legacy profiles,Membership Director,1A,"P14, P23",UAT-MEM-18,Waiting,,Not run
+MEM-18,Progressive completion of incomplete legacy profiles,Membership Director,1A,"P14, P23",UAT-MEM-18,Partial,tests/unit/profile.test.ts; tests/integration/directory.test.ts; tests/e2e/directory.spec.ts,Not run
 MEM-19,Access to relevant member resources,Membership Director,1B,P33,UAT-MEM-19,Waiting,,Not run
 FIN-01,"Versioned, approved fee schedule",Finance Director,1A,P15,UAT-FIN-01,Waiting,,Not run
 FIN-02,"Unchangeable invoice with rate, year, currency, amount and unique reference",Finance Director,1A,P15,UAT-FIN-02,Ready,,Not run
@@ -50,13 +50,13 @@ GOV-04,Decision register for membership and other approvals,Secretary,1B,P31,UAT
 GOV-05,"Approve and revoke staff access, ending sessions at once",President,1A,P08,UAT-GOV-05,Partial,tests/integration/access.test.ts; tests/e2e/account.spec.ts,Not run
 GOV-06,"Leadership handover: new individual accounts, transferred cases, preserved history",Secretary,1B,P32,UAT-GOV-06,Waiting,,Not run
 SEC-01,"Individual accounts, verified email, strong reset, secure sessions, rate limits, two-step verification for staff and Board",IT reviewer,1A,P08,UAT-SEC-01,Partial,tests/integration/auth.test.ts; tests/e2e/access.spec.ts; tests/integration/security.test.ts; tests/e2e/account.spec.ts,Not run
-SEC-02,"Least privilege enforced on the server for pages, data, files, exports and approvals",IT reviewer,1A,P08,UAT-SEC-02,Partial,tests/unit/policy.test.ts; tests/e2e/access.spec.ts; tests/e2e/portal.spec.ts; tests/unit/routes.test.ts; tests/integration/security.test.ts; tests/integration/access.test.ts; tests/e2e/account.spec.ts,Not run
+SEC-02,"Least privilege enforced on the server for pages, data, files, exports and approvals",IT reviewer,1A,P08,UAT-SEC-02,Partial,tests/unit/policy.test.ts; tests/e2e/access.spec.ts; tests/e2e/portal.spec.ts; tests/unit/routes.test.ts; tests/integration/security.test.ts; tests/integration/access.test.ts; tests/e2e/account.spec.ts; tests/integration/directory.test.ts,Not run
 SEC-03,"Protected audit of access, exports, roles, decisions, edits, payments and certificates",IT reviewer,1A,P08,UAT-SEC-03,Partial,tests/integration/database.test.ts; tests/integration/auth.test.ts; tests/integration/security.test.ts; tests/integration/access.test.ts,Not run
 SEC-04,"Encrypted transport, suitable encryption for stored sensitive data, protected secrets",IT reviewer,1A,"P34, P37",UAT-SEC-04,Waiting,,Not run
 SEC-05,Exports limited by role and recorded,IT reviewer,1A,P22,UAT-SEC-05,Ready,,Not run
 SEC-06,No card details stored; gateway-hosted checkout; payment secrets never sent to the browser,Finance Director,1A,"P17, P34",UAT-SEC-06,Ready,,Not run
 SEC-07,"Private files restricted by role, type-checked and scanned before use",IT reviewer,1A,P09,UAT-SEC-07,Partial,tests/unit/files.test.ts; tests/integration/files.test.ts; tests/e2e/files.spec.ts,Not run
-SEC-08,"Privacy notice, purposes, access and retention rules, corrections and data rights",Privacy lead,1A,"P10, P34",UAT-SEC-08,Waiting,,Not run
+SEC-08,"Privacy notice, purposes, access and retention rules, corrections and data rights",Privacy lead,1A,"P10, P34",UAT-SEC-08,Partial,tests/integration/directory.test.ts; tests/e2e/directory.spec.ts,Not run
 SEC-09,"Agreed controller and processor roles, vendor contracts and hosting location",Privacy lead,1A,P34,UAT-SEC-09,Waiting,,Not run
 MIG-01,"Inventory sources, owners, completeness and lawful handling; begin with an anonymised sample",Membership Director,1A,P23,UAT-MIG-01,Waiting,,Not run
 MIG-02,Map and clean fields; keep existing references; never invent records or dues,Membership Director,1A,P23,UAT-MIG-02,Waiting,,Not run

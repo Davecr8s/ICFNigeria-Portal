@@ -196,6 +196,23 @@ export const messageKinds = {
     paragraphs: ['Sign in and open your profile to see it.', unexpected],
     action: { label: 'Sign in', link: 'sign_in' },
   },
+  'privacy.request_waiting': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: false,
+    subject: 'A privacy request is waiting',
+    heading: 'A privacy request is waiting',
+    paragraphs: ['Open Privacy requests in the Membership workspace to see it.'],
+  },
+  'privacy.request_answered': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'Your request to ICF Nigeria',
+    heading: 'There is an answer to your privacy request',
+    paragraphs: ['Sign in and open "Your privacy" from Account security to read it.'],
+    action: { label: 'Sign in', link: 'sign_in' },
+  },
   'email.change_confirm': {
     stream: 'transactional',
     inPortal: false,

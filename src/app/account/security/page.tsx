@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { requireActor } from '@/platform/auth/access';
 import { listOwnSessions } from '@/platform/auth/account';
 import { getOwnAccount } from '@/platform/auth/own-account';
@@ -103,6 +104,16 @@ export default async function SecurityPage() {
               />
             )}
           </div>
+        </Card>
+
+        <Card title="Your privacy">
+          <p>
+            Ask for a correction, a copy of your data, its deletion or a limit on its use:{' '}
+            <Link href="/account/privacy" className="text-indigo font-semibold underline">
+              Your privacy
+            </Link>
+            .
+          </p>
         </Card>
 
         <Card title="Change your email">

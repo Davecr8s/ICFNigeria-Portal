@@ -61,6 +61,12 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/staff/membership/privacy',
+    label: 'Privacy requests',
+    anyOf: ['privacy_request:handle'],
+    inMenu: false,
+  },
+  {
     path: '/staff/status',
     label: 'Membership status requests',
     anyOf: ['chapter_status:approve'],
@@ -104,6 +110,7 @@ export const openRoutes = [
   '/account/messages',
   '/account/confirm',
   '/account/claim',
+  '/account/privacy',
   '/email-change',
   '/no-access',
   '/go',
@@ -116,6 +123,7 @@ export const openRoutes = [
   '/api/imports',
   '/api/join',
   '/api/email-change',
+  '/api/photo/[id]',
   '/api/files/[id]',
   '/api/auth/[...all]',
 ];
