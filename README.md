@@ -1,0 +1,45 @@
+# ICF Nigeria Membership and Operations Portal
+
+The chapter's portal for membership, dues, professional development and governance. This repository currently holds
+the **foundation only**: no membership, payment, event or certificate feature is built yet.
+
+## Set up on your computer
+
+You need Node.js 24 and PostgreSQL 17.
+
+1. Install packages: `npm ci`
+2. Create `.env.admin.local` with your local PostgreSQL administrator login:
+   `POSTGRES_ADMIN_URL=postgresql://postgres:<password>@localhost:5432/postgres`
+3. Create the databases and settings files: `npm run setup:local`
+4. Create the tables: `npm run db:migrate`
+5. Create invented accounts, one per role: `npm run db:seed`. The password is printed once.
+6. Start the portal: `npm run dev`, then open http://localhost:3000
+7. In a second terminal, start background jobs: `npm run worker:dev`
+
+Sign in as `member@example.test`. Staff and Board accounts are refused until two-step verification setup is built
+(playbook step P08). Emails are saved to `.data/email` and never sent.
+
+## Commands
+
+| Command                                          | Purpose                                                                            |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `npm run dev` / `npm run worker:dev`             | Run the portal / background jobs with reload                                       |
+| `npm run build`                                  | Build the portal, the worker and the migration command                             |
+| `npm start` / `npm run worker`                   | Run the built portal / worker                                                      |
+| `npm run db:generate` / `db:migrate` / `db:seed` | Write a migration / apply migrations / add synthetic accounts                      |
+| `npm run lint`, `typecheck`, `format`            | Static checks and formatting                                                       |
+| `npm run test:unit` / `test:integration`         | Fast tests / tests against PostgreSQL                                              |
+| `npm run test:e2e`                               | Browser tests against the last build. First run: `npx playwright install chromium` |
+
+Integration and browser tests share `icf_test`, so run them one after the other. Integration tests erase it.
+
+## Documentation
+
+- [Rules for contributors and agents](AGENTS.md)
+- [Architecture](docs/architecture.md) and [decisions](docs/decisions/)
+- [Environments and deployment](docs/environments.md)
+- [Security and threat model](docs/security.md)
+- [Role matrix (draft)](docs/role-matrix.md)
+- [Requirements register](docs/requirements.md)
+- [Open questions for ICF Nigeria](docs/open-questions.md)
+- [Implementation log](docs/implementation-log.md)

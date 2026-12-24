@@ -1,0 +1,34 @@
+# Environments and deployment
+
+|           | Development             | Test                       | Staging                            | Production                          |
+| --------- | ----------------------- | -------------------------- | ---------------------------------- | ----------------------------------- |
+| `APP_ENV` | `development`           | `test`                     | `staging`                          | `production`                        |
+| Data      | Synthetic               | Synthetic, erased by tests | Synthetic or approved anonymised   | Real                                |
+| Address   | `http://localhost:3000` | `http://localhost:3210`    | HTTPS, not decided                 | HTTPS, not decided                  |
+| Email     | Saved to disk           | Saved to disk              | Disabled until a provider is added | Disabled until a provider is added  |
+| Payments  | Mock                    | Mock                       | Disabled, later Paystack test mode | Disabled, later live after sign-off |
+| Files     | Local disk              | Local disk                 | Disabled until storage is added    | Disabled until storage is added     |
+
+Staging and production **do not exist yet**. Each needs its own database, storage, secrets and provider accounts.
+Nothing is copied from production to another environment.
+
+The app and worker check their settings at startup and stop if any are missing or unsafe. For example, a live Paystack
+key is refused outside production. All settings are described in `.env.example`.
+
+## Database roles
+
+- `DATABASE_MIGRATION_URL`: owns the tables. Used only while migrating. Never give it to the running app.
+- `DATABASE_URL`: used by the app and worker. It cannot change tables, edit audit history or delete role history.
+
+## Release steps (untested until hosting is chosen)
+
+1. `npm ci`, `npm run build`, then `npm prune --omit=dev`.
+2. Back up the database.
+3. With both database URLs set, run `node dist/migrate.mjs` from the project folder (it reads `db/migrations`).
+4. Restart the app (`npm start`) and worker (`npm run worker`) under a process manager.
+5. Check that `/api/health` returns 200.
+
+To go back, redeploy the previous build. Migrations only move forward, so each must keep the previous version working.
+
+The reverse proxy must handle TLS and **replace** any incoming `X-Forwarded-For` header with the real client address.
+Sign-in limits depend on it. The host must also supply the correct system time and restart failed processes.

@@ -1,0 +1,22 @@
+/* Provisional tokens from the playbook. ICF Nigeria has not approved brand use yet. */
+@theme {
+  --color-*: initial;
+  --color-ink: #0f1729;
+  --color-heading: #102132;
+  --color-body: #1f2226;
+  --color-muted: #525a66;
+  --color-paper: #f9f9f6;
+  --color-white: #ffffff;
+  --color-line: #dcdfe0;
+  --color-control: #7c8589;
+  --color-green: #85b329; /* surfaces and marks with ink text; too light for text on white */
+  --color-lime: #a4e633; /* accents on ink only */
+  --color-teal: #00665e; /* links and primary actions */
+  --color-teal-dark: #004f49;
+  --color-danger: #a3211b;
+
+  --font-sans: 'Space Grotesk Variable', 'Archivo', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+}

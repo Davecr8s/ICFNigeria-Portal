@@ -1,0 +1,36 @@
+# dependencies and build output
+node_modules/
+.next/
+dist/
+out/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+
+# secrets: only the template is committed
+.env*
+!.env.example
+*.pem
+*.key
+
+# local runtime data
+.data/
+*.log
+
+# private client material: never commit member, bank or discovery data
+/private/
+/imports/
+/exports/
+*.csv
+*.xlsx
+*.docx
+*.pdf
+!tests/fixtures/**/*.csv
+
+# source photos: usage rights not yet confirmed
+/images/
+
+.DS_Store
+Thumbs.db

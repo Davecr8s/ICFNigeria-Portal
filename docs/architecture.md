@@ -1,0 +1,45 @@
+# Architecture
+
+One Next.js application and one background worker share a PostgreSQL database. The public ICF Nigeria website stays
+separate and links to the portal.
+
+```mermaid
+flowchart LR
+  Person[Member, staff or Board] --> Proxy[TLS reverse proxy]
+  Proxy --> App[Next.js app]
+  App --> DB[(PostgreSQL: data, audit, job queue)]
+  Worker[Background worker] --> DB
+  Worker -. planned .-> Email[Email provider]
+  App -. planned .-> Pay[Paystack]
+  App -. planned .-> Files[Private file storage]
+  Worker -. planned .-> Zoom[Zoom or CSV attendance]
+```
+
+## Layout
+
+| Folder          | Holds                                                                       | May import                              |
+| --------------- | --------------------------------------------------------------------------- | --------------------------------------- |
+| `src/app`       | Routes and pages                                                            | modules, platform, ui                   |
+| `src/modules/*` | Business areas, each behind an `index.ts`                                   | other modules' `index.ts`, platform, ui |
+| `src/platform`  | Settings, database, sign-in, permissions, audit, jobs, email, storage, logs | platform                                |
+| `src/ui`        | Design tokens and shared components                                         | ui                                      |
+| `src/worker`    | Background job entry point                                                  | modules, platform                       |
+| `db/migrations` | Reviewed SQL, applied in order                                              |                                         |
+
+## How a request is authorised
+
+1. `src/proxy.ts` adds a Content-Security-Policy. It makes no access decision.
+2. The page or action calls `requirePermission`.
+3. The session and current roles are read from the database, so revocation applies to the next request.
+4. `decide` allows the action only if a role grants it and any required two-step verification is enabled.
+
+## Changes and side effects
+
+A business change, its audit event and its queued jobs commit in one transaction. The worker retries failed jobs five
+times with growing delays, then moves them to `<queue>.failed` and logs an error. A job can run more than once, so
+handlers must tolerate repeats.
+
+## Not decided yet
+
+Hosting provider, email provider, file storage and malware scanning, monitoring service, and expected user volumes.
+See [open questions](open-questions.md).

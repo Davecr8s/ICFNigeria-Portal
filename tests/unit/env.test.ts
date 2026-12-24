@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { parseEnv } from '@/platform/config/env';
+
+const base = {
+  APP_ENV: 'development',
+  APP_URL: 'http://localhost:3000',
+  DATABASE_URL: 'postgresql://app:pw@localhost:5432/icf_dev',
+  AUTH_SECRET: 'a'.repeat(64),
+};
+const production = { ...base, APP_ENV: 'production', APP_URL: 'https://portal.invalid' };
+const staging = { ...production, APP_ENV: 'staging' };
+
+describe('parseEnv', () => {
+  it('accepts valid settings and disables services by default', () => {
+    for (const settings of [base, staging, production]) {
+      expect(parseEnv(settings)).toMatchObject({
+        PAYMENTS_MODE: 'disabled',
+        EMAIL_MODE: 'disabled',
+        STORAGE_MODE: 'disabled',
+      });
+    }
+    expect(
+      parseEnv({ ...production, PAYMENTS_MODE: 'live', PAYSTACK_SECRET_KEY: 'sk_live_x' }),
+    ).toMatchObject({ PAYMENTS_MODE: 'live' });
+  });
+
+  it.each([
+    ['missing database', { ...base, DATABASE_URL: undefined }, 'DATABASE_URL'],
+    ['short secret', { ...base, AUTH_SECRET: 'short' }, 'AUTH_SECRET'],
+    ['template secret', { ...base, AUTH_SECRET: 'change-me-'.repeat(5) }, 'AUTH_SECRET'],
+    [
+      'live key in development',
+      { ...base, PAYSTACK_SECRET_KEY: 'sk_live_x' },
+      'PAYSTACK_SECRET_KEY',
+    ],
+    [
+      'live key in staging',
+      { ...staging, PAYSTACK_SECRET_KEY: 'sk_live_x' },
+      'PAYSTACK_SECRET_KEY',
+    ],
+    ['live payments in staging', { ...staging, PAYMENTS_MODE: 'live' }, 'PAYMENTS_MODE'],
+    ['test payments in production', { ...production, PAYMENTS_MODE: 'test' }, 'PAYMENTS_MODE'],
+    ['mock payments in production', { ...production, PAYMENTS_MODE: 'mock' }, 'PAYMENTS_MODE'],
+    ['live mode without a key', { ...production, PAYMENTS_MODE: 'live' }, 'PAYSTACK_SECRET_KEY'],
+    ['captured email in staging', { ...staging, EMAIL_MODE: 'capture' }, 'EMAIL_MODE'],
+    ['local files in production', { ...production, STORAGE_MODE: 'local' }, 'STORAGE_MODE'],
+    ['plain http in production', { ...production, APP_URL: 'http://portal.invalid' }, 'APP_URL'],
+  ])('rejects %s', (_name, settings, field) => {
+    expect(() => parseEnv(settings)).toThrow(field);
+  });
+
+  it('never prints a rejected value', () => {
+    try {
+      parseEnv({ ...base, PAYSTACK_SECRET_KEY: 'sk_live_abc123' });
+      expect.unreachable();
+    } catch (error) {
+      expect(String(error)).not.toContain('abc123');
+    }
+  });
+});
