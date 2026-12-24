@@ -2,6 +2,25 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 24 December 2026: P01 engineering rules and records
+
+**Done:** reconciled `AGENTS.md`; added `traceability.csv`, the data dictionary, acceptance testing guide, decision index and
+template, runbooks, wider ignore rules and a guarded `npm run db:reset`. Prepared the January decision request and blank
+register in `docs/january-pack/` (kept out of Git).
+
+**Verified:** all 81 requirements have a proposed owner, phase and test ID, enforced by a unit test. Another test checks the
+data dictionary against the schema. Format, lint, type check, unit, integration and browser tests, and the build pass.
+The register was tested in Excel with invented full, part, duplicate, unmatched, unapproved and over-payments.
+
+**Rules file:** Antigravity's documentation says it reads a root `AGENTS.md`. Claude Code reads it through `CLAUDE.md`.
+
+**Not verified:** `db:reset -- --yes` was not run, to protect existing local accounts; its refusal cases and the erase
+function it uses are tested. The CI workflow has still never run. No acceptance test has been run.
+
+**Waiting for ICF Nigeria:** D01 before 1 January 2027, then D15, D16 and D26. Owners in `traceability.csv` are proposals.
+
+**Suggested next step:** P02, workflow maps, role matrix and the Gate 0 decision sheet.
+
 ## 24 December 2026: P00 requirements audit
 
 **Done:** read the full proposal and three discovery submissions. Recorded 81 requirements, 10 conflicts and 26 decisions in

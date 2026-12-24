@@ -34,3 +34,15 @@ test-results/
 
 .DS_Store
 Thumbs.db
+
+# other sensitive export formats and database dumps
+*.xls
+*.xlsm
+*.ods
+*.tsv
+*.dump
+*.bak
+*.sql.gz
+
+# project records that are safe to commit
+!/docs/traceability.csv

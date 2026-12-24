@@ -27,6 +27,7 @@ Sign in as `member@example.test`. Staff and Board accounts are refused until two
 | `npm run build`                                  | Build the portal, the worker and the migration command                             |
 | `npm start` / `npm run worker`                   | Run the built portal / worker                                                      |
 | `npm run db:generate` / `db:migrate` / `db:seed` | Write a migration / apply migrations / add synthetic accounts                      |
+| `npm run db:reset -- --yes`                      | Erase and rebuild the local development database                                   |
 | `npm run lint`, `typecheck`, `format`            | Static checks and formatting                                                       |
 | `npm run test:unit` / `test:integration`         | Fast tests / tests against PostgreSQL                                              |
 | `npm run test:e2e`                               | Browser tests against the last build. First run: `npx playwright install chromium` |
@@ -41,4 +42,8 @@ Integration and browser tests share `icf_test`, so run them one after the other.
 - [Security and threat model](docs/security.md)
 - [Role matrix (draft)](docs/role-matrix.md)
 - [Requirements register, conflicts and decisions needed from ICF Nigeria](docs/requirements.md)
+- [Traceability: owner, phase and test ID for each requirement](docs/traceability.csv)
+- [Acceptance testing](docs/uat.md)
+- [Data dictionary](docs/data-dictionary.md)
+- Runbooks: [local problems](docs/runbooks/local-development.md) and [interim renewals](docs/runbooks/interim-renewals.md)
 - [Implementation log](docs/implementation-log.md)
