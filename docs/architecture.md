@@ -42,4 +42,4 @@ handlers must tolerate repeats.
 ## Not decided yet
 
 Hosting provider, email provider, file storage and malware scanning, monitoring service, and expected user volumes.
-See [open questions](open-questions.md).
+See [decisions needed](requirements.md#5-decisions-needed).

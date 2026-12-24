@@ -1,14 +1,14 @@
 # Rules for contributors and coding agents
 
-ICF Nigeria Membership and Operations Portal. Read this file, `docs/requirements.md`,
-`docs/open-questions.md` and `docs/implementation-log.md` before changing code.
+ICF Nigeria Membership and Operations Portal. Read this file, `docs/requirements.md` and
+`docs/implementation-log.md` before changing code.
 
 ## Working method
 
 - Work on one approved playbook step at a time. Present a plan first and wait for approval.
 - Do not widen release scope or add features without a decision record in `docs/decisions/`.
 - Do not invent fees, tiers, dates, thresholds, approvers or statistics. If a policy is missing, leave the
-  feature disabled and add the question to `docs/open-questions.md`.
+  feature disabled and add the question to the decisions in `docs/requirements.md`.
 - Never claim a test ran unless it ran. Record outcomes and limits in `docs/implementation-log.md`.
 - Commits, pushes, deployments, paid services, live payments and real data need a person's explicit approval.
 

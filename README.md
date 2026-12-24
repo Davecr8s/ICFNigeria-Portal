@@ -40,6 +40,5 @@ Integration and browser tests share `icf_test`, so run them one after the other.
 - [Environments and deployment](docs/environments.md)
 - [Security and threat model](docs/security.md)
 - [Role matrix (draft)](docs/role-matrix.md)
-- [Requirements register](docs/requirements.md)
-- [Open questions for ICF Nigeria](docs/open-questions.md)
+- [Requirements register, conflicts and decisions needed from ICF Nigeria](docs/requirements.md)
 - [Implementation log](docs/implementation-log.md)
