@@ -31,6 +31,12 @@ it('gives every requirement one owner, phase and test ID', () => {
   }
 });
 
+it('tracks every open decision on the Gate 0 sheet', () => {
+  const ids = (file: string) =>
+    [...readFileSync(file, 'utf8').matchAll(/^\| (D\d\d) /gm)].map((match) => match[1]).sort();
+  expect(ids('docs/gate-0.md')).toEqual(ids('docs/requirements.md'));
+});
+
 it('describes every table and column in the data dictionary', () => {
   const dictionary = readFileSync('docs/data-dictionary.md', 'utf8');
   for (const table of Object.values(schema)) {

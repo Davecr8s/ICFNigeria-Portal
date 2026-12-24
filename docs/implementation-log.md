@@ -2,6 +2,19 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 24 December 2026: P02 business rules, roles and Gate 0
+
+**Done:** drafted five workflow maps, separate Global, Chapter and billing statuses, the permission matrix with ownership and
+delegation limits, and the [Gate 0 sheet](gate-0.md). Added decisions D27 to D29. No application code changed.
+
+**Verified:** every diagram renders, and a unit test confirms the Gate 0 sheet covers every decision in the register.
+
+**Gate 0 is not passed.** No owner has signed, no policy is decided, no sample has arrived and no infrastructure review has
+been done. The code's area-level permissions are still provisional.
+
+**Suggested next step:** collect the Gate 0 answers. Meanwhile P03 can record what remains of the architecture plan, and only
+the items in Gate 0 section 8 may be built, each with approval.
+
 ## 24 December 2026: P01 engineering rules and records
 
 **Done:** reconciled `AGENTS.md`; added `traceability.csv`, the data dictionary, acceptance testing guide, decision index and

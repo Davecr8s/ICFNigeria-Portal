@@ -42,7 +42,7 @@ Steps are playbook steps. Every acceptance scenario uses synthetic data.
 | MEM-06 | Optional Global ID, unique once verified; eligible members without one keep their Chapter ID                       | §4B p5, §8 p9, DM | Membership            | MEM-05                   | 1A      | P07, P13      | Linking one verified Global ID to a second member is refused                                                                                    | Ready   |
 | MEM-07 | Import dated Global reports to a holding area; compare validity, ID and eligibility; never overwrite local records | §4B p5, DM        | Membership            | MEM-06, SEC-02, D04      | 1A      | P12           | Importing the same report twice changes nothing; a changed validity date appears for review, not as an edit                                     | Waiting |
 | MEM-08 | Review queue for missing, unmatched, conflicting or duplicate identities; no merge on name or email alone          | §4B p5, §8 p9, DM | Membership            | MEM-07, SEC-03           | 1A      | P12, P13      | Two people with the same name stay separate until an authorised person decides with a reason                                                    | Ready   |
-| MEM-09 | Separate Global status, Chapter status and billing status, with history                                            | §4 p6             | Membership, Finance   | MEM-05, D03              | 1A      | P07, P13      | An unpaid Global affiliate shows valid Global status, no active Chapter membership and dues outstanding                                         | Waiting |
+| MEM-09 | Separate Global status, Chapter status and billing status, with history                                            | §4 p6             | Membership, Finance   | MEM-05, D03, D28         | 1A      | P07, P13      | An unpaid Global affiliate shows valid Global status, no active Chapter membership and dues outstanding                                         | Waiting |
 | MEM-10 | Correct tier and dues proposed from approved rules and verified evidence                                           | §4B p5, DM        | Membership            | MEM-07, FIN-01, D02      | 1A      | P15, P16      | Members with valid and expired Global status get the tiers in the approved table; unknown status is held                                        | Waiting |
 | MEM-11 | Self-service renewal showing status, dues, balance and renewal date                                                | §4B p5, DM        | Member                | MEM-10, FIN-04, D03      | 1A      | P16           | A member renews without staff help and sees the new term, receipt and zero balance                                                              | Waiting |
 | MEM-12 | Renewal reminders that stop after payment or approved exemption                                                    | §4B p5, DM        | Membership, Member    | MEM-11, OPS-05, D24      | 1A      | P16           | A reminder already queued when payment is verified is not sent                                                                                  | Waiting |
@@ -56,22 +56,22 @@ Steps are playbook steps. Every acceptance scenario uses synthetic data.
 
 ### FIN: finance
 
-| ID     | Requirement                                                                                               | Source         | Stakeholder         | Depends on          | Release | Steps    | Acceptance scenario                                                                                           | Status  |
-| ------ | --------------------------------------------------------------------------------------------------------- | -------------- | ------------------- | ------------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------- | ------- |
-| FIN-01 | Versioned, approved fee schedule                                                                          | §5 p6, §8 p9   | Finance, Membership | SEC-03, D02         | 1A      | P15      | A new version affects only later invoices; an unapproved version cannot be used                               | Waiting |
-| FIN-02 | Unchangeable invoice with rate, year, currency, amount and unique reference                               | §5 p6          | Finance             | FIN-01              | 1A      | P15      | Changing the fee table leaves an issued invoice untouched; corrections void and reissue                       | Ready   |
-| FIN-03 | Configurable, itemised payment purposes besides dues                                                      | §5 p6, DF      | Finance             | FIN-02              | 1A      | P15      | Paying for another purpose never activates or renews membership                                               | Ready   |
-| FIN-04 | Beneficiary, payer or company, purpose and instalment status on every payment; correct balance shown      | §5 p6, DF      | Finance, Member     | FIN-02              | 1A      | P15, P17 | A company pays for a named member; records show both, the purpose and "part" or "full"                        | Ready   |
-| FIN-05 | Server-side gateway confirmation checked against invoice, reference, amount and currency                  | §5 p6          | Finance             | FIN-04, D09         | 1A      | P17, P18 | A browser "success" page alone changes nothing; a wrong amount is held                                        | Waiting |
-| FIN-06 | Each transaction posts once; duplicate, late or mismatched notices are flagged                            | §5 p6-7        | Finance             | FIN-05              | 1A      | P18      | Ten simultaneous copies of one signed notice create one posting; a forged one is rejected                     | Ready   |
-| FIN-07 | Part payments and incorrect amounts follow approved rules                                                 | §5 p7, DF      | Finance             | FIN-06, D07         | 1A      | P19      | A part payment shows the exact balance and holds activation as the rule states                                | Waiting |
-| FIN-08 | Unidentified transfers queued, matched with evidence, then approved by the Finance Director and President | §5 p6, DF      | Finance, President  | FIN-04, SEC-03, D08 | 1A      | P20      | A company transfer stays unallocated until two different approved people accept it; one person cannot do both | Waiting |
-| FIN-09 | Refunds, chargebacks and reversals as separate approved entries linked to the original                    | §5 p7          | Finance             | FIN-06, D07         | 1A      | P19      | A reversal restores the balance; the original entry is unchanged and still visible                            | Waiting |
-| FIN-10 | Receipt for each verified payment, distinct from bank settlement                                          | §5 p6, DM      | Member, Finance     | FIN-06              | 1A      | P21      | Only the beneficiary and authorised staff can open a receipt; it does not claim funds reached the bank        | Ready   |
-| FIN-11 | Import settlements and bank statements; match gross, deductions, net, reference and date                  | §5 p6          | Finance             | FIN-06, D09         | 1A      | P21      | A synthetic batch reconciles to the bank net to the kobo; any difference appears as an exception              | Waiting |
-| FIN-12 | Searchable payment list and export with every field in §5                                                 | §5 p7, DF      | Finance             | FIN-10, SEC-05      | 1A      | P21, P22 | Export totals equal the screen and ledger; text starting with `=` is made harmless in spreadsheets            | Ready   |
-| FIN-13 | Bank entries enriched through a common reference; bank narration tested, not promised                     | §5 p7, DF      | Finance             | FIN-11, D25         | 1A      | P21      | The reconciliation report shows member, purpose and part or full status beside each matched bank line         | Waiting |
-| FIN-14 | Finance dashboard: dues, balances, failed payments and exceptions                                         | §7 p8, §10 p11 | Finance             | FIN-08, FIN-11      | 1A      | P22      | Every total equals the entries behind it                                                                      | Ready   |
+| ID     | Requirement                                                                                               | Source         | Stakeholder         | Depends on               | Release | Steps    | Acceptance scenario                                                                                           | Status  |
+| ------ | --------------------------------------------------------------------------------------------------------- | -------------- | ------------------- | ------------------------ | ------- | -------- | ------------------------------------------------------------------------------------------------------------- | ------- |
+| FIN-01 | Versioned, approved fee schedule                                                                          | §5 p6, §8 p9   | Finance, Membership | SEC-03, D02              | 1A      | P15      | A new version affects only later invoices; an unapproved version cannot be used                               | Waiting |
+| FIN-02 | Unchangeable invoice with rate, year, currency, amount and unique reference                               | §5 p6          | Finance             | FIN-01                   | 1A      | P15      | Changing the fee table leaves an issued invoice untouched; corrections void and reissue                       | Ready   |
+| FIN-03 | Configurable, itemised payment purposes besides dues                                                      | §5 p6, DF      | Finance             | FIN-02                   | 1A      | P15      | Paying for another purpose never activates or renews membership                                               | Ready   |
+| FIN-04 | Beneficiary, payer or company, purpose and instalment status on every payment; correct balance shown      | §5 p6, DF      | Finance, Member     | FIN-02                   | 1A      | P15, P17 | A company pays for a named member; records show both, the purpose and "part" or "full"                        | Ready   |
+| FIN-05 | Server-side gateway confirmation checked against invoice, reference, amount and currency                  | §5 p6          | Finance             | FIN-04, D09              | 1A      | P17, P18 | A browser "success" page alone changes nothing; a wrong amount is held                                        | Waiting |
+| FIN-06 | Each transaction posts once; duplicate, late or mismatched notices are flagged                            | §5 p6-7        | Finance             | FIN-05                   | 1A      | P18      | Ten simultaneous copies of one signed notice create one posting; a forged one is rejected                     | Ready   |
+| FIN-07 | Part payments and incorrect amounts follow approved rules                                                 | §5 p7, DF      | Finance             | FIN-06, D07              | 1A      | P19      | A part payment shows the exact balance and holds activation as the rule states                                | Waiting |
+| FIN-08 | Unidentified transfers queued, matched with evidence, then approved by the Finance Director and President | §5 p6, DF      | Finance, President  | FIN-04, SEC-03, D08, D27 | 1A      | P20      | A company transfer stays unallocated until two different approved people accept it; one person cannot do both | Waiting |
+| FIN-09 | Refunds, chargebacks and reversals as separate approved entries linked to the original                    | §5 p7          | Finance             | FIN-06, D07              | 1A      | P19      | A reversal restores the balance; the original entry is unchanged and still visible                            | Waiting |
+| FIN-10 | Receipt for each verified payment, distinct from bank settlement                                          | §5 p6, DM      | Member, Finance     | FIN-06                   | 1A      | P21      | Only the beneficiary and authorised staff can open a receipt; it does not claim funds reached the bank        | Ready   |
+| FIN-11 | Import settlements and bank statements; match gross, deductions, net, reference and date                  | §5 p6          | Finance             | FIN-06, D09              | 1A      | P21      | A synthetic batch reconciles to the bank net to the kobo; any difference appears as an exception              | Waiting |
+| FIN-12 | Searchable payment list and export with every field in §5                                                 | §5 p7, DF      | Finance             | FIN-10, SEC-05           | 1A      | P21, P22 | Export totals equal the screen and ledger; text starting with `=` is made harmless in spreadsheets            | Ready   |
+| FIN-13 | Bank entries enriched through a common reference; bank narration tested, not promised                     | §5 p7, DF      | Finance             | FIN-11, D25              | 1A      | P21      | The reconciliation report shows member, purpose and part or full status beside each matched bank line         | Waiting |
+| FIN-14 | Finance dashboard: dues, balances, failed payments and exceptions                                         | §7 p8, §10 p11 | Finance             | FIN-08, FIN-11           | 1A      | P22      | Every total equals the entries behind it                                                                      | Ready   |
 
 ### EDU: education
 
@@ -148,7 +148,7 @@ Steps are playbook steps. Every acceptance scenario uses synthetic data.
 | OPS-07 | Expected user volume confirmed and tested                                                      | §9 p10               | IT               | OPS-02, D20 | 1A      | P35, P37 | Staging handles the agreed renewal-day load                                              | Waiting |
 | OPS-08 | Agreed acceptance suite passes with no release-blocking defect                                 | §10 p11, §11 p12, DE | All directorates | D16         | 1A, 1B  | P24, P36 | Each requirement has recorded evidence; unrun tests are shown as unrun                   | Waiting |
 | OPS-09 | Formal sign-off by each owner, a qualified IT reviewer and the Board or its delegate           | §11 p12, DM          | Board            | OPS-08, D16 | 1A, 1B  | P25, P40 | No live date is set until every named sign-off is recorded                               | Waiting |
-| OPS-10 | Baselines before launch and measures after the first renewal cycle and webinar                 | §11 p12              | Directors        | D16         | 1A, 1B  | P22, P39 | Each measure in §11 has a baseline, owner and review date                                | Waiting |
+| OPS-10 | Baselines before launch and measures after the first renewal cycle and webinar                 | §11 p12              | Directors        | D16, D29    | 1A, 1B  | P22, P39 | Each measure in §11 has a baseline, owner and review date                                | Waiting |
 | OPS-11 | Guides, role training, technical handover and support arrangements                             | §12 p13              | All              | OPS-08      | 1A, 1B  | P39      | Another engineer rebuilds staging from the documents; staff complete their tasks unaided | Ready   |
 
 ## 3. Pain points mapped to controls
@@ -185,36 +185,40 @@ Steps are playbook steps. Every acceptance scenario uses synthetic data.
 
 ## 5. Decisions needed
 
-Unresolved. No answer may be assumed.
+Unresolved. No answer may be assumed. The [Gate 0 sheet](gate-0.md) states exactly what is needed, who approves it and the
+answer once given.
 
-| ID  | Decision                                                                               | Owner                       | Needed before      |
-| --- | -------------------------------------------------------------------------------------- | --------------------------- | ------------------ |
-| D01 | Approve the January channel, interim register, its keepers and reference format        | Membership, Finance, Board  | **1 January 2027** |
-| D02 | Tiers, amounts, year and Global validity rules                                         | Membership, Board           | P15                |
-| D03 | Term dates, grace, lapse, reactivation and activation conditions                       | Membership, Board           | P13                |
-| D04 | Authoritative Master List, Global report format and frequency, anonymised samples      | Membership                  | P12                |
-| D05 | Required and optional fields; directory and birthday visibility                        | Membership, privacy lead    | P10                |
-| D06 | Chapter ID format, and whether lapsed members and unpaid Global affiliates receive one | IT, Membership              | P12                |
-| D07 | Rules and approvers for part payment, overpayment, exemption and refund                | Finance, President          | P19                |
-| D08 | Ratify Finance Director and President joint approval, and stand-ins for absence        | Board                       | P20                |
-| D09 | Payment account owner, test access, channels; bank and settlement samples              | Finance, President          | P17                |
-| D10 | Does the Board approve memberships, or only see decisions?                             | Board                       | P11                |
-| D11 | Certificate approvers, attendance threshold, template and credit wording               | Board, Education            | P28                |
-| D12 | Who approves events; public visibility; non-member registration; capacity              | Education, Board            | P26                |
-| D13 | Zoom licence, session type, permissions and sample reports                             | Education                   | P27                |
-| D14 | Who may read minutes, who approves them, and retention                                 | Secretary, Board            | P31                |
-| D15 | Ratify the role matrix, delegation and who authorises access                           | President, Secretary, Board | P08                |
-| D16 | Named sign-off owners, including a qualified IT reviewer and Board delegate            | Board                       | Gate 0             |
-| D17 | Website and hosting access, provider, region, portal address, DNS owner                | IT, Board                   | OPS-02             |
-| D18 | Email provider, sending domain and Membership alert mailbox                            | IT, Membership              | P09                |
-| D19 | File storage and malware scanning service                                              | IT                          | P09                |
-| D20 | Recovery targets, expected volumes, support hours and incident contacts                | Board, IT                   | P37                |
-| D21 | Named privacy lead, notice, purposes, retention and cross-border position              | Board                       | Any real data      |
-| D22 | Logo, colours, fonts and photo permissions                                             | Board                       | P04                |
-| D23 | Which member resources, if any, belong in 1B                                           | Membership                  | P33                |
-| D24 | Reminder timing, wording, consent and contents of the unpaid export                    | Membership, privacy lead    | P16                |
-| D25 | Accept the portal reconciliation report in place of bank statement narration           | Finance                     | P21                |
-| D26 | Written Board approval of the proposal and this inventory                              | Board                       | Feature work       |
+| ID  | Decision                                                                                         | Owner                          | Needed before      |
+| --- | ------------------------------------------------------------------------------------------------ | ------------------------------ | ------------------ |
+| D01 | Approve the January channel, interim register, its keepers and reference format                  | Membership, Finance, Board     | **1 January 2027** |
+| D02 | Tiers, amounts, year and Global validity rules                                                   | Membership, Board              | P15                |
+| D03 | Term dates, grace, lapse, reactivation and activation conditions                                 | Membership, Board              | P13                |
+| D04 | Authoritative Master List, Global report format and frequency, anonymised samples                | Membership                     | P12                |
+| D05 | Required and optional fields; directory and birthday visibility                                  | Membership, privacy lead       | P10                |
+| D06 | Chapter ID format, and whether lapsed members and unpaid Global affiliates receive one           | IT, Membership                 | P12                |
+| D07 | Rules and approvers for part payment, overpayment, exemption and refund                          | Finance, President             | P19                |
+| D08 | Ratify Finance Director and President joint approval, and stand-ins for absence                  | Board                          | P20                |
+| D09 | Payment account owner, test access, channels; bank and settlement samples                        | Finance, President             | P17                |
+| D10 | Does the Board approve memberships, or only see decisions?                                       | Board                          | P11                |
+| D11 | Certificate approvers, attendance threshold, template and credit wording                         | Board, Education               | P28                |
+| D12 | Who approves events; public visibility; non-member registration; capacity                        | Education, Board               | P26                |
+| D13 | Zoom licence, session type, permissions and sample reports                                       | Education                      | P27                |
+| D14 | Who may read minutes, who approves them, and retention                                           | Secretary, Board               | P31                |
+| D15 | Ratify the role matrix, delegation and who authorises access                                     | President, Secretary, Board    | P08                |
+| D16 | Named sign-off owners, including a qualified IT reviewer and Board delegate                      | Board                          | Gate 0             |
+| D17 | Website and hosting access, provider, region, portal address, DNS owner                          | IT, Board                      | OPS-02             |
+| D18 | Email provider, sending domain and Membership alert mailbox                                      | IT, Membership                 | P09                |
+| D19 | File storage and malware scanning service                                                        | IT                             | P09                |
+| D20 | Recovery targets, expected volumes, support hours and incident contacts                          | Board, IT                      | P37                |
+| D21 | Named privacy lead, notice, purposes, retention and cross-border position                        | Board                          | Any real data      |
+| D22 | Logo, colours, fonts and photo permissions                                                       | Board                          | P04                |
+| D23 | Which member resources, if any, belong in 1B                                                     | Membership                     | P33                |
+| D24 | Reminder timing, wording, consent and contents of the unpaid export                              | Membership, privacy lead       | P16                |
+| D25 | Accept the portal reconciliation report in place of bank statement narration                     | Finance                        | P21                |
+| D26 | Written Board approval of the proposal and this inventory                                        | Board                          | Feature work       |
+| D27 | Can the Finance Director both propose and approve a match, or is a second Finance person needed? | Finance, President             | P20                |
+| D28 | Who may suspend, close or reopen a membership, on what grounds and with what appeal              | Board                          | P13                |
+| D29 | Target times for reviewing applications, payment exceptions and certificates                     | Membership, Finance, Education | Gate 0             |
 
 ## 6. Vendor and account dependencies
 

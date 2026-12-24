@@ -7,7 +7,7 @@
 | [0003 Better Auth for sign-in](0003-better-auth.md)                        | Architecture | Accepted |
 | [0004 Background jobs in PostgreSQL](0004-postgresql-job-queue.md)         | Architecture | Accepted |
 
-**No policy decision has been recorded yet.** Questions waiting for ICF Nigeria are D01 to D26 in the
+**No policy decision has been recorded yet.** Questions waiting for ICF Nigeria are D01 to D29 in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from
 that table, and update the affected statuses.
 

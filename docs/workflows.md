@@ -1,0 +1,189 @@
+# Workflow maps
+
+**Status: draft for Gate 0. No ICF Nigeria owner has signed these.** They follow the technical proposal. A label such as
+"rule D03" marks a rule that ICF Nigeria has not decided; see the [Gate 0 sheet](gate-0.md). Nothing undecided is built.
+
+In every flow, each decision records the person, time and reason, and the system refuses steps taken out of order.
+
+## 1. New applicant to active member
+
+Owner: Membership Director. Requirements MEM-01 to MEM-05, FIN-02, FIN-05, FIN-10. Proposal §4A.
+
+```mermaid
+flowchart TD
+  A[Applicant verifies email and applies] --> B[Portal gives a reference and alerts Membership]
+  B --> C{Membership Director reviews evidence}
+  C -->|More information needed| D[Applicant replies]
+  D --> C
+  C -->|Declined, with reason| X[Applicant is told. No invoice]
+  C -->|Approved| E{Approved fee rule exists? D02}
+  E -->|No| H[Held. Membership is alerted]
+  E -->|Yes| F[Portal issues invoice with unique reference]
+  F --> G[Applicant or payer pays on the approved route]
+  G --> I{Server confirms payment with the provider}
+  I -->|Failed, pending or mismatched| J[No activation. Exception shown to Finance]
+  I -->|Verified and allocated| K{Activation conditions met? D03}
+  K -->|Not yet, such as a part payment| L[Stays pending. Balance shown]
+  L --> G
+  K -->|Yes| M[Chapter ID issued once and membership active]
+  M --> N[Receipt, welcome email and member access]
+```
+
+- Membership support may prepare a case but cannot approve it.
+- Approval, an issued invoice or a browser "success" page never activates membership.
+- A verified part payment still gets a receipt, even though activation waits.
+
+## 2. Existing member to renewal
+
+Owner: Membership Director. Requirements MEM-05 to MEM-12, FIN-01, MIG-03. Proposal §4B.
+
+```mermaid
+flowchart TD
+  A[Approved Master List and payment history] --> B[Dry run in a holding area]
+  B --> C{Reliable match to one person?}
+  C -->|No| D[Membership review queue]
+  D --> C
+  C -->|Yes| E[Import approved. Permanent Chapter ID kept or issued, rule D06]
+  G[Dated ICF Global report] --> H[Holding area. Local records are not changed]
+  H --> I{Matches and agrees with the local record?}
+  E --> I
+  I -->|No or unknown| J[Membership reviews the evidence]
+  J --> K
+  I -->|Yes| K[Global status recorded with report date]
+  K --> L[Tier proposed from approved rules, D02]
+  L --> M[Renewal invoice for the approved term, D03]
+  M --> N[Reminders, rule D24]
+  N --> O{Verified payment or approved exemption?}
+  O -->|No, before the deadline| N
+  O -->|No, after the deadline| P[Lapsed under rule D03. ID and history kept]
+  O -->|Yes| Q[Term renewed and reminders stopped]
+```
+
+- Names and emails suggest a match; they never decide one.
+- Members without a Global ID stay in the same record if they gain one later.
+
+## 3. Payment to settlement
+
+Owner: Finance Director. Requirements FIN-04 to FIN-13. Proposal §5.
+
+```mermaid
+flowchart TD
+  A[Payment arrives] --> B{Which route?}
+  B -->|Gateway| C{Signed notice and server check agree on reference, amount and currency?}
+  C -->|No| T[Held and checked with the provider. Nothing posted]
+  T --> C
+  C -->|Yes| D{Already posted?}
+  D -->|Yes| R[Ignored and recorded]
+  D -->|No| E[Allocated once to the invoice]
+  B -->|Bank transfer| S{Finance sees it on the bank record?}
+  S -->|Not yet| U[Waits. Nothing posted]
+  U --> S
+  S -->|Yes| F{Clear reference, beneficiary and purpose?}
+  F -->|No| Q[Unmatched queue. Nothing posted]
+  F -->|Yes| E
+  Q --> G[Finance gathers evidence and proposes a match]
+  G --> H{Finance Director and President both approve? D08 and D27}
+  H -->|No| Q
+  H -->|Yes| E
+  E --> I[Balance updated. Rules for part and overpayment, D07]
+  I --> J[Receipt issued]
+  I --> K[Imported settlement and bank statement compared]
+  K --> L{Gross, deductions, net, date and reference agree?}
+  L -->|No| M[Difference investigated by Finance]
+  M --> K
+  L -->|Yes| N[Marked settled]
+```
+
+- A receipt confirms a verified payment. "Settled" separately confirms the money reached the bank.
+- Joint approval settles only who a transfer is for. It cannot override a failed gateway payment or replace the bank check.
+- Refunds, chargebacks and reversals are new entries linked to the original, approved under rule D07. Nothing is edited or
+  deleted. Any effect on membership goes to Membership.
+
+## 4. Event to certificate
+
+Owner: Education Director. Requirements EDU-01 to EDU-11. Proposal §6.
+
+```mermaid
+flowchart TD
+  A[Education drafts event, attendance rule and template] --> B{Approved to publish? D12}
+  B -->|No| A
+  B -->|Yes| C[Event shown to the approved audience]
+  C --> D[Member or approved non-member registers once]
+  D --> E[Confirmation and joining details sent]
+  E --> F[Session held on Zoom]
+  F --> G[Attendance imported by CSV or approved integration]
+  G --> H{Matched to one registration?}
+  H -->|No| I[Education resolves it, with a reason]
+  I --> H
+  H -->|Yes| J[Repeat joins combined without double counting]
+  J --> K{Meets the attendance rule? D11}
+  K -->|No| L[Not eligible. Reason shown to Education]
+  L -->|Exception requested| M
+  K -->|Yes| M[Education submits the reviewed list]
+  M --> N{Named approver approves? D11}
+  N -->|Returned| I
+  N -->|Approved| O[Certificate issued once with unique ID]
+  O --> P[Private link and member history]
+  P -->|Error found| Q[Approved correction or withdrawal, linked to the original]
+```
+
+- Registration alone never makes someone eligible.
+- Credit wording appears only if Education has authorisation. The portal never awards it.
+
+## 5. Leadership transition
+
+Owners: President and Secretary. Requirements GOV-05, GOV-06. Proposal §7.
+
+```mermaid
+flowchart TD
+  A[Leadership change confirmed by the Board] --> B[Secretary opens a handover with dates and roles]
+  B --> C{President and Secretary authorise? D15}
+  C -->|No| B
+  C -->|Yes| D[New officer gets their own account]
+  D --> E{Two-step verification set up?}
+  E -->|No| D
+  E -->|Yes| F[New role starts on its approved date]
+  C -->|Yes| G[Open cases listed and reassigned]
+  F --> H[Outgoing role revoked and sessions ended]
+  G --> H
+  H --> I[Secretary confirms the old access is refused]
+  I --> J[Handover closed. History keeps every name]
+```
+
+- Passwords are never handed over. Immediate removal does not wait for a successor.
+- If the President or Secretary is the person changing, a named stand-in must authorise it. Not yet decided (D15).
+
+## Three separate statuses
+
+Each person has three independent statuses. Changing one never silently changes another.
+
+|                   | ICF Global status                             | Chapter status                             | Billing status                                       |
+| ----------------- | --------------------------------------------- | ------------------------------------------ | ---------------------------------------------------- |
+| Question answered | Is the ICF Global affiliation confirmed?      | Is this person a member of the chapter?    | What is owed for this term?                          |
+| Source of truth   | Dated Global report, reviewed by Membership   | Membership decision plus activation rules  | Invoices and verified allocations                    |
+| Changed by        | Import and Membership review                  | Defined transitions below                  | Calculated, never typed in                           |
+| Values            | Not claimed, Claimed, Valid, Expired, Unclear | Pending, Active, Lapsed, Suspended, Closed | Not invoiced, Due, Part paid, Paid, Overpaid, Exempt |
+| Still to confirm  | How often it is refreshed (D04)               | Transition rules (D03, D28)                | Part payment, overpayment and exemption (D07)        |
+
+Examples: a valid Global member who has not paid is _Valid, Pending, Due_. A long-standing member without a Global ID can be
+_Not claimed, Active, Paid_. A member whose Global membership ends mid-term becomes _Expired, Active, Paid_, and Membership
+is alerted; whether anything else follows is rule D02.
+
+### Chapter status transitions
+
+```mermaid
+stateDiagram-v2
+  [*] --> Pending: application received
+  Pending --> Active: approved, conditions met
+  Pending --> Closed: declined or withdrawn
+  Active --> Lapsed: term ended unpaid, rule D03
+  Lapsed --> Active: renewed, rule D03
+  Active --> Suspended: authorised decision, rule D28
+  Suspended --> Active: suspension lifted
+  Active --> Closed: resigned or removed, rule D28
+  Lapsed --> Closed: rule D03
+  Suspended --> Closed: rule D28
+```
+
+The Chapter ID survives every transition. Any transition not shown is refused. Reopening a closed membership is not defined
+(D28). Imported members enter with the status Membership approved during migration.
