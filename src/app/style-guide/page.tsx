@@ -17,6 +17,7 @@ import { DialogDemo, FormDemo } from './demos';
 export const metadata: Metadata = { title: 'Style guide' };
 
 const sections = [
+  'Logo',
   'Colour',
   'Typography',
   'Spacing',
@@ -29,6 +30,12 @@ const sections = [
   'Navigation',
 ];
 const anchor = (name: string) => `#${name.toLowerCase()}`;
+
+const logos = [
+  ['Colour on white', 'icf-nigeria', 'bg-white'],
+  ['White on indigo', 'icf-nigeria-white', 'bg-indigo-dark'],
+  ['White on ink', 'icf-nigeria-white', 'bg-ink'],
+] as const;
 
 const swatches = [
   ['Ink', 'bg-ink'],
@@ -108,6 +115,27 @@ export default function StyleGuidePage() {
           />
         </div>
         <div className="gap-section grid min-w-0">
+          <Section name="Logo">
+            <ul className="grid gap-4 sm:grid-cols-3">
+              {logos.map(([name, file, background]) => (
+                <li key={name} className="text-ink grid gap-2 font-semibold">
+                  <span
+                    className={`border-line rounded-panel grid place-items-center border p-8 ${background}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`/brand/${file}.png`}
+                      alt="ICF Nigeria Chapter"
+                      width={173}
+                      height={72}
+                    />
+                  </span>
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </Section>
+
           <Section name="Colour">
             <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               {swatches.map(([name, color]) => (

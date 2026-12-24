@@ -2,6 +2,16 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 24 December 2026: white logo
+
+**Done:** made an all-white logo from the supplied file's own outline, for dark areas, and added it to the style guide. It is a
+1200 pixel PNG, not a vector. ICF Nigeria has not confirmed it against its brand guidelines.
+
+**Verified on this computer:** format, lint, type check, unit tests, build and browser tests. Database code did not change, so its
+tests were not run.
+
+**Suggested next step:** P05, the public entry page.
+
 ## 24 December 2026: P04 design system
 
 **Done:** central design tokens, shared components, `/style-guide` (refused in production), and a new home page hero with the

@@ -24,10 +24,11 @@ energy only; none of its assets, wording or layouts are used.
 
 Originals stay in `images/`, outside Git.
 
-| File                                                | Use                   | Still useful                                                            |
-| --------------------------------------------------- | --------------------- | ----------------------------------------------------------------------- |
-| `public/brand/icf-nigeria.png`                      | Header, on white only | ICF brand guidelines, a vector file, and a white version for dark areas |
-| `public/hero/*.webp` (five photographs, four sizes) | Home page             | Nothing                                                                 |
+| File                                                | Use                       | Still useful                                                                  |
+| --------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------- |
+| `public/brand/icf-nigeria.png`                      | Header, on white only     | ICF brand guidelines and a vector file                                        |
+| `public/brand/icf-nigeria-white.png`                | Dark areas: indigo or ink | Check against ICF brand guidelines. Made by us from the supplied logo's shape |
+| `public/hero/*.webp` (five photographs, four sizes) | Home page                 | Nothing                                                                       |
 
 The photographs are generated. Describe the scene in alternative text, and never present the people as members.
 

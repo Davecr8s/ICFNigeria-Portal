@@ -37,6 +37,16 @@ test('the logo and every hero photograph load', async ({ page }) => {
   await expect(photo).toHaveAttribute('alt', 'Four people laughing together at a social event');
 });
 
+test('both logo versions load in the style guide', async ({ page }) => {
+  await page.goto('/style-guide');
+  const logos = page.locator('#logo').getByAltText('ICF Nigeria Chapter');
+  await expect(logos).toHaveCount(3);
+  for (const logo of await logos.all())
+    await expect
+      .poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBeGreaterThan(0);
+});
+
 test('a dialog holds focus, closes on Escape and returns focus', async ({ page }) => {
   await page.goto('/style-guide');
   const trigger = page.getByRole('button', { name: 'Decline application' });
