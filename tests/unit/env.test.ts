@@ -38,6 +38,16 @@ describe('parseEnv', () => {
       { ...staging, PAYSTACK_SECRET_KEY: 'sk_live_x' },
       'PAYSTACK_SECRET_KEY',
     ],
+    [
+      'unrecognised key type in staging',
+      { ...staging, PAYSTACK_SECRET_KEY: 'rk_x' },
+      'PAYSTACK_SECRET_KEY',
+    ],
+    [
+      'test key in production',
+      { ...production, PAYSTACK_SECRET_KEY: 'sk_test_x' },
+      'PAYSTACK_SECRET_KEY',
+    ],
     ['live payments in staging', { ...staging, PAYMENTS_MODE: 'live' }, 'PAYMENTS_MODE'],
     ['test payments in production', { ...production, PAYMENTS_MODE: 'test' }, 'PAYMENTS_MODE'],
     ['mock payments in production', { ...production, PAYMENTS_MODE: 'mock' }, 'PAYMENTS_MODE'],

@@ -48,3 +48,10 @@ it('describes every table and column in the data dictionary', () => {
       expect(section, `${name}.${column.name}`).toContain(`\`${column.name}\``);
   }
 });
+
+it('lists every direct package in the dependency record', () => {
+  const { dependencies, devDependencies } = JSON.parse(readFileSync('package.json', 'utf8'));
+  const record = readFileSync('docs/dependencies.md', 'utf8');
+  for (const name of Object.keys({ ...dependencies, ...devDependencies }))
+    expect(record).toContain(`\`${name}\``);
+});

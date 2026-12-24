@@ -1,7 +1,7 @@
 # Architecture
 
 One Next.js application and one background worker share a PostgreSQL database. The public ICF Nigeria website stays
-separate and links to the portal.
+separate and links to the portal. It runs on WordPress; the portal shares no login, database or hosting account with it.
 
 ```mermaid
 flowchart LR
@@ -38,6 +38,9 @@ flowchart LR
 A business change, its audit event and its queued jobs commit in one transaction. The worker retries failed jobs five
 times with growing delays, then moves them to `<queue>.failed` and logs an error. A job can run more than once, so
 handlers must tolerate repeats.
+
+See [contracts](contracts.md) for commands, queries, endpoints and transactions, the [operations plan](operations.md) for
+topology, monitoring and ownership, and [dependencies](dependencies.md) for packages.
 
 ## Not decided yet
 

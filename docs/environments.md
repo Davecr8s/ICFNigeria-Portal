@@ -20,7 +20,7 @@ key is refused outside production. All settings are described in `.env.example`.
 - `DATABASE_MIGRATION_URL`: owns the tables. Used only while migrating. Never give it to the running app.
 - `DATABASE_URL`: used by the app and worker. It cannot change tables, edit audit history or delete role history.
 
-## Release steps (untested until hosting is chosen)
+## Release steps (rehearsed locally, not on a server)
 
 1. `npm ci`, `npm run build`, then `npm prune --omit=dev`.
 2. Back up the database.

@@ -14,7 +14,17 @@ An outline for the foundation. It is reviewed in full at playbook step P34 and i
 | Unsafe uploads                     | Uploads do not exist; storage keys are validated                          | Type checks, scanning, per-file access (P09)                             |
 | Forged or repeated payment notices | Payments do not exist                                                     | Signature and amount checks, one posting per transaction (P18)           |
 | Wrong environment                  | Startup refuses unsafe settings; seeding refuses staging and production   | Separate provider accounts                                               |
+| Public website compromised         | Separate application and database; the site only links to the portal      | Separate accounts; agree who patches the website (D17)                   |
+| Forged email in ICF Nigeria's name | None yet                                                                  | The domain has no DMARC record. Add one with the email work (D18)        |
 | Vulnerable packages                | Lockfile; CI fails on moderate or higher advisories                       | Scheduled updates                                                        |
+
+## Trust boundaries
+
+1. **Browser to app:** nothing from the browser is trusted, including prices, roles and payment results.
+2. **Provider to webhook:** verified by signature, then confirmed by asking the provider.
+3. **App to database:** the app role cannot change tables, edit audit history or delete roles.
+4. **Operator to production:** named accounts with two-step verification. The migration login is used only to migrate.
+5. **Imported files:** treated as hostile until checked, held apart, then approved by a person.
 
 ## Things to know
 

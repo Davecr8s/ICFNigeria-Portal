@@ -35,17 +35,17 @@ const schema = z
     if (env.APP_ENV === 'production') {
       if (env.PAYMENTS_MODE === 'test')
         reject('PAYMENTS_MODE', 'test is not allowed in production');
-      if (key?.startsWith('sk_test_')) reject('PAYSTACK_SECRET_KEY', 'is a test key');
     } else {
       if (env.PAYMENTS_MODE === 'live')
         reject('PAYMENTS_MODE', 'live is only allowed in production');
-      if (key?.startsWith('sk_live_')) reject('PAYSTACK_SECRET_KEY', 'is a live key');
     }
 
-    if (env.PAYMENTS_MODE === 'test' && !key?.startsWith('sk_test_'))
-      reject('PAYSTACK_SECRET_KEY', 'must be a test key when PAYMENTS_MODE is test');
-    if (env.PAYMENTS_MODE === 'live' && !key?.startsWith('sk_live_'))
-      reject('PAYSTACK_SECRET_KEY', 'must be a live key when PAYMENTS_MODE is live');
+    // Only recognised prefixes pass, so a live key of a newer type cannot slip into staging.
+    const expected = env.APP_ENV === 'production' ? 'sk_live_' : 'sk_test_';
+    if (key && !key.startsWith(expected))
+      reject('PAYSTACK_SECRET_KEY', `must start with ${expected} in ${env.APP_ENV}`);
+    if (!key && (env.PAYMENTS_MODE === 'test' || env.PAYMENTS_MODE === 'live'))
+      reject('PAYSTACK_SECRET_KEY', 'is required for this PAYMENTS_MODE');
   });
 
 export type Env = z.infer<typeof schema>;

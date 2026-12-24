@@ -3,6 +3,9 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // AGENTS.md is maintained by hand. By default `next dev` writes its own instructions into it.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   // The Content-Security-Policy is set per request in src/proxy.ts.
   async headers() {
     return [

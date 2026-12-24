@@ -8,15 +8,15 @@ related feature stays unbuilt or switched off.
 
 ## 1. Exit conditions
 
-| #   | Condition                                         | Evidence required             | Responsible                    | State        |
-| --- | ------------------------------------------------- | ----------------------------- | ------------------------------ | ------------ |
-| 1   | Proposal and requirements accepted                | Written Board approval (D26)  | Board                          | Not received |
-| 2   | Owners and sign-off people named                  | Names against each role (D16) | Board                          | Not received |
-| 3   | Workflows and role matrix agreed                  | Signatures in section 7       | All owners                     | Drafts ready |
-| 4   | Sample records reviewed                           | Section 4 complete            | Membership, Finance, Education | Not received |
-| 5   | Infrastructure reviewed                           | Section 5 complete            | IT or website custodian        | Not started  |
-| 6   | Policies decided, or their features formally held | Sections 2 and 3              | Named approvers                | None decided |
-| 7   | Release acceptance suite agreed                   | Section 6                     | All owners                     | Draft ready  |
+| #   | Condition                                         | Evidence required             | Responsible                    | State                            |
+| --- | ------------------------------------------------- | ----------------------------- | ------------------------------ | -------------------------------- |
+| 1   | Proposal and requirements accepted                | Written Board approval (D26)  | Board                          | Not received                     |
+| 2   | Owners and sign-off people named                  | Names against each role (D16) | Board                          | Not received                     |
+| 3   | Workflows and role matrix agreed                  | Signatures in section 7       | All owners                     | Drafts ready                     |
+| 4   | Sample records reviewed                           | Section 4 complete            | Membership, Finance, Education | Not received                     |
+| 5   | Infrastructure reviewed                           | Section 5 complete            | IT or website custodian        | Public facts only; access needed |
+| 6   | Policies decided, or their features formally held | Sections 2 and 3              | Named approvers                | None decided                     |
+| 7   | Release acceptance suite agreed                   | Section 6                     | All owners                     | Draft ready                      |
 
 ## 2. Business policy decisions
 
@@ -74,16 +74,16 @@ references, and keep the layout, blanks and mistakes. Agree the transfer method 
 
 ## 5. Infrastructure review
 
-| Question                                                                    | Answer  | Evidence |
-| --------------------------------------------------------------------------- | ------- | -------- |
-| What runs the public website, and who maintains it?                         | Unknown |          |
-| Who controls hosting, the domain and DNS?                                   | Unknown |          |
-| Can a portal address be added, with secure certificates?                    | Unknown |          |
-| Which service sends ICF Nigeria email, and can the domain be authenticated? | Unknown |          |
-| What backups exist today, and has one been restored?                        | Unknown |          |
-| Who can reach the payment and Zoom accounts, and are any logins shared?     | Unknown |          |
-| Is a staging location available?                                            | Unknown |          |
-| Where may personal data be hosted?                                          | Unknown |          |
+| Question                                                                    | Answer                                                                                  | Evidence                          |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------- |
+| What runs the public website, and who maintains it?                         | Partly known: WordPress with WooCommerce. Maintainer unknown                            | Public homepage, 24 December 2026 |
+| Who controls hosting, the domain and DNS?                                   | Partly known: hosted by Hostinger, with DNS on its name servers. Account holder unknown | Public DNS and page headers       |
+| Can a portal address be added, with secure certificates?                    | Unknown                                                                                 |                                   |
+| Which service sends ICF Nigeria email, and can the domain be authenticated? | Partly known: Zoho Mail receives it. SPF exists; no DMARC record was found              | Public DNS                        |
+| What backups exist today, and has one been restored?                        | Unknown                                                                                 |                                   |
+| Who can reach the payment and Zoom accounts, and are any logins shared?     | Unknown                                                                                 |                                   |
+| Is a staging location available?                                            | Unknown                                                                                 |                                   |
+| Where may personal data be hosted?                                          | Unknown                                                                                 |                                   |
 
 ## 6. Release acceptance suite
 

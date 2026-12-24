@@ -2,6 +2,31 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 24 December 2026: P03 architecture, hosting and contracts
+
+**Done:** recorded [hosting](decisions/0005-hosting.md) (proposed only) and
+[outside services](decisions/0006-provider-adapters.md), plus [contracts](contracts.md), the
+[operations plan](operations.md) and [dependencies](dependencies.md). The stack itself was bootstrapped in the foundation
+step. Payment keys of an unrecognised type are now refused at startup. Next.js no longer edits `AGENTS.md` when the
+development server starts.
+
+**Found from public pages and DNS only:** the website is WordPress with WooCommerce on Hostinger. Zoho Mail receives the
+email, and no DMARC record was found. Account holders are unknown.
+
+**Verified on this computer:** format, lint, type check, 50 unit and database tests, 16 browser tests, build and dependency
+audit (no known vulnerabilities). The development server answered on the health, home and member addresses and left
+`AGENTS.md` unchanged. A clean clone of commit 75eaac7 was installed, built and stripped of development packages; its
+migration, app and worker then ran. That clone did not include this step's changes.
+
+**Not verified:** CI has never run on a hosted repository, and nothing has run on a server. Workload figures are our
+assumptions. Paystack's webhook details come partly from search results, because its developer pages could not be opened;
+confirm them in P17.
+
+**Waiting for ICF Nigeria:** website and hosting access, D17 (hosting), D18 (email), D20 (support and incidents), and the
+Gate 0 answers.
+
+**Suggested next step:** Gate 0 answers. Only items in Gate 0 section 8 may be built meanwhile, each with approval.
+
 ## 24 December 2026: P02 business rules, roles and Gate 0
 
 **Done:** drafted five workflow maps, separate Global, Chapter and billing statuses, the permission matrix with ownership and
