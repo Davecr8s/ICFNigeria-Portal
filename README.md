@@ -12,7 +12,7 @@ You need Node.js 24 and PostgreSQL 17.
    `POSTGRES_ADMIN_URL=postgresql://postgres:<password>@localhost:5432/postgres`
 3. Create the databases and settings files: `npm run setup:local`
 4. Create the tables: `npm run db:migrate`
-5. Create invented accounts, one per role: `npm run db:seed`. The password is printed once.
+5. Create invented accounts, one per role, and sample records: `npm run db:seed`. The password is printed once.
 6. Start the portal: `npm run dev`, then open http://localhost:3000
 7. In a second terminal, start background jobs: `npm run worker:dev`
 
@@ -26,7 +26,7 @@ Sign in as `member@example.test`. Staff and Board accounts are refused until two
 | `npm run dev` / `npm run worker:dev`             | Run the portal / background jobs with reload                                       |
 | `npm run build`                                  | Build the portal, the worker and the migration command                             |
 | `npm start` / `npm run worker`                   | Run the built portal / worker                                                      |
-| `npm run db:generate` / `db:migrate` / `db:seed` | Write a migration / apply migrations / add synthetic accounts                      |
+| `npm run db:generate` / `db:migrate` / `db:seed` | Write a migration / apply migrations / add invented records                        |
 | `npm run db:reset -- --yes`                      | Erase and rebuild the local development database                                   |
 | `npm run lint`, `typecheck`, `format`            | Static checks and formatting                                                       |
 | `npm run test:unit` / `test:integration`         | Fast tests / tests against PostgreSQL                                              |

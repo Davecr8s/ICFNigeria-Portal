@@ -8,15 +8,11 @@ import {
   jsonb,
   pgTable,
   text,
-  timestamp,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { roles } from '../permissions/roles';
-
-const instant = (name: string) => timestamp(name, { withTimezone: true });
-const createdAt = () => instant('created_at').notNull().defaultNow();
-const updatedAt = () => instant('updated_at').notNull().defaultNow();
+import { roles } from '../../permissions/roles';
+import { createdAt, instant, updatedAt } from './columns';
 
 // Tables required by Better Auth. Property names must match its field names.
 export const user = pgTable(

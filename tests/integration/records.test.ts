@@ -1,0 +1,811 @@
+import { randomUUID } from 'node:crypto';
+import { eq, getTableName, sql } from 'drizzle-orm';
+import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
+import { Client } from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { getDatabase, type Transaction } from '@/platform/database/client';
+import * as schema from '@/platform/database/schema';
+import {
+  assertSampleDataAllowed,
+  createSampleAccounts,
+  createSampleRecords,
+} from '../../scripts/sample-data';
+
+const db = getDatabase();
+const owner = new Client({ connectionString: process.env.DATABASE_MIGRATION_URL });
+
+beforeAll(async () => {
+  await owner.connect();
+  await createSampleAccounts(db, 'not-a-usable-hash');
+  await createSampleRecords(db);
+});
+afterAll(async () => {
+  await owner.end();
+  await db.$client.end();
+});
+
+const undo = new Error('undo');
+
+function message(error: unknown): string {
+  const { cause, message: text } = error as Error;
+  return cause instanceof Error ? cause.message : text;
+}
+
+/** Runs the statements as the app, checks deferred rules, and always undoes them. */
+async function attempt(...statements: string[]): Promise<string> {
+  try {
+    await db.transaction(async (tx) => {
+      for (const statement of statements)
+        if (!(await tx.execute(sql.raw(statement))).rowCount)
+          throw new Error(`Changed nothing: ${statement}`);
+      await tx.execute(sql`set constraints all immediate`);
+      throw undo;
+    });
+  } catch (error) {
+    if (error === undo) return 'accepted';
+    return message(error);
+  }
+  throw new Error('unreachable');
+}
+
+const person = (role: string) => `(select id from "user" where email = '${role}@example.test')`;
+const invoice = (name: string) => `(select id from invoice where reference = 'SAMPLE-INV-${name}')`;
+const payment = (name: string) => `(select id from payment where reference = 'SAMPLE-PAY-${name}')`;
+const entry = (name: string) =>
+  `(select id from bank_entry where external_key = 'SAMPLE-BANK-${name}')`;
+const member = (name: string) => `(select id from member where full_name = '${name} Example')`;
+const application = (last: string) =>
+  `(select id from application where reference like 'SAMPLE-%' and status = '${last}')`;
+const event = (title: string) => `(select id from event where title = 'SAMPLE ${title}')`;
+const request = (id: string, kind: string, by = 'education-team', approvals = 1) =>
+  `insert into approval_request (id, kind, required_approvals, requested_by, reason)
+   values ('${id}', '${kind}', ${approvals}, ${person(by)}, 'test')`;
+const decide = (id: string, by: string, decision = 'approved', role = by) =>
+  `insert into approval_decision (request_id, decided_by, acting_role, decision, reason)
+   values ('${id}', ${person(by)}, '${role.replaceAll('-', '_')}', '${decision}', 'test')`;
+const allocate = (from: string, to: string, amount: number, currency = 'NGN') =>
+  `insert into allocation (payment_id, invoice_id, amount_minor, currency)
+   values (${payment(from)}, ${invoice(to)}, ${amount}, '${currency}')`;
+const bankPayment = (name: string, amount: number, match = 'null', reference = name) =>
+  `insert into payment (reference, channel, provider, external_reference, bank_entry_id, match_id,
+     amount_minor, currency, paid_at, verified_at)
+   values ('T-${reference}', 'bank_transfer', 'sample_bank', 'SAMPLE-BANK-${name}', ${entry(name)}, ${match},
+     ${amount}, 'NGN', now(), now())`;
+const id = randomUUID();
+const other = randomUUID();
+
+/** Each row: what is tried, what the database must answer, and the statements. */
+function cases(rows: [string, string, ...string[]][]) {
+  it.each(rows)('%s: %s', async (_name, expected, ...statements) => {
+    expect(await attempt(...statements)).toContain(expected);
+  });
+}
+
+describe('sample data', () => {
+  it('is refused outside development and test', () => {
+    expect(() => assertSampleDataAllowed('staging')).toThrow('Refusing');
+    expect(() => assertSampleDataAllowed('production')).toThrow('Refusing');
+    expect(() => assertSampleDataAllowed('test')).not.toThrow();
+  });
+
+  it('covers every table and role, and is created once', async () => {
+    expect(await createSampleRecords(db)).toBe(false);
+    const empty: string[] = [];
+    // Written by the sign-in library when people use the portal.
+    const skipped = ['session', 'verification', 'two_factor', 'rate_limit'];
+    for (const table of Object.values(schema)) {
+      if (!(table instanceof PgTable) || skipped.includes(getTableName(table))) continue;
+      if (
+        (
+          await db
+            .select({ one: sql`1` })
+            .from(table)
+            .limit(1)
+        ).length === 0
+      )
+        empty.push(getTableName(table));
+    }
+    expect(empty).toEqual([]);
+    const held = await db
+      .selectDistinct({ role: schema.roleAssignment.role })
+      .from(schema.roleAssignment);
+    expect(held.length).toBe(12);
+  });
+
+  it('gives each invoice its calculated billing status', async () => {
+    const rows = await db
+      .select({ reference: schema.invoice.reference, status: schema.invoiceBalance.billingStatus })
+      .from(schema.invoiceBalance)
+      .innerJoin(schema.invoice, eq(schema.invoice.id, schema.invoiceBalance.invoiceId));
+    const found = Object.fromEntries(rows.map((row) => [row.reference.slice(11), row.status]));
+    expect(found).toMatchObject({
+      PAID: 'paid',
+      PART: 'part_paid',
+      OVERPAID: 'overpaid',
+      REFUNDED: 'due',
+      EXEMPT: 'exempt',
+      SPONSORED: 'paid',
+      DUE: 'due',
+    });
+    expect(found).not.toHaveProperty('VOID');
+    expect(found).not.toHaveProperty('DRAFT');
+  });
+});
+
+describe('structure', () => {
+  const tables = Object.values(schema).filter((table) => table instanceof PgTable);
+
+  it('has no place for card details', () => {
+    const names = tables.flatMap((t) => getTableConfig(t).columns.map((c) => c.name));
+    expect(names.filter((name) => /card|cvv|cvc|expiry|\bpan\b/.test(name))).toEqual([]);
+  });
+
+  it('stores money in whole minor units beside a currency, and times with a time zone', async () => {
+    const { rows } = await owner.query<{
+      table_name: string;
+      column_name: string;
+      data_type: string;
+    }>(
+      `select table_name, column_name, data_type from information_schema.columns where table_schema = 'public'`,
+    );
+    const money = rows.filter((row) => row.column_name.endsWith('_minor'));
+    expect(money.length).toBeGreaterThan(15);
+    expect(money.filter((row) => row.data_type !== 'bigint')).toEqual([]);
+    // Their currency is on the parent record.
+    const inherits = ['fee_rule', 'invoice_line'];
+    const withCurrency = rows.filter((r) => r.column_name === 'currency').map((r) => r.table_name);
+    expect(money.filter((r) => ![...inherits, ...withCurrency].includes(r.table_name))).toEqual([]);
+    expect(rows.filter((row) => row.data_type === 'timestamp without time zone')).toEqual([]);
+  });
+
+  it('lets the app delete only sign-in records, and never change history', async () => {
+    const { rows } = await db.execute<{ name: string; deletes: boolean; updates: boolean }>(sql`
+      select tablename as name, has_table_privilege(quote_ident(tablename), 'delete') as deletes,
+        has_table_privilege(quote_ident(tablename), 'update') as updates
+      from pg_tables where schemaname = 'public'`);
+    expect(
+      rows
+        .filter((row) => row.deletes)
+        .map((row) => row.name)
+        .sort(),
+    ).toEqual(['account', 'rate_limit', 'session', 'two_factor', 'user', 'verification']);
+    const fixed = rows.filter((row) => !row.updates).map((row) => row.name);
+    expect(fixed).toEqual(
+      expect.arrayContaining([
+        'audit_event',
+        'payment',
+        'allocation',
+        'bank_entry',
+        'approval_decision',
+      ]),
+    );
+    expect(fixed.length).toBe(19);
+  });
+
+  it('protects history from the owner role too', async () => {
+    for (const statement of [
+      'update payment set amount_minor = 1',
+      'delete from allocation',
+      'delete from invoice',
+      'delete from certificate',
+      'truncate chapter_status_change',
+      'truncate receipt cascade',
+    ])
+      expect(message(await owner.query(statement).catch((error: unknown) => error))).toContain(
+        'append-only',
+      );
+  });
+});
+
+describe('people', () => {
+  const change = (name: string, from: string | null, to: string, by = 'membership-director') =>
+    `insert into chapter_status_change (member_id, from_status, to_status, reason, actor_id)
+     values (${member(name)}, ${from ? `'${from}'` : 'null'}, '${to}', 'test', ${person(by)})`;
+  const verify = (name: string, globalId: string, by = 'membership-director') =>
+    `insert into verified_global_id (member_id, global_id, evidence, verified_by)
+     values (${member(name)}, '${globalId}', 'test', ${person(by)})`;
+  cases([
+    [
+      'a repeated Chapter ID',
+      'member_chapter_id_unique',
+      `insert into member (chapter_id, full_name) values ('SAMPLE-0001', 'X')`,
+    ],
+    [
+      'a changed Chapter ID',
+      'cannot be changed',
+      `update member set chapter_id = 'NEW' where id = ${member('Ada')}`,
+    ],
+    [
+      'a new member who starts active',
+      'starts as pending',
+      `insert into member (chapter_id, full_name, chapter_status) values ('N', 'X', 'active')`,
+    ],
+    [
+      'a status typed in directly',
+      'only through',
+      `update member set chapter_status = 'lapsed' where id = ${member('Ada')}`,
+    ],
+    ['an allowed step', 'accepted', change('Ada', 'active', 'lapsed')],
+    ['a step from the wrong status', 'not the current status', change('Ada', 'lapsed', 'active')],
+    ['a second first entry', 'not the current status', change('Ada', null, 'active')],
+    ['reopening a closed member', 'change_allowed', change('Funmi', 'closed', 'active')],
+    [
+      'activation without a Chapter ID',
+      'active_has_chapter_id',
+      change('Dayo', 'pending', 'active'),
+    ],
+    [
+      'activating yourself',
+      'their own membership',
+      `update member set chapter_id = 'N' where id = ${member('Dayo')}`,
+      change('Dayo', 'pending', 'active', 'applicant'),
+    ],
+    [
+      'a verified Global ID held twice',
+      'verified_global_id_one_member',
+      verify('Bayo', 'SAMPLE-G1'),
+    ],
+    ['a Global ID in another form', 'normal_form', verify('Bayo', 'sample-g1 ')],
+    ['a second Global ID for one person', 'one_per_member', verify('Ada', 'SAMPLE-G2')],
+    ['verifying yourself', 'their own record', verify('Dayo', 'SAMPLE-G4', 'applicant')],
+    [
+      'a claim that repeats a verified ID',
+      'accepted',
+      `insert into affiliation_claim (member_id, global_id) values (${member('Bayo')}, 'SAMPLE-G1')`,
+    ],
+    [
+      'overlapping terms',
+      'no_overlap',
+      `insert into membership_term (member_id, tier_code, starts_on, ends_on) values (${member('Ada')}, 'T', '2025-12-31', '2026-12-30')`,
+    ],
+    [
+      'the next term',
+      'accepted',
+      `insert into membership_term (member_id, tier_code, starts_on, ends_on) values (${member('Ada')}, 'T', '2026-01-01', '2026-12-31')`,
+    ],
+  ]);
+});
+
+describe('applications', () => {
+  const change = (from: string, to: string, by: string, reason = `'test'`) =>
+    `insert into application_change (application_id, from_status, to_status, actor_id, reason)
+     values (${application(from)}, '${from}', '${to}', ${by}, ${reason})`;
+  const applicant = person('applicant');
+  const director = person('membership-director');
+  cases([
+    [
+      'a second open application',
+      'application_one_open',
+      `insert into application (reference, applicant_user_id) values ('T', ${applicant})`,
+    ],
+    [
+      'approval by the applicant',
+      'their own application',
+      change('submitted', 'approved', applicant),
+    ],
+    ['approval by someone else', 'accepted', change('submitted', 'approved', director)],
+    [
+      'a decision without a reason',
+      'change_reason',
+      change('submitted', 'declined', director, 'null'),
+    ],
+    ['approval of a draft', 'change_allowed', change('draft', 'approved', director)],
+    [
+      'reopening a declined application',
+      'change_allowed',
+      change('declined', 'submitted', director),
+    ],
+    [
+      'a status typed in directly',
+      'only through',
+      `update application set status = 'approved' where status = 'submitted'`,
+    ],
+    [
+      'answers changed after submission',
+      'after submission',
+      `update application set answers = '{}' where status = 'submitted'`,
+    ],
+    [
+      'answers changed in a draft',
+      'accepted',
+      `update application set answers = '{}' where status = 'draft'`,
+    ],
+    [
+      'reviewing your own evidence',
+      'their own evidence',
+      `insert into evidence_review (evidence_id, outcome, reason, reviewed_by) select id, 'accepted', 'x', submitted_by from application_evidence limit 1`,
+    ],
+  ]);
+});
+
+describe('approvals', () => {
+  const ask = request(id, 'payment_match', 'membership-support', 2);
+  cases([
+    [
+      'two different people',
+      'accepted',
+      ask,
+      decide(id, 'finance-director'),
+      decide(id, 'president'),
+    ],
+    ['deciding your own request', 'their own request', ask, decide(id, 'membership-support')],
+    ['one person twice', 'one_per_person', ask, decide(id, 'president'), decide(id, 'president')],
+    [
+      'a role the person does not hold',
+      'does not hold the role',
+      ask,
+      decide(id, 'member', 'approved', 'president'),
+    ],
+    [
+      'a third decision',
+      'already closed',
+      ask,
+      decide(id, 'finance-director'),
+      decide(id, 'president'),
+      decide(id, 'secretary'),
+    ],
+    [
+      'approval after a return',
+      'already closed',
+      ask,
+      decide(id, 'finance-director', 'returned'),
+      decide(id, 'president'),
+    ],
+    [
+      'approval after withdrawal',
+      'already closed',
+      ask,
+      `update approval_request set withdrawn_at = now() where id = '${id}'`,
+      decide(id, 'president'),
+    ],
+    [
+      'withdrawal after approval',
+      'cannot be withdrawn',
+      ask,
+      decide(id, 'finance-director'),
+      decide(id, 'president'),
+      `update approval_request set withdrawn_at = now() where id = '${id}'`,
+    ],
+    ['a match that needs one approval', 'match_needs_two', request(id, 'payment_match')],
+  ]);
+});
+
+describe('fees and invoices', () => {
+  const schedule = `(select id from fee_schedule where version = 2)`;
+  const addFee = `insert into fee_rule (schedule_id, code, purpose, description, amount_minor) values (${schedule}, 'T', 'renewal', 'test', 5)`;
+  const attach = `update fee_schedule set approval_request_id = '${id}' where version = 2`;
+  const approveSchedule = `update fee_schedule set status = 'approved', approved_at = now() where version = 2`;
+  const ask = request(id, 'fee_schedule', 'finance-director');
+  const issue = (name: string) =>
+    `update invoice set status = 'issued', issued_at = now() where id = ${invoice(name)}`;
+  const makeVoid = (name: string) =>
+    `update invoice set status = 'void', voided_at = now(), void_reason = 'test' where id = ${invoice(name)}`;
+  cases([
+    ['approved fees', 'accepted', addFee, ask, attach, decide(id, 'president'), approveSchedule],
+    ['fees without approval', 'approval is not complete', addFee, approveSchedule],
+    [
+      'fees still waiting for approval',
+      'approval is not complete',
+      addFee,
+      ask,
+      attach,
+      approveSchedule,
+    ],
+    ['a fee added while approval waits', 'sent for approval', ask, attach, addFee],
+    [
+      'an old approval on new fees',
+      'undecided approval request',
+      ask,
+      decide(id, 'president'),
+      addFee,
+      attach,
+    ],
+    ['a changed approved fee', 'sent for approval', `update fee_rule set amount_minor = 1`],
+    [
+      'a repeated invoice reference',
+      'invoice_reference_unique',
+      `insert into invoice (reference, member_id, currency, total_minor) values ('SAMPLE-INV-DUE', ${member('Ada')}, 'NGN', 1)`,
+    ],
+    ['issuing a correct draft', 'accepted', issue('DRAFT')],
+    [
+      'a total that differs from the lines',
+      'must equal its lines',
+      `update invoice set total_minor = 5 where id = ${invoice('DRAFT')}`,
+      issue('DRAFT'),
+    ],
+    [
+      'a fee nobody approved',
+      'approved fee schedule',
+      `update invoice_line set unit_minor = 5, amount_minor = 5 where invoice_id = ${invoice('DRAFT')}`,
+      `update invoice set total_minor = 5 where id = ${invoice('DRAFT')}`,
+      issue('DRAFT'),
+    ],
+    [
+      'a changed issued invoice',
+      'issued invoice cannot be changed',
+      `update invoice set total_minor = 5 where id = ${invoice('DUE')}`,
+    ],
+    [
+      'a changed issued line',
+      'issued invoice cannot be changed',
+      `update invoice_line set description = 'x' where invoice_id = ${invoice('DUE')}`,
+    ],
+    ['voiding an unpaid invoice', 'accepted', makeVoid('DUE')],
+    ['voiding a paid invoice', 'money applied', makeVoid('PAID')],
+    [
+      'bringing back a void invoice',
+      'issued invoice cannot be changed',
+      `update invoice set status = 'issued', voided_at = null, void_reason = null where id = ${invoice('VOID')}`,
+    ],
+    [
+      'a line that does not multiply',
+      'invoice_line_amount',
+      `update invoice_line set quantity = 2 where invoice_id = ${invoice('DRAFT')}`,
+    ],
+    [
+      'a currency that is not a code',
+      'invoice_currency',
+      `insert into invoice (reference, member_id, currency, total_minor) values ('T', ${member('Ada')}, 'naira', 1)`,
+    ],
+  ]);
+});
+
+describe('payments', () => {
+  const waiting = `(select id from payment_match where bank_entry_id = ${entry('WAITING')})`;
+  const waitingRequest = `(select approval_request_id from payment_match where bank_entry_id = ${entry('WAITING')})`;
+  const secondApproval = decide(id, 'president').replace(`'${id}'`, waitingRequest);
+  const pay = bankPayment('WAITING', 1_000_000, waiting);
+  const allocateWaiting = (amount: number) =>
+    allocate('PAID', 'PART', amount).replace('SAMPLE-PAY-PAID', 'T-WAITING');
+  const gateway = (reference: string, amount: number) =>
+    `insert into payment (reference, channel, provider, external_reference, attempt_id, amount_minor, currency, paid_at, verified_at)
+     select 'T', 'gateway', provider, provider_reference, id, ${amount}, currency, now(), now()
+     from payment_attempt where provider_reference = 'SAMPLE-GW-${reference}'`;
+  const start = (reference: string, currency: string) =>
+    `insert into payment_attempt (invoice_id, provider, provider_reference, amount_minor, currency, status)
+     values (${invoice('DUE')}, 'sample_gateway', '${reference}', 1000000, '${currency}', 'verified')`;
+  cases([
+    [
+      'a clear bank transfer',
+      'accepted',
+      bankPayment('UNMATCHED', 900_000),
+      allocate('CLEAR', 'DUE', 1).replace('SAMPLE-PAY-CLEAR', 'T-UNMATCHED'),
+    ],
+    ['a bank entry used twice', 'payment_', bankPayment('CLEAR', 400_000)],
+    ['an amount the bank did not report', 'does not agree', bankPayment('UNMATCHED', 900_001)],
+    ['a provider payout counted as a payment', 'does not agree', bankPayment('PAYOUT', 1_980_000)],
+    ['an unclear transfer with one approval', 'approval is not complete', pay],
+    ['going around the match', 'needs an approved match', bankPayment('WAITING', 1_000_000)],
+    [
+      'an unclear transfer with both approvals',
+      'accepted',
+      secondApproval,
+      pay,
+      allocateWaiting(500_000),
+    ],
+    [
+      'more than the approved match',
+      'beyond the approved match',
+      secondApproval,
+      pay,
+      allocateWaiting(500_001),
+    ],
+    [
+      'a match changed after a decision',
+      'undecided approval request',
+      `insert into payment_match_line (match_id, invoice_id, amount_minor, currency) values (${waiting}, ${invoice('DUE')}, 1, 'NGN')`,
+    ],
+    ['a failed online payment', 'verified attempt', gateway('FAILED', 1_000_000)],
+    ['the same provider reference twice', 'payment_', gateway('PAID', 1_000_000)],
+    ['a correct online payment', 'accepted', start('SAMPLE-GW-T', 'NGN'), gateway('T', 1_000_000)],
+    [
+      'a different online amount',
+      'verified attempt',
+      start('SAMPLE-GW-T', 'NGN'),
+      gateway('T', 999_999),
+    ],
+    ['a different currency', 'payment_attempt_invoice_fk', start('SAMPLE-GW-T', 'USD')],
+    [
+      'a repeated provider notice',
+      'provider_event_key',
+      `insert into provider_event (provider, event_key, kind) values ('sample_gateway', 'SAMPLE-EVENT-1', 'payment')`,
+    ],
+    [
+      'the same bank line in another statement',
+      'external_key',
+      `insert into bank_entry (statement_id, line_number, external_key, booked_on, amount_minor, currency, narration) select statement_id, 99, external_key, booked_on, amount_minor, currency, narration from bank_entry limit 1`,
+    ],
+    [
+      'the same statement file twice',
+      'file_sha256',
+      `insert into bank_statement (file_sha256, account_label, currency, starts_on, ends_on, opening_minor, closing_minor, imported_by) select file_sha256, account_label, currency, starts_on, ends_on, opening_minor, closing_minor, imported_by from bank_statement limit 1`,
+    ],
+    ['more than was paid', 'more than the payment', allocate('CLEAR', 'DUE', 1)],
+    [
+      'an allocation in another currency',
+      'allocation_payment_fk',
+      allocate('REFUNDED', 'REFUNDED', 1, 'USD'),
+    ],
+    ['money on a void invoice', 'issued invoice', allocate('CLEAR', 'VOID', 1)],
+    ['money on another person’s invoice', 'started for', allocate('PAID', 'DUE', 1)],
+    ['a refunded payment used again', 'more than the payment', allocate('REFUNDED', 'REFUNDED', 1)],
+    [
+      'a second receipt',
+      'receipt_allocation_id_unique',
+      `insert into receipt (reference, allocation_id) select 'T', allocation_id from receipt limit 1`,
+    ],
+    [
+      'a receipt for a reversal',
+      'needs money applied',
+      `insert into receipt (reference, allocation_id) select 'T', id from allocation where amount_minor < 0`,
+    ],
+  ]);
+
+  const refund = (amount: number) =>
+    `insert into adjustment (id, reference, kind, payment_id, amount_minor, currency, reason, approval_request_id)
+     values ('${other}', 'T', 'refund', ${payment('PAID')}, ${amount}, 'NGN', 'test', '${id}')`;
+  const ask = request(id, 'adjustment', 'finance-director');
+  const approved = decide(id, 'president');
+  const post = `update adjustment set posted_at = now() where id = '${other}'`;
+  const reverse = (amount = 'amount_minor') =>
+    `insert into allocation (payment_id, invoice_id, amount_minor, currency, reversal_of_id, adjustment_id)
+     select payment_id, invoice_id, -${amount}, currency, id, '${other}' from allocation where payment_id = ${payment('PAID')}`;
+  cases([
+    ['an approved refund', 'accepted', ask, refund(1_000_000), approved, post, reverse()],
+    ['a refund without approval', 'approval is not complete', ask, refund(1), post],
+    [
+      'a refund that leaves the invoice paid',
+      'more than the payment',
+      ask,
+      refund(1),
+      approved,
+      post,
+    ],
+    [
+      'a refund larger than the payment',
+      'more than the payment',
+      ask,
+      refund(1_000_001),
+      approved,
+      post,
+      reverse(),
+    ],
+    [
+      'a reversal before the refund is posted',
+      'posted adjustment',
+      ask,
+      refund(1_000_000),
+      reverse(),
+    ],
+    [
+      'a partial reversal',
+      'one whole allocation',
+      ask,
+      refund(1_000_000),
+      approved,
+      post,
+      reverse('1'),
+    ],
+    [
+      'a repeated settlement',
+      'settlement_reference',
+      `insert into settlement (provider, provider_reference, currency, gross_minor, deduction_minor, net_minor, settled_on) values ('sample_gateway', 'SAMPLE-SETTLED', 'NGN', 1, 0, 1, now())`,
+    ],
+    [
+      'a settlement that does not add up',
+      'settlement_net',
+      `insert into settlement (provider, provider_reference, currency, gross_minor, deduction_minor, net_minor, settled_on) values ('g', 'T', 'NGN', 10, 1, 10, now())`,
+    ],
+    [
+      'reconciling against the wrong bank entry',
+      'does not agree',
+      `update settlement set bank_entry_id = ${entry('UNMATCHED')}, reconciled_at = now(), reconciled_by = ${person('finance-director')} where provider_reference = 'SAMPLE-NOT-IN-BANK'`,
+    ],
+  ]);
+
+  it('posts one payment when the same notice arrives many times at once', async () => {
+    const reference = `T-${randomUUID()}`;
+    await db.execute(sql.raw(start(reference, 'NGN')));
+    const results = await Promise.allSettled(
+      Array.from({ length: 6 }, (_, index) =>
+        db.execute(
+          sql.raw(`insert into payment (reference, channel, provider, external_reference, attempt_id, amount_minor, currency, paid_at, verified_at)
+            select '${reference}-${index}', 'gateway', provider, provider_reference, id, amount_minor, currency, now(), now()
+            from payment_attempt where provider_reference = '${reference}'`),
+        ),
+      ),
+    );
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+  });
+
+  it('never allocates more than the payment when requests overlap', async () => {
+    await db.execute(sql.raw(bankPayment('UNMATCHED', 900_000)));
+    const results = await Promise.allSettled(
+      Array.from({ length: 6 }, () =>
+        db.execute(
+          sql.raw(allocate('CLEAR', 'DUE', 400_000).replace('SAMPLE-PAY-CLEAR', 'T-UNMATCHED')),
+        ),
+      ),
+    );
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(2);
+    for (const result of results)
+      if (result.status === 'rejected')
+        expect(message(result.reason)).toContain('more than the payment');
+  });
+});
+
+describe('events and certificates', () => {
+  const register = (title: string, email: string, by = 'null') =>
+    `insert into registration (event_id, member_id, full_name, email) values (${event(title)}, ${by}, 'X', '${email}')`;
+  const attach = `update event set approval_request_id = '${id}' where id = ${event('draft event')}`;
+  const publish = `update event set status = 'published', published_at = now() where id = ${event('draft event')}`;
+  const visible = `update event set visibility = 'public' where id = ${event('draft event')}`;
+  const ask = request(id, 'event_publication');
+  const approved = decide(id, 'education-director');
+  const registration = (name: string) =>
+    `(select id from registration where event_id = ${event('finished event')} and full_name = '${name} Example')`;
+  const judge = (name: string, minutes: number, minimum: number, outcome: string) =>
+    `insert into eligibility_decision (registration_id, minutes_attended, minimum_minutes, outcome, decided_by)
+     values (${registration(name)}, ${minutes}, ${minimum}, '${outcome}', ${person('education-team')})`;
+  const batch = `insert into certificate_batch (id, event_id, approval_request_id) values ('${other}', ${event('finished event')}, '${id}')`;
+  const list = (name: string) =>
+    `insert into certificate_batch_item (batch_id, registration_id, decision_id) select '${other}', registration_id, id from eligibility_decision where registration_id = ${registration(name)}`;
+  const certify = (number: string) =>
+    `insert into certificate (number, registration_id, batch_item_id, recipient_name) select '${number}', registration_id, id, 'X' from certificate_batch_item where batch_id = '${other}'`;
+  const revoke = `update certificate set revoked_at = now(), revoked_by = ${person('education-director')}, revoke_reason = 'x' where registration_id = ${registration('Ada')}`;
+  const release = request(id, 'certificate_release');
+  cases([
+    ['publication with approval', 'accepted', visible, ask, attach, approved, publish],
+    ['publication without approval', 'approval is not complete', visible, ask, attach, publish],
+    [
+      'publication while the audience is undecided',
+      'event_published',
+      ask,
+      attach,
+      approved,
+      publish,
+    ],
+    ['details changed while approval waits', 'approved event details', ask, attach, visible],
+    [
+      'an attendance rule changed after approval',
+      'approved event details',
+      `update event set attendance_minimum_minutes = 1 where id = ${event('finished event')}`,
+    ],
+    ['registering for a draft', 'published event', register('draft event', 'x@example.test')],
+    ['registering twice', 'one_per_email', register('finished event', 'ADA@example.test')],
+    [
+      'one member with two addresses',
+      'one_per_member',
+      register('finished event', 'y@example.test', member('Ada')),
+    ],
+    ['a full event', 'event is full', register('full event', 'x@example.test')],
+    [
+      'the same attendance file twice',
+      'attendance_import_content',
+      `insert into attendance_import (event_id, source, content_sha256) select event_id, source, content_sha256 from attendance_import limit 1`,
+    ],
+    [
+      'changed attendance times',
+      'cannot be changed',
+      `update attendance_entry set left_at = now()`,
+    ],
+    [
+      'a corrected match',
+      'accepted',
+      `update attendance_entry set registration_id = ${registration('Bayo')}, match_reason = 'x' where registration_id is null`,
+    ],
+    [
+      'too few minutes called eligible',
+      'eligibility_decision_rule',
+      judge('Bayo', 20, 45, 'eligible'),
+    ],
+    ['an attendance rule nobody set', 'attendance rule', judge('Bayo', 20, 10, 'eligible')],
+    ['an exception without a reason', 'decision_reason', judge('Bayo', 20, 45, 'exception')],
+    ['listing someone not eligible', 'only eligible people', release, batch, list('Bayo')],
+    [
+      'a certificate without approval',
+      'approval is not complete',
+      release,
+      batch,
+      list('Ada'),
+      certify('T'),
+    ],
+    [
+      'a second valid certificate',
+      'certificate_one_valid',
+      release,
+      batch,
+      list('Ada'),
+      approved,
+      certify('T'),
+    ],
+    [
+      'a repeated certificate number',
+      'certificate_number',
+      revoke,
+      release,
+      batch,
+      list('Ada'),
+      approved,
+      certify('SAMPLE-CERT-3'),
+    ],
+    [
+      'a new certificate after revocation',
+      'accepted',
+      revoke,
+      release,
+      batch,
+      list('Ada'),
+      approved,
+      certify('T'),
+    ],
+    [
+      'eligibility changed after listing',
+      'decided again',
+      revoke,
+      release,
+      batch,
+      list('Ada'),
+      approved,
+      judge('Ada', 20, 45, 'not_eligible')
+        .replace('decided_by)', 'decided_by, decided_at)')
+        .replace(/\)$/, `, now() + interval '1 minute')`),
+      certify('T'),
+    ],
+    [
+      'a changed certificate name',
+      'cannot be changed',
+      `update certificate set recipient_name = 'x'`,
+    ],
+  ]);
+});
+
+describe('governance and messages', () => {
+  const approveMinutes = `update minutes_version set approved_at = now() where version = 2`;
+  const attach = `update minutes_version set approval_request_id = '${id}' where version = 2`;
+  const ask = request(id, 'minutes', 'secretary');
+  const follow = (reference: string, version: number) =>
+    `insert into decision (reference, version, summary, decided_on, supersedes_id, recorded_by)
+     select '${reference}', ${version}, 'x', now(), id, recorded_by from decision where version = 2`;
+  cases([
+    ['approved minutes', 'accepted', ask, attach, decide(id, 'president'), approveMinutes],
+    ['minutes without approval', 'approval is not complete', ask, attach, approveMinutes],
+    [
+      'changed approved minutes',
+      'cannot be changed',
+      `update minutes_version set change_note = 'x' where version = 1`,
+    ],
+    [
+      'a repeated minutes version',
+      'minutes_version_number',
+      `insert into minutes_version (minutes_id, version, file_id, drafted_by) select minutes_id, version, file_id, drafted_by from minutes_version limit 1`,
+    ],
+    ['the next version of a decision', 'accepted', follow('SAMPLE-DEC-1', 3)],
+    ['a decision that follows another one', 'own previous version', follow('OTHER', 3)],
+    [
+      'the same message queued twice',
+      'dedupe_key',
+      `insert into notification (dedupe_key, kind, target_type, target_id) values ('SAMPLE-welcome-1', 'x', 'member', '1')`,
+    ],
+  ]);
+});
+
+describe('transaction boundaries', () => {
+  it('leaves nothing behind when a later step fails', async () => {
+    const reference = `T-${randomUUID()}`;
+    const work = async (tx: Transaction) => {
+      await tx.execute(
+        sql.raw(
+          `insert into invoice (reference, member_id, currency, total_minor) values ('${reference}', ${member('Ada')}, 'NGN', 5)`,
+        ),
+      );
+      await tx.execute(sql.raw(allocate('CLEAR', 'DUE', 1)));
+    };
+    await expect(db.transaction(work)).rejects.toThrow();
+    const left = await db
+      .select()
+      .from(schema.invoice)
+      .where(eq(schema.invoice.reference, reference));
+    expect(left).toEqual([]);
+  });
+});

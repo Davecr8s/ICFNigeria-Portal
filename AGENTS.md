@@ -75,7 +75,7 @@ Approval covers only what was described. Silence, a passing test or an earlier a
 - Import a module only through `@/modules/<name>`. Lint enforces this. Export the least that callers need.
 - Validate all outside input with Zod.
 - Money is an integer in minor units (`bigint`) with a currency. Times are stored in UTC.
-- Change the database by editing `schema.ts`, running `npm run db:generate` and reviewing the SQL. Keep the previous app
+- Change the database by editing `src/platform/database/schema/`, running `npm run db:generate` and reviewing the SQL. Keep the previous app
   version working. Update `docs/data-dictionary.md`.
 
 ## Access control invariant

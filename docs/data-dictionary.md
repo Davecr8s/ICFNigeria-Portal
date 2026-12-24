@@ -7,7 +7,7 @@ Times are UTC. **P** marks personal data and **S** marks secrets; neither may be
 
 ### `user`
 
-One sign-in account per person. A membership record will be separate and linked to it.
+One sign-in account per person. The membership record is separate and linked to it.
 
 | Column                     | Meaning                                                             |
 | -------------------------- | ------------------------------------------------------------------- |
@@ -104,17 +104,525 @@ Tables in the `pgboss` schema belong to the job library and are not described he
 payload is **P** and **S** (`to`, `subject`, `text`, which may hold a one-time link). Payloads are kept for at most three days
 if unsent and one day once finished. Failures move to `email.send.failed`.
 
-## Planned records
+## Shared records
 
-From proposal §8. Fields will be defined in step P07, after the related decisions.
+### `stored_file`
 
-| Group      | Records                                                                                       |
-| ---------- | --------------------------------------------------------------------------------------------- |
-| Identity   | Member with permanent Chapter ID, optional Global ID, profile, credentials, status history    |
-| Membership | Application, evidence, review, membership term, Global report import                          |
-| Finance    | Fee schedule version, invoice, payment, allocation, receipt, settlement, adjustment, approval |
-| Education  | Event, registration, attendance, eligibility decision, certificate                            |
-| Governance | Minutes version, decision, handover                                                           |
+Details of a private file. The file itself will live in private storage (P09). Serves SEC-07.
+
+| Column                                | Meaning                                                     |
+| ------------------------------------- | ----------------------------------------------------------- |
+| `id`, `storage_key`                   | Key, and the unique place in storage                        |
+| `original_name`                       | **P** Name when uploaded                                    |
+| `content_type`, `byte_size`, `sha256` | Type, size and fingerprint                                  |
+| `scan_status`                         | pending, clean or rejected                                  |
+| `uploaded_by`, `created_at`           | Who and when                                                |
+| `removed_at`, `remove_reason`         | The file was removed under a retention rule. This row stays |
+
+### `notification`
+
+One row per intended message, so none is sent twice. The job queue delivers it. Serves OPS-05, MEM-12.
+
+| Column                               | Meaning                                                                      |
+| ------------------------------------ | ---------------------------------------------------------------------------- |
+| `id`, `dedupe_key`                   | Key, and a unique name for the message, such as one reminder for one invoice |
+| `kind`, `target_type`, `target_id`   | What it is about                                                             |
+| `recipient_user_id`                  | Who receives it. The address is looked up when sending                       |
+| `status`, `created_at`, `settled_at` | queued, sent, failed or cancelled, with times                                |
+
+### `approval_request`
+
+Asks for approval of one exact version. Serves SEC-03, FIN-08, EDU-07.
+
+| Column                                 | Meaning                                               |
+| -------------------------------------- | ----------------------------------------------------- |
+| `id`, `kind`                           | Key, and what is being approved                       |
+| `required_approvals`                   | 1 or 2. A payment match always needs 2                |
+| `requested_by`, `reason`, `created_at` | Who asked, why and when                               |
+| `withdrawn_at`                         | Cancelled by the requester. Not possible once decided |
+
+### `approval_decision`
+
+Append-only. One return closes the request; a new request is then needed.
+
+| Column                             | Meaning                                                                |
+| ---------------------------------- | ---------------------------------------------------------------------- |
+| `id`, `request_id`                 | Keys                                                                   |
+| `decided_by`, `acting_role`        | Who, and in which role. They must hold it, and cannot be the requester |
+| `decision`, `reason`, `decided_at` | approved or returned, why and when                                     |
+
+## Members
+
+### `member`
+
+One person known to the chapter, separate from the sign-in account. Serves MEM-05, MEM-09.
+
+| Column                       | Meaning                                                                 |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| `id`                         | Internal key                                                            |
+| `user_id`                    | Linked account. Empty for a member who has not signed in                |
+| `chapter_id`                 | Permanent, unique ID. Set once, never changed. Its format waits for D06 |
+| `full_name`, `contact_email` | **P** Name and contact address                                          |
+| `chapter_status`             | Current status. Changed only through the table below                    |
+| `created_at`, `updated_at`   | Record times                                                            |
+
+### `chapter_status_change`
+
+Append-only history. Adding a row changes the member's status in the same step.
+
+| Column                             | Meaning                                        |
+| ---------------------------------- | ---------------------------------------------- |
+| `id`, `member_id`                  | Keys                                           |
+| `from_status`, `to_status`         | The step. An empty start marks the first entry |
+| `reason`, `actor_id`, `changed_at` | Why, who (empty for the system) and when       |
+
+### `member_profile`
+
+What a member chooses to add. Everything is optional and hidden by default. Serves MEM-13, MEM-15, MEM-18.
+
+| Column                                                         | Meaning                                                          |
+| -------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `member_id`                                                    | Key                                                              |
+| `phone`, `city`, `country`, `birthday`                         | **P** Contact and personal details. The final list waits for D05 |
+| `biography`, `coaching_niche`, `linkedin_url`, `photo_file_id` | **P** Professional details                                       |
+| `show_in_directory`, `show_email`, `show_phone`                | The member's own choices. All start as no                        |
+| `updated_at`                                                   | Record time                                                      |
+
+### `affiliation_claim`
+
+What a person says about ICF Global. Append-only and never proof. Serves MEM-01, MEM-14.
+
+| Column                                   | Meaning               |
+| ---------------------------------------- | --------------------- |
+| `id`, `member_id`                        | Keys                  |
+| `global_id`, `credential`, `valid_until` | **P** What they claim |
+| `submitted_by`, `created_at`             | Who and when          |
+
+### `verified_global_id`
+
+Confirmed by Membership from evidence. A member without a Global ID has no row. Serves MEM-06.
+
+| Column                         | Meaning                                                       |
+| ------------------------------ | ------------------------------------------------------------- |
+| `id`, `member_id`              | Keys                                                          |
+| `global_id`                    | **P** Capitals, no outer spaces. Held by one member at a time |
+| `evidence`, `evidence_file_id` | What was checked                                              |
+| `verified_by`, `verified_at`   | Who and when. Never the member                                |
+| `ended_at`, `end_reason`       | The link was wrong or ended                                   |
+
+### `verified_credential`
+
+As above, for an ICF credential.
+
+| Column                         | Meaning                          |
+| ------------------------------ | -------------------------------- |
+| `id`, `member_id`              | Keys                             |
+| `credential`, `valid_until`    | Credential and its last day      |
+| `evidence`, `evidence_file_id` | What was checked                 |
+| `verified_by`, `verified_at`   | Who and when. Never the member   |
+| `ended_at`, `end_reason`       | When and why it stopped counting |
+
+### `global_status_check`
+
+Append-only, dated findings about Global status. The newest counts; no row means not claimed. Serves MEM-07, MEM-09.
+
+| Column                       | Meaning                                                           |
+| ---------------------------- | ----------------------------------------------------------------- |
+| `id`, `member_id`            | Keys                                                              |
+| `status`, `valid_until`      | not_claimed, claimed, valid, expired or unclear, and the last day |
+| `source`, `report_date`      | Where it came from                                                |
+| `recorded_by`, `recorded_at` | Who (empty for an import) and when                                |
+
+### `membership_term`
+
+A period of membership. Terms of one member cannot overlap. Serves MEM-11.
+
+| Column                              | Meaning                                           |
+| ----------------------------------- | ------------------------------------------------- |
+| `id`, `member_id`                   | Keys                                              |
+| `tier_code`, `starts_on`, `ends_on` | Tier and dates from the approved rules (D02, D03) |
+| `ended_early_on`, `end_reason`      | An early end                                      |
+| `created_by`, `created_at`          | Who and when                                      |
+
+## Applications
+
+### `application`
+
+One person can have one open application. Serves MEM-01.
+
+| Column                           | Meaning                                              |
+| -------------------------------- | ---------------------------------------------------- |
+| `id`, `reference`                | Key, and the reference given to the applicant        |
+| `applicant_user_id`, `member_id` | The account, and the member record once it exists    |
+| `status`                         | Current status. Changed only through the table below |
+| `answers`                        | **P** Answers. The questions wait for D05            |
+| `created_at`, `updated_at`       | Record times                                         |
+
+### `application_change`
+
+Append-only history. Adding a row changes the application's status. Serves MEM-03.
+
+| Column                             | Meaning                                                                  |
+| ---------------------------------- | ------------------------------------------------------------------------ |
+| `id`, `application_id`             | Keys                                                                     |
+| `from_status`, `to_status`         | The step                                                                 |
+| `actor_id`, `reason`, `changed_at` | Who, why and when. Decisions need a reason and cannot be the applicant's |
+
+### `application_evidence`
+
+What the applicant sent. Append-only.
+
+| Column                            | Meaning          |
+| --------------------------------- | ---------------- |
+| `id`, `application_id`, `file_id` | Keys             |
+| `kind`                            | Type of document |
+| `submitted_by`, `created_at`      | Who and when     |
+
+### `evidence_review`
+
+Append-only. Kept apart from the evidence, so a claim never looks verified.
+
+| Column                       | Meaning                                |
+| ---------------------------- | -------------------------------------- |
+| `id`, `evidence_id`          | Keys                                   |
+| `outcome`, `reason`          | accepted, rejected or unclear, and why |
+| `reviewed_by`, `reviewed_at` | Who and when. Never the applicant      |
+
+## Finance
+
+Amounts ending in `_minor` are whole minor units, such as kobo. No table can hold card details (SEC-06).
+
+### `fee_schedule`
+
+One version of the fees. Holds no real fee until D02 is decided. Serves FIN-01.
+
+| Column                                       | Meaning                                                   |
+| -------------------------------------------- | --------------------------------------------------------- |
+| `id`, `name`, `version`                      | Key and version                                           |
+| `currency`, `effective_from`, `effective_to` | Currency and dates                                        |
+| `status`                                     | draft, approved or retired. Frozen once sent for approval |
+| `drafted_by`, `created_at`                   | Who and when                                              |
+| `approval_request_id`, `approved_at`         | The approval                                              |
+
+### `fee_rule`
+
+| Column                      | Meaning                                      |
+| --------------------------- | -------------------------------------------- |
+| `id`, `schedule_id`, `code` | Keys. The code is unique in its schedule     |
+| `purpose`, `description`    | membership, joining, renewal, event or other |
+| `amount_minor`              | The fee                                      |
+
+### `payer`
+
+Who pays, which may not be the member who benefits. Serves FIN-04.
+
+| Column                    | Meaning                                       |
+| ------------------------- | --------------------------------------------- |
+| `id`, `kind`              | Key, and person or organisation               |
+| `name`, `email`           | **P** Contact                                 |
+| `member_id`, `created_at` | Set if the payer is a member, and record time |
+
+### `invoice`
+
+Frozen once issued. A mistake is voided and replaced. Serves FIN-02, FIN-04.
+
+| Column                                                     | Meaning                                           |
+| ---------------------------------------------------------- | ------------------------------------------------- |
+| `id`, `reference`                                          | Key and unique reference                          |
+| `member_id`, `payer_id`                                    | Who benefits and who pays                         |
+| `fee_schedule_id`, `currency`, `total_minor`               | Fee version and total, which must equal the lines |
+| `status`                                                   | draft, issued or void                             |
+| `period_label`, `term_starts_on`, `term_ends_on`, `due_on` | What it covers and when it is due                 |
+| `created_by`, `created_at`, `issued_by`, `issued_at`       | Who and when                                      |
+| `voided_by`, `voided_at`, `void_reason`                    | Only possible while no money is applied           |
+| `replaces_invoice_id`                                      | The void invoice this one replaces                |
+
+### `invoice_line`
+
+Serves FIN-03. Every line except "other" must match the approved fee.
+
+| Column                                   | Meaning                       |
+| ---------------------------------------- | ----------------------------- |
+| `id`, `invoice_id`, `position`           | Keys and order                |
+| `purpose`, `fee_rule_id`, `description`  | What it is for                |
+| `quantity`, `unit_minor`, `amount_minor` | Amount is quantity times unit |
+
+### `payment_attempt`
+
+One try at paying online. Never counts as a payment. Serves FIN-05.
+
+| Column                               | Meaning                                                      |
+| ------------------------------------ | ------------------------------------------------------------ |
+| `id`, `invoice_id`                   | Keys                                                         |
+| `provider`, `provider_reference`     | Unique together                                              |
+| `amount_minor`, `currency`           | What was asked for. The currency must match the invoice      |
+| `status`, `created_at`, `settled_at` | started, pending, verified, failed or mismatched, with times |
+
+### `provider_event`
+
+Notices from a payment provider, kept so a repeat is recognised. The notice itself is not stored. Serves FIN-06.
+
+| Column                                   | Meaning                                       |
+| ---------------------------------------- | --------------------------------------------- |
+| `id`, `provider`, `event_key`            | Unique together                               |
+| `kind`, `provider_reference`             | What it was about                             |
+| `outcome`, `received_at`, `processed_at` | received, posted, ignored or held, with times |
+
+### `bank_statement`
+
+One imported file. The same file is refused twice. Serves FIN-11.
+
+| Column                                                   | Meaning                                      |
+| -------------------------------------------------------- | -------------------------------------------- |
+| `id`, `file_sha256`, `file_id`                           | Key, fingerprint and file                    |
+| `account_label`, `currency`                              | Which account. Never the full account number |
+| `starts_on`, `ends_on`, `opening_minor`, `closing_minor` | Period and balances                          |
+| `imported_by`, `imported_at`                             | Who and when                                 |
+
+### `bank_entry`
+
+One statement line exactly as reported. Append-only. Serves FIN-11, FIN-13.
+
+| Column                                  | Meaning                                                                    |
+| --------------------------------------- | -------------------------------------------------------------------------- |
+| `id`, `statement_id`, `line_number`     | Keys                                                                       |
+| `external_key`                          | Made from the bank's details, so an overlapping statement cannot repeat it |
+| `booked_on`, `amount_minor`, `currency` | Money out is negative                                                      |
+| `narration`, `bank_reference`           | **P** Bank wording, which may name people                                  |
+
+### `payment_match`
+
+The proposed owner of an unclear transfer. Nothing is posted until two people approve. Serves FIN-08.
+
+| Column                                       | Meaning                                |
+| -------------------------------------------- | -------------------------------------- |
+| `id`, `bank_entry_id`, `currency`            | Keys                                   |
+| `approval_request_id`                        | The joint approval                     |
+| `evidence`, `evidence_file_id`, `created_at` | **P** Why this is believed to be right |
+
+### `payment_match_line`
+
+| Column                         | Meaning                                     |
+| ------------------------------ | ------------------------------------------- |
+| `id`, `match_id`, `invoice_id` | Keys. One transfer may cover several people |
+| `amount_minor`, `currency`     | The approved share                          |
+
+### `payment`
+
+Money the provider or bank confirmed. Append-only. Serves FIN-05, FIN-06.
+
+| Column                                                | Meaning                                                   |
+| ----------------------------------------------------- | --------------------------------------------------------- |
+| `id`, `reference`                                     | Keys                                                      |
+| `channel`, `provider`, `external_reference`           | gateway or bank_transfer. A provider reference posts once |
+| `attempt_id`, `bank_entry_id`, `match_id`             | The proof. Each is used once                              |
+| `payer_id`, `amount_minor`, `currency`                | Who and how much. Must equal the proof                    |
+| `paid_at`, `verified_at`, `recorded_by`, `created_at` | When it was paid and verified, and who recorded it        |
+
+### `allocation`
+
+Applies a payment to an invoice. Append-only, and never more than the payment. Serves FIN-04, FIN-07.
+
+| Column                            | Meaning                                                   |
+| --------------------------------- | --------------------------------------------------------- |
+| `id`, `payment_id`, `invoice_id`  | Keys                                                      |
+| `amount_minor`, `currency`        | The currency must match both sides                        |
+| `reversal_of_id`, `adjustment_id` | Set on a negative row, which undoes one whole earlier row |
+| `created_by`, `created_at`        | Who and when                                              |
+
+### `adjustment`
+
+A refund, chargeback, reversal or exemption. Counts only once approved and posted. Serves FIN-09.
+
+| Column                                      | Meaning                                        |
+| ------------------------------------------- | ---------------------------------------------- |
+| `id`, `reference`, `kind`                   | Keys and type                                  |
+| `payment_id`, `invoice_id`                  | The payment corrected, or the invoice exempted |
+| `amount_minor`, `currency`, `reason`        | How much and why                               |
+| `approval_request_id`, `external_reference` | The approval, and the provider's reference     |
+| `created_at`, `posted_at`, `posted_by`      | When, and who posted it                        |
+
+### `receipt`
+
+One per allocation. Confirms a verified payment, not that the bank has settled it. Serves FIN-10.
+
+| Column                             | Meaning                     |
+| ---------------------------------- | --------------------------- |
+| `id`, `reference`, `allocation_id` | Keys                        |
+| `issued_at`, `file_id`             | When, and the PDF once made |
+
+### `settlement`
+
+What a provider says it paid out. Serves FIN-11.
+
+| Column                                                    | Meaning                                 |
+| --------------------------------------------------------- | --------------------------------------- |
+| `id`, `provider`, `provider_reference`                    | Unique together                         |
+| `currency`, `gross_minor`, `deduction_minor`, `net_minor` | Net is gross less deductions            |
+| `settled_on`, `imported_at`                               | Dates                                   |
+| `bank_entry_id`, `reconciled_at`, `reconciled_by`         | Filled in together once the bank agrees |
+
+### `settlement_line`
+
+| Column                                                    | Meaning                                                          |
+| --------------------------------------------------------- | ---------------------------------------------------------------- |
+| `id`, `settlement_id`, `provider_reference`               | Keys                                                             |
+| `payment_id`                                              | Empty while Finance investigates a line the portal does not know |
+| `currency`, `gross_minor`, `deduction_minor`, `net_minor` | Net is gross less deductions                                     |
+
+### Billing status
+
+`invoice_balance` is a view, not a table, so nobody can type a billing status in. For each issued invoice it subtracts allocations
+and posted exemptions from the total and gives due, part_paid, paid, overpaid or exempt. "Not invoiced" means there is no row.
+What a part payment or overpayment leads to waits for D07.
+
+## Education
+
+### `event`
+
+Serves EDU-01, EDU-02, EDU-11.
+
+| Column                                          | Meaning                                                                     |
+| ----------------------------------------------- | --------------------------------------------------------------------------- |
+| `id`, `title`, `description`, `host_name`       | The event                                                                   |
+| `starts_at`, `ends_at`, `time_zone`, `capacity` | When and how many. No capacity means no limit                               |
+| `visibility`                                    | public, members or invited. Empty until chosen (D12), and needed to publish |
+| `status`                                        | draft, published, cancelled or completed                                    |
+| `attendance_minimum_minutes`                    | Empty until decided (D11). Without it nobody can be judged eligible         |
+| `credit_statement`, `credit_authorised_by`      | Credit wording and who authorised it. Always together                       |
+| `zoom_meeting_id`                               | Unique. Joining links and passwords are not stored                          |
+| `approval_request_id`, `published_at`           | The approval                                                                |
+| `created_by`, `created_at`, `updated_at`        | Who and when                                                                |
+| `cancelled_at`, `cancel_reason`                 | When and why                                                                |
+
+### `registration`
+
+One per event for each email address and each member. Serves EDU-03.
+
+| Column                                 | Meaning                             |
+| -------------------------------------- | ----------------------------------- |
+| `id`, `event_id`, `member_id`          | Keys. No member for a guest         |
+| `full_name`, `email`                   | **P** Contact                       |
+| `status`, `created_at`, `cancelled_at` | registered or cancelled, with times |
+| `provider_registrant_id`               | Zoom's identifier                   |
+
+### `attendance_import`
+
+Serves EDU-05.
+
+| Column                                | Meaning                                        |
+| ------------------------------------- | ---------------------------------------------- |
+| `id`, `event_id`                      | Keys                                           |
+| `source`, `content_sha256`, `file_id` | csv or zoom. The same content is refused twice |
+| `imported_by`, `imported_at`          | Who and when                                   |
+
+### `attendance_entry`
+
+One join as reported. Only its match can change. Serves EDU-06.
+
+| Column                                          | Meaning                                  |
+| ----------------------------------------------- | ---------------------------------------- |
+| `id`, `import_id`, `event_id`, `row_number`     | Keys                                     |
+| `reported_name`, `reported_email`               | **P** As reported                        |
+| `joined_at`, `left_at`                          | One join. Repeat joins are separate rows |
+| `registration_id`, `matched_by`, `match_reason` | Empty while unmatched                    |
+
+### `eligibility_decision`
+
+Append-only. The newest counts. Serves EDU-07.
+
+| Column                                | Meaning                                                   |
+| ------------------------------------- | --------------------------------------------------------- |
+| `id`, `registration_id`               | Keys                                                      |
+| `minutes_attended`, `minimum_minutes` | The facts and the event's rule                            |
+| `outcome`, `reason`                   | eligible, not_eligible or exception, which needs a reason |
+| `decided_by`, `decided_at`            | Who and when                                              |
+
+### `certificate_batch`
+
+The reviewed list sent for approval. Append-only.
+
+| Column                                                | Meaning       |
+| ----------------------------------------------------- | ------------- |
+| `id`, `event_id`, `approval_request_id`, `created_at` | Keys and time |
+
+### `certificate_batch_item`
+
+| Column                                             | Meaning                                           |
+| -------------------------------------------------- | ------------------------------------------------- |
+| `id`, `batch_id`, `registration_id`, `decision_id` | A person and the decision that made them eligible |
+
+### `certificate`
+
+One valid certificate per registration. Serves EDU-08, EDU-09.
+
+| Column                                      | Meaning                                   |
+| ------------------------------------------- | ----------------------------------------- |
+| `id`, `number`                              | Key and unique number                     |
+| `registration_id`, `batch_item_id`          | Who, and the approved list                |
+| `recipient_name`                            | **P** Name printed                        |
+| `issued_at`, `file_id`                      | When, and the PDF once made               |
+| `replaces_certificate_id`                   | The revoked certificate this one replaces |
+| `revoked_at`, `revoked_by`, `revoke_reason` | When, who and why                         |
+
+## Governance
+
+### `minutes`
+
+One meeting. Serves GOV-03.
+
+| Column                                           | Meaning      |
+| ------------------------------------------------ | ------------ |
+| `id`, `reference`, `meeting_title`, `meeting_on` | The meeting  |
+| `created_by`, `created_at`                       | Who and when |
+
+### `minutes_version`
+
+A new version never replaces an approved one.
+
+| Column                               | Meaning                       |
+| ------------------------------------ | ----------------------------- |
+| `id`, `minutes_id`, `version`        | Keys                          |
+| `file_id`, `change_note`             | The document and what changed |
+| `drafted_by`, `created_at`           | Who and when                  |
+| `approval_request_id`, `approved_at` | The approval                  |
+
+### `decision`
+
+Append-only register. A change is a new version. Serves GOV-04.
+
+| Column                                        | Meaning                                                      |
+| --------------------------------------------- | ------------------------------------------------------------ |
+| `id`, `reference`, `version`, `supersedes_id` | Keys, and the version before                                 |
+| `summary`, `decided_on`, `minutes_version_id` | What, when and where it was minuted                          |
+| `owner_id`, `due_on`, `status`                | Who acts, by when, and open, in_progress, done or superseded |
+| `recorded_by`, `recorded_at`                  | Who and when                                                 |
+
+## Rules the database enforces
+
+These hold even if a screen or job has a mistake. The app cannot delete anything except in the sign-in library's own tables.
+
+| Record         | Allowed steps                                                                                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chapter status | pending to active or closed; active to lapsed, suspended or closed; lapsed to active or closed; suspended to active or closed                                   |
+| Application    | draft to submitted or withdrawn; submitted to information_requested, approved, declined or withdrawn; information_requested to submitted, declined or withdrawn |
+| Fee schedule   | draft to approved to retired                                                                                                                                    |
+| Invoice        | draft to issued to void, or draft to void                                                                                                                       |
+| Event          | draft to published to completed; draft or published to cancelled                                                                                                |
+| Registration   | registered to cancelled. Registering again is a new row                                                                                                         |
+| Certificate    | valid to revoked                                                                                                                                                |
+
+Chapter and application steps are a draft until D03, D10 and D28 are decided. Content is frozen when sent for approval. The
+steps that belong in one transaction are in [contracts](contracts.md#transactions).
+
+## Not here yet
+
+| Record                                                                 | Step     |
+| ---------------------------------------------------------------------- | -------- |
+| Global report and Master List holding areas (MEM-07, MIG-01 to MIG-06) | P12, P23 |
+| Leadership handover (GOV-06)                                           | P32      |
+
+## Sources of truth
 
 The authoritative source for Global status is ICF Global's report. The portal is authoritative for Chapter membership,
 invoices, allocations and approvals. The bank and gateway are authoritative for whether money moved.

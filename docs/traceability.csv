@@ -3,11 +3,11 @@ MEM-01,"Online application with profile, credentials, documents and verified ema
 MEM-02,New application alerts Membership by email and in a work queue,Membership Director,1A,P10,UAT-MEM-02,Waiting,,Not run
 MEM-03,"Eligibility review: approve, decline or request information, with a reason",Membership Director,1A,P11,UAT-MEM-03,Waiting,,Not run
 MEM-04,"Activate only when approved, paid and all agreed conditions are met; then send receipt and welcome",Membership Director,1A,"P15, P18",UAT-MEM-04,Waiting,,Not run
-MEM-05,"Permanent, unique Chapter ID, unchanged by tier, credential, renewal or Global changes",Membership Director,1A,"P07, P12, P13",UAT-MEM-05,Waiting,,Not run
-MEM-06,"Optional Global ID, unique once verified; eligible members without one keep their Chapter ID",Membership Director,1A,"P07, P13",UAT-MEM-06,Ready,,Not run
+MEM-05,"Permanent, unique Chapter ID, unchanged by tier, credential, renewal or Global changes",Membership Director,1A,"P07, P12, P13",UAT-MEM-05,Partial,tests/integration/records.test.ts,Not run
+MEM-06,"Optional Global ID, unique once verified; eligible members without one keep their Chapter ID",Membership Director,1A,"P07, P13",UAT-MEM-06,Partial,tests/integration/records.test.ts,Not run
 MEM-07,"Import dated Global reports to a holding area; compare validity, ID and eligibility; never overwrite local records",Membership Director,1A,P12,UAT-MEM-07,Waiting,,Not run
 MEM-08,"Review queue for missing, unmatched, conflicting or duplicate identities; no merge on name or email alone",Membership Director,1A,"P12, P13",UAT-MEM-08,Ready,,Not run
-MEM-09,"Separate Global status, Chapter status and billing status, with history",Membership Director,1A,"P07, P13",UAT-MEM-09,Waiting,,Not run
+MEM-09,"Separate Global status, Chapter status and billing status, with history",Membership Director,1A,"P07, P13",UAT-MEM-09,Partial,tests/integration/records.test.ts,Not run
 MEM-10,Correct tier and dues proposed from approved rules and verified evidence,Membership Director,1A,"P15, P16",UAT-MEM-10,Waiting,,Not run
 MEM-11,"Self-service renewal showing status, dues, balance and renewal date",Membership Director,1A,P16,UAT-MEM-11,Waiting,,Not run
 MEM-12,Renewal reminders that stop after payment or approved exemption,Membership Director,1A,P16,UAT-MEM-12,Waiting,,Not run

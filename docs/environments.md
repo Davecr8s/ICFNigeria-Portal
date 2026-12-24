@@ -18,7 +18,7 @@ key is refused outside production. All settings are described in `.env.example`.
 ## Database roles
 
 - `DATABASE_MIGRATION_URL`: owns the tables. Used only while migrating. Never give it to the running app.
-- `DATABASE_URL`: used by the app and worker. It cannot change tables, edit audit history or delete role history.
+- `DATABASE_URL`: used by the app and worker. It cannot change tables, edit history or delete business records.
 
 ## Release steps (rehearsed locally, not on a server)
 

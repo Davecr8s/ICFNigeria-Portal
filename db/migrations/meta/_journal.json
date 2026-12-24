@@ -15,6 +15,20 @@
       "when": 1798069995710,
       "tag": "0001_audit_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798116094992,
+      "tag": "0002_business_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798116288391,
+      "tag": "0003_business_rules",
+      "breakpoints": true
     }
   ]
 }

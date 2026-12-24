@@ -1,0 +1,866 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { eq } from 'drizzle-orm';
+import type { Database, Transaction } from '../src/platform/database/client';
+import * as s from '../src/platform/database/schema';
+import { roles, type Role } from '../src/platform/permissions/roles';
+
+/** Marks every invented record, so none can be mistaken for a real one. */
+const label = 'SAMPLE';
+const currency = 'NGN';
+const fee = 1_000_000n; // An invented amount. ICF Nigeria has not decided any fee (D02).
+const at = (date: string) => new Date(`${date}T09:00:00Z`);
+const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
+
+function one<T>(rows: T[]): T {
+  const [row] = rows;
+  if (!row) throw new Error('Expected one row');
+  return row;
+}
+
+export function assertSampleDataAllowed(environment: string): void {
+  if (environment !== 'development' && environment !== 'test')
+    throw new Error(`Refusing to create sample data in ${environment}`);
+}
+
+/** One account per role. Existing accounts are left alone. Returns how many were created. */
+export async function createSampleAccounts(db: Database, passwordHash: string): Promise<number> {
+  let created = 0;
+  for (const role of roles) {
+    const email = `${role.replaceAll('_', '-')}@example.test`;
+    const found = await db.select({ id: s.user.id }).from(s.user).where(eq(s.user.email, email));
+    if (found.length) continue;
+    await db.transaction(async (tx) => {
+      const id = randomUUID();
+      const name = `Synthetic ${role.replaceAll('_', ' ')}`;
+      await tx.insert(s.user).values({ id, name, email, emailVerified: true });
+      await tx.insert(s.account).values({
+        id: randomUUID(),
+        accountId: id,
+        providerId: 'credential',
+        userId: id,
+        password: passwordHash,
+      });
+      await tx
+        .insert(s.roleAssignment)
+        .values({ userId: id, role, grantReason: 'Synthetic seed data' });
+    });
+    created += 1;
+  }
+  return created;
+}
+
+/** Invented records for each edge case, all or nothing. Returns false if they already exist. */
+export async function createSampleRecords(db: Database): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const found = await tx
+      .select({ id: s.member.id })
+      .from(s.member)
+      .where(eq(s.member.chapterId, `${label}-0001`));
+    if (found.length) return false;
+
+    const staff = await sampleStaff(tx);
+    const members = await sampleMembers(tx, staff);
+    await sampleApplications(tx, staff, members.dayo);
+    await sampleFinance(tx, staff, members);
+    await sampleEvents(tx, staff, members);
+    await sampleGovernance(tx, staff);
+    await tx.insert(s.notification).values({
+      dedupeKey: `${label}-welcome-1`,
+      kind: 'membership.welcome',
+      recipientUserId: staff.member,
+      targetType: 'member',
+      targetId: members.ada,
+      status: 'cancelled',
+      settledAt: new Date(),
+    });
+    await tx.insert(s.auditEvent).values({
+      action: 'sample_data.created',
+      targetType: 'database',
+      targetId: 'local',
+      reason: 'Invented records for development and tests',
+    });
+    return true;
+  });
+}
+
+type Staff = Record<Role, string>;
+
+async function sampleStaff(tx: Transaction): Promise<Staff> {
+  const staff = {} as Staff;
+  for (const role of roles) {
+    const email = `${role.replaceAll('_', '-')}@example.test`;
+    staff[role] = one(await tx.select().from(s.user).where(eq(s.user.email, email))).id;
+  }
+  return staff;
+}
+
+async function approve(
+  tx: Transaction,
+  kind: (typeof s.approvalKinds)[number],
+  requestedBy: string,
+  approvers: [string, Role][],
+  requiredApprovals = Math.max(approvers.length, 1),
+) {
+  const request = one(
+    await tx
+      .insert(s.approvalRequest)
+      .values({ kind, requestedBy, requiredApprovals, reason: `${label} request` })
+      .returning(),
+  );
+  return {
+    id: request.id,
+    /** Call once the content is attached: the database refuses content added after a decision. */
+    decide: async () => {
+      for (const [decidedBy, actingRole] of approvers)
+        await tx.insert(s.approvalDecision).values({
+          requestId: request.id,
+          decidedBy,
+          actingRole,
+          decision: 'approved',
+          reason: `${label} approval`,
+        });
+    },
+  };
+}
+
+async function sampleFile(tx: Transaction, name: string, uploadedBy: string) {
+  // Details only. There is no file behind them until storage exists (P09).
+  const values = {
+    storageKey: `sample/${name}`,
+    originalName: name,
+    contentType: 'application/pdf',
+    byteSize: 1,
+    sha256: sha256(name),
+    uploadedBy,
+  };
+  return one(await tx.insert(s.storedFile).values(values).returning()).id;
+}
+
+async function sampleMembers(tx: Transaction, staff: Staff) {
+  type Status = (typeof s.chapterStatuses)[number];
+  const create = async (
+    name: string,
+    number: number | null,
+    history: [string, Status][],
+    userId?: string,
+  ) => {
+    const { id } = one(
+      await tx
+        .insert(s.member)
+        .values({
+          userId,
+          chapterId: number ? `${label}-${String(number).padStart(4, '0')}` : null,
+          fullName: `${name} Example`,
+          contactEmail: `${name.toLowerCase()}@example.test`,
+        })
+        .returning(),
+    );
+    let fromStatus: Status | null = null;
+    for (const [date, toStatus] of history) {
+      await tx.insert(s.chapterStatusChange).values({
+        memberId: id,
+        fromStatus,
+        toStatus,
+        reason: `${label} history`,
+        actorId: staff.membership_director,
+        changedAt: at(date),
+      });
+      fromStatus = toStatus;
+    }
+    return id;
+  };
+
+  const members = {
+    // Linked to the member account, with a verified Global ID and a paid invoice.
+    ada: await create(
+      'Ada',
+      1,
+      [
+        ['2025-01-05', 'pending'],
+        ['2025-01-10', 'active'],
+      ],
+      staff.member,
+    ),
+    // Active without a Global ID, and has paid only part.
+    bayo: await create('Bayo', 2, [['2025-01-10', 'active']]),
+    chidi: await create('Chidi', 3, [
+      ['2024-01-10', 'active'],
+      ['2025-02-01', 'lapsed'],
+    ]),
+    // The applicant account: no Chapter ID yet, and an unverified claim.
+    dayo: await create('Dayo', null, [['2025-03-01', 'pending']], staff.applicant),
+    efe: await create('Efe', 5, [
+      ['2024-01-10', 'active'],
+      ['2025-02-01', 'suspended'],
+    ]),
+    // Closed, but keeps the Chapter ID for good.
+    funmi: await create('Funmi', 6, [
+      ['2023-01-10', 'active'],
+      ['2024-01-10', 'lapsed'],
+      ['2024-06-10', 'closed'],
+    ]),
+    // Global membership ended during an active chapter term, and has paid twice.
+    gozie: await create('Gozie', 7, [['2025-01-10', 'active']]),
+  };
+
+  await tx.insert(s.memberProfile).values({
+    memberId: members.ada,
+    city: 'Sample City',
+    country: 'Nigeria',
+    showInDirectory: true,
+  });
+  await tx.insert(s.affiliationClaim).values([
+    { memberId: members.ada, globalId: `${label}-G1`, submittedBy: staff.member },
+    { memberId: members.dayo, globalId: `${label}-G4`, submittedBy: staff.applicant },
+  ]);
+  const verified = { evidence: `${label} evidence`, verifiedBy: staff.membership_director };
+  await tx
+    .insert(s.verifiedGlobalId)
+    .values({ ...verified, memberId: members.ada, globalId: `${label}-G1` });
+  await tx
+    .insert(s.verifiedCredential)
+    .values({ ...verified, memberId: members.ada, credential: `${label} credential` });
+  const check = { source: `${label} report`, recordedBy: staff.membership_support };
+  await tx.insert(s.globalStatusCheck).values([
+    { ...check, memberId: members.ada, status: 'valid', validUntil: '2026-03-31' },
+    { ...check, memberId: members.dayo, status: 'claimed' },
+    { ...check, memberId: members.efe, status: 'unclear' },
+    { ...check, memberId: members.gozie, status: 'valid', recordedAt: at('2025-01-10') },
+    { ...check, memberId: members.gozie, status: 'expired', recordedAt: at('2025-04-01') },
+  ]);
+  const term = { tierCode: label, startsOn: '2025-01-01', endsOn: '2025-12-31' };
+  await tx.insert(s.membershipTerm).values([
+    { ...term, memberId: members.ada, startsOn: '2024-01-01', endsOn: '2024-12-31' },
+    { ...term, memberId: members.ada },
+    { ...term, memberId: members.bayo },
+    { ...term, memberId: members.efe, endedEarlyOn: '2025-02-01', endReason: `${label} ending` },
+    { ...term, memberId: members.gozie },
+  ]);
+  return members;
+}
+
+async function sampleApplications(tx: Transaction, staff: Staff, dayo: string) {
+  type Status = (typeof s.applicationStatuses)[number];
+  const paths: Status[][] = [
+    ['draft'],
+    ['draft', 'submitted'],
+    ['draft', 'submitted', 'information_requested'],
+    ['draft', 'submitted', 'approved'],
+    ['draft', 'submitted', 'declined'],
+    ['draft', 'withdrawn'],
+  ];
+  for (const [index, path] of paths.entries()) {
+    const last = path.at(-1)!;
+    // The submitted one belongs to the applicant account. The others cannot sign in.
+    let applicant = staff.applicant;
+    if (last !== 'submitted') {
+      applicant = randomUUID();
+      await tx.insert(s.user).values({
+        id: applicant,
+        name: `Applicant ${index + 1} Example`,
+        email: `applicant-${index + 1}@example.test`,
+      });
+    }
+    const { id } = one(
+      await tx
+        .insert(s.application)
+        .values({
+          reference: `${label}-APP-${index + 1}`,
+          applicantUserId: applicant,
+          memberId: last === 'submitted' ? dayo : null,
+          answers: { note: `${label} answer` },
+        })
+        .returning(),
+    );
+    const evidence = one(
+      await tx
+        .insert(s.applicationEvidence)
+        .values({
+          applicationId: id,
+          fileId: await sampleFile(tx, `application-${index + 1}.pdf`, applicant),
+          kind: label,
+          submittedBy: applicant,
+        })
+        .returning(),
+    );
+    for (const [step, toStatus] of path.entries()) {
+      if (step === 0) continue;
+      const own = toStatus === 'submitted' || toStatus === 'withdrawn';
+      await tx.insert(s.applicationChange).values({
+        applicationId: id,
+        fromStatus: path[step - 1]!,
+        toStatus,
+        actorId: own ? applicant : staff.membership_director,
+        reason: `${label} reason`,
+        changedAt: new Date(at('2025-03-01').getTime() + step * 86_400_000),
+      });
+    }
+    if (last === 'approved' || last === 'declined')
+      await tx.insert(s.evidenceReview).values({
+        evidenceId: evidence.id,
+        outcome: last === 'approved' ? 'accepted' : 'rejected',
+        reason: `${label} review`,
+        reviewedBy: staff.membership_support,
+      });
+  }
+}
+
+type Members = Awaited<ReturnType<typeof sampleMembers>>;
+
+async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
+  const board: [string, Role][] = [
+    [staff.finance_director, 'finance_director'],
+    [staff.president, 'president'],
+  ];
+  const schedule = one(
+    await tx
+      .insert(s.feeSchedule)
+      .values({
+        name: `${label} fees, not real`,
+        version: 1,
+        currency,
+        effectiveFrom: '2025-01-01',
+        draftedBy: staff.finance_director,
+      })
+      .returning(),
+  );
+  const rule = one(
+    await tx
+      .insert(s.feeRule)
+      .values({
+        scheduleId: schedule.id,
+        code: label,
+        purpose: 'membership',
+        description: `${label} membership fee, not real`,
+        amountMinor: fee,
+      })
+      .returning(),
+  );
+  const feeApproval = await approve(tx, 'fee_schedule', staff.finance_director, [
+    [staff.president, 'president'],
+  ]);
+  const thisSchedule = eq(s.feeSchedule.id, schedule.id);
+  await tx.update(s.feeSchedule).set({ approvalRequestId: feeApproval.id }).where(thisSchedule);
+  await feeApproval.decide();
+  await tx
+    .update(s.feeSchedule)
+    .set({ status: 'approved', approvedAt: new Date() })
+    .where(thisSchedule);
+  await tx.insert(s.feeSchedule).values({
+    name: schedule.name,
+    version: 2,
+    currency,
+    effectiveFrom: '2026-01-01',
+    draftedBy: staff.finance_director,
+  });
+
+  const organisation = one(
+    await tx
+      .insert(s.payer)
+      .values({ kind: 'organisation', name: 'Example Sponsor', email: 'sponsor@example.test' })
+      .returning(),
+  );
+  const invoiceFor = async (
+    memberId: string,
+    name: string,
+    more: Partial<typeof s.invoice.$inferInsert> = {},
+  ) => {
+    const { id } = one(
+      await tx
+        .insert(s.invoice)
+        .values({
+          reference: `${label}-INV-${name}`,
+          memberId,
+          feeScheduleId: schedule.id,
+          currency,
+          totalMinor: fee,
+          periodLabel: `${label} 2025`,
+          createdBy: staff.finance_director,
+          ...more,
+        })
+        .returning(),
+    );
+    await tx.insert(s.invoiceLine).values({
+      invoiceId: id,
+      position: 1,
+      purpose: 'membership',
+      feeRuleId: rule.id,
+      description: rule.description,
+      unitMinor: fee,
+      amountMinor: fee,
+    });
+    return id;
+  };
+  const issue = async (id: string) => {
+    await tx
+      .update(s.invoice)
+      .set({ status: 'issued', issuedAt: new Date(), issuedBy: staff.finance_director })
+      .where(eq(s.invoice.id, id));
+    return id;
+  };
+  const issued = async (...details: Parameters<typeof invoiceFor>) =>
+    issue(await invoiceFor(...details));
+
+  const paid = await issued(members.ada, 'PAID');
+  const part = await issued(members.bayo, 'PART');
+  const overpaid = await issued(members.gozie, 'OVERPAID');
+  const refunded = await issued(members.efe, 'REFUNDED');
+  const exempt = await issued(members.funmi, 'EXEMPT');
+  const sponsored = await issued(members.chidi, 'SPONSORED', { payerId: organisation.id });
+  const wrong = await issued(members.chidi, 'VOID');
+  await tx
+    .update(s.invoice)
+    .set({
+      status: 'void',
+      voidedAt: new Date(),
+      voidedBy: staff.finance_director,
+      voidReason: `${label} mistake`,
+    })
+    .where(eq(s.invoice.id, wrong));
+  await issued(members.chidi, 'DUE', { replacesInvoiceId: wrong });
+  await invoiceFor(members.bayo, 'DRAFT');
+
+  // Bank: a clear transfer, two unclear ones, one nobody has claimed and one provider payout.
+  const statement = one(
+    await tx
+      .insert(s.bankStatement)
+      .values({
+        fileSha256: sha256('sample statement'),
+        accountLabel: `${label} account`,
+        currency,
+        startsOn: '2025-01-01',
+        endsOn: '2025-01-31',
+        openingMinor: 0n,
+        closingMinor: 6_280_000n,
+        importedBy: staff.finance_director,
+      })
+      .returning(),
+  );
+  const entries: Record<string, string> = {};
+  for (const [index, [name, amountMinor]] of (
+    [
+      ['CLEAR', 400_000n],
+      ['UNCLEAR', 2n * fee],
+      ['WAITING', fee],
+      ['UNMATCHED', 900_000n],
+      ['PAYOUT', 1_980_000n],
+    ] as const
+  ).entries())
+    entries[name] = one(
+      await tx
+        .insert(s.bankEntry)
+        .values({
+          statementId: statement.id,
+          lineNumber: index + 1,
+          externalKey: `${label}-BANK-${name}`,
+          bookedOn: '2025-01-15',
+          amountMinor,
+          currency,
+          narration: `${label} ${name.toLowerCase()}`,
+        })
+        .returning(),
+    ).id;
+
+  const pay = async (
+    name: string,
+    details: Pick<typeof s.payment.$inferInsert, 'channel' | 'amountMinor'> &
+      Partial<typeof s.payment.$inferInsert>,
+    invoices: [string, bigint][],
+  ) => {
+    const payment = one(
+      await tx
+        .insert(s.payment)
+        .values({
+          reference: `${label}-PAY-${name}`,
+          provider: 'sample_bank',
+          externalReference: `${label}-BANK-${name}`,
+          currency,
+          paidAt: at('2025-01-15'),
+          verifiedAt: at('2025-01-16'),
+          recordedBy: staff.finance_director,
+          ...details,
+        })
+        .returning(),
+    );
+    const allocations: string[] = [];
+    for (const [invoiceId, amountMinor] of invoices) {
+      const allocated = one(
+        await tx
+          .insert(s.allocation)
+          .values({ paymentId: payment.id, invoiceId, amountMinor, currency })
+          .returning(),
+      );
+      allocations.push(allocated.id);
+      await tx.insert(s.receipt).values({
+        reference: `${label}-RCT-${name}-${allocations.length}`,
+        allocationId: allocated.id,
+      });
+    }
+    return { id: payment.id, allocations };
+  };
+  const payOnline = async (name: string, invoiceId: string) => {
+    const reference = `${label}-GW-${name}`;
+    const attempt = one(
+      await tx
+        .insert(s.paymentAttempt)
+        .values({
+          invoiceId,
+          provider: 'sample_gateway',
+          providerReference: reference,
+          amountMinor: fee,
+          currency,
+          status: 'verified',
+          settledAt: at('2025-01-15'),
+        })
+        .returning(),
+    );
+    const online = {
+      channel: 'gateway',
+      provider: 'sample_gateway',
+      externalReference: reference,
+      attemptId: attempt.id,
+      amountMinor: fee,
+    } as const;
+    return pay(name, online, [[invoiceId, fee]]);
+  };
+
+  const first = await payOnline('PAID', paid);
+  const second = await payOnline('TWICE-1', overpaid);
+  await payOnline('TWICE-2', overpaid);
+  const returned = await payOnline('REFUNDED', refunded);
+  await tx.insert(s.paymentAttempt).values({
+    invoiceId: part,
+    provider: 'sample_gateway',
+    providerReference: `${label}-GW-FAILED`,
+    amountMinor: fee,
+    currency,
+    status: 'failed',
+    settledAt: at('2025-01-14'),
+  });
+  await tx.insert(s.providerEvent).values({
+    provider: 'sample_gateway',
+    eventKey: `${label}-EVENT-1`,
+    kind: 'payment',
+    providerReference: `${label}-GW-PAID`,
+    outcome: 'posted',
+    processedAt: at('2025-01-15'),
+  });
+  await pay(
+    'CLEAR',
+    { channel: 'bank_transfer', amountMinor: 400_000n, bankEntryId: entries.CLEAR },
+    [[part, 400_000n]],
+  );
+
+  // One transfer for two people, approved by two others. A second match still waits for one approval.
+  const propose = async (name: string, approvers: [string, Role][], lines: [string, bigint][]) => {
+    const request = await approve(tx, 'payment_match', staff.membership_support, approvers, 2);
+    const match = one(
+      await tx
+        .insert(s.paymentMatch)
+        .values({
+          bankEntryId: entries[name]!,
+          currency,
+          approvalRequestId: request.id,
+          evidence: `${label} evidence`,
+        })
+        .returning(),
+    );
+    await tx.insert(s.paymentMatchLine).values(
+      lines.map(([invoiceId, amountMinor]) => ({
+        matchId: match.id,
+        invoiceId,
+        amountMinor,
+        currency,
+      })),
+    );
+    await request.decide();
+    return match.id;
+  };
+  const shares: [string, bigint][] = [
+    [sponsored, fee],
+    [part, 100_000n],
+  ];
+  const matchId = await propose('UNCLEAR', board, shares);
+  await pay(
+    'UNCLEAR',
+    {
+      channel: 'bank_transfer',
+      amountMinor: 2n * fee,
+      bankEntryId: entries.UNCLEAR,
+      matchId,
+      payerId: organisation.id,
+    },
+    shares,
+  );
+  await propose('WAITING', board.slice(0, 1), [[part, 500_000n]]);
+
+  const adjust = async (name: string, values: Partial<typeof s.adjustment.$inferInsert>) => {
+    const request = await approve(tx, 'adjustment', staff.finance_director, [
+      [staff.president, 'president'],
+    ]);
+    const { id } = one(
+      await tx
+        .insert(s.adjustment)
+        .values({
+          reference: `${label}-ADJ-${name}`,
+          kind: 'refund',
+          amountMinor: fee,
+          currency,
+          reason: `${label} adjustment`,
+          approvalRequestId: request.id,
+          ...values,
+        })
+        .returning(),
+    );
+    await request.decide();
+    await tx
+      .update(s.adjustment)
+      .set({ postedAt: new Date(), postedBy: staff.finance_director })
+      .where(eq(s.adjustment.id, id));
+    return id;
+  };
+  await adjust('EXEMPT', { kind: 'exemption', invoiceId: exempt });
+  await tx.insert(s.allocation).values({
+    paymentId: returned.id,
+    invoiceId: refunded,
+    amountMinor: -fee,
+    currency,
+    reversalOfId: returned.allocations[0],
+    adjustmentId: await adjust('REFUND', { paymentId: returned.id }),
+  });
+
+  const amounts = { currency, grossMinor: 2n * fee, deductionMinor: 20_000n, netMinor: 1_980_000n };
+  const payout = { provider: 'sample_gateway', settledOn: '2025-01-16', ...amounts };
+  const [settled] = await tx
+    .insert(s.settlement)
+    .values([
+      {
+        ...payout,
+        providerReference: `${label}-SETTLED`,
+        bankEntryId: entries.PAYOUT,
+        reconciledAt: at('2025-01-17'),
+        reconciledBy: staff.finance_director,
+      },
+      { ...payout, providerReference: `${label}-NOT-IN-BANK` },
+    ])
+    .returning();
+  await tx.insert(s.settlementLine).values(
+    [first.id, second.id].map((paymentId, index) => ({
+      settlementId: settled!.id,
+      providerReference: `${label}-LINE-${index + 1}`,
+      paymentId,
+      currency,
+      grossMinor: fee,
+      deductionMinor: 10_000n,
+      netMinor: fee - 10_000n,
+    })),
+  );
+}
+
+async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
+  const draft = async (title: string, more: Partial<typeof s.event.$inferInsert> = {}) =>
+    one(
+      await tx
+        .insert(s.event)
+        .values({
+          title: `${label} ${title}`,
+          startsAt: at('2025-05-10'),
+          endsAt: new Date('2025-05-10T10:00:00Z'),
+          timeZone: 'Africa/Lagos',
+          visibility: 'members',
+          attendanceMinimumMinutes: 45, // An invented rule. The real one is undecided (D11).
+          createdBy: staff.education_team,
+          ...more,
+        })
+        .returning(),
+    ).id;
+  const update = (id: string, values: Partial<typeof s.event.$inferInsert>) =>
+    tx.update(s.event).set(values).where(eq(s.event.id, id));
+  const publish = async (id: string) => {
+    const request = await approve(tx, 'event_publication', staff.education_team, [
+      [staff.education_director, 'education_director'],
+    ]);
+    await update(id, { approvalRequestId: request.id });
+    await request.decide();
+    await update(id, { status: 'published', publishedAt: new Date() });
+    return id;
+  };
+
+  // Rules still empty, as they are for ICF Nigeria today.
+  await draft('draft event', { visibility: null, attendanceMinimumMinutes: null });
+  const cancelled = await publish(await draft('cancelled event'));
+  await update(cancelled, {
+    status: 'cancelled',
+    cancelledAt: new Date(),
+    cancelReason: `${label} cancellation`,
+  });
+  const full = await publish(await draft('full event', { capacity: 1 }));
+  await tx
+    .insert(s.registration)
+    .values({ eventId: full, fullName: 'Ada Example', email: 'ada@example.test' });
+
+  const eventId = await publish(await draft('finished event'));
+  const register = async (name: string, memberId?: string) =>
+    one(
+      await tx
+        .insert(s.registration)
+        .values({
+          eventId,
+          memberId,
+          fullName: `${name} Example`,
+          email: `${name.toLowerCase()}@example.test`,
+        })
+        .returning(),
+    ).id;
+  const ada = await register('Ada', members.ada);
+  const bayo = await register('Bayo', members.bayo);
+  const guest = await register('Guest');
+  const { id: importId } = one(
+    await tx
+      .insert(s.attendanceImport)
+      .values({
+        eventId,
+        source: 'csv',
+        contentSha256: sha256('sample attendance'),
+        importedBy: staff.education_team,
+      })
+      .returning(),
+  );
+  // Ada joins twice with an overlap, Bayo leaves early, the guest was cut off and one join is unknown.
+  const joins: [string | null, string, string][] = [
+    [ada, '09:00', '09:30'],
+    [ada, '09:25', '10:00'],
+    [bayo, '09:00', '09:20'],
+    [guest, '09:00', '09:40'],
+    [null, '09:05', '09:50'],
+  ];
+  await tx.insert(s.attendanceEntry).values(
+    joins.map(([registrationId, from, to], index) => ({
+      importId,
+      eventId,
+      rowNumber: index + 1,
+      reportedName: registrationId ? null : 'Unknown Example',
+      joinedAt: new Date(`2025-05-10T${from}:00Z`),
+      leftAt: new Date(`2025-05-10T${to}:00Z`),
+      registrationId,
+      matchReason: registrationId ? `${label} match` : null,
+    })),
+  );
+  const decide = async (
+    registrationId: string,
+    minutesAttended: number,
+    outcome: 'eligible' | 'not_eligible' | 'exception',
+  ) => ({
+    registrationId,
+    decisionId: one(
+      await tx
+        .insert(s.eligibilityDecision)
+        .values({
+          registrationId,
+          minutesAttended,
+          minimumMinutes: 45,
+          outcome,
+          reason: `${label} reason`,
+          decidedBy: staff.education_team,
+        })
+        .returning(),
+    ).id,
+  });
+  const eligible = await decide(ada, 60, 'eligible');
+  await decide(bayo, 20, 'not_eligible');
+  const exception = await decide(guest, 40, 'exception');
+
+  const release = async (people: { registrationId: string; decisionId: string }[]) => {
+    const request = await approve(tx, 'certificate_release', staff.education_team, [
+      [staff.education_director, 'education_director'],
+    ]);
+    const batch = one(
+      await tx
+        .insert(s.certificateBatch)
+        .values({ eventId, approvalRequestId: request.id })
+        .returning(),
+    );
+    const items = await tx
+      .insert(s.certificateBatchItem)
+      .values(people.map((person) => ({ batchId: batch.id, ...person })))
+      .returning();
+    await request.decide();
+    return items;
+  };
+  const certify = async (
+    number: number,
+    item: typeof s.certificateBatchItem.$inferSelect,
+    recipientName: string,
+    replacesCertificateId?: string,
+  ) =>
+    one(
+      await tx
+        .insert(s.certificate)
+        .values({
+          number: `${label}-CERT-${number}`,
+          registrationId: item.registrationId,
+          batchItemId: item.id,
+          recipientName,
+          replacesCertificateId,
+        })
+        .returning(),
+    ).id;
+  const items = await release([eligible, exception]);
+  await certify(1, items[0]!, 'Ada Example');
+  const misspelt = await certify(2, items[1]!, 'Gest Example');
+  await tx
+    .update(s.certificate)
+    .set({
+      revokedAt: new Date(),
+      revokedBy: staff.education_director,
+      revokeReason: `${label} typo`,
+    })
+    .where(eq(s.certificate.id, misspelt));
+  await certify(3, (await release([exception]))[0]!, 'Guest Example', misspelt);
+}
+
+async function sampleGovernance(tx: Transaction, staff: Staff) {
+  const { id: minutesId } = one(
+    await tx
+      .insert(s.minutes)
+      .values({
+        reference: `${label}-MIN-1`,
+        meetingTitle: `${label} meeting`,
+        meetingOn: '2025-02-01',
+        createdBy: staff.secretary,
+      })
+      .returning(),
+  );
+  const version = async (number: number) =>
+    one(
+      await tx
+        .insert(s.minutesVersion)
+        .values({
+          minutesId,
+          version: number,
+          fileId: await sampleFile(tx, `minutes-${number}.pdf`, staff.secretary),
+          draftedBy: staff.secretary,
+        })
+        .returning(),
+    ).id;
+  const approved = await version(1);
+  const request = await approve(tx, 'minutes', staff.secretary, [[staff.president, 'president']]);
+  const thisVersion = eq(s.minutesVersion.id, approved);
+  await tx.update(s.minutesVersion).set({ approvalRequestId: request.id }).where(thisVersion);
+  await request.decide();
+  await tx.update(s.minutesVersion).set({ approvedAt: new Date() }).where(thisVersion);
+  await version(2);
+
+  const decision = {
+    reference: `${label}-DEC-1`,
+    summary: `${label} decision`,
+    decidedOn: '2025-02-01',
+    ownerId: staff.it_admin,
+    minutesVersionId: approved,
+    recordedBy: staff.secretary,
+  };
+  const first = one(await tx.insert(s.decision).values(decision).returning());
+  await tx
+    .insert(s.decision)
+    .values({ ...decision, version: 2, status: 'done', supersedesId: first.id });
+}

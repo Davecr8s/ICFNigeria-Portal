@@ -1,0 +1,125 @@
+import { sql } from 'drizzle-orm';
+import { check, date, index, jsonb, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { user } from './access';
+import { createdAt, instant, key, oneOf, steps, updatedAt } from './columns';
+import { member } from './people';
+import { storedFile } from './shared';
+import { applicationStatuses, applicationTransitions } from './transitions';
+
+/** `status` changes only through application_change. */
+export const application = pgTable(
+  'application',
+  {
+    id: key(),
+    reference: text('reference').notNull().unique(),
+    applicantUserId: text('applicant_user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    memberId: uuid('member_id').references(() => member.id, { onDelete: 'restrict' }),
+    status: text('status', { enum: applicationStatuses }).notNull().default('draft'),
+    // Field list waits for D05, so answers stay flexible and are validated by the application.
+    answers: jsonb('answers').$type<Record<string, string>>().notNull().default({}),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    oneOf('application_status', t.status, applicationStatuses),
+    uniqueIndex('application_one_open')
+      .on(t.applicantUserId)
+      .where(sql`${t.status} in ('draft', 'submitted', 'information_requested')`),
+    index('application_status_idx').on(t.status, t.createdAt),
+  ],
+);
+
+export const applicationChange = pgTable(
+  'application_change',
+  {
+    id: key(),
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => application.id, { onDelete: 'restrict' }),
+    fromStatus: text('from_status', { enum: applicationStatuses }).notNull(),
+    toStatus: text('to_status', { enum: applicationStatuses }).notNull(),
+    actorId: text('actor_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    reason: text('reason'),
+    changedAt: instant('changed_at').notNull().defaultNow(),
+  },
+  (t) => [
+    steps('application_change_allowed', t.fromStatus, t.toStatus, applicationTransitions),
+    check(
+      'application_change_reason',
+      sql`${t.toStatus} not in ('information_requested', 'approved', 'declined') or ${t.reason} is not null`,
+    ),
+    index('application_change_application_idx').on(t.applicationId, t.changedAt),
+  ],
+);
+
+/** What the applicant sent. Whether it is acceptable is recorded separately in evidence_review. */
+export const applicationEvidence = pgTable(
+  'application_evidence',
+  {
+    id: key(),
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => application.id, { onDelete: 'restrict' }),
+    fileId: uuid('file_id')
+      .notNull()
+      .unique()
+      .references(() => storedFile.id, { onDelete: 'restrict' }),
+    kind: text('kind').notNull(),
+    submittedBy: text('submitted_by')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('application_evidence_application_idx').on(t.applicationId)],
+);
+
+const outcomes = ['accepted', 'rejected', 'unclear'] as const;
+
+export const evidenceReview = pgTable(
+  'evidence_review',
+  {
+    id: key(),
+    evidenceId: uuid('evidence_id')
+      .notNull()
+      .references(() => applicationEvidence.id, { onDelete: 'restrict' }),
+    outcome: text('outcome', { enum: outcomes }).notNull(),
+    reason: text('reason').notNull(),
+    reviewedBy: text('reviewed_by')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    reviewedAt: instant('reviewed_at').notNull().defaultNow(),
+  },
+  (t) => [
+    oneOf('evidence_review_outcome', t.outcome, outcomes),
+    index('evidence_review_evidence_idx').on(t.evidenceId, t.reviewedAt),
+  ],
+);
+
+/** A period of membership. Dates and tiers come from approved rules (D02, D03). Terms cannot overlap. */
+export const membershipTerm = pgTable(
+  'membership_term',
+  {
+    id: key(),
+    memberId: uuid('member_id')
+      .notNull()
+      .references(() => member.id, { onDelete: 'restrict' }),
+    tierCode: text('tier_code').notNull(),
+    startsOn: date('starts_on').notNull(),
+    endsOn: date('ends_on').notNull(),
+    createdBy: text('created_by').references(() => user.id, { onDelete: 'restrict' }),
+    createdAt: createdAt(),
+    endedEarlyOn: date('ended_early_on'),
+    endReason: text('end_reason'),
+  },
+  (t) => [
+    check('membership_term_period', sql`${t.endsOn} >= ${t.startsOn}`),
+    check(
+      'membership_term_early_end',
+      sql`(${t.endedEarlyOn} is null) = (${t.endReason} is null) and (${t.endedEarlyOn} is null or ${t.endedEarlyOn} between ${t.startsOn} and ${t.endsOn})`,
+    ),
+  ],
+);

@@ -48,6 +48,19 @@ For example, posting a payment asks membership to evaluate activation; finance n
 - No outside call happens inside a transaction. Queue it instead.
 - Handlers are repeatable: each uses a natural key, so a second run changes nothing.
 - Money entries are only added. A correction is a new entry linked to the old one.
+- The limit on allocations and refunds is checked at commit, so the steps of one refund may be written in any order.
+
+These steps belong in one transaction, together with their audit event and jobs:
+
+| Action                   | Written together                                                  | What makes a repeat harmless          |
+| ------------------------ | ----------------------------------------------------------------- | ------------------------------------- |
+| Decide an application    | Application change, member, first status change                   | The starting status must be current   |
+| Issue an invoice         | Lines, then status issued                                         | Unique invoice reference              |
+| Post a payment           | Attempt verified, payment, allocation, receipt                    | Provider and its reference are unique |
+| Post an unclear transfer | Payment, one allocation and receipt per approved line             | A bank entry and a match post once    |
+| Refund                   | Adjustment posted, allocation reversed, any new allocation        | An allocation is reversed once        |
+| Issue certificates       | Certificate per approved item, notification                       | One certificate per item              |
+| Change Chapter status    | Status change (updates the member), membership term if one starts | The starting status must be current   |
 
 ## Errors
 

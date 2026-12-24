@@ -2,6 +2,28 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 24 December 2026: P07 database for members, money, events and records
+
+**Done:** 44 empty tables and one calculated view, added by migrations `0002` and `0003`. No existing table changed. The database now
+refuses duplicates, rewritten history, self-approval, money posted twice and allocations beyond a payment. Verified facts are kept
+apart from claims. See the [data dictionary](data-dictionary.md) and [decision 9](decisions/0009-rules-in-the-database.md), which
+holds the plan for going forward and back. `npm run db:seed` also adds invented records, marked SAMPLE, for all roles and edge cases.
+It refuses staging and production.
+
+**Verified on this computer:** format, lint, type check, 97 unit tests, 136 database tests (125 new), 49 browser tests, build and
+dependency audit. Migrations ran from empty and twice. An upgrade of a P06 database kept its 12 accounts and roles unchanged, and
+the 11 database tests of P06 then passed against the new tables. Overlapping posts and allocations were tried six at a time.
+
+**Fixed on the way:** browser tests reused accounts left by the database tests. They now start from an empty test database.
+
+**Not verified:** CI has never run on GitHub. No server, no restored backup and no realistic volume. No screen uses these tables yet.
+
+**Left empty for ICF Nigeria:** fees (D02), term dates (D03), Chapter ID format (D06), attendance rule (D11), event audience (D12).
+Stricter readings chosen until answered: the requester never approves (D27), and every refund, chargeback or exemption needs
+approval (D07). Chapter status steps are a draft (D03, D28).
+
+**Suggested next step:** P08, roles, two-step verification and access.
+
 ## 24 December 2026: P06 signed-in areas
 
 **Done:** protected pages for applicants, members, staff and the Board in one shared frame, driven by a single route list. Added

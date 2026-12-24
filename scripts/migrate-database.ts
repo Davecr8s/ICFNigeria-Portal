@@ -44,10 +44,18 @@ export async function migrateDatabase(ownerUrl: string, appUrl: string): Promise
       grant usage on schema public, pgboss to ${role};
       grant select, insert, update, delete on all tables in schema public, pgboss to ${role};
       grant usage, select on all sequences in schema public, pgboss to ${role};
-      revoke update, delete on audit_event from ${role};
-      revoke delete on role_assignment from ${role};
-      commit;
+      -- Business records are never deleted. Only the sign-in library's own tables allow it.
+      revoke delete on all tables in schema public from ${role};
+      grant delete on "user", session, account, verification, two_factor, rate_limit to ${role};
     `);
+    // Tables that a trigger keeps append-only are read and insert only for the app.
+    const { rows } = await client.query<{ name: string }>(`
+      select distinct t.tgrelid::regclass::text as name
+      from pg_trigger t join pg_proc p on p.oid = t.tgfoid
+      where p.proname in ('reject_change', 'reject_audit_change') and t.tgtype & 16 = 16
+    `);
+    for (const { name } of rows) await client.query(`revoke update on ${name} from ${role}`);
+    await client.query('commit');
   } finally {
     await client.end();
   }

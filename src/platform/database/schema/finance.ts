@@ -1,0 +1,524 @@
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  check,
+  date,
+  foreignKey,
+  index,
+  integer,
+  pgTable,
+  pgView,
+  text,
+  unique,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
+import { user } from './access';
+import { createdAt, currency, currencyCheck, instant, key, money, oneOf } from './columns';
+import { member } from './people';
+import { approvalRequest, storedFile } from './shared';
+
+const by = (name: string) => text(name).references(() => user.id, { onDelete: 'restrict' });
+const approval = () =>
+  uuid('approval_request_id')
+    .unique()
+    .references(() => approvalRequest.id, { onDelete: 'restrict' });
+
+/** Fees exist only as approved, dated versions. No fee is built in (D02). */
+export const feeSchedule = pgTable(
+  'fee_schedule',
+  {
+    id: key(),
+    name: text('name').notNull(),
+    version: integer('version').notNull(),
+    currency: currency(),
+    effectiveFrom: date('effective_from').notNull(),
+    effectiveTo: date('effective_to'),
+    status: text('status', { enum: ['draft', 'approved', 'retired'] })
+      .notNull()
+      .default('draft'),
+    draftedBy: by('drafted_by').notNull(),
+    approvalRequestId: approval(),
+    approvedAt: instant('approved_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('fee_schedule_version').on(t.name, t.version),
+    currencyCheck('fee_schedule_currency', t.currency),
+    oneOf('fee_schedule_status', t.status, ['draft', 'approved', 'retired']),
+    check(
+      'fee_schedule_period',
+      sql`${t.effectiveTo} is null or ${t.effectiveTo} >= ${t.effectiveFrom}`,
+    ),
+    check('fee_schedule_approved', sql`(${t.status} = 'draft') = (${t.approvedAt} is null)`),
+  ],
+);
+
+export const feePurposes = ['membership', 'joining', 'renewal', 'event', 'other'] as const;
+
+export const feeRule = pgTable(
+  'fee_rule',
+  {
+    id: key(),
+    scheduleId: uuid('schedule_id')
+      .notNull()
+      .references(() => feeSchedule.id, { onDelete: 'restrict' }),
+    code: text('code').notNull(),
+    purpose: text('purpose', { enum: feePurposes }).notNull(),
+    description: text('description').notNull(),
+    amountMinor: money('amount_minor').notNull(),
+  },
+  (t) => [
+    unique('fee_rule_code').on(t.scheduleId, t.code),
+    oneOf('fee_rule_purpose', t.purpose, feePurposes),
+    check('fee_rule_amount', sql`${t.amountMinor} >= 0`),
+  ],
+);
+
+/** Who pays. The beneficiary is the member on the invoice and may be someone else. */
+export const payer = pgTable(
+  'payer',
+  {
+    id: key(),
+    kind: text('kind', { enum: ['person', 'organisation'] }).notNull(),
+    name: text('name').notNull(),
+    email: text('email'),
+    memberId: uuid('member_id')
+      .unique()
+      .references(() => member.id, { onDelete: 'restrict' }),
+    createdAt: createdAt(),
+  },
+  (t) => [oneOf('payer_kind', t.kind, ['person', 'organisation'])],
+);
+
+/** Frozen once issued. A mistake is voided and replaced, never edited. */
+export const invoice = pgTable(
+  'invoice',
+  {
+    id: key(),
+    reference: text('reference').notNull().unique(),
+    memberId: uuid('member_id')
+      .notNull()
+      .references(() => member.id, { onDelete: 'restrict' }),
+    payerId: uuid('payer_id').references(() => payer.id, { onDelete: 'restrict' }),
+    feeScheduleId: uuid('fee_schedule_id').references(() => feeSchedule.id, {
+      onDelete: 'restrict',
+    }),
+    currency: currency(),
+    totalMinor: money('total_minor').notNull(),
+    status: text('status', { enum: ['draft', 'issued', 'void'] })
+      .notNull()
+      .default('draft'),
+    periodLabel: text('period_label'),
+    termStartsOn: date('term_starts_on'),
+    termEndsOn: date('term_ends_on'),
+    dueOn: date('due_on'),
+    createdBy: by('created_by'),
+    createdAt: createdAt(),
+    issuedAt: instant('issued_at'),
+    issuedBy: by('issued_by'),
+    voidedAt: instant('voided_at'),
+    voidedBy: by('voided_by'),
+    voidReason: text('void_reason'),
+    replacesInvoiceId: uuid('replaces_invoice_id')
+      .unique()
+      .references((): AnyPgColumn => invoice.id, { onDelete: 'restrict' }),
+  },
+  (t) => [
+    unique('invoice_id_currency').on(t.id, t.currency),
+    currencyCheck('invoice_currency', t.currency),
+    oneOf('invoice_status', t.status, ['draft', 'issued', 'void']),
+    check('invoice_total', sql`${t.totalMinor} > 0`),
+    check('invoice_term', sql`${t.termEndsOn} >= ${t.termStartsOn}`),
+    check('invoice_issued', sql`${t.status} <> 'issued' or ${t.issuedAt} is not null`),
+    check(
+      'invoice_voided',
+      sql`(${t.status} = 'void') = (${t.voidedAt} is not null) and (${t.voidedAt} is null) = (${t.voidReason} is null)`,
+    ),
+    index('invoice_member_idx').on(t.memberId),
+  ],
+);
+
+export const invoiceLine = pgTable(
+  'invoice_line',
+  {
+    id: key(),
+    invoiceId: uuid('invoice_id')
+      .notNull()
+      .references(() => invoice.id, { onDelete: 'restrict' }),
+    position: integer('position').notNull(),
+    purpose: text('purpose', { enum: feePurposes }).notNull(),
+    feeRuleId: uuid('fee_rule_id').references(() => feeRule.id, { onDelete: 'restrict' }),
+    description: text('description').notNull(),
+    quantity: integer('quantity').notNull().default(1),
+    unitMinor: money('unit_minor').notNull(),
+    amountMinor: money('amount_minor').notNull(),
+  },
+  (t) => [
+    unique('invoice_line_position').on(t.invoiceId, t.position),
+    oneOf('invoice_line_purpose', t.purpose, feePurposes),
+    check('invoice_line_quantity', sql`${t.quantity} > 0`),
+    check(
+      'invoice_line_amount',
+      sql`${t.unitMinor} >= 0 and ${t.amountMinor} = ${t.quantity} * ${t.unitMinor}`,
+    ),
+  ],
+);
+
+const attemptStatuses = ['started', 'pending', 'verified', 'failed', 'mismatched'] as const;
+
+/** One try at paying online. It never counts as a payment. Card details are never stored. */
+export const paymentAttempt = pgTable(
+  'payment_attempt',
+  {
+    id: key(),
+    invoiceId: uuid('invoice_id').notNull(),
+    provider: text('provider').notNull(),
+    providerReference: text('provider_reference').notNull(),
+    amountMinor: money('amount_minor').notNull(),
+    currency: currency(),
+    status: text('status', { enum: attemptStatuses }).notNull().default('started'),
+    createdAt: createdAt(),
+    settledAt: instant('settled_at'),
+  },
+  (t) => [
+    unique('payment_attempt_reference').on(t.provider, t.providerReference),
+    foreignKey({
+      name: 'payment_attempt_invoice_fk',
+      columns: [t.invoiceId, t.currency],
+      foreignColumns: [invoice.id, invoice.currency],
+    }).onDelete('restrict'),
+    oneOf('payment_attempt_status', t.status, attemptStatuses),
+    check('payment_attempt_amount', sql`${t.amountMinor} > 0`),
+    index('payment_attempt_invoice_idx').on(t.invoiceId),
+  ],
+);
+
+/** Notices from a payment provider, so a repeated notice is recognised. No message bodies. */
+export const providerEvent = pgTable(
+  'provider_event',
+  {
+    id: key(),
+    provider: text('provider').notNull(),
+    eventKey: text('event_key').notNull(),
+    kind: text('kind').notNull(),
+    providerReference: text('provider_reference'),
+    outcome: text('outcome', { enum: ['received', 'posted', 'ignored', 'held'] })
+      .notNull()
+      .default('received'),
+    receivedAt: instant('received_at').notNull().defaultNow(),
+    processedAt: instant('processed_at'),
+  },
+  (t) => [
+    unique('provider_event_key').on(t.provider, t.eventKey),
+    oneOf('provider_event_outcome', t.outcome, ['received', 'posted', 'ignored', 'held']),
+  ],
+);
+
+export const bankStatement = pgTable(
+  'bank_statement',
+  {
+    id: key(),
+    fileSha256: text('file_sha256').notNull().unique(),
+    fileId: uuid('file_id').references(() => storedFile.id, { onDelete: 'restrict' }),
+    accountLabel: text('account_label').notNull(),
+    currency: currency(),
+    startsOn: date('starts_on').notNull(),
+    endsOn: date('ends_on').notNull(),
+    openingMinor: money('opening_minor').notNull(),
+    closingMinor: money('closing_minor').notNull(),
+    importedBy: by('imported_by').notNull(),
+    importedAt: instant('imported_at').notNull().defaultNow(),
+  },
+  (t) => [
+    unique('bank_statement_id_currency').on(t.id, t.currency),
+    currencyCheck('bank_statement_currency', t.currency),
+    check('bank_statement_period', sql`${t.endsOn} >= ${t.startsOn}`),
+    check('bank_statement_sha256', sql`${t.fileSha256} ~ '^[0-9a-f]{64}$'`),
+  ],
+);
+
+/** One line of a bank statement, as the bank reported it. Money out is negative. */
+export const bankEntry = pgTable(
+  'bank_entry',
+  {
+    id: key(),
+    statementId: uuid('statement_id').notNull(),
+    lineNumber: integer('line_number').notNull(),
+    // Made from the bank's own details, so the same line in an overlapping statement is refused.
+    externalKey: text('external_key').notNull().unique(),
+    bookedOn: date('booked_on').notNull(),
+    amountMinor: money('amount_minor').notNull(),
+    currency: currency(),
+    narration: text('narration').notNull(),
+    bankReference: text('bank_reference'),
+  },
+  (t) => [
+    unique('bank_entry_line').on(t.statementId, t.lineNumber),
+    unique('bank_entry_id_currency').on(t.id, t.currency),
+    foreignKey({
+      name: 'bank_entry_statement_fk',
+      columns: [t.statementId, t.currency],
+      foreignColumns: [bankStatement.id, bankStatement.currency],
+    }).onDelete('restrict'),
+    check('bank_entry_amount', sql`${t.amountMinor} <> 0`),
+  ],
+);
+
+/** Proposed owner of an unclear transfer. Nothing is posted until two people approve it. */
+export const paymentMatch = pgTable(
+  'payment_match',
+  {
+    id: key(),
+    bankEntryId: uuid('bank_entry_id').notNull(),
+    currency: currency(),
+    approvalRequestId: approval().notNull(),
+    evidence: text('evidence').notNull(),
+    evidenceFileId: uuid('evidence_file_id').references(() => storedFile.id, {
+      onDelete: 'restrict',
+    }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('payment_match_id_currency').on(t.id, t.currency),
+    foreignKey({
+      name: 'payment_match_bank_entry_fk',
+      columns: [t.bankEntryId, t.currency],
+      foreignColumns: [bankEntry.id, bankEntry.currency],
+    }).onDelete('restrict'),
+    index('payment_match_bank_entry_idx').on(t.bankEntryId),
+  ],
+);
+
+export const paymentMatchLine = pgTable(
+  'payment_match_line',
+  {
+    id: key(),
+    matchId: uuid('match_id').notNull(),
+    invoiceId: uuid('invoice_id').notNull(),
+    amountMinor: money('amount_minor').notNull(),
+    currency: currency(),
+  },
+  (t) => [
+    unique('payment_match_line_invoice').on(t.matchId, t.invoiceId),
+    foreignKey({
+      name: 'payment_match_line_match_fk',
+      columns: [t.matchId, t.currency],
+      foreignColumns: [paymentMatch.id, paymentMatch.currency],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'payment_match_line_invoice_fk',
+      columns: [t.invoiceId, t.currency],
+      foreignColumns: [invoice.id, invoice.currency],
+    }).onDelete('restrict'),
+    check('payment_match_line_amount', sql`${t.amountMinor} > 0`),
+  ],
+);
+
+/** Money the provider or bank confirmed. Append-only: corrections are adjustments. */
+export const payment = pgTable(
+  'payment',
+  {
+    id: key(),
+    reference: text('reference').notNull().unique(),
+    channel: text('channel', { enum: ['gateway', 'bank_transfer'] }).notNull(),
+    provider: text('provider').notNull(),
+    externalReference: text('external_reference').notNull(),
+    attemptId: uuid('attempt_id')
+      .unique()
+      .references(() => paymentAttempt.id, { onDelete: 'restrict' }),
+    bankEntryId: uuid('bank_entry_id').unique(),
+    matchId: uuid('match_id')
+      .unique()
+      .references(() => paymentMatch.id, { onDelete: 'restrict' }),
+    payerId: uuid('payer_id').references(() => payer.id, { onDelete: 'restrict' }),
+    amountMinor: money('amount_minor').notNull(),
+    currency: currency(),
+    paidAt: instant('paid_at').notNull(),
+    verifiedAt: instant('verified_at').notNull(),
+    recordedBy: by('recorded_by'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('payment_external_reference').on(t.provider, t.externalReference),
+    unique('payment_id_currency').on(t.id, t.currency),
+    foreignKey({
+      name: 'payment_bank_entry_fk',
+      columns: [t.bankEntryId, t.currency],
+      foreignColumns: [bankEntry.id, bankEntry.currency],
+    }).onDelete('restrict'),
+    currencyCheck('payment_currency', t.currency),
+    check('payment_amount', sql`${t.amountMinor} > 0`),
+    check(
+      'payment_channel',
+      sql`(${t.channel} = 'gateway' and ${t.attemptId} is not null and ${t.bankEntryId} is null and ${t.matchId} is null) or (${t.channel} = 'bank_transfer' and ${t.bankEntryId} is not null and ${t.attemptId} is null)`,
+    ),
+  ],
+);
+
+const adjustmentKinds = ['refund', 'chargeback', 'reversal', 'exemption'] as const;
+
+/** An approved correction linked to the original. It counts only once posted. */
+export const adjustment = pgTable(
+  'adjustment',
+  {
+    id: key(),
+    reference: text('reference').notNull().unique(),
+    kind: text('kind', { enum: adjustmentKinds }).notNull(),
+    paymentId: uuid('payment_id'),
+    invoiceId: uuid('invoice_id'),
+    amountMinor: money('amount_minor').notNull(),
+    currency: currency(),
+    reason: text('reason').notNull(),
+    approvalRequestId: approval().notNull(),
+    externalReference: text('external_reference').unique(),
+    createdAt: createdAt(),
+    postedAt: instant('posted_at'),
+    postedBy: by('posted_by'),
+  },
+  (t) => [
+    foreignKey({
+      name: 'adjustment_payment_fk',
+      columns: [t.paymentId, t.currency],
+      foreignColumns: [payment.id, payment.currency],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'adjustment_invoice_fk',
+      columns: [t.invoiceId, t.currency],
+      foreignColumns: [invoice.id, invoice.currency],
+    }).onDelete('restrict'),
+    oneOf('adjustment_kind', t.kind, adjustmentKinds),
+    check('adjustment_amount', sql`${t.amountMinor} > 0`),
+    check(
+      'adjustment_target',
+      sql`(${t.kind} = 'exemption' and ${t.invoiceId} is not null and ${t.paymentId} is null) or (${t.kind} <> 'exemption' and ${t.paymentId} is not null and ${t.invoiceId} is null)`,
+    ),
+    index('adjustment_payment_idx').on(t.paymentId),
+    index('adjustment_invoice_idx').on(t.invoiceId),
+  ],
+);
+
+/** Applies a payment to an invoice. A negative row undoes exactly one earlier row. */
+export const allocation = pgTable(
+  'allocation',
+  {
+    id: key(),
+    paymentId: uuid('payment_id').notNull(),
+    invoiceId: uuid('invoice_id').notNull(),
+    amountMinor: money('amount_minor').notNull(),
+    currency: currency(),
+    reversalOfId: uuid('reversal_of_id')
+      .unique()
+      .references((): AnyPgColumn => allocation.id, { onDelete: 'restrict' }),
+    adjustmentId: uuid('adjustment_id').references(() => adjustment.id, { onDelete: 'restrict' }),
+    createdBy: by('created_by'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'allocation_payment_fk',
+      columns: [t.paymentId, t.currency],
+      foreignColumns: [payment.id, payment.currency],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'allocation_invoice_fk',
+      columns: [t.invoiceId, t.currency],
+      foreignColumns: [invoice.id, invoice.currency],
+    }).onDelete('restrict'),
+    check(
+      'allocation_direction',
+      sql`(${t.amountMinor} > 0 and num_nonnulls(${t.reversalOfId}, ${t.adjustmentId}) = 0) or (${t.amountMinor} < 0 and num_nonnulls(${t.reversalOfId}, ${t.adjustmentId}) = 2)`,
+    ),
+    index('allocation_payment_idx').on(t.paymentId),
+    index('allocation_invoice_idx').on(t.invoiceId),
+  ],
+);
+
+/** One receipt per allocation. The PDF is added once it has been produced. */
+export const receipt = pgTable('receipt', {
+  id: key(),
+  reference: text('reference').notNull().unique(),
+  allocationId: uuid('allocation_id')
+    .notNull()
+    .unique()
+    .references(() => allocation.id, { onDelete: 'restrict' }),
+  issuedAt: instant('issued_at').notNull().defaultNow(),
+  fileId: uuid('file_id').references(() => storedFile.id, { onDelete: 'restrict' }),
+});
+
+/** Money the provider says it paid out, to compare with the bank. */
+export const settlement = pgTable(
+  'settlement',
+  {
+    id: key(),
+    provider: text('provider').notNull(),
+    providerReference: text('provider_reference').notNull(),
+    currency: currency(),
+    grossMinor: money('gross_minor').notNull(),
+    deductionMinor: money('deduction_minor').notNull(),
+    netMinor: money('net_minor').notNull(),
+    settledOn: date('settled_on').notNull(),
+    importedAt: instant('imported_at').notNull().defaultNow(),
+    bankEntryId: uuid('bank_entry_id').unique(),
+    reconciledAt: instant('reconciled_at'),
+    reconciledBy: by('reconciled_by'),
+  },
+  (t) => [
+    unique('settlement_reference').on(t.provider, t.providerReference),
+    unique('settlement_id_currency').on(t.id, t.currency),
+    foreignKey({
+      name: 'settlement_bank_entry_fk',
+      columns: [t.bankEntryId, t.currency],
+      foreignColumns: [bankEntry.id, bankEntry.currency],
+    }).onDelete('restrict'),
+    currencyCheck('settlement_currency', t.currency),
+    check('settlement_net', sql`${t.netMinor} = ${t.grossMinor} - ${t.deductionMinor}`),
+    check(
+      'settlement_reconciled',
+      sql`num_nonnulls(${t.bankEntryId}, ${t.reconciledAt}, ${t.reconciledBy}) in (0, 3)`,
+    ),
+  ],
+);
+
+/** `payment_id` stays empty for a line the portal cannot recognise, which Finance investigates. */
+export const settlementLine = pgTable(
+  'settlement_line',
+  {
+    id: key(),
+    settlementId: uuid('settlement_id').notNull(),
+    providerReference: text('provider_reference').notNull(),
+    paymentId: uuid('payment_id').unique(),
+    currency: currency(),
+    grossMinor: money('gross_minor').notNull(),
+    deductionMinor: money('deduction_minor').notNull(),
+    netMinor: money('net_minor').notNull(),
+  },
+  (t) => [
+    unique('settlement_line_reference').on(t.settlementId, t.providerReference),
+    foreignKey({
+      name: 'settlement_line_settlement_fk',
+      columns: [t.settlementId, t.currency],
+      foreignColumns: [settlement.id, settlement.currency],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'settlement_line_payment_fk',
+      columns: [t.paymentId, t.currency],
+      foreignColumns: [payment.id, payment.currency],
+    }).onDelete('restrict'),
+    check('settlement_line_net', sql`${t.netMinor} = ${t.grossMinor} - ${t.deductionMinor}`),
+  ],
+);
+
+export const billingStatuses = ['due', 'part_paid', 'paid', 'overpaid', 'exempt'] as const;
+
+/** Billing status of each issued invoice. Always calculated. Created in migration 0003. */
+export const invoiceBalance = pgView('invoice_balance', {
+  invoiceId: uuid('invoice_id').notNull(),
+  memberId: uuid('member_id').notNull(),
+  currency: text('currency').notNull(),
+  totalMinor: bigint('total_minor', { mode: 'bigint' }).notNull(),
+  allocatedMinor: bigint('allocated_minor', { mode: 'bigint' }).notNull(),
+  exemptedMinor: bigint('exempted_minor', { mode: 'bigint' }).notNull(),
+  balanceMinor: bigint('balance_minor', { mode: 'bigint' }).notNull(),
+  billingStatus: text('billing_status', { enum: billingStatuses }).notNull(),
+}).existing();
