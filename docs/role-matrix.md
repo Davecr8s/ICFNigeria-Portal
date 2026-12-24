@@ -2,7 +2,7 @@
 
 **Status: draft for Gate 0. ICF Nigeria has not ratified it (D15).** It follows proposal §7 and the discovery responses,
 and fills gaps with our own cautious proposals, which ICF Nigeria should challenge. The
-code grants entry to each area, a person's own records and application, Membership's application review, the Board's application totals, staff access and the audit history. The portal itself
+code grants entry to each area, a person's own records and application, Membership's application review and imports, the Board's application totals, staff access and the audit history. The portal itself
 gives the Applicant role, once, to a person who asked to apply and proved their email address. The other permissions below are built with
 each feature after approval. Anything not listed is refused.
 
@@ -38,23 +38,26 @@ A person may hold more than one role, such as member and Finance Director. Roles
 
 ### Applications, members and directory
 
-| Resource                                 | Action                                                | Who                                     | Condition                                                                | Reason                |
-| ---------------------------------------- | ----------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------ | --------------------- |
-| Application                              | Create, view, reply, withdraw                         | Applicant                               | Own                                                                      | No                    |
-| Application                              | View the list and any sent application                | Membership Director, Membership support | Never a draft, never their own                                           | No                    |
-| Application                              | Assign, record document findings, request information | Membership Director, Membership support | Not own; still open                                                      | Yes, except to assign |
-| Application                              | Approve or decline                                    | Membership Director                     | Not own; evidence complete to approve. Board to confirm in writing (D10) | Yes                   |
-| Application                              | View totals by result                                 | President, Vice President, Board member | No names, references or reasons                                          | No                    |
-| Profile                                  | View, edit ordinary fields                            | Member                                  | Own                                                                      | No                    |
-| Profile                                  | Edit ordinary fields for a member                     | Membership Director, Membership support | At the member's request or for authorised clean-up                       | Yes                   |
-| Credential, Global ID, eligibility, tier | Request a change                                      | Member                                  | Own                                                                      | Yes                   |
-| Credential, Global ID, eligibility, tier | Approve a change                                      | Membership Director                     | Not own; verified evidence                                               | Yes                   |
-| Identity                                 | Link or merge records                                 | Membership Director                     | Reviewed evidence, never name or email alone                             | Yes                   |
-| Chapter status                           | Suspend, lift or close                                | Not decided (D28)                       |                                                                          | Yes                   |
-| Global report, Master List               | Upload and preview                                    | Membership Director                     | Holding area only                                                        | No                    |
-| Global report, Master List               | Approve import                                        | Membership Director                     | Preview reviewed; no unresolved row included                             | Yes                   |
-| Member list                              | Export                                                | Membership Director                     | Needed fields only                                                       | Yes                   |
-| Directory                                | Search                                                | Member                                  | Active; approved fields and contact choices only (D05)                   | No                    |
+| Resource                                 | Action                                                | Who                                     | Condition                                                                                | Reason                |
+| ---------------------------------------- | ----------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------- |
+| Application                              | Create, view, reply, withdraw                         | Applicant                               | Own                                                                                      | No                    |
+| Application                              | View the list and any sent application                | Membership Director, Membership support | Never a draft, never their own                                                           | No                    |
+| Application                              | Assign, record document findings, request information | Membership Director, Membership support | Not own; still open                                                                      | Yes, except to assign |
+| Application                              | Approve or decline                                    | Membership Director                     | Not own; evidence complete to approve. Board to confirm in writing (D10)                 | Yes                   |
+| Application                              | View totals by result                                 | President, Vice President, Board member | No names, references or reasons                                                          | No                    |
+| Profile                                  | View, edit ordinary fields                            | Member                                  | Own                                                                                      | No                    |
+| Profile                                  | Edit ordinary fields for a member                     | Membership Director, Membership support | At the member's request or for authorised clean-up                                       | Yes                   |
+| Credential, Global ID, eligibility, tier | Request a change                                      | Member                                  | Own                                                                                      | Yes                   |
+| Credential, Global ID, eligibility, tier | Approve a change                                      | Membership Director                     | Not own; verified evidence                                                               | Yes                   |
+| Identity                                 | Link or merge records                                 | Membership Director                     | Reviewed evidence, never name or email alone                                             | Yes                   |
+| Chapter status                           | Suspend, lift or close                                | Not decided (D28)                       |                                                                                          | Yes                   |
+| Global report, Master List               | Upload, match columns, view the check, cancel         | Membership Director, Membership support | Holding area only                                                                        | To cancel             |
+| Global report, Master List               | Leave a row out                                       | Membership Director, Membership support | Before approval                                                                          | Yes                   |
+| Global report, Master List               | Say who a row is, or that it is a new person          | Membership Director                     | Reviewed evidence, never name or email alone                                             | Yes                   |
+| Global report, Master List               | Approve import                                        | Membership Director                     | Never a file they uploaded; own record left out; no unresolved row included. Draft (D15) | Yes                   |
+| Global report, Master List               | Download the log                                      | Membership Director                     | No names or emails                                                                       | Yes                   |
+| Member list                              | Export                                                | Membership Director                     | Needed fields only                                                                       | Yes                   |
+| Directory                                | Search                                                | Member                                  | Active; approved fields and contact choices only (D05)                                   | No                    |
 
 ### Fees, payments and reconciliation
 
@@ -106,17 +109,18 @@ A person may hold more than one role, such as member and Finance Director. Roles
 
 ### Private files
 
-Built in P09. Every opening is recorded. A person's own files also open for that person. Draft, like the rest of this page (D15).
+Built in P09, with import files added in P12. Every opening is recorded. A person's own files also open for that person. Draft, like the rest of this page (D15).
 
-| File                                   | Add                       | Staff who may open it                            |
-| -------------------------------------- | ------------------------- | ------------------------------------------------ |
-| Credential, application or ID evidence | Applicant, Member         | Membership Director, Membership support          |
-| Headshot                               | Applicant, Member         | Membership Director, Membership support          |
-| Minutes                                | Secretary                 | Secretary, President. Wider access waits for D14 |
-| Bank statement                         | Finance Director          | Finance Director                                 |
-| Evidence for matching a transfer       | Finance Director          | Finance Director, President                      |
-| Receipt                                | Nobody. The portal itself | Finance Director                                 |
-| Certificate                            | Nobody. The portal itself | Education Director, Education team               |
+| File                                   | Add                                     | Staff who may open it                            |
+| -------------------------------------- | --------------------------------------- | ------------------------------------------------ |
+| Credential, application or ID evidence | Applicant, Member                       | Membership Director, Membership support          |
+| Headshot                               | Applicant, Member                       | Membership Director, Membership support          |
+| Minutes                                | Secretary                               | Secretary, President. Wider access waits for D14 |
+| Bank statement                         | Finance Director                        | Finance Director                                 |
+| Evidence for matching a transfer       | Finance Director                        | Finance Director, President                      |
+| File to import                         | Membership Director, Membership support | Membership Director                              |
+| Receipt                                | Nobody. The portal itself               | Finance Director                                 |
+| Certificate                            | Nobody. The portal itself               | Education Director, Education team               |
 
 The super admin cannot open any of them.
 

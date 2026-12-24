@@ -144,12 +144,13 @@ An unknown email address is recorded as "unknown", never as typed. Repeated refu
 
 Tables in the `pgboss` schema belong to the job library and are not described here. Every payload is one internal ID.
 
-| Queue                           | Payload           | Purpose                                                                        |
-| ------------------------------- | ----------------- | ------------------------------------------------------------------------------ |
-| `message.send`                  | `notificationId`  | Send one message by email                                                      |
-| `file.check`, `file.erase`      | `fileId`          | Check a quarantined file. Erase a removed one                                  |
-| `import.run`, `document.create` | An ID             | Reserved. Refused until P12, P21 and P29                                       |
-| `email.send`                    | **P**, **S** text | Emails queued before P09. Finished by the worker, never added to. Remove later |
+| Queue                      | Payload           | Purpose                                                                        |
+| -------------------------- | ----------------- | ------------------------------------------------------------------------------ |
+| `message.send`             | `notificationId`  | Send one message by email                                                      |
+| `file.check`, `file.erase` | `fileId`          | Check a quarantined file. Erase a removed one                                  |
+| `import.run`               | An ID             | Checks an import. Safe to repeat                                               |
+| `document.create`          | An ID             | Reserved. Refused until P21 and P29                                            |
+| `email.send`               | **P**, **S** text | Emails queued before P09. Finished by the worker, never added to. Remove later |
 
 Unsent jobs are kept for 14 days and finished ones for a day. After the last attempt a job moves to `<queue>.failed` and stays 90 days
 (3 for `email.send`). Only our own short code is kept as the reason, never the provider's words.
@@ -160,17 +161,17 @@ Unsent jobs are kept for 14 days and finished ones for a day. After the last att
 
 Details of a private file. The file itself lives in private storage. A file is checked once, and the row is never deleted. Serves SEC-07.
 
-| Column                                              | Meaning                                                                     |
-| --------------------------------------------------- | --------------------------------------------------------------------------- |
-| `id`, `storage_key`                                 | Key, and the unique place in storage                                        |
-| `kind`                                              | One of the six kinds. Empty for rows made before P09, which nobody can open |
-| `original_name`                                     | **P** Name when uploaded                                                    |
-| `content_type`, `byte_size`, `sha256`               | Type, size and fingerprint                                                  |
-| `scan_status`                                       | pending, clean or rejected                                                  |
-| `uploaded_by`, `created_at`                         | Who and when                                                                |
-| `checked_at`, `refusal`                             | When it was checked, and why it was refused                                 |
-| `released_type`, `released_size`, `released_sha256` | The file people can open. A redrawn headshot differs from the upload        |
-| `removed_at`, `remove_reason`                       | The file was refused, or removed for a reason given. This row stays         |
+| Column                                              | Meaning                                                                       |
+| --------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `id`, `storage_key`                                 | Key, and the unique place in storage                                          |
+| `kind`                                              | One of the seven kinds. Empty for rows made before P09, which nobody can open |
+| `original_name`                                     | **P** Name when uploaded                                                      |
+| `content_type`, `byte_size`, `sha256`               | Type, size and fingerprint                                                    |
+| `scan_status`                                       | pending, clean or rejected                                                    |
+| `uploaded_by`, `created_at`                         | Who and when                                                                  |
+| `checked_at`, `refusal`                             | When it was checked, and why it was refused                                   |
+| `released_type`, `released_size`, `released_sha256` | The file people can open. A redrawn headshot differs from the upload          |
+| `removed_at`, `remove_reason`                       | The file was refused, or removed for a reason given. This row stays           |
 
 ### `notification`
 
@@ -397,6 +398,82 @@ Append-only. Kept apart from the evidence, so a claim never looks verified.
 | `id`, `evidence_id`          | Keys                                   |
 | `outcome`, `reason`          | accepted, rejected or unclear, and why |
 | `reviewed_by`, `reviewed_at` | Who and when. Never the applicant      |
+
+## Imports
+
+A holding area. Nothing here is a member record, and nothing leaves it before an approval. **It holds personal data**, for a period that waits
+for D21.
+
+### `import_batch`
+
+One file to import. Serves MEM-07, MIG-03.
+
+| Column                       | Meaning                                                                                                    |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `id`, `reference`            | Key, and the name people use                                                                               |
+| `source`                     | `master_list` or `global_report`                                                                           |
+| `file_id`, `file_sha256`     | The private file and its fingerprint. The same file cannot be open or committed twice                      |
+| `version_label`, `file_date` | What the sender calls this version, and the day it describes                                               |
+| `status`                     | `uploaded`, `checking`, `failed`, `review`, `committed` or `cancelled`. Only the listed steps are possible |
+| `problem`                    | Why the whole file could not be read                                                                       |
+| `uploaded_by`                | Can never approve it                                                                                       |
+| `created_at`, `updated_at`   | Times                                                                                                      |
+
+### `import_check`
+
+Append-only. One dry run. The highest number counts. Serves MIG-03.
+
+| Column                         | Meaning                                              |
+| ------------------------------ | ---------------------------------------------------- |
+| `id`, `import_id`, `number`    | Keys, and the number from 1                          |
+| `columns`                      | Our fields and the headings chosen for them          |
+| `ignored`                      | Headings nobody chose. Their contents are not copied |
+| `date_format`                  | Order of day and month, chosen by a person           |
+| `requested_by`, `requested_at` | Who and when                                         |
+
+### `import_row`
+
+Append-only. One row as one dry run read it. A proposal, never a fact. Serves MEM-08.
+
+| Column                         | Meaning                                                                      |
+| ------------------------------ | ---------------------------------------------------------------------------- |
+| `id`, `check_id`, `row_number` | Keys, and the row number a spreadsheet shows                                 |
+| `data`                         | **P** The chosen columns only                                                |
+| `result`                       | `ready`, `no_change`, `duplicate`, `conflict`, `held` or `rejected`          |
+| `reasons`, `notes`             | Codes for why, and for what else is worth knowing                            |
+| `member_id`                    | Found by an exact Chapter ID or a verified Global ID only                    |
+| `candidates`                   | People who may be the same, with the reasons and the confidence. A hint only |
+
+### `import_row_decision`
+
+Append-only. What a reviewer said about a row. The newest counts. Serves MEM-08.
+
+| Column                               | Meaning                                    |
+| ------------------------------------ | ------------------------------------------ |
+| `id`, `row_id`                       | Keys                                       |
+| `decision`                           | `same_person`, `new_person` or `leave_out` |
+| `member_id`                          | Who it is, for `same_person`               |
+| `reason`, `decided_by`, `decided_at` | Why, who and when                          |
+
+### `import_commit`
+
+Append-only. The approval, once for each import. Serves MIG-03.
+
+| Column                                 | Meaning                                                   |
+| -------------------------------------- | --------------------------------------------------------- |
+| `id`, `import_id`, `check_id`          | Keys, and the exact dry run that was approved             |
+| `reason`, `approved_by`, `approved_at` | Why, who and when. Never the person who uploaded the file |
+
+### `import_row_outcome`
+
+Append-only. What happened to every row, so that totals add up. Serves MIG-03.
+
+| Column                | Meaning                                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------------------ |
+| `row_id`, `commit_id` | Keys                                                                                                   |
+| `outcome`             | `member_created`, `chapter_id_added`, `global_id_linked`, `status_recorded`, `no_change` or `left_out` |
+| `why`                 | Why a row was left out                                                                                 |
+| `member_id`           | The member concerned                                                                                   |
 
 ## Finance
 

@@ -10,8 +10,8 @@ export const queues = {
   'message.send': z.object({ notificationId: id }),
   'file.check': z.object({ fileId: id }),
   'file.erase': z.object({ fileId: id }),
-  /** Reserved, so that they follow the same rules. Opened by the steps that build them (P12, P21, P29). */
   'import.run': z.object({ importId: id }),
+  /** Reserved, so that it follows the same rules. Opened by the steps that build it (P21, P29). */
   'document.create': z.object({ documentId: id }),
   /** Emails queued before P09. The worker finishes them; nothing new is added. Remove after release 1A. */
   'email.send': z.object({
@@ -27,11 +27,7 @@ export type JobData<Q extends QueueName> = z.infer<(typeof queues)[Q]>;
 export const queueNames = Object.keys(queues) as QueueName[];
 export const failedQueue = (name: QueueName) => `${name}.failed`;
 
-const notOpen: ReadonlySet<QueueName> = new Set<QueueName>([
-  'import.run',
-  'document.create',
-  'email.send',
-]);
+const notOpen: ReadonlySet<QueueName> = new Set<QueueName>(['document.create', 'email.send']);
 export const acceptsJobs = (name: QueueName) => !notOpen.has(name);
 
 const day = 24 * 60 * 60;

@@ -26,6 +26,8 @@ describe('what a file really is', () => {
     expect(detectType(drawing)).toBe('image/png');
     for (const other of [program, Buffer.from('<svg/>'), Buffer.from('<html>'), Buffer.alloc(0)])
       expect(detectType(other)).toBeNull();
+    expect(detectType(Buffer.from('Name,Email\nAda,'))).toBe('text/csv');
+    expect(detectType(Buffer.from('\n <!doctype html>'))).toBeNull();
     // A program hidden behind a comment line is not a PDF.
     expect(detectType(Buffer.concat([program, pdf()]))).toBeNull();
   });
@@ -155,10 +157,12 @@ it('keeps every period undecided until the privacy lead signs off', () => {
   expect(Object.values(keepDays).every((days) => days === null)).toBe(true);
 });
 
-it('accepts only documents and pictures, up to ten megabytes', () => {
+it('accepts only documents and pictures, up to ten megabytes, and text only for imports', () => {
   for (const kind of fileKinds) {
     expect(kindRules[kind].maxBytes).toBeLessThanOrEqual(10 * 1024 * 1024);
     for (const type of kindRules[kind].types)
-      expect(['application/pdf', 'image/jpeg', 'image/png']).toContain(type);
+      expect(
+        kind === 'import_source' ? ['text/csv'] : ['application/pdf', 'image/jpeg', 'image/png'],
+      ).toContain(type);
   }
 });

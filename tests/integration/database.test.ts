@@ -135,8 +135,7 @@ describe('job queue', () => {
     expect(await enqueue(db, 'file.erase', job, key)).toBe(false);
   });
 
-  it('keeps imports and documents closed, and adds nothing to the old email queue', async () => {
-    await expect(enqueue(db, 'import.run', { importId: randomUUID() })).rejects.toThrow('not open');
+  it('keeps documents closed, and adds nothing to the old email queue', async () => {
     await expect(enqueue(db, 'document.create', { documentId: randomUUID() })).rejects.toThrow(
       'not open',
     );

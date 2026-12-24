@@ -67,9 +67,9 @@ export const privacyWording = () => getEnv().PRIVACY_NOTICE_VERSION ?? 'placehol
 
 const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 /** Random, so it says nothing about how many people apply. No letters or numbers that look alike. */
-export function newReference(): string {
+export function newReference(prefix = 'APP'): string {
   const part = () => Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join('');
-  return `APP-${part()}-${part()}`;
+  return `${prefix}-${part()}-${part()}`;
 }
 
 /** A person can only ever act on their own application, so no command takes an application ID. */
@@ -365,13 +365,19 @@ export async function submitApplication(
 }
 
 /** People who hold a Membership role now. */
-export async function membershipTeam(tx: Executor): Promise<string[]> {
+export async function membershipTeam(
+  tx: Executor,
+  among: readonly ('membership_director' | 'membership_support')[] = [
+    'membership_director',
+    'membership_support',
+  ],
+): Promise<string[]> {
   const rows = await tx
     .selectDistinct({ userId: roleAssignment.userId })
     .from(roleAssignment)
     .where(
       and(
-        inArray(roleAssignment.role, ['membership_director', 'membership_support']),
+        inArray(roleAssignment.role, [...among]),
         isNull(roleAssignment.revokedAt),
         sql`${roleAssignment.startsAt} <= now()`,
         sql`(${roleAssignment.endsAt} is null or ${roleAssignment.endsAt} > now())`,

@@ -18,7 +18,7 @@ const jobNames: Record<QueueName, string> = {
   'message.send': 'Send a message',
   'file.check': 'Check a file',
   'file.erase': 'Erase a file',
-  'import.run': 'Run an import (not open yet)',
+  'import.run': 'Check an import',
   'document.create': 'Create a document (not open yet)',
   'email.send': 'Email from the previous version',
 };

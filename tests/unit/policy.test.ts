@@ -22,6 +22,7 @@ const membership = [
   'membership_workspace:view',
   'application_queue:view',
   'application:prepare',
+  'import:prepare',
   'credential_file:view',
   'headshot_file:view',
 ];
@@ -42,7 +43,7 @@ const matrix: Record<Role, string[]> = {
     'own_certificate:view',
     ...ownFiles,
   ],
-  membership_director: [...membership, 'application:decide'],
+  membership_director: [...membership, 'application:decide', 'import:approve', 'import:export'],
   membership_support: membership,
   finance_director: [
     'finance_workspace:view',

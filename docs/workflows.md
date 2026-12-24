@@ -40,10 +40,10 @@ Owner: Membership Director. Requirements MEM-05 to MEM-12, FIN-01, MIG-03. Propo
 ```mermaid
 flowchart TD
   A[Approved Master List and payment history] --> B[Dry run in a holding area]
-  B --> C{Reliable match to one person?}
+  B --> C{Clearly known or clearly new?}
   C -->|No| D[Membership review queue]
   D --> C
-  C -->|Yes| E[Import approved. Permanent Chapter ID kept or issued, rule D06]
+  C -->|Yes| E[Import approved. Permanent Chapter ID kept. New IDs wait for D06]
   G[Dated ICF Global report] --> H[Holding area. Local records are not changed]
   H --> I{Matches and agrees with the local record?}
   E --> I
@@ -186,4 +186,4 @@ stateDiagram-v2
 ```
 
 The Chapter ID survives every transition. Any transition not shown is refused. Reopening a closed membership is not defined
-(D28). Imported members enter with the status Membership approved during migration.
+(D28). Imported members enter as Pending (decision 14). Their approved status is set during the authorised migration.

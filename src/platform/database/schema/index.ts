@@ -3,6 +3,7 @@ export * from './shared';
 export * from './access-control';
 export * from './people';
 export * from './membership';
+export * from './imports';
 export * from './finance';
 export * from './education';
 export * from './governance';

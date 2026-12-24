@@ -18,6 +18,7 @@ export const keepDays: Readonly<Record<FileKind, number | null>> = {
   finance_evidence: null,
   receipt: null,
   certificate: null,
+  import_source: null,
 };
 
 /** Files past their approved period. Empty while every period is undecided. */

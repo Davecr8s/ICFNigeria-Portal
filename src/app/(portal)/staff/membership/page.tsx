@@ -55,6 +55,11 @@ export default async function MembershipWorkspacePage({
   return (
     <>
       <h1 className="text-title">{labelOf(path)}</h1>
+      <p>
+        <Link href="/staff/membership/imports" className={link}>
+          Imports: Master List and ICF Global reports
+        </Link>
+      </p>
       {!applicationsOpen() && <p>New applications are closed at the moment.</p>}
       <Card title="Needs attention">
         <ul className="grid gap-x-8 gap-y-1 sm:grid-cols-2">

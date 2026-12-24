@@ -1,7 +1,7 @@
 # ICF Nigeria Membership and Operations Portal
 
 The chapter's portal for membership, dues, professional development and governance. This repository currently holds
-the **foundation, sign-in, staff access, private files, messages, and membership applications with their review**. Payments, events and
+the **foundation, sign-in, staff access, private files, messages, membership applications with their review, and reviewed imports**. Payments, events and
 certificates are not built yet.
 
 ## Set up on your computer

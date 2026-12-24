@@ -48,6 +48,12 @@ export const protectedRoutes = [
     anyOf: ['membership_workspace:view'],
     inMenu: true,
   },
+  {
+    path: '/staff/membership/imports',
+    label: 'Imports',
+    anyOf: ['import:prepare'],
+    inMenu: false,
+  },
   { path: '/staff/finance', label: 'Finance', anyOf: ['finance_workspace:view'], inMenu: true },
   {
     path: '/staff/education',
@@ -93,6 +99,7 @@ export const openRoutes = [
   '/api/health',
   '/api/session',
   '/api/files',
+  '/api/imports',
   '/api/join',
   '/api/files/[id]',
   '/api/auth/[...all]',
@@ -111,7 +118,7 @@ const reachable = (actor: Actor, route: Route, answer = 'allowed') =>
 
 export function staffWorkspaces(actor: Actor) {
   return protectedRoutes.filter(
-    (route) => route.path.startsWith('/staff/') && reachable(actor, route),
+    (route) => route.path.startsWith('/staff/') && route.inMenu && reachable(actor, route),
   );
 }
 

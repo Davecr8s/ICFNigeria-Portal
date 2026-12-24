@@ -32,6 +32,7 @@ const schema = z
       .union([z.literal(''), z.string().regex(/^[\w.-]{1,40}$/)])
       .optional()
       .transform((value) => value || undefined),
+    IMPORTS_MODE: z.enum(['closed', 'open']).default('closed'),
     WEBSITE_URL: publicLink,
     JOIN_URL: publicLink,
     RENEW_URL: publicLink,
@@ -70,6 +71,13 @@ const schema = z
       };
       for (const [name, value] of Object.entries(needed))
         if (!value) reject(name, 'is required before applications can open');
+    }
+
+    // An imported file holds many people's details, so it needs real storage and a real scanner.
+    if (deployed && env.IMPORTS_MODE === 'open') {
+      if (env.STORAGE_MODE === 'disabled')
+        reject('STORAGE_MODE', 'is required before imports open');
+      if (env.SCAN_MODE === 'disabled') reject('SCAN_MODE', 'is required before imports open');
     }
 
     if (env.APP_ENV === 'production') {

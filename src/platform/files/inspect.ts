@@ -13,7 +13,18 @@ export function detectType(bytes: Uint8Array): FileType | null {
   if (startsWith(bytes, [0x25, 0x50, 0x44, 0x46, 0x2d])) return 'application/pdf';
   if (startsWith(bytes, [0xff, 0xd8, 0xff])) return 'image/jpeg';
   if (startsWith(bytes, png)) return 'image/png';
-  return null;
+  // Web pages and drawings are text too, but never a table.
+  return /^\s*[^\s<]/.test(readText(bytes) ?? '') ? 'text/csv' : null;
+}
+
+/** Plain UTF-8 text without the control characters that programs and other formats contain. */
+export function readText(bytes: Uint8Array): string | null {
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text) ? null : text;
+  } catch {
+    return null;
+  }
 }
 
 export function extensionMatches(name: string, type: FileType): boolean {
@@ -58,6 +69,8 @@ async function inspectImage(bytes: Uint8Array, type: FileType): Promise<Refusal 
 
 export async function inspect(bytes: Uint8Array, type: FileType): Promise<Refusal | null> {
   if (detectType(bytes) !== type) return 'wrong_type';
+  // Text cannot run. Its rows are checked by the import that uses it.
+  if (type === 'text/csv') return null;
   return type === 'application/pdf' ? inspectPdf(bytes) : inspectImage(bytes, type);
 }
 

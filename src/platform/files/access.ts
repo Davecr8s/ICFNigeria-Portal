@@ -10,6 +10,7 @@ import {
   applicationEvidence,
   bankStatement,
   certificate,
+  importBatch,
   invoice,
   member,
   memberProfile,
@@ -137,6 +138,18 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
           .innerJoin(registration, eq(registration.id, certificate.registrationId))
           .innerJoin(member, eq(member.id, registration.memberId))
           .where(eq(certificate.fileId, id)),
+    },
+  ],
+  import_source: [
+    {
+      staff: 'import:approve',
+      find: async (db, id) =>
+        (
+          await db
+            .select({ id: importBatch.id })
+            .from(importBatch)
+            .where(eq(importBatch.fileId, id))
+        ).map(() => ({ ownerId: null })),
     },
   ],
 };

@@ -8,6 +8,7 @@ export const fileKinds = [
   'finance_evidence',
   'receipt',
   'certificate',
+  'import_source',
 ] as const;
 export type FileKind = (typeof fileKinds)[number];
 
@@ -15,6 +16,7 @@ export const fileTypes = {
   'application/pdf': { name: 'PDF', extensions: ['pdf'] },
   'image/jpeg': { name: 'JPG', extensions: ['jpg', 'jpeg'] },
   'image/png': { name: 'PNG', extensions: ['png'] },
+  'text/csv': { name: 'CSV', extensions: ['csv'] },
 } as const;
 export type FileType = keyof typeof fileTypes;
 
@@ -26,6 +28,8 @@ export interface KindRule {
   /** Technical defaults, not ICF Nigeria decisions. */
   maxBytes: number;
   types: readonly FileType[];
+  /** Extra help beside the file field. */
+  hint?: string;
   /** Who may add one. Null means that only the portal itself creates it. */
   upload: Permission | null;
   /** Drawn again as a new image, which drops hidden details such as the place it was taken. */
@@ -69,6 +73,13 @@ export const kindRules: Readonly<Record<FileKind, KindRule>> = {
     maxBytes: 10 * megabyte,
     types: ['application/pdf'],
     upload: null,
+  },
+  import_source: {
+    label: 'File to import',
+    maxBytes: 5 * megabyte,
+    types: ['text/csv'],
+    hint: 'In Excel, choose Save As, then "CSV UTF-8".',
+    upload: 'import:prepare',
   },
 };
 export const largestFile = Math.max(...fileKinds.map((kind) => kindRules[kind].maxBytes));

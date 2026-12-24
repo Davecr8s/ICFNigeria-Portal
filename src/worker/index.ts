@@ -1,3 +1,4 @@
+import { createImportRun } from '@/modules/membership';
 import { getEnv } from '@/platform/config/env';
 import { checkStartup } from '@/platform/config/startup';
 import { getDatabase } from '@/platform/database/client';
@@ -40,6 +41,11 @@ await runQueue(
   boss,
   'file.erase',
   storageReady(env) ? createFileErase(db, createStorage(env)) : notConfigured,
+);
+await runQueue(
+  boss,
+  'import.run',
+  storageReady(env) ? createImportRun(db, createStorage(env)) : notConfigured,
 );
 // Emails queued by the version before P09.
 await runQueue(boss, 'email.send', async ({ to, subject, text }, jobId) => {

@@ -47,7 +47,14 @@ export async function keepHouse(
           order by f.created_at limit 200`)
       : { rows: [] };
     for (const { id } of files.rows) await enqueue(tx, 'file.check', { fileId: id });
+    const imports = await tx.execute<{ id: string }>(sql`
+      select b.id from import_batch b
+      where b.status = 'checking' and b.updated_at < now() - interval '1 minute'
+        and not ${hasJob('import.run', 'importId', sql`b.id`)}
+      order by b.created_at limit 20`);
+    for (const { id } of imports.rows) await enqueue(tx, 'import.run', { importId: id });
     return {
+      importsQueued: imports.rows.length,
       messagesFailed: failed.rowCount ?? 0,
       messagesQueued: messages.rows.length,
       filesQueued: files.rows.length,

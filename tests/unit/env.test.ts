@@ -26,6 +26,7 @@ describe('parseEnv', () => {
         STORAGE_MODE: 'disabled',
         SCAN_MODE: 'disabled',
         APPLICATIONS_MODE: 'closed',
+        IMPORTS_MODE: 'closed',
       });
     }
     expect(
@@ -46,6 +47,15 @@ describe('parseEnv', () => {
       expect(() => parseEnv({ ...opening, [name]: undefined }), name).toThrow(
         `${name}: is required`,
       );
+  });
+
+  it('opens imports outside this computer only with storage and scanning', () => {
+    expect(parseEnv({ ...base, IMPORTS_MODE: 'open' }).IMPORTS_MODE).toBe('open');
+    for (const settings of [staging, production])
+      for (const name of ['STORAGE_MODE', 'SCAN_MODE'])
+        expect(() => parseEnv({ ...settings, IMPORTS_MODE: 'open' })).toThrow(
+          `${name}: is required before imports open`,
+        );
   });
 
   it('treats an empty public link as not confirmed', () => {

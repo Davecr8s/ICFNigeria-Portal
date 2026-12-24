@@ -23,12 +23,15 @@ export function UploadForm({
   kind,
   attach,
   children,
+  added = 'Added to the list above.',
 }: {
   kind: FileKind;
   /** Links the stored file to a record. Receives `file` and the values of `children`. */
   attach?: (state: FormState, form: FormData) => Promise<FormState>;
   /** Extra fields for `attach`. */
   children?: ReactNode;
+  /** Shown when `attach` has worked. */
+  added?: string;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string>();
@@ -77,7 +80,7 @@ export function UploadForm({
       {children}
       <Field
         label={rule.label}
-        hint={`${list}, up to ${rule.maxBytes / 1024 / 1024} MB. It is checked before anyone can open it.`}
+        hint={`${list}, up to ${rule.maxBytes / 1024 / 1024} MB. ${rule.hint ? `${rule.hint} ` : ''}It is checked before anyone can open it.`}
         error={error}
         name="file"
         type="file"
@@ -87,12 +90,7 @@ export function UploadForm({
         required
       />
       <div role="status" className="empty:hidden">
-        {done && (
-          <Alert
-            tone="success"
-            title={attach ? 'Added to the list above.' : 'Received. It is being checked.'}
-          />
-        )}
+        {done && <Alert tone="success" title={attach ? added : 'Received. It is being checked.'} />}
       </div>
       <Button type="submit" disabled={pending}>
         {pending ? 'Sending…' : 'Send file'}

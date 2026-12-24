@@ -2,6 +2,39 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 24 December 2026: P12 imports
+
+**Done:** Membership can add a CSV of the Chapter Master List or a dated ICF Global report, match its columns and have every row checked in a
+holding area. The Director decides about possible duplicates, approves someone else's file with a reason, sees totals that add up and downloads the
+log. See [decision 14](decisions/0014-imports.md). Added migration `0008` and the setting `IMPORTS_MODE`, closed by default. No new package.
+
+**Verified on this computer (UAT-MEM-07, UAT-MEM-08 and part of UAT-MIG-03, developer checks only, invented data):** format, lint, type check,
+259 unit tests (51 new), 300 database tests (23 new), 89 browser tests (3 new), build and dependency audit (0 vulnerabilities).
+Covered: conflicting, missing, duplicate and repeated rows; the same file and the same rows again; two approvals at once, and two files with one
+Chapter ID; a record that changed after the check; an older report; the approver's own file and own record; every role and a visitor; damaged,
+disguised and oversized files; formulas in a download; a repeated and a lost job; 5,000 rows. Members, invoices and terms stayed as they were
+unless a row was approved. An axe scan of six screens at 390, 768 and 1440 pixels found no violations. Screenshots are in `docs/evidence/p12`.
+
+**Upgrade from P11, rehearsed:** no existing record changed. Of P11's 277 database tests, 275 passed on the new tables. The other two failed for
+known reasons: one counts protected tables, now 29 instead of 24, and one needs a setup step that the rehearsal leaves out. The local development
+database was then upgraded with every existing record unchanged.
+
+**Tests changed on purpose:** plain text is now an accepted type, for import files only; the job queue for imports is open; the staging start-up
+test closes imports, as it already did for applications.
+
+**Fixed on the way:** status labels in tables no longer break inside a word.
+
+**Not verified:** any real file or format, any server, CI on GitHub, screen readers, a real phone, and browsers other than Chromium. Going back to
+P11 was not rehearsed; decision 14 gives the steps. No acceptance test has been run.
+
+**Limits:** two member records cannot be joined (P13). Payment history is not imported (P23). A commit cannot be undone in the portal. Production
+refuses to commit a Master List until P38. The holding area has no deletion date until D21.
+
+**Decisions needed:** D04 for the real files, D06 for new Chapter IDs and who receives one, D15 for who uploads and approves, D03 and D28 for
+statuses in the list, D21 for retention.
+
+**Suggested next step:** P13, identity and evidence. It needs D06.
+
 ## 24 December 2026: P11 application review
 
 **Done:** Membership has a searchable list with a "Needs attention" count, and a review page with answers, documents, possible duplicates, versions

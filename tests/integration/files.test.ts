@@ -69,6 +69,7 @@ describe('adding a file', () => {
       finance_evidence: ['finance_director'],
       receipt: [],
       certificate: [],
+      import_source: ['membership_director', 'membership_support'],
     };
     for (const kind of fileKinds)
       for (const role of roles) {

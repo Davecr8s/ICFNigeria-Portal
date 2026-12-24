@@ -15,7 +15,7 @@ export type Tone = keyof typeof tones;
 export function Chip({ tone, icon, children }: { tone: Tone; icon?: IconName; children: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-control border px-2 py-0.5 text-sm font-semibold ${tones[tone].color}`}
+      className={`inline-flex items-center gap-1.5 rounded-control border px-2 py-0.5 text-sm font-semibold wrap-normal ${tones[tone].color}`}
     >
       <Icon name={icon ?? tones[tone].icon} className="size-4" />
       {children}

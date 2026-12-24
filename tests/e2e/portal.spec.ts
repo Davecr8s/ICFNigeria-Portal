@@ -15,8 +15,8 @@ const member = [
 const allowed: Record<Role, string[]> = {
   applicant: ['/application', '/application/form'],
   member,
-  membership_director: ['/staff', '/staff/membership'],
-  membership_support: ['/staff', '/staff/membership'],
+  membership_director: ['/staff', '/staff/membership', '/staff/membership/imports'],
+  membership_support: ['/staff', '/staff/membership', '/staff/membership/imports'],
   finance_director: ['/staff', '/staff/finance'],
   education_director: ['/staff', '/staff/education'],
   education_team: ['/staff', '/staff/education'],
@@ -38,7 +38,8 @@ test('visitors are refused every protected page', async ({ request }) => {
 for (const role of roles) {
   test(`${role} opens only its own pages, and its menu matches`, async ({ page }) => {
     await signInAs(page.request, role);
-    const workspaces = allowed[role].filter((path) => path.startsWith('/staff/'));
+    // A page inside a workspace is reached from it, not from staff home.
+    const workspaces = allowed[role].filter((path) => /^\/staff\/[a-z]+$/.test(path));
     for (const { path } of protectedRoutes) {
       const response = await page.request.get(path, { maxRedirects: 0 });
       const location = response.headers().location;

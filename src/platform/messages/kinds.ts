@@ -137,6 +137,14 @@ export const messageKinds = {
     heading: 'An applicant has replied to a request for information',
     paragraphs: ['Open the Membership workspace to see the reply.'],
   },
+  'import.checked': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: false,
+    subject: 'An import is ready for review',
+    heading: 'An import has been checked and is ready for review',
+    paragraphs: ['Open Imports in the Membership workspace to see it.'],
+  },
   'access.invited': {
     stream: 'transactional',
     inPortal: false,

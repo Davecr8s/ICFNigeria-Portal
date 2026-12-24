@@ -61,6 +61,7 @@ export async function createSampleRecords(db: Database): Promise<boolean> {
     const staff = await sampleStaff(tx);
     const members = await sampleMembers(tx, staff);
     await sampleApplications(tx, staff, members.dayo);
+    await sampleImport(tx, staff, members);
     await sampleFinance(tx, staff, members);
     await sampleEvents(tx, staff, members);
     await sampleGovernance(tx, staff);
@@ -335,6 +336,101 @@ async function sampleApplications(tx: Transaction, staff: Staff, dayo: string) {
 }
 
 type Members = Awaited<ReturnType<typeof sampleMembers>>;
+
+/** An approved Master List: one row that changed nothing and one that was left out. */
+async function sampleImport(tx: Transaction, staff: Staff, members: Members) {
+  const name = 'master-list.csv';
+  const file = one(
+    await tx
+      .insert(s.storedFile)
+      .values({
+        kind: 'import_source',
+        storageKey: `sample/${name}`,
+        originalName: name,
+        contentType: 'text/csv',
+        byteSize: 1,
+        sha256: sha256(name),
+        uploadedBy: staff.membership_support,
+      })
+      .returning(),
+  );
+  const batch = one(
+    await tx
+      .insert(s.importBatch)
+      .values({
+        reference: `${label}-IMP-1`,
+        source: 'master_list',
+        fileId: file.id,
+        fileSha256: file.sha256,
+        versionLabel: `${label} version`,
+        fileDate: '2025-01-31',
+        uploadedBy: staff.membership_support,
+        createdAt: at('2025-02-01'),
+      })
+      .returning(),
+  );
+  const move = (status: 'checking' | 'review' | 'committed') =>
+    tx.update(s.importBatch).set({ status }).where(eq(s.importBatch.id, batch.id));
+  const check = one(
+    await tx
+      .insert(s.importCheck)
+      .values({
+        importId: batch.id,
+        number: 1,
+        columns: { chapterId: 'Chapter ID', fullName: 'Name' },
+        ignored: ['Notes'],
+        dateFormat: 'ymd',
+        requestedBy: staff.membership_support,
+      })
+      .returning(),
+  );
+  await move('checking');
+  const row = { checkId: check.id, notes: [], candidates: [] };
+  const [same, twin] = await tx
+    .insert(s.importRow)
+    .values([
+      {
+        ...row,
+        rowNumber: 2,
+        data: { chapterId: `${label}-0001`, fullName: 'Ada Example' },
+        result: 'no_change',
+        reasons: [],
+        memberId: members.ada,
+      },
+      {
+        ...row,
+        rowNumber: 3,
+        data: { chapterId: `${label}-0099`, fullName: 'Bayo Example' },
+        result: 'duplicate',
+        reasons: ['may_be_known'],
+        candidates: [{ memberId: members.bayo, reasons: ['name'], confidence: 'low' }],
+      },
+    ])
+    .returning();
+  await move('review');
+  await tx.insert(s.importRowDecision).values({
+    rowId: twin!.id,
+    decision: 'leave_out',
+    reason: `${label} reason`,
+    decidedBy: staff.membership_director,
+  });
+  const commit = one(
+    await tx
+      .insert(s.importCommit)
+      .values({
+        importId: batch.id,
+        checkId: check.id,
+        reason: `${label} approval`,
+        approvedBy: staff.membership_director,
+      })
+      .returning(),
+  );
+  await tx.insert(s.importRowOutcome).values([
+    { rowId: same!.id, commitId: commit.id, outcome: 'no_change', memberId: members.ada },
+    { rowId: twin!.id, commitId: commit.id, outcome: 'left_out', why: 'decided' },
+  ]);
+  await move('committed');
+}
 
 async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
   const board: [string, Role][] = [
