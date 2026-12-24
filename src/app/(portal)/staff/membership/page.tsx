@@ -1,83 +1,104 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { formatTime } from '@/app/format';
+import { formatDate } from '@/app/format';
 import { accessTo, labelOf } from '@/app/routes';
-import { applicationsOpen, listWaitingApplications, waitingPageSize } from '@/modules/membership';
+import {
+  applicationsOpen,
+  getApplicationForReview,
+  listApplications,
+  queueFilters,
+  queuePageSize,
+  statusName,
+} from '@/modules/membership';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
-import { buttonClass } from '@/ui/button';
+import { Card } from '@/ui/card';
+import { PageState } from '@/ui/page-state';
+import { Queue } from '@/ui/queue';
+import { queueHref, readQueueState, type SearchParams } from '@/ui/queue-state';
 import { Chip } from '@/ui/status';
-import { Table } from '@/ui/table';
+import { ApplicationReview, statusTones } from './review';
 
 export const metadata: Metadata = { title: labelOf('/staff/membership') };
+
+const path = '/staff/membership';
+const link = 'text-indigo inline-block py-1 font-semibold underline';
 
 export default async function MembershipWorkspacePage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string | string[] }>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const actor = await requirePermission(...accessTo('/staff/membership'));
-  const asked = Number((await searchParams).page ?? 1);
-  const { rows, total, page } = await listWaitingApplications(getDatabase(), actor, asked);
-  const pages = Math.max(1, Math.ceil(total / waitingPageSize));
-  const link = (target: number) => `/staff/membership?page=${target}`;
+  const actor = await requirePermission(...accessTo(path));
+  const state = readQueueState(await searchParams, queueFilters);
+
+  if (state.item) {
+    const item = await getApplicationForReview(getDatabase(), actor, state.item);
+    return (
+      <>
+        <p>
+          <Link href={queueHref(path, state, { item: undefined })} className={link}>
+            Back to the list
+          </Link>
+        </p>
+        <h1 className="text-title">Application</h1>
+        {item ? (
+          <ApplicationReview key={item.reference} item={item} />
+        ) : (
+          <PageState kind="empty" title="This application does not exist or is not yours to see" />
+        )}
+      </>
+    );
+  }
+
+  const { rows, total, needs, drafts } = await listApplications(getDatabase(), actor, state);
   return (
     <>
-      <h1 className="text-title">{labelOf('/staff/membership')}</h1>
-      <p className="max-w-prose">
-        Applications waiting for review, oldest first. Opening and deciding on an application is not
-        available yet.
-        {!applicationsOpen() && ' New applications are closed at the moment.'}
-      </p>
-      <Table
-        caption={`Applications waiting (${total})`}
+      <h1 className="text-title">{labelOf(path)}</h1>
+      {!applicationsOpen() && <p>New applications are closed at the moment.</p>}
+      <Card title="Needs attention">
+        <ul className="grid gap-x-8 gap-y-1 sm:grid-cols-2">
+          {needs.map(({ filter, count }) => (
+            <li key={filter} className="flex items-center justify-between gap-4">
+              <Link href={`${path}?status=${encodeURIComponent(filter)}`} className={link}>
+                {filter}
+              </Link>
+              <span className="tabular-nums">{count}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-muted mt-3">
+          Started but not sent: {drafts}. You can see an application once it is sent.
+        </p>
+      </Card>
+      <Queue
+        path={path}
+        title="Applications"
+        state={state}
+        statuses={queueFilters}
+        rows={rows}
+        total={total}
+        pageSize={queuePageSize}
+        rowKey={(row) => row.reference}
+        rowName={(row) => row.reference}
         columns={[
-          { header: 'Reference', cell: (row) => row.reference },
           { header: 'Name', cell: (row) => row.name },
-          {
-            header: 'Sent',
-            cell: (row) => (row.submittedAt ? formatTime(row.submittedAt) : 'Not recorded'),
-          },
+          { header: 'Last sent', cell: (row) => formatDate(row.sentAt) },
+          { header: 'Owner', cell: (row) => row.owner ?? 'Nobody yet' },
           {
             header: 'Status',
-            cell: (row) =>
-              row.status === 'submitted' ? (
-                <Chip tone="info">Waiting for review</Chip>
-              ) : (
-                <Chip tone="warning">Waiting for applicant</Chip>
-              ),
-          },
-          {
-            header: 'Check',
-            cell: (row) =>
-              row.matches ? (
-                <Chip tone="warning">Possible duplicate</Chip>
-              ) : (
-                <span className="text-muted">None found</span>
-              ),
+            cell: (row) => (
+              <span className="inline-flex flex-wrap gap-1 max-md:justify-end">
+                <Chip tone={statusTones[row.status]}>{statusName(row.status)}</Chip>
+                {row.match && <Chip tone="warning">Possible duplicate</Chip>}
+                {row.doubtful && <Chip tone="warning">Document needs attention</Chip>}
+                {row.held && <Chip tone="warning">Held: no approved fees</Chip>}
+              </span>
+            ),
           },
         ]}
-        rows={rows}
-        rowKey={(row) => row.reference}
-        empty={page > 1 ? 'There is nothing on this page.' : 'No applications are waiting.'}
+        nothingYet="No applications have been sent yet"
       />
-      {(pages > 1 || page > 1) && (
-        <nav aria-label="Pages of applications" className="flex flex-wrap items-center gap-3">
-          {page > 1 && (
-            <Link href={link(Math.min(page - 1, pages))} className={buttonClass('secondary')}>
-              Previous
-            </Link>
-          )}
-          <p>
-            Page {page} of {pages}
-          </p>
-          {page < pages && (
-            <Link href={link(page + 1)} className={buttonClass('secondary')}>
-              Next
-            </Link>
-          )}
-        </nav>
-      )}
     </>
   );
 }

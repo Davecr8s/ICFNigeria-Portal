@@ -120,11 +120,10 @@ test('a person applies on a phone: starts, leaves, resumes, sends once and follo
 
   const staff = await browser.newPage();
   await signInAs(staff.request, 'membership_support');
-  await staff.goto('/staff/membership');
+  await staff.goto(`/staff/membership?q=${reference}`);
   const waiting = staff.getByRole('row').filter({ hasText: reference });
-  while (!(await waiting.count())) await staff.getByRole('link', { name: 'Next' }).click();
   await expect(waiting).toContainText(name);
-  await expect(waiting).toContainText('Waiting for review');
+  await expect(waiting).toContainText('Awaiting review');
   await expect(staff.getByRole('main')).not.toContainText('+2348030000000');
   await staff.close();
 });

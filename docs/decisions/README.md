@@ -14,8 +14,9 @@
 | [0010 Sign-in, access approval and audit](0010-access-control.md)           | Architecture | Accepted; roles wait for D15             |
 | [0011 Private files, jobs and messages](0011-private-files-and-messages.md) | Architecture | Accepted; providers wait for D18 and D19 |
 | [0012 The membership application](0012-membership-application.md)           | Architecture | Accepted; fields wait for D05            |
+| [0013 Reviewing applications](0013-application-review.md)                   | Policy       | Accepted; Board to confirm in writing    |
 
-D22 is partly answered by record 0008. All other questions, D01 to D29, still wait for ICF Nigeria in the
+D22 is partly answered by record 0008, and D10 by record 0013 until the Board confirms it. All other questions, D01 to D29, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from
 that table, and update the affected statuses.
 

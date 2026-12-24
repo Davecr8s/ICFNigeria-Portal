@@ -21,6 +21,7 @@ const ownFiles = ['credential_file:upload', 'headshot_file:upload'];
 const membership = [
   'membership_workspace:view',
   'application_queue:view',
+  'application:prepare',
   'credential_file:view',
   'headshot_file:view',
 ];
@@ -41,7 +42,7 @@ const matrix: Record<Role, string[]> = {
     'own_certificate:view',
     ...ownFiles,
   ],
-  membership_director: membership,
+  membership_director: [...membership, 'application:decide'],
   membership_support: membership,
   finance_director: [
     'finance_workspace:view',

@@ -366,6 +366,28 @@ Serves MEM-02.
 | `reasons`                           | What agrees: global_id, email, phone, linkedin or name. Never the value |
 | `found_at`                          | When                                                                    |
 
+### `application_version`
+
+Append-only. What Membership received each time. A reply adds a version and never replaces one. Serves MEM-03.
+
+| Column                            | Meaning                                                           |
+| --------------------------------- | ----------------------------------------------------------------- |
+| `id`, `application_id`, `version` | Keys, and the number from 1                                       |
+| `answers`                         | **P** The answers as sent                                         |
+| `file_ids`                        | The documents that belonged to this version                       |
+| `note`                            | **P** The applicant's message with a reply                        |
+| `accurate_wording`, `sent_at`     | Version of the "details are true" statement, and when it was sent |
+
+### `application_assignment`
+
+Append-only. The newest row says who looks after the application. Never the applicant. Serves MEM-03.
+
+| Column                       | Meaning                         |
+| ---------------------------- | ------------------------------- |
+| `id`, `application_id`       | Keys                            |
+| `assigned_to`                | The person, or empty for nobody |
+| `assigned_by`, `assigned_at` | Who chose, and when             |
+
 ### `evidence_review`
 
 Append-only. Kept apart from the evidence, so a claim never looks verified.

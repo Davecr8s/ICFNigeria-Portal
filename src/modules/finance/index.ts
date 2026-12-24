@@ -6,3 +6,4 @@ export {
   type PaymentGateway,
   type VerifiedTransaction,
 } from './payment-gateway';
+export { joiningFeesApproved } from './fees';

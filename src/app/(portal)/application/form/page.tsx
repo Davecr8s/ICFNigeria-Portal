@@ -23,7 +23,7 @@ import { getDatabase } from '@/platform/database/client';
 import { uploadsReady } from '@/platform/files/upload';
 import { buttonClass } from '@/ui/button';
 import { Card } from '@/ui/card';
-import { Checkbox, SelectField } from '@/ui/field';
+import { Checkbox, SelectField, TextAreaField } from '@/ui/field';
 import { PageState } from '@/ui/page-state';
 import { Alert } from '@/ui/status';
 import { addDocumentAction, submitApplicationAction } from '../actions';
@@ -52,9 +52,13 @@ export default async function ApplicationFormPage({
   const actor = await requirePermission(...accessTo('/application/form'));
   const own = await getOwnApplication(getDatabase(), actor);
   // A withdrawn application can be followed by a new one. Any other that was sent cannot be changed here.
-  if (own && own.status !== 'draft' && own.status !== 'withdrawn') redirect('/application');
-  if (!applicationsOpen()) redirect('/application');
-  const draft = own?.status === 'draft' ? own : null;
+  const replying = own?.status === 'information_requested';
+  if (own && !replying && own.status !== 'draft' && own.status !== 'withdrawn')
+    redirect('/application');
+  // Closing applications does not stop anyone answering a question from Membership.
+  if (!applicationsOpen() && !replying) redirect('/application');
+  const draft = own && own.status !== 'withdrawn' ? own : null;
+  const request = replying && own.timeline.findLast((entry) => entry.request)?.request;
 
   const answers = draft?.answers ?? {};
   const version = draft?.version ?? '';
@@ -63,14 +67,22 @@ export default async function ApplicationFormPage({
   const asked = steps.find((step) => step === wanted);
   // Later steps need the earlier ones. Without a choice, the person continues where they stopped.
   const reachable = missing[0] ? steps.indexOf(missing[0]) : steps.length - 1;
-  const resume = missing[0] ?? (draft?.documents.length ? 'review' : 'documents');
+  const resume = replying
+    ? 'about'
+    : (missing[0] ?? (draft?.documents.length ? 'review' : 'documents'));
   const step = asked && steps.indexOf(asked) <= reachable ? asked : resume;
   const number = steps.indexOf(step) + 1;
   const previous = steps[number - 2];
 
   const documents = draft?.documents ?? [];
   const present = documents.filter((file) => !file.removedAt);
+  const unsent = present.filter((file) => !file.sent);
   const needed = needsDocument(answers);
+
+  // The other two were agreed when the application was first sent.
+  const statements = Object.entries(declarationWords).filter(
+    ([name]) => !replying || name === 'accurate',
+  );
 
   return (
     <>
@@ -87,6 +99,12 @@ export default async function ApplicationFormPage({
           </p>
         )}
       </div>
+
+      {request && (
+        <Alert tone="info" title="Membership asked for this">
+          <p className="wrap-anywhere whitespace-pre-line">{request}</p>
+        </Alert>
+      )}
 
       {step === 'about' && (
         <AboutForm key={version} version={version} answers={answers} countries={countries} />
@@ -113,7 +131,7 @@ export default async function ApplicationFormPage({
             <DocumentList documents={documents} editable />
           </Card>
           {present.some((file) => file.status === 'pending') && <RefreshWhileChecking />}
-          {present.length < documentLimit && (
+          {unsent.length < documentLimit && (
             <Card title="Add a document">
               {uploadsReady() ? (
                 <UploadForm kind="credential" attach={addDocumentAction}>
@@ -146,7 +164,8 @@ export default async function ApplicationFormPage({
       {step === 'review' && draft && (
         <>
           <p className="max-w-prose">
-            Check your answers. You cannot change them after you send your application.
+            Check your answers. You cannot change them after you send your{' '}
+            {replying ? 'reply' : 'application'}.
           </p>
           <Card title={titles.about}>
             <AnswerList part="about" answers={answers} />
@@ -166,7 +185,7 @@ export default async function ApplicationFormPage({
               Change your documents
             </Link>
           </Card>
-          <Card title="Send your application">
+          <Card title={replying ? 'Send your reply' : 'Send your application'}>
             {draft.problem ? (
               <div className="grid justify-items-start gap-4">
                 <Alert tone="warning" title={problemMessages[draft.problem]} />
@@ -180,9 +199,19 @@ export default async function ApplicationFormPage({
             ) : (
               <div className="grid gap-5">
                 <PrivacyNote />
-                <ActionForm action={submitApplicationAction} submit="Send application">
+                <ActionForm
+                  action={submitApplicationAction}
+                  submit={replying ? 'Send reply' : 'Send application'}
+                >
                   <input type="hidden" name="version" value={version} />
-                  {Object.entries(declarationWords).map(([name, { text }]) => (
+                  {replying && (
+                    <TextAreaField
+                      label="Message to Membership (optional)"
+                      name="note"
+                      maxLength={2000}
+                    />
+                  )}
+                  {statements.map(([name, { text }]) => (
                     <Checkbox key={name} name={name} label={text} required />
                   ))}
                 </ActionForm>

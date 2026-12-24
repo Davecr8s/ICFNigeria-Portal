@@ -110,9 +110,21 @@ export async function recordMatches(
       reasons: compare(applicant, known(row.answers, row.email)),
     })),
   ].filter(({ reasons }) => reasons.length > 0);
-  if (found.length)
+  // A reply is compared again. What was already noted is not noted twice.
+  const noted = await tx
+    .select()
+    .from(applicationMatch)
+    .where(eq(applicationMatch.applicationId, target.id));
+  const keyOf = (match: {
+    memberId?: string | null;
+    otherApplicationId?: string | null;
+    reasons: string[];
+  }) => [match.memberId ?? match.otherApplicationId, ...match.reasons].join();
+  const before = new Set(noted.map(keyOf));
+  const added = found.filter((match) => !before.has(keyOf(match)));
+  if (added.length)
     await tx
       .insert(applicationMatch)
-      .values(found.map((match) => ({ ...match, applicationId: target.id })));
-  return found.length;
+      .values(added.map((match) => ({ ...match, applicationId: target.id })));
+  return added.length;
 }

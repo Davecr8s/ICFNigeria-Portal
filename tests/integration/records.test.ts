@@ -179,7 +179,7 @@ describe('structure', () => {
         'approval_decision',
       ]),
     );
-    expect(fixed.length).toBe(22);
+    expect(fixed.length).toBe(24);
   });
 
   it('protects history from the owner role too', async () => {
@@ -200,6 +200,8 @@ describe('structure', () => {
       'update optional_message_choice set agreed = true',
       `update application_declaration set wording = 'other'`,
       'delete from application_match',
+      `update application_version set answers = '{}'`,
+      'delete from application_assignment',
       `update application set reference = 'other'`,
     ])
       expect(message(await owner.query(statement).catch((error: unknown) => error))).toMatch(
@@ -325,6 +327,16 @@ describe('applications', () => {
       'agreeing after submission',
       'when the application is first sent',
       `insert into application_declaration (application_id, statement, wording) values (${application('declined')}, 'accurate', 'x')`,
+    ],
+    [
+      'a version recorded after sending',
+      'only while the applicant is sending',
+      `insert into application_version (application_id, version, answers, file_ids, accurate_wording) values (${application('submitted')}, 2, '{}', '[]', 'x')`,
+    ],
+    [
+      'looking after your own application',
+      'their own application',
+      `insert into application_assignment (application_id, assigned_to, assigned_by) values (${application('submitted')}, ${applicant}, ${director})`,
     ],
     [
       'a match with itself',

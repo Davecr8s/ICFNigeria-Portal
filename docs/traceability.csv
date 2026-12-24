@@ -1,7 +1,7 @@
 requirement_id,title,owner_proposed,phase,playbook_steps,test_id,status,evidence,result
 MEM-01,"Online application with profile, credentials, documents and verified email",Membership Director,1A,P10,UAT-MEM-01,Partial,tests/integration/applications.test.ts; tests/e2e/application.spec.ts; tests/unit/application-fields.test.ts,Not run
 MEM-02,New application alerts Membership by email and in a work queue,Membership Director,1A,P10,UAT-MEM-02,Partial,tests/integration/applications.test.ts; tests/e2e/application.spec.ts; tests/unit/application-fields.test.ts,Not run
-MEM-03,"Eligibility review: approve, decline or request information, with a reason",Membership Director,1A,P11,UAT-MEM-03,Waiting,,Not run
+MEM-03,"Eligibility review: approve, decline or request information, with a reason",Membership Director,1A,P11,UAT-MEM-03,Partial,tests/integration/review.test.ts; tests/e2e/review.spec.ts,Not run
 MEM-04,"Activate only when approved, paid and all agreed conditions are met; then send receipt and welcome",Membership Director,1A,"P15, P18",UAT-MEM-04,Waiting,,Not run
 MEM-05,"Permanent, unique Chapter ID, unchanged by tier, credential, renewal or Global changes",Membership Director,1A,"P07, P12, P13",UAT-MEM-05,Partial,tests/integration/records.test.ts,Not run
 MEM-06,"Optional Global ID, unique once verified; eligible members without one keep their Chapter ID",Membership Director,1A,"P07, P13",UAT-MEM-06,Partial,tests/integration/records.test.ts,Not run

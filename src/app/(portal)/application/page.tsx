@@ -31,9 +31,21 @@ const states = {
     'Received and waiting for review',
     'The Membership team will look at it. There is nothing to pay now. You are not a member until your application is approved and your payment is confirmed.',
   ],
-  information_requested: ['pending', 'More information is needed', ''],
-  approved: ['pending', 'Approved', 'Membership follows confirmed payment.'],
-  declined: ['empty', 'Not approved', ''],
+  information_requested: [
+    'pending',
+    'Membership needs more information',
+    'Read the request below, change your answers or add documents, then send your reply.',
+  ],
+  approved: [
+    'pending',
+    'Approved',
+    'There is nothing to pay yet. You are not a member until your payment is confirmed.',
+  ],
+  declined: [
+    'empty',
+    'Not approved',
+    'The Membership team did not approve this application. Contact ICF Nigeria if you have a question.',
+  ],
   withdrawn: ['empty', 'You withdrew this application', 'Nobody will review it.'],
 } as const;
 
@@ -78,12 +90,16 @@ export default async function ApplicationPage() {
         kind={kind}
         title={title}
         action={
-          open &&
-          (own.status === 'draft' ? (
-            <Start label="Continue your application" />
+          own.status === 'information_requested' ? (
+            <Start label="Reply" />
           ) : (
-            own.status === 'withdrawn' && <Start label="Start a new application" />
-          ))
+            open &&
+            (own.status === 'draft' ? (
+              <Start label="Continue your application" />
+            ) : (
+              own.status === 'withdrawn' && <Start label="Start a new application" />
+            ))
+          )
         }
       >
         {text}
@@ -106,6 +122,9 @@ export default async function ApplicationPage() {
               <p className="text-ink font-semibold">
                 {entry.status === 'draft' ? 'Started' : progress[entry.status]}
               </p>
+              {'request' in entry && entry.request && (
+                <p className="max-w-prose wrap-anywhere whitespace-pre-line">{entry.request}</p>
+              )}
               <p className="text-muted text-sm">
                 <time dateTime={entry.at.toISOString()}>{formatTime(entry.at)}</time>
               </p>

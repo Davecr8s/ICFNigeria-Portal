@@ -11,14 +11,14 @@ in the step named.
 - Pages call queries on the server. Forms call commands through server actions. There is no general public API.
 - HTTP routes exist only for sign-in, asking to join, the time left in a session, health, files and provider webhooks.
 
-| Module        | Owns                                                            | Planned commands                                                                                                                            | Planned queries                                      | Step            |
-| ------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | --------------- |
-| identity      | Member, Chapter ID, Global evidence, profile, Chapter status    | link Global ID, merge, request and approve protected change, change status                                                                  | own profile, directory                               | P13, P14        |
-| membership    | Application, import, term                                       | request information, decide, approve import, open renewal, evaluate activation. Built: save step, add and remove document, submit, withdraw | renewal status. Built: own application, waiting list | P10 to P12, P16 |
-| finance       | Fee schedule, invoice, payment, allocation, receipt, settlement | issue and void invoice, start checkout, post verified payment, propose and approve match, reverse                                           | balance, ledger, exceptions, reconciliation          | P15, P17 to P21 |
-| education     | Event, registration, attendance, certificate                    | publish, register, import attendance, submit and approve list, issue, withdraw                                                              | calendar, attendance review, own certificates        | P26 to P30      |
-| governance    | Minutes, decisions, handover                                    | submit and approve minutes, authorise role change, hand over                                                                                | Board totals, registers                              | P31 to P33      |
-| notifications | Templates, reminders                                            | schedule, cancel                                                                                                                            | delivery status                                      | P16, P33        |
+| Module        | Owns                                                            | Planned commands                                                                                                                                                            | Planned queries                                                                                            | Step            |
+| ------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------- |
+| identity      | Member, Chapter ID, Global evidence, profile, Chapter status    | link Global ID, merge, request and approve protected change, change status                                                                                                  | own profile, directory                                                                                     | P13, P14        |
+| membership    | Application, import, term                                       | approve import, open renewal, evaluate activation. Built: save step, add and remove document, submit, reply, withdraw, assign, review document, request information, decide | renewal status. Built: own application, application list, one application for review, totals for the Board | P10 to P12, P16 |
+| finance       | Fee schedule, invoice, payment, allocation, receipt, settlement | issue and void invoice, start checkout, post verified payment, propose and approve match, reverse                                                                           | balance, ledger, exceptions, reconciliation                                                                | P15, P17 to P21 |
+| education     | Event, registration, attendance, certificate                    | publish, register, import attendance, submit and approve list, issue, withdraw                                                                                              | calendar, attendance review, own certificates                                                              | P26 to P30      |
+| governance    | Minutes, decisions, handover                                    | submit and approve minutes, authorise role change, hand over                                                                                                                | Board totals, registers                                                                                    | P31 to P33      |
+| notifications | Templates, reminders                                            | schedule, cancel                                                                                                                                                            | delivery status                                                                                            | P16, P33        |
 
 A module changes only the records it owns. To affect another, it calls that module's public command in the same transaction.
 For example, posting a payment asks membership to evaluate activation; finance never sets a membership status itself.
@@ -61,16 +61,16 @@ For example, posting a payment asks membership to evaluate activation; finance n
 
 These steps belong in one transaction, together with their audit event and jobs:
 
-| Action                   | Written together                                                  | What makes a repeat harmless                                |
-| ------------------------ | ----------------------------------------------------------------- | ----------------------------------------------------------- |
-| Send an application      | Agreements, application change, possible matches, messages        | One open application; a sent one answers with its reference |
-| Decide an application    | Application change, member, first status change                   | The starting status must be current                         |
-| Issue an invoice         | Lines, then status issued                                         | Unique invoice reference                                    |
-| Post a payment           | Attempt verified, payment, allocation, receipt                    | Provider and its reference are unique                       |
-| Post an unclear transfer | Payment, one allocation and receipt per approved line             | A bank entry and a match post once                          |
-| Refund                   | Adjustment posted, allocation reversed, any new allocation        | An allocation is reversed once                              |
-| Issue certificates       | Certificate per approved item, notification                       | One certificate per item                                    |
-| Change Chapter status    | Status change (updates the member), membership term if one starts | The starting status must be current                         |
+| Action                   | Written together                                                                | What makes a repeat harmless                                  |
+| ------------------------ | ------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Send an application      | Version, agreements, application change, possible matches, messages             | One open application; a sent one answers with its reference   |
+| Decide an application    | Application change, message and, on approval, pending member, profile and claim | The starting status and the version on screen must be current |
+| Issue an invoice         | Lines, then status issued                                                       | Unique invoice reference                                      |
+| Post a payment           | Attempt verified, payment, allocation, receipt                                  | Provider and its reference are unique                         |
+| Post an unclear transfer | Payment, one allocation and receipt per approved line                           | A bank entry and a match post once                            |
+| Refund                   | Adjustment posted, allocation reversed, any new allocation                      | An allocation is reversed once                                |
+| Issue certificates       | Certificate per approved item, notification                                     | One certificate per item                                      |
+| Change Chapter status    | Status change (updates the member), membership term if one starts               | The starting status must be current                           |
 
 ## Errors
 

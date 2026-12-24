@@ -4,7 +4,6 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   addDocument,
   getOwnApplication,
-  listWaitingApplications,
   removeDocument,
   saveStep,
   submitApplication,
@@ -25,16 +24,27 @@ import {
   memberProfile,
   notification,
   roleAssignment,
-  storedFile,
   user,
 } from '@/platform/database/schema';
 import type { EmailMessage } from '@/platform/email/email';
 import { stopSender } from '@/platform/jobs/client';
 import { createDelivery } from '@/platform/messages/deliver';
 import { getActiveRoles } from '@/platform/permissions/active-roles';
-import type { Actor } from '@/platform/permissions/policy';
 import { roles } from '@/platform/permissions/roles';
 import { actorWith } from '../actor';
+import {
+  about,
+  agreed,
+  coaching,
+  messagesAbout,
+  newApplicant,
+  newFile,
+  readyApplicant,
+  rowOf,
+  save,
+  send,
+  versionOf,
+} from './applicants';
 import { actionsAbout, browser, createPerson, lastEmailTo } from './people';
 
 /** Settings are read once, so each test lays its own over them. */
@@ -54,65 +64,6 @@ afterAll(async () => {
   await stopSender();
   await db.$client.end();
 });
-
-/** Different for each call, so that people match only where a test says so. */
-let counter = 0;
-const about = (more: object = {}) => ({
-  fullName: `Person ${randomUUID().replaceAll('-', '')}`,
-  phone: `+44207${String(1_000_000 + ++counter)}`,
-  city: 'Lagos',
-  country: 'NG',
-  ...more,
-});
-const coaching = (more: object = {}) => ({ credential: 'none', globalMember: 'no', ...more });
-const agreed = { accurate: 'on', privacy_notice: 'on', global_check: 'on' };
-
-async function newApplicant() {
-  const { id, email } = await createPerson('applicant');
-  return { actor: actorWith(['applicant'], { userId: id }), id, email };
-}
-const versionOf = async (actor: Actor) => (await getOwnApplication(db, actor))?.version ?? '';
-const save = async (actor: Actor, step: 'about' | 'coaching', input: object) =>
-  saveStep(db, actor, step, await versionOf(actor), input);
-async function readyApplicant(first: object = {}, second: object = {}) {
-  const person = await newApplicant();
-  expect(await save(person.actor, 'about', about(first))).toEqual({ ok: true });
-  expect(await save(person.actor, 'coaching', coaching(second))).toEqual({ ok: true });
-  return person;
-}
-const send = async (actor: Actor) =>
-  submitApplication(db, actor, await versionOf(actor), { ...agreed });
-const rowOf = async (userId: string) =>
-  (await db.select().from(application).where(eq(application.applicantUserId, userId)))[0]!;
-const messagesAbout = (id: string) =>
-  db.select().from(notification).where(eq(notification.targetId, id));
-
-async function newFile(
-  uploadedBy: string,
-  state: 'clean' | 'pending' | 'rejected' = 'clean',
-  kind: 'credential' | 'headshot' = 'credential',
-) {
-  const id = randomUUID();
-  await db.insert(storedFile).values({
-    id,
-    kind,
-    storageKey: `files/test/${id}`,
-    originalName: 'credential.pdf',
-    contentType: 'application/pdf',
-    byteSize: 1,
-    sha256: '0'.repeat(64),
-    uploadedBy,
-    scanStatus: state,
-    ...(state !== 'pending' && { checkedAt: new Date() }),
-    ...(state === 'rejected' && { refusal: 'unsafe' }),
-    ...(state === 'clean' && {
-      releasedType: 'application/pdf',
-      releasedSize: 1,
-      releasedSha256: '0'.repeat(64),
-    }),
-  });
-  return id;
-}
 
 describe('asking for a link to start', () => {
   const ask = (email: unknown, network: string = randomUUID()) =>
@@ -591,36 +542,6 @@ describe('access', () => {
     ] as const;
     expect(seen[0]!.reference).not.toBe(seen[1]!.reference);
     expect(seen[0]!.reference).toBe((await rowOf(one.id)).reference);
-  });
-
-  it('opens the waiting list to Membership with two-step only, oldest first and without answers', async () => {
-    const people = [await readyApplicant(), await readyApplicant()];
-    for (const { actor } of people) await send(actor);
-    for (const role of roles) {
-      const list = listWaitingApplications(db, actorWith([role]), 1);
-      if (!role.startsWith('membership_'))
-        await expect(list, role).rejects.toMatchObject({ code: 'not_allowed' });
-      else expect((await list).total).toBeGreaterThanOrEqual(2);
-    }
-    await expect(
-      listWaitingApplications(db, actorWith(['membership_director'], { mfaVerified: false }), 1),
-    ).rejects.toMatchObject({ code: 'not_allowed' });
-
-    const actor = actorWith(['membership_support']);
-    const first = await listWaitingApplications(db, actor, 1);
-    const last = await listWaitingApplications(db, actor, Math.ceil(first.total / 25));
-    expect(Object.keys(last.rows.at(-1)!).sort()).toEqual([
-      'matches',
-      'name',
-      'reference',
-      'status',
-      'submittedAt',
-    ]);
-    expect(last.rows.at(-1)!.reference).toBe((await rowOf(people[1]!.id)).reference);
-    const times = first.rows.map(({ submittedAt }) => submittedAt.getTime());
-    expect(times).toEqual([...times].sort((a, b) => a - b));
-    for (const page of [0, -1, 1.5, Number.NaN, 1e9])
-      expect((await listWaitingApplications(db, actor, page)).page).toBe(1);
   });
 
   it('writes no answers to the audit history', async () => {

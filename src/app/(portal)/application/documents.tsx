@@ -35,7 +35,7 @@ export function DocumentList({
           </div>
           <div className="flex flex-wrap items-end gap-3">
             {file.status === 'clean' && <DownloadButton fileId={file.id} name={file.name} />}
-            {editable && !file.removedAt && (
+            {editable && !file.removedAt && !file.sent && (
               <ActionForm
                 action={removeDocumentAction}
                 submit="Remove"

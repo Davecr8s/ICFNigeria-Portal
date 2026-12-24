@@ -10,7 +10,7 @@ import {
   applicationChange,
   applicationDeclaration,
   applicationEvidence,
-  applicationMatch,
+  applicationVersion,
   declarations,
   roleAssignment,
   storedFile,
@@ -19,7 +19,7 @@ import {
 import { removeFile } from '@/platform/files/retention';
 import { queueMessage } from '@/platform/messages/queue';
 import { getActiveRoles } from '@/platform/permissions/active-roles';
-import { decide, decideOwn, type Actor } from '@/platform/permissions/policy';
+import { decideOwn, type Actor } from '@/platform/permissions/policy';
 import {
   declarationWords,
   documentKinds,
@@ -45,7 +45,14 @@ export type ApplicationProblem =
   | 'incomplete'
   | 'document_needed'
   | 'being_checked'
-  | 'agreement_needed';
+  | 'agreement_needed'
+  | 'document_sent'
+  | 'invalid_input'
+  | 'own_application'
+  | 'not_team'
+  | 'evidence_incomplete'
+  | 'duplicates_unchecked'
+  | 'already_member';
 
 /** A business refusal, named so that pages can explain it. */
 export class ApplicationError extends Error {
@@ -71,7 +78,7 @@ function authorise(actor: Actor) {
     throw new ApplicationError('not_allowed');
 }
 
-const versionOf = (row: { updatedAt: Date }) => String(row.updatedAt.getTime());
+export const versionOf = (row: { updatedAt: Date }) => String(row.updatedAt.getTime());
 
 async function lockDraft(tx: Transaction, actor: Actor) {
   const [row] = await tx
@@ -86,10 +93,18 @@ async function lockDraft(tx: Transaction, actor: Actor) {
     .for('update');
   return row;
 }
-async function requireDraft(tx: Transaction, actor: Actor) {
+/** The application while its owner may change it: a draft, or one that Membership asked about. */
+async function requireEditable(tx: Transaction, actor: Actor) {
   const row = await lockDraft(tx, actor);
-  if (row?.status !== 'draft') throw new ApplicationError('not_open');
+  if (!row) throw new ApplicationError('not_open');
+  assertEditable(row.status);
   return row;
+}
+/** Closing applications stops new ones. Someone who was asked a question can still answer. */
+function assertEditable(status: (typeof application.$inferSelect)['status']) {
+  if (status === 'information_requested') return;
+  if (status !== 'draft') throw new ApplicationError('not_open');
+  if (!applicationsOpen()) throw new ApplicationError('closed');
 }
 /** Later than before even when two changes fall in one millisecond, so a version is never reused. */
 const touch = (tx: Transaction, row: { id: string; updatedAt: Date }, change: object = {}) =>
@@ -110,15 +125,15 @@ export async function saveStep(
   input: unknown,
 ): Promise<{ ok: true } | { ok: false; errors: FieldErrors }> {
   authorise(actor);
-  if (!applicationsOpen()) throw new ApplicationError('closed');
   if (!(await withinLimit(db, 'saveApplication', actor.userId)))
     throw new ApplicationError('too_many');
   const result = readAnswers(step, input);
   if (!result.ok) return result;
   await db.transaction(async (tx) => {
     let row = await lockDraft(tx, actor);
+    if (!row && !applicationsOpen()) throw new ApplicationError('closed');
     if (row ? versionOf(row) !== version : version !== '') throw new ApplicationError('changed');
-    if (row && row.status !== 'draft') throw new ApplicationError('not_open');
+    if (row) assertEditable(row.status);
     if (!row) {
       // Whether a person may apply again after a decision is for ICF Nigeria to say.
       const decided = await tx.$count(
@@ -156,10 +171,11 @@ export async function saveStep(
   return { ok: true };
 }
 
-const documentsOf = (db: Executor, applicationId: string) =>
+export const documentsOf = (db: Executor, applicationId: string) =>
   db
     .select({
       id: storedFile.id,
+      evidenceId: applicationEvidence.id,
       kind: applicationEvidence.kind,
       name: storedFile.originalName,
       status: storedFile.scanStatus,
@@ -176,19 +192,29 @@ const documentInput = z.object({
   kind: z.enum(Object.keys(documentKinds) as DocumentKind[]),
 });
 
+/** Files that Membership has already received. They stay, because a decision may rest on them. */
+async function sentFiles(db: Executor, applicationId: string) {
+  const rows = await db
+    .select({ fileIds: applicationVersion.fileIds })
+    .from(applicationVersion)
+    .where(eq(applicationVersion.applicationId, applicationId));
+  return new Set(rows.flatMap((row) => row.fileIds));
+}
+
 /** Counts removed files too, so that adding and removing cannot go on for ever. */
 const everAdded = 15;
 
 /** Adds a file that this person has just uploaded to their own draft. */
 export async function addDocument(db: Database, actor: Actor, input: unknown): Promise<void> {
   authorise(actor);
-  if (!applicationsOpen()) throw new ApplicationError('closed');
   const parsed = documentInput.safeParse(input);
   if (!parsed.success) throw new ApplicationError('invalid_file');
   await db.transaction(async (tx) => {
-    const draft = await requireDraft(tx, actor);
+    const draft = await requireEditable(tx, actor);
     const all = await documentsOf(tx, draft.id);
-    if (all.filter((row) => !row.removedAt).length >= documentLimit || all.length >= everAdded)
+    const sent = await sentFiles(tx, draft.id);
+    const unsent = all.filter((row) => !row.removedAt && !sent.has(row.id));
+    if (unsent.length >= documentLimit || all.length >= everAdded)
       throw new ApplicationError('too_many_files');
     const [file] = await tx
       .select({ id: storedFile.id })
@@ -221,7 +247,9 @@ export async function removeDocument(db: Database, actor: Actor, input: unknown)
   const parsed = z.object({ file: z.uuid() }).safeParse(input);
   if (!parsed.success) throw new ApplicationError('invalid_file');
   await db.transaction(async (tx) => {
-    const draft = await requireDraft(tx, actor);
+    const draft = await requireEditable(tx, actor);
+    if ((await sentFiles(tx, draft.id)).has(parsed.data.file))
+      throw new ApplicationError('document_sent');
     const found = (await documentsOf(tx, draft.id)).some((row) => row.id === parsed.data.file);
     if (!found) throw new ApplicationError('invalid_file');
     await removeFile(tx, actor.userId, parsed.data.file, 'Taken out by the applicant');
@@ -241,9 +269,16 @@ function problemWith(
   return null;
 }
 
+const noteInput = z
+  .string()
+  .trim()
+  .max(2000)
+  .nullish()
+  .transform((value) => value || null);
+
 /**
- * Sends the person's own draft, once. The answers, agreement, status, alerts and audit are saved
- * together. Sending again answers with the same reference and changes nothing.
+ * Sends the person's own draft, or their reply to a request, once. The answers, agreement, status, alerts
+ * and audit are saved together. Sending again answers with the same reference and changes nothing.
  */
 export async function submitApplication(
   db: Database,
@@ -252,30 +287,47 @@ export async function submitApplication(
   input: Record<string, unknown>,
 ): Promise<string> {
   authorise(actor);
-  if (!applicationsOpen()) throw new ApplicationError('closed');
   return db.transaction(async (tx) => {
     // One at a time, so that two applications from the same person notice each other.
     await tx.execute(sql`select pg_advisory_xact_lock(72419004)`);
     const row = await lockDraft(tx, actor);
     if (!row) throw new ApplicationError('not_open');
     if (row.status === 'submitted') return row.reference;
-    if (row.status !== 'draft') throw new ApplicationError('not_open');
+    assertEditable(row.status);
     if (versionOf(row) !== version) throw new ApplicationError('changed');
-    const problem = problemWith(row.answers, await documentsOf(tx, row.id));
+    const first = row.status === 'draft';
+    const documents = await documentsOf(tx, row.id);
+    const problem = problemWith(row.answers, documents);
     if (problem) throw new ApplicationError(problem);
-    if (declarations.some((name) => input[name] !== 'on'))
-      throw new ApplicationError('agreement_needed');
+    // The privacy notice and the Global check were agreed the first time.
+    const needed = first ? declarations : (['accurate'] as const);
+    if (needed.some((name) => input[name] !== 'on')) throw new ApplicationError('agreement_needed');
+    const note = first ? { success: true as const, data: null } : noteInput.safeParse(input.note);
+    if (!note.success) throw new ApplicationError('invalid_input');
 
-    await tx.insert(applicationDeclaration).values(
-      declarations.map((statement) => ({
-        applicationId: row.id,
-        statement,
-        wording: declarationWords[statement].wording ?? privacyWording(),
-      })),
-    );
+    const number =
+      1 + (await tx.$count(applicationVersion, eq(applicationVersion.applicationId, row.id)));
+    await tx.insert(applicationVersion).values({
+      applicationId: row.id,
+      version: number,
+      answers: row.answers,
+      fileIds: documents
+        .filter((file) => !file.removedAt && file.status === 'clean')
+        .map((file) => file.id),
+      note: note.data,
+      accurateWording: declarationWords.accurate.wording,
+    });
+    if (first)
+      await tx.insert(applicationDeclaration).values(
+        declarations.map((statement) => ({
+          applicationId: row.id,
+          statement,
+          wording: declarationWords[statement].wording ?? privacyWording(),
+        })),
+      );
     await tx.insert(applicationChange).values({
       applicationId: row.id,
-      fromStatus: 'draft',
+      fromStatus: row.status,
       toStatus: 'submitted',
       actorId: actor.userId,
     });
@@ -286,32 +338,34 @@ export async function submitApplication(
     const matches = await recordMatches(tx, { ...row, email: person!.email });
     await recordAudit(tx, {
       actorId: actor.userId,
-      action: 'application.submitted',
+      action: first ? 'application.submitted' : 'application.replied',
       targetType: 'application',
       targetId: row.id,
-      metadata: { matches },
+      metadata: { matches, version: number },
     });
 
     const about = ['application', row.id] as const;
-    await queueMessage(tx, { kind: 'application.received', to: actor.userId, about, key: row.id });
+    const key = first ? row.id : `${row.id}:${number}`;
+    await queueMessage(tx, { kind: 'application.received', to: actor.userId, about, key });
     await queueMessage(tx, {
-      kind: 'application.waiting',
+      kind: first ? 'application.waiting' : 'application.replied',
       to: { mailbox: 'membership' },
       about,
-      key: row.id,
+      key,
     });
     for (const userId of await membershipTeam(tx))
       await queueMessage(tx, {
-        kind: 'application.waiting_notice',
+        kind: first ? 'application.waiting_notice' : 'application.replied_notice',
         to: userId,
         about,
-        key: row.id,
+        key,
       });
     return row.reference;
   });
 }
 
-async function membershipTeam(tx: Transaction): Promise<string[]> {
+/** People who hold a Membership role now. */
+export async function membershipTeam(tx: Executor): Promise<string[]> {
   const rows = await tx
     .selectDistinct({ userId: roleAssignment.userId })
     .from(roleAssignment)
@@ -358,14 +412,21 @@ export async function getOwnApplication(db: Database, actor: Actor) {
     .orderBy(desc(application.createdAt))
     .limit(1);
   if (!row) return null;
-  const [timeline, documents] = await Promise.all([
-    // No name or reason: those are staff details until P11 decides what an applicant is told.
+  const [timeline, documents, sent] = await Promise.all([
+    // Never the person's name. A reason is told only when it asks the applicant for something.
     db
-      .select({ status: applicationChange.toStatus, at: applicationChange.changedAt })
+      .select({
+        status: applicationChange.toStatus,
+        at: applicationChange.changedAt,
+        request: sql<
+          string | null
+        >`case when ${applicationChange.toStatus} = 'information_requested' then ${applicationChange.reason} end`,
+      })
       .from(applicationChange)
       .where(eq(applicationChange.applicationId, row.id))
       .orderBy(asc(applicationChange.changedAt)),
     documentsOf(db, row.id),
+    sentFiles(db, row.id),
   ]);
   return {
     reference: row.reference,
@@ -374,36 +435,12 @@ export async function getOwnApplication(db: Database, actor: Actor) {
     version: versionOf(row),
     startedAt: row.createdAt,
     timeline,
-    documents: documents.filter((file) => !file.removedAt || file.status === 'rejected'),
-    problem: row.status === 'draft' ? problemWith(row.answers, documents) : null,
+    documents: documents
+      .filter((file) => !file.removedAt || file.status === 'rejected')
+      .map((file) => ({ ...file, sent: sent.has(file.id) })),
+    problem:
+      row.status === 'draft' || row.status === 'information_requested'
+        ? problemWith(row.answers, documents)
+        : null,
   };
-}
-
-export const waitingPageSize = 25;
-
-/** Applications waiting for Membership, oldest first. Reviewing them arrives with P11. */
-export async function listWaitingApplications(db: Database, actor: Actor, page: number) {
-  if (decide(actor, 'application_queue:view') !== 'allowed')
-    throw new ApplicationError('not_allowed');
-  const current = Number.isInteger(page) && page > 0 && page < 100_000 ? page : 1;
-  const waiting = inArray(application.status, ['submitted', 'information_requested']);
-  const submittedAt = sql<Date>`(select max(${applicationChange.changedAt}) from ${applicationChange} where ${applicationChange.applicationId} = ${application.id} and ${applicationChange.toStatus} = 'submitted')`;
-  const [rows, total] = await Promise.all([
-    db
-      .select({
-        reference: application.reference,
-        name: sql<string>`coalesce(${application.answers}->>'fullName', ${user.name})`,
-        status: application.status,
-        submittedAt: submittedAt.mapWith(applicationChange.changedAt),
-        matches: sql<number>`(select count(*)::int from ${applicationMatch} where ${applicationMatch.applicationId} = ${application.id})`,
-      })
-      .from(application)
-      .innerJoin(user, eq(user.id, application.applicantUserId))
-      .where(waiting)
-      .orderBy(submittedAt, application.id)
-      .limit(waitingPageSize)
-      .offset((current - 1) * waitingPageSize),
-    db.$count(application, waiting),
-  ]);
-  return { rows, total, page: current };
 }

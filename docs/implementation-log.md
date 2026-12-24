@@ -2,6 +2,38 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 24 December 2026: P11 application review
+
+**Done:** Membership has a searchable list with a "Needs attention" count, and a review page with answers, documents, possible duplicates, versions
+and history. The Director approves or declines. Support can assign, record what a document shows and ask for information. The applicant replies and
+sends again. The Board sees totals only. An approval creates a pending member record and nothing else, and is held while no fee is approved. See
+[decision 13](decisions/0013-application-review.md). Added migration `0007`. No new package or setting.
+
+**Verified on this computer (UAT-MEM-03, developer checks only):** format, lint, type check, 208 unit tests (8 new), 277 database tests (20 new),
+86 browser tests (3 new), build and dependency audit (0 vulnerabilities).
+Covered: request, reply and approval with person, time and reason; every role and a visitor; two decisions at once; a stale screen; a person's own
+application; approval with missing findings or unchecked duplicates; no invoice, Chapter ID, term or member access after approval; decision reasons
+kept from the applicant; versions that cannot be changed. An axe scan of seven screens at 390, 768 and 1440 pixels found no violations.
+Screenshots are in `docs/evidence/p11`.
+
+**Upgrade from P10, rehearsed:** no existing record changed, and applications already sent kept their answers as version 1. Of P10's 257 database
+tests, 255 passed on the new tables. The other two failed for known reasons: one counts protected tables, now 24 instead of 22, and one needs a
+setup step that the rehearsal leaves out. The local development database was then upgraded with every existing record unchanged.
+
+**Fixed on the way:** an application sent by P10 during an upgrade would have been missing from the list; a database rule now records its version.
+A refused form no longer loses what was typed. Unit tests now have 20 seconds each, because slow loading failed five when all suites ran at once.
+
+**Not verified:** a delivered email, any server, CI on GitHub, screen readers, a real phone, and browsers other than Chromium. Going back to P10
+was not rehearsed. No acceptance test has been run.
+
+**Limits:** no invoice can be created yet (P15), so every approval stops at a pending record. A decision cannot be undone, and a declined person cannot
+apply again. A document finding does not verify a credential or Global ID (P13).
+
+**Decisions needed:** the Board's written confirmation of D10, and whether a declined person may apply again; D15 for what support may do; D02 for fees.
+D05, D18, D19 and D21 still keep real applications closed.
+
+**Suggested next step:** P12, imports. It needs D04 and D06.
+
 ## 24 December 2026: P10 membership application
 
 **Done:** a person can ask to join with an email address, choose a password through the emailed link, fill in four steps, add documents,

@@ -1,5 +1,5 @@
 'use client';
-import { useActionState, type ReactNode } from 'react';
+import { startTransition, useActionState, useEffect, useRef, type ReactNode } from 'react';
 import { Button, type ButtonVariant } from '@/ui/button';
 import { Alert } from '@/ui/status';
 import { BackupCodes } from './backup-codes';
@@ -22,8 +22,22 @@ export function ActionForm({
   variant?: ButtonVariant;
 }) {
   const [state, send, pending] = useActionState(action, {});
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.done) form.current?.reset();
+  }, [state]);
   return (
-    <form action={send} className="grid justify-items-start gap-4">
+    <form
+      ref={form}
+      action={send}
+      // Sent by hand, because React empties the form after `action`, and a refused reason must not be lost.
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        startTransition(() => send(data));
+      }}
+      className="grid justify-items-start gap-4"
+    >
       {children && <div className="grid w-full max-w-md gap-4">{children}</div>}
       <div role="alert" className="empty:hidden">
         {state.error && <Alert tone="danger" title={state.error} />}

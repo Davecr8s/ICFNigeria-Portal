@@ -12,5 +12,14 @@ export const problemMessages: Record<ApplicationProblem, string> = {
   incomplete: 'Some required details are missing. Complete the earlier steps first.',
   document_needed: 'Add one document that supports your credential or ICF Global membership.',
   being_checked: 'A document is still being checked. Wait a moment and try again.',
-  agreement_needed: 'Tick all three statements to send your application.',
+  agreement_needed: 'Tick every statement to send your application.',
+  document_sent: 'Membership already has this document, so it cannot be removed.',
+  invalid_input: 'Check the form. A reason needs at least five characters.',
+  own_application: 'You cannot work on your own application.',
+  not_team: 'Choose someone who has a Membership role now.',
+  evidence_incomplete:
+    'Record a finding for every document first. A claim also needs at least one accepted document.',
+  duplicates_unchecked: 'Confirm that you have checked the possible duplicates.',
+  already_member:
+    'This person already has a member record, so this cannot be approved as a new one.',
 };

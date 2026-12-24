@@ -73,11 +73,16 @@ test('a member sees their own account and no invented figures', async ({ page })
   );
 });
 
-test('the Board page holds no figures or names', async ({ page }) => {
+test('the Board page holds totals and no names', async ({ page }) => {
   await signInAs(page.request, 'board_member');
   await page.goto('/board');
   await expect(page.getByRole('main')).toContainText('No data yet');
-  await expect(page.getByRole('main')).not.toContainText(/\d|@|Synthetic/);
+  const totals = page.getByRole('definition');
+  await expect(totals).toHaveCount(5);
+  for (const total of await totals.allInnerTexts()) expect(total).toMatch(/^\d+$/);
+  // Nothing that points to one person: no name, address, reference or link.
+  await expect(page.getByRole('main')).not.toContainText(/@|Synthetic|Example|APP-/);
+  await expect(page.getByRole('main').locator('a:not([href="/board"])')).toHaveCount(0);
 });
 
 test('protected pages fit every screen size', async ({ page }) => {

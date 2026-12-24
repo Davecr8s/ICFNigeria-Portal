@@ -3,6 +3,7 @@ import {
   check,
   date,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -133,7 +134,49 @@ export const applicationMatch = pgTable(
   ],
 );
 
-const outcomes = ['accepted', 'rejected', 'unclear'] as const;
+/**
+ * Append-only. What Membership received each time the applicant sent the application, so a later reply
+ * never replaces what was reviewed before.
+ */
+export const applicationVersion = pgTable(
+  'application_version',
+  {
+    id: key(),
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => application.id, { onDelete: 'restrict' }),
+    version: integer('version').notNull(),
+    answers: jsonb('answers').$type<Record<string, string>>().notNull(),
+    fileIds: jsonb('file_ids').$type<string[]>().notNull(),
+    note: text('note'),
+    /** Version of the statement that the details are true. */
+    accurateWording: text('accurate_wording').notNull(),
+    sentAt: instant('sent_at').notNull().defaultNow(),
+  },
+  (t) => [
+    unique('application_version_once').on(t.applicationId, t.version),
+    check('application_version_number', sql`${t.version} > 0`),
+  ],
+);
+
+/** Append-only. The newest row says who looks after the application. Empty means nobody. */
+export const applicationAssignment = pgTable(
+  'application_assignment',
+  {
+    id: key(),
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => application.id, { onDelete: 'restrict' }),
+    assignedTo: text('assigned_to').references(() => user.id, { onDelete: 'restrict' }),
+    assignedBy: text('assigned_by')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    assignedAt: instant('assigned_at').notNull().defaultNow(),
+  },
+  (t) => [index('application_assignment_application_idx').on(t.applicationId, t.assignedAt)],
+);
+
+export const evidenceOutcomes = ['accepted', 'rejected', 'unclear'] as const;
 
 export const evidenceReview = pgTable(
   'evidence_review',
@@ -142,7 +185,7 @@ export const evidenceReview = pgTable(
     evidenceId: uuid('evidence_id')
       .notNull()
       .references(() => applicationEvidence.id, { onDelete: 'restrict' }),
-    outcome: text('outcome', { enum: outcomes }).notNull(),
+    outcome: text('outcome', { enum: evidenceOutcomes }).notNull(),
     reason: text('reason').notNull(),
     reviewedBy: text('reviewed_by')
       .notNull()
@@ -150,7 +193,7 @@ export const evidenceReview = pgTable(
     reviewedAt: instant('reviewed_at').notNull().defaultNow(),
   },
   (t) => [
-    oneOf('evidence_review_outcome', t.outcome, outcomes),
+    oneOf('evidence_review_outcome', t.outcome, evidenceOutcomes),
     index('evidence_review_evidence_idx').on(t.evidenceId, t.reviewedAt),
   ],
 );

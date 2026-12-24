@@ -18,6 +18,8 @@ export const permissions = [
   'own_registration:view',
   'own_certificate:view',
   'application_queue:view',
+  'application:prepare',
+  'application:decide',
   // Staff and Board access
   'access:view',
   'access:request',
@@ -76,12 +78,15 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
   membership_director: [
     'membership_workspace:view',
     'application_queue:view',
+    'application:prepare',
+    'application:decide',
     'credential_file:view',
     'headshot_file:view',
   ],
   membership_support: [
     'membership_workspace:view',
     'application_queue:view',
+    'application:prepare',
     'credential_file:view',
     'headshot_file:view',
   ],

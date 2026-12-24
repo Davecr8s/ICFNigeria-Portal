@@ -299,6 +299,15 @@ async function sampleApplications(tx: Transaction, staff: Staff, dayo: string) {
         .values({ applicationId: id, memberId: dayo, reasons: ['name'] });
     for (const [step, toStatus] of path.entries()) {
       if (step === 0) continue;
+      if (toStatus === 'submitted')
+        await tx.insert(s.applicationVersion).values({
+          applicationId: id,
+          version: 1,
+          answers: { note: `${label} answer` },
+          fileIds: [evidence.fileId],
+          accurateWording: label,
+          sentAt: at('2025-03-02'),
+        });
       const own = toStatus === 'submitted' || toStatus === 'withdrawn';
       await tx.insert(s.applicationChange).values({
         applicationId: id,
@@ -309,6 +318,12 @@ async function sampleApplications(tx: Transaction, staff: Staff, dayo: string) {
         changedAt: new Date(at('2025-03-01').getTime() + step * 86_400_000),
       });
     }
+    if (last === 'submitted')
+      await tx.insert(s.applicationAssignment).values({
+        applicationId: id,
+        assignedTo: staff.membership_support,
+        assignedBy: staff.membership_director,
+      });
     if (last === 'approved' || last === 'declined')
       await tx.insert(s.evidenceReview).values({
         evidenceId: evidence.id,
