@@ -39,6 +39,7 @@ Integration and browser tests share `icf_test`, so run them one after the other.
 - [Rules for contributors and agents](AGENTS.md)
 - [Architecture](docs/architecture.md) and [decisions](docs/decisions/)
 - [Environments and deployment](docs/environments.md)
+- [Design](docs/design.md)
 - [Contracts](docs/contracts.md), [operations plan](docs/operations.md) and [dependencies](docs/dependencies.md)
 - [Security and threat model](docs/security.md)
 - [Workflow maps (draft)](docs/workflows.md) and [role matrix (draft)](docs/role-matrix.md)

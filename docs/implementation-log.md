@@ -2,6 +2,23 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 24 December 2026: P04 design system
+
+**Done:** central design tokens, shared components, `/style-guide` (refused in production), and a new home page hero with the
+supplied logo and five generated photographs. The interface uses the logo's indigo and cyan, as the product lead reported the
+Board approved. See [design](design.md), [decision 7](decisions/0007-design-system.md) and [decision 8](decisions/0008-brand.md).
+
+**Verified on this computer:** format, lint, type check, 82 unit and database tests, 24 browser tests, build and dependency audit.
+Every approved colour pair meets its contrast target. An axe scan of the home, sign-in and style guide pages found no
+violations at 390, 768 and 1440 pixels. Screens at those sizes were reviewed by eye. Nothing was clipped at 320 pixels either.
+
+**Not verified:** no person has tested with a screen reader, and only Chromium was used. The production refusal is proven by a unit
+test, not on a server. The Join and Renew journeys do not exist yet, so UAT-UX-01 stays partial and UAT-UX-03 stays waiting.
+
+**Still needed for D22:** a copy of the Board's written approval, ICF's brand guidelines, and confirmation of the fonts.
+
+**Suggested next step:** P05, the public entry page.
+
 ## 24 December 2026: P03 architecture, hosting and contracts
 
 **Done:** recorded [hosting](decisions/0005-hosting.md) (proposed only) and

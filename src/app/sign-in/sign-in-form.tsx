@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { authClient } from '@/platform/auth/client';
 import { Button } from '@/ui/button';
 import { Field } from '@/ui/field';
+import { Alert } from '@/ui/status';
 
 export function SignInForm() {
   const router = useRouter();
@@ -46,9 +47,9 @@ export function SignInForm() {
         autoComplete="current-password"
         required
       />
-      <p role="alert" className="text-danger font-semibold empty:hidden">
-        {error}
-      </p>
+      <div role="alert" className="empty:hidden">
+        {error && <Alert tone="danger" title={error} />}
+      </div>
       <Button type="submit" disabled={pending}>
         {pending ? 'Signing in…' : 'Sign in'}
       </Button>

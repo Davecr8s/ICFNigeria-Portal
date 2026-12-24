@@ -29,7 +29,7 @@ test-results/
 *.pdf
 !tests/fixtures/**/*.csv
 
-# source photos: usage rights not yet confirmed
+# source images: approved web copies live in public/
 /images/
 
 .DS_Store

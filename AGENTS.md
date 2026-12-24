@@ -56,7 +56,8 @@ Approval covers only what was described. Silence, a passing test or an earlier a
 - Test CSV files belong in `tests/fixtures/`. All other spreadsheets, CSV, Word, PDF and database dumps are ignored by Git.
 - Never commit, log, screenshot or paste into a prompt any member, bank, attendance or discovery data. Redact names,
   contact details, IDs and bank references first.
-- `images/` is untracked because usage rights are not confirmed. Do not use those photos.
+- `images/` is untracked source material. Use only the image files listed in `docs/design.md`.
+- Use the tokens and components in `src/ui`. Put a new colour pair in `color-pairs.ts` and a new component in the style guide.
 
 ## Environments and secrets
 

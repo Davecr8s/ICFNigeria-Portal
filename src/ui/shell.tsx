@@ -11,14 +11,21 @@ export function Shell({ children, actions }: { children: ReactNode; actions?: Re
         Skip to main content
       </a>
       <header className="border-line border-b bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3">
-          <Link href="/" className="text-ink text-lg font-bold">
-            ICF Nigeria Portal
+        <div className="px-gutter mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 py-4">
+          <Link href="/" className="flex items-center gap-4">
+            {/* next/image writes inline styles, which the security policy blocks. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/icf-nigeria.png" alt="ICF Nigeria Chapter" width={106} height={44} />
+            <span className="border-line text-ink border-l pl-4 font-semibold">Portal</span>
           </Link>
           {actions}
         </div>
       </header>
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-5 py-12 md:py-20">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="px-gutter py-section mx-auto w-full max-w-7xl flex-1 focus:outline-none"
+      >
         {children}
       </main>
     </div>
@@ -28,7 +35,7 @@ export function Shell({ children, actions }: { children: ReactNode; actions?: Re
 export function Message({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="grid max-w-xl justify-items-start gap-5">
-      <h1 className="text-3xl md:text-4xl">{title}</h1>
+      <h1 className="text-title">{title}</h1>
       {children}
     </div>
   );

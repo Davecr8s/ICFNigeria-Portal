@@ -8,7 +8,7 @@ export default function SignInPage() {
   return (
     <Shell>
       <div className="grid max-w-md gap-6">
-        <h1 className="text-3xl md:text-4xl">Sign in</h1>
+        <h1 className="text-title">Sign in</h1>
         <SignInForm />
       </div>
     </Shell>

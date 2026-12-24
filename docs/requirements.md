@@ -211,7 +211,7 @@ answer once given.
 | D19 | File storage and malware scanning service                                                        | IT                             | P09                |
 | D20 | Recovery targets, expected volumes, support hours and incident contacts                          | Board, IT                      | P37                |
 | D21 | Named privacy lead, notice, purposes, retention and cross-border position                        | Board                          | Any real data      |
-| D22 | Logo, colours, fonts and photo permissions                                                       | Board                          | P04                |
+| D22 | Logo, colours, fonts and photo permissions. Partly answered: [record 8](decisions/0008-brand.md) | Board                          | P04                |
 | D23 | Which member resources, if any, belong in 1B                                                     | Membership                     | P33                |
 | D24 | Reminder timing, wording, consent and contents of the unpaid export                              | Membership, privacy lead       | P16                |
 | D25 | Accept the portal reconciliation report in place of bank statement narration                     | Finance                        | P21                |

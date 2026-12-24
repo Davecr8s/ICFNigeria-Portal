@@ -1,22 +1,65 @@
-/* Provisional tokens from the playbook. ICF Nigeria has not approved brand use yet. */
+/* The only place colours, type and spacing are defined. Logo colours approved by the Board (decision 8).
+   Allowed text and background pairs are listed and tested in color-pairs.ts. */
 @theme {
   --color-*: initial;
   --color-ink: #0f1729;
-  --color-heading: #102132;
+  --color-emphasis: #102132;
   --color-body: #1f2226;
   --color-muted: #525a66;
   --color-paper: #f9f9f6;
   --color-white: #ffffff;
-  --color-line: #dcdfe0;
-  --color-control: #7c8589;
-  --color-green: #85b329; /* surfaces and marks with ink text; too light for text on white */
-  --color-lime: #a4e633; /* accents on ink only */
-  --color-teal: #00665e; /* links and primary actions */
-  --color-teal-dark: #004f49;
-  --color-danger: #a3211b;
+  --color-line: #dcdfe0; /* decorative dividers only */
+  --color-control: #7c8589; /* edges of inputs and buttons */
+  --color-indigo: #2b379b; /* logo colour: links, primary actions, focus */
+  --color-indigo-dark: #1f2873;
+  --color-cyan: #00acc7; /* logo colour: under ink text, or an accent on dark; never text on white */
 
-  --font-sans: 'Space Grotesk Variable', 'Archivo', ui-sans-serif, system-ui, sans-serif;
+  --color-success: #1f6328;
+  --color-success-soft: #ebf4df;
+  --color-warning: #7a4700;
+  --color-warning-soft: #fdf1d8;
+  --color-danger: #a3211b;
+  --color-danger-dark: #7f1813;
+  --color-danger-soft: #fbeae8;
+  --color-info: #1d4f7a;
+  --color-info-soft: #e6eff7;
+
+  --font-sans: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --text-display: clamp(2.25rem, 1.35rem + 3.7vw, 4.5rem); /* 36 to 72px, public pages only */
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.035em;
+  --text-title: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+  --text-title--line-height: 1.15;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.35;
+
+  /* Steps come from the 4px base (p-4 is 16px). These three set the page rhythm. */
+  --spacing-gutter: clamp(1.25rem, 0.6rem + 2.7vw, 3rem);
+  --spacing-stack: 1.5rem;
+  --spacing-section: clamp(2.5rem, 1.6rem + 3.8vw, 5rem);
+
   --radius-control: 6px;
   --radius-panel: 10px;
+}
+
+/* data-demo lets the style guide show a state without a pointer. */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover {
+      @slot;
+    }
+  }
+  &[data-demo='hover'] {
+    @slot;
+  }
+}
+@custom-variant active {
+  &:active {
+    @slot;
+  }
+  &[data-demo='active'] {
+    @slot;
+  }
 }
