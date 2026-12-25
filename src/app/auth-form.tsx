@@ -9,10 +9,13 @@ export function AuthForm({
   children,
   submit,
   onSend,
+  leaving = false,
 }: {
   children: ReactNode;
   submit: string;
   onSend: (form: FormData) => Promise<string | undefined>;
+  /** True while the next page loads, so that nobody sends the form a second time. */
+  leaving?: boolean;
 }) {
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
@@ -33,8 +36,8 @@ export function AuthForm({
       <div role="alert" className="empty:hidden">
         {error && <Alert tone="danger" title={error} />}
       </div>
-      <Button type="submit" disabled={pending} className="justify-self-start">
-        {pending ? 'Please wait…' : submit}
+      <Button type="submit" disabled={pending || leaving} className="justify-self-start">
+        {pending || leaving ? 'Please wait…' : submit}
       </Button>
     </form>
   );

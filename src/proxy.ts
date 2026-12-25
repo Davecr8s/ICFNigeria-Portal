@@ -2,6 +2,10 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 /** Adds a per-request Content-Security-Policy. Access control is not done here. */
 export function proxy(request: NextRequest) {
+  // No real address holds a zero character, and the database refuses text with one.
+  if (/%00/.test(request.nextUrl.href))
+    return new NextResponse('This address is not valid.', { status: 400 });
+
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const isDev = process.env.NODE_ENV === 'development';
   const isHttps = process.env.APP_URL?.startsWith('https://');

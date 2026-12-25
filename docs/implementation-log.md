@@ -2,6 +2,30 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 25 December 2026: P25 Release 1A readiness decision
+
+**Answer: no-go.** The portal stays on the development computer with invented data. Of 18 items, none is met, 7 are partly met, 6 are not met and 5 are not started. The [checklist](release-1a-readiness.md) says who can clear each one. Nobody at ICF Nigeria has signed anything.
+
+**Done, the checklist:** `npm run readiness` writes it from the decisions, the acceptance results and the rehearsal. It cannot say "Go" while one of them is open or one of four signatures is missing, and "Go" would still permit nothing by itself. See [decision 27](decisions/0027-release-readiness.md).
+
+**Done, the parts of P34 to P38 that one computer can show:** a [security review](security-review-1a.md), [usability checks](evidence/p25/usability.md), a [recovery and load rehearsal](evidence/p25/recovery.md) (`npm run rehearse:recovery`) and the [migration rehearsal](evidence/p25/migration.md) again. No new package, setting, service or migration.
+
+**Done, on paper:** a [draft runbook for operations](runbooks/operations.md), with every contact "Not confirmed" and therefore not published, and a decision paper for the Board in `docs/release-pack/` (not in Git).
+
+**Found and corrected:** five faults, in the register as DEF-25-01 to DEF-25-05. The serious one: when a database query failed, the server log held its values, which can be an email address or a name. Only invented people were involved.
+The others: no limit on refused payment notices, a server error for an address with a zero character, a Sign in button that looked ready while the next page loaded, and two main regions on a page that was not found.
+
+**Verified on this computer (developer checks only, invented data):** format, lint, type check, 548 unit tests (25 new), 669 database tests (1 new), 142 browser tests (23 new) and build. The dependency audit found 0 vulnerabilities. The acceptance suite: 23 cases passed (3 new), 4 are blocked, none failed.
+An axe scan of every page of six roles at four sizes: 284 scans, no violation. The recovery rehearsal passed 16 checks, with the P24 build as the previous one, and the migration rehearsal 12.
+
+**Not verified:** acceptance by anyone, an independent review, any server, HTTPS, encrypted storage and backups, scheduled backups, alerts that reach a person, a real payment provider, email, storage or scanner, real or anonymised files, CI on GitHub, screen readers, a real phone, and browsers other than Chromium.
+
+**Limits:** the limit on notices counts in one running program and for each address, so the host should add its own. Our size and time limits for pages are not agreed (D20). The `pg` package warns that its next major version will refuse two queries at once on one connection, which the portal sometimes does: look at this before that upgrade.
+
+**Decisions needed:** **D01 before 1 January 2027.** Then D16, D17 to D21, D09, D15, and the policies D02, D03 and D07. All of them are in the checklist.
+
+**Suggested next step:** the Board decides on the paper. P26, the event calendar, does not depend on the release, but its own rules wait for D12.
+
 ## 25 December 2026: P24 acceptance rehearsal and the January register
 
 **Done, the January register:** its three sheets can now go in, all together and once, after the Finance Director and the Membership Director both approve. Neither may have added a sheet, asked, or have a renewal of

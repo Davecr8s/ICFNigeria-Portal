@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { authClient } from '@/platform/auth/client';
 import { Button } from '@/ui/button';
 import { Field } from '@/ui/field';
@@ -12,9 +12,12 @@ export function SignInForm() {
   const router = useRouter();
   const [step, setStep] = useState<'password' | 'code' | 'backup'>('password');
 
+  const [leaving, leave] = useTransition();
   function finish() {
-    router.replace('/go');
-    router.refresh();
+    leave(() => {
+      router.replace('/go');
+      router.refresh();
+    });
   }
 
   async function sendPassword(form: FormData) {
@@ -42,7 +45,7 @@ export function SignInForm() {
   if (step === 'password')
     return (
       <>
-        <AuthForm key="password" submit="Sign in" onSend={sendPassword}>
+        <AuthForm key="password" submit="Sign in" onSend={sendPassword} leaving={leaving}>
           <Field label="Email" name="email" type="email" autoComplete="username" required />
           <Field
             label="Password"
@@ -62,7 +65,7 @@ export function SignInForm() {
 
   return (
     <>
-      <AuthForm key={step} submit="Continue" onSend={sendCode}>
+      <AuthForm key={step} submit="Continue" onSend={sendCode} leaving={leaving}>
         {step === 'code' ? (
           <Field
             label="Code from your authenticator app"

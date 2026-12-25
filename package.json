@@ -61,6 +61,8 @@
     "access:first-officers": "tsx scripts/first-officers.ts",
     "uat": "tsx scripts/uat.ts",
     "rehearse:migration": "tsx scripts/rehearse-migration.ts",
+    "rehearse:recovery": "tsx scripts/rehearse-recovery.ts",
+    "readiness": "tsx scripts/readiness.ts",
     "db:reset": "tsx scripts/reset-local.ts"
   },
   "overrides": {

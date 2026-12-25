@@ -50,14 +50,16 @@ export async function requireActor(): Promise<Actor> {
 }
 
 /** Records a refusal, at most once a minute for each person and target. */
-export async function auditRefusal(actor: Actor, targetType: string, targetId: string) {
+export async function auditRefusal(actor: Actor, targetType: string, asked: string) {
+  // The address can hold anything. Only something shaped like an ID may enter the history.
+  const targetId = /^[\w:.-]{1,100}$/.test(asked) ? asked : 'malformed';
   const db = getDatabase();
   if (!(await withinLimit(db, 'refusal', `${actor.userId}:${targetType}:${targetId}`))) return;
   await recordAudit(db, {
     actorId: actor.userId,
     action: 'access.refused',
     targetType,
-    targetId: targetId.slice(0, 100),
+    targetId,
   });
 }
 

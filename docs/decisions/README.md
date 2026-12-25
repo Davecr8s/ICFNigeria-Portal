@@ -1,33 +1,34 @@
 # Decision records
 
-| Record                                                                                    | Type         | Status                                                           |
-| ----------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------- |
-| [0001 One modular Next.js application](0001-modular-nextjs-application.md)                | Architecture | Accepted                                                         |
-| [0002 PostgreSQL with Drizzle](0002-postgresql-and-drizzle.md)                            | Architecture | Accepted                                                         |
-| [0003 Better Auth for sign-in](0003-better-auth.md)                                       | Architecture | Accepted                                                         |
-| [0004 Background jobs in PostgreSQL](0004-postgresql-job-queue.md)                        | Architecture | Accepted                                                         |
-| [0005 Hosting](0005-hosting.md)                                                           | Architecture | Proposed, waiting for D17                                        |
-| [0006 Outside services behind adapters](0006-provider-adapters.md)                        | Architecture | Approach accepted, providers undecided                           |
-| [0007 Design system](0007-design-system.md)                                               | Architecture | Accepted                                                         |
-| [0008 Logo, colours and photographs](0008-brand.md)                                       | Policy       | Accepted; fonts still open                                       |
-| [0009 Rules held in the database](0009-rules-in-the-database.md)                          | Architecture | Accepted                                                         |
-| [0010 Sign-in, access approval and audit](0010-access-control.md)                         | Architecture | Accepted; roles wait for D15                                     |
-| [0011 Private files, jobs and messages](0011-private-files-and-messages.md)               | Architecture | Accepted; providers wait for D18 and D19                         |
-| [0012 The membership application](0012-membership-application.md)                         | Architecture | Accepted; fields wait for D05                                    |
-| [0013 Reviewing applications](0013-application-review.md)                                 | Policy       | Accepted; Board to confirm in writing                            |
-| [0014 Importing members and ICF Global reports](0014-imports.md)                          | Policy       | Accepted for invented data; D04, D06 and D15 open                |
-| [0015 Member identity, protected changes and Chapter status](0015-identity-and-status.md) | Policy       | Accepted for invented data; D03, D15 and D28 open                |
-| [0016 Member profile, directory and privacy requests](0016-profile-and-directory.md)      | Policy       | Accepted for invented data; D05, D15 and D21 open                |
-| [0017 Fees, invoices and activation](0017-fees-invoices-and-activation.md)                | Policy       | Accepted for invented data; D02, D03, D06 and D07 open           |
-| [0018 Renewals, reminders and lapsing](0018-renewals.md)                                  | Policy       | Accepted for invented data; D01, D03, D07 and D24 open           |
-| [0019 Starting an online payment](0019-online-payment-attempts.md)                        | Architecture | Accepted for invented data; D07 and D09 open                     |
-| [0020 Payment notices and posting](0020-payment-notices-and-posting.md)                   | Architecture | Accepted for invented data; D07 and D09 open                     |
-| [0021 Part payments and corrections](0021-part-payments-and-corrections.md)               | Policy       | Accepted for invented data; D07 and D28 open                     |
-| [0022 Bank transfers and joint approval](0022-bank-transfers.md)                          | Policy       | Accepted for invented data; D07, D08 and D27 open                |
-| [0023 Receipts and reconciliation](0023-receipts-and-reconciliation.md)                   | Policy       | Accepted for invented data; D09, D25, D30 and D31 open           |
-| [0024 Dashboards, exports and measures](0024-dashboards.md)                               | Policy       | Accepted for invented data; D03, D05, D07 and D29 open           |
-| [0025 Records from before the portal](0025-earlier-records.md)                            | Policy       | Accepted for invented data; D04, D05, D06, D09 and D21 open      |
-| [0026 The January register and the acceptance suite](0026-january-register.md)            | Policy       | Accepted for invented data; D01, D02, D03, D07, D16 and D32 open |
+| Record                                                                                    | Type                    | Status                                                           |
+| ----------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------- |
+| [0001 One modular Next.js application](0001-modular-nextjs-application.md)                | Architecture            | Accepted                                                         |
+| [0002 PostgreSQL with Drizzle](0002-postgresql-and-drizzle.md)                            | Architecture            | Accepted                                                         |
+| [0003 Better Auth for sign-in](0003-better-auth.md)                                       | Architecture            | Accepted                                                         |
+| [0004 Background jobs in PostgreSQL](0004-postgresql-job-queue.md)                        | Architecture            | Accepted                                                         |
+| [0005 Hosting](0005-hosting.md)                                                           | Architecture            | Proposed, waiting for D17                                        |
+| [0006 Outside services behind adapters](0006-provider-adapters.md)                        | Architecture            | Approach accepted, providers undecided                           |
+| [0007 Design system](0007-design-system.md)                                               | Architecture            | Accepted                                                         |
+| [0008 Logo, colours and photographs](0008-brand.md)                                       | Policy                  | Accepted; fonts still open                                       |
+| [0009 Rules held in the database](0009-rules-in-the-database.md)                          | Architecture            | Accepted                                                         |
+| [0010 Sign-in, access approval and audit](0010-access-control.md)                         | Architecture            | Accepted; roles wait for D15                                     |
+| [0011 Private files, jobs and messages](0011-private-files-and-messages.md)               | Architecture            | Accepted; providers wait for D18 and D19                         |
+| [0012 The membership application](0012-membership-application.md)                         | Architecture            | Accepted; fields wait for D05                                    |
+| [0013 Reviewing applications](0013-application-review.md)                                 | Policy                  | Accepted; Board to confirm in writing                            |
+| [0014 Importing members and ICF Global reports](0014-imports.md)                          | Policy                  | Accepted for invented data; D04, D06 and D15 open                |
+| [0015 Member identity, protected changes and Chapter status](0015-identity-and-status.md) | Policy                  | Accepted for invented data; D03, D15 and D28 open                |
+| [0016 Member profile, directory and privacy requests](0016-profile-and-directory.md)      | Policy                  | Accepted for invented data; D05, D15 and D21 open                |
+| [0017 Fees, invoices and activation](0017-fees-invoices-and-activation.md)                | Policy                  | Accepted for invented data; D02, D03, D06 and D07 open           |
+| [0018 Renewals, reminders and lapsing](0018-renewals.md)                                  | Policy                  | Accepted for invented data; D01, D03, D07 and D24 open           |
+| [0019 Starting an online payment](0019-online-payment-attempts.md)                        | Architecture            | Accepted for invented data; D07 and D09 open                     |
+| [0020 Payment notices and posting](0020-payment-notices-and-posting.md)                   | Architecture            | Accepted for invented data; D07 and D09 open                     |
+| [0021 Part payments and corrections](0021-part-payments-and-corrections.md)               | Policy                  | Accepted for invented data; D07 and D28 open                     |
+| [0022 Bank transfers and joint approval](0022-bank-transfers.md)                          | Policy                  | Accepted for invented data; D07, D08 and D27 open                |
+| [0023 Receipts and reconciliation](0023-receipts-and-reconciliation.md)                   | Policy                  | Accepted for invented data; D09, D25, D30 and D31 open           |
+| [0024 Dashboards, exports and measures](0024-dashboards.md)                               | Policy                  | Accepted for invented data; D03, D05, D07 and D29 open           |
+| [0025 Records from before the portal](0025-earlier-records.md)                            | Policy                  | Accepted for invented data; D04, D05, D06, D09 and D21 open      |
+| [0026 The January register and the acceptance suite](0026-january-register.md)            | Policy                  | Accepted for invented data; D01, D02, D03, D07, D16 and D32 open |
+| [0027 Release 1A readiness](0027-release-readiness.md)                                    | Policy and architecture | Accepted for the checklist; the release is not approved          |
 
 D22 is partly answered by record 0008, and D10 by record 0013 until the Board confirms it. All other questions, D01 to D32, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from

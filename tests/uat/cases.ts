@@ -529,7 +529,7 @@ export const cases: Case[] = [
     expected: 'Records and private files are complete, within the agreed time',
     tests: [],
     blocked:
-      'There is no staging server and no agreed recovery time (D17, D20). A restore on the development computer is in docs/evidence/p24/rehearsal.md',
+      'There is no staging server and no agreed recovery time (D17, D20). A restore on the development computer is in docs/evidence/p25/recovery.md',
   },
   {
     id: 'UAT-1A-24',
@@ -542,6 +542,74 @@ export const cases: Case[] = [
     tests: [],
     blocked:
       'The register does not exist yet (D01), and real records may be used only in the authorised migration (P38)',
+  },
+  {
+    id: 'UAT-1A-25',
+    area: 'Security',
+    title: 'A flood of forged payment notices cannot stop the real ones',
+    owner: 'IT reviewer',
+    requirements: ['FIN-06', 'SEC-01'],
+    steps: [
+      'Send 200 signed notices from one address, then 20 forged ones from another',
+      'Send a real notice from the address that must wait',
+    ],
+    expected:
+      'Every signed notice of the provider is taken. The other address must wait. The real payment is still recorded once',
+    observed:
+      'All 200 were taken, the other address had to wait, and the worker recorded the payment once',
+    tests: [
+      [
+        data('posting'),
+        'makes an address wait after many forged notices, and never a busy provider',
+      ],
+      [
+        data('posting'),
+        'refuses what is forged, changed, old or too long, and keeps nothing of it',
+      ],
+    ],
+  },
+  {
+    id: 'UAT-1A-26',
+    area: 'Security',
+    title: 'Hostile requests change nothing and reveal nothing',
+    owner: 'IT reviewer',
+    requirements: ['SEC-01', 'SEC-02', 'SEC-06'],
+    steps: [
+      'Send the forms and downloads of the portal from another website',
+      'Put hostile text in the address of every page, and in a name',
+      'Read everything that is sent to the browser',
+    ],
+    expected: 'Each is refused or shown as plain text, with no detail of the server and no secret',
+    observed: 'Nothing changed, nothing ran, and no secret or server detail was found',
+    tests: [
+      [e2e('safety'), 'no address that changes something accepts a request from another website'],
+      [e2e('safety'), 'a form of the portal, sent from another website, changes nothing'],
+      [e2e('safety'), 'the code sent to browsers holds no secret and no server code'],
+      [e2e('safety'), 'strange addresses never break a page of *'],
+      [e2e('safety'), 'words that look like code stay words'],
+      [e2e('safety'), 'damaged requests get a short answer without details of the server'],
+      [e2e('safety'), 'private pages are not kept by browsers, and hold no password or session'],
+    ],
+  },
+  {
+    id: 'UAT-1A-27',
+    area: 'Usability',
+    title: 'The portal works on a phone, by keyboard and on a slow connection',
+    owner: 'IT reviewer',
+    requirements: ['UX-01', 'UX-02'],
+    steps: [
+      'Open every page of five roles at 320, 390, 640, 768 and 1440 pixels',
+      'Go through each page with the Tab key only',
+      'Sign in and open the member pages on a simulated slow connection',
+    ],
+    expected: 'Nothing is cut off, everything can be reached and seen, and each page opens',
+    observed:
+      'Nothing stuck out, every control was reached with a visible focus, and each page opened. The times are in docs/evidence/p25/usability.md',
+    tests: [
+      [e2e('usability'), 'every page of * fits five sizes, and has a title of its own'],
+      [e2e('usability'), 'the pages of * work by keyboard, with a visible focus'],
+      [e2e('usability'), 'a member can use the portal on a slow connection'],
+    ],
   },
 ];
 
@@ -582,5 +650,49 @@ export const defects: Defect[] = [
     problem:
       'The test that asks for every record as every role ran past its limit of 5 seconds, because the other tests leave many records. Nothing was opened to the wrong person',
     fix: 'The test may take 30 seconds. What it checks is the same',
+  },
+  {
+    id: 'DEF-25-01',
+    case: 'UAT-1A-26',
+    severity: 'Blocking',
+    found: 'In the recovery rehearsal of P25, while the database was switched off',
+    problem:
+      'When a database query failed, the server wrote the query with its values to its log. A value can be an email address or a name. Only invented people were involved',
+    fix: 'Errors are written by their kind, code and place only. Covered by tests/unit/safe-console.test.ts and by the rehearsal',
+  },
+  {
+    id: 'DEF-25-02',
+    case: 'UAT-1A-25',
+    severity: 'Major',
+    found: 'Known since P18, corrected in P25',
+    problem: 'Anyone could send refused payment notices without limit, which could fill the log',
+    fix: 'An address must wait after 20 refused notices in a minute. Covered by tests/integration/posting.test.ts',
+  },
+  {
+    id: 'DEF-25-03',
+    case: 'UAT-1A-26',
+    severity: 'Minor',
+    found: 'First run of the new security tests',
+    problem:
+      'An address with a zero character caused a server error, and strange text in the address of a file could enter the audit history',
+    fix: 'Such an address is refused, and the history keeps only what is shaped like an ID',
+  },
+  {
+    id: 'DEF-25-04',
+    case: 'UAT-1A-27',
+    severity: 'Minor',
+    found: 'First run of the slow connection test',
+    problem:
+      'After a correct password the Sign in button looked ready again for some seconds while the next page was loading, so people could press it twice',
+    fix: 'The button says "Please wait" until the next page is there',
+  },
+  {
+    id: 'DEF-25-05',
+    case: 'UAT-1A-27',
+    severity: 'Minor',
+    found: 'Accessibility scan of every page in P25',
+    problem:
+      'A page that was not found inside the signed-in area had two main regions, one inside the other, which confuses screen readers',
+    fix: 'It has a message of its own inside the frame. Covered by tests/e2e/usability.spec.ts',
   },
 ];

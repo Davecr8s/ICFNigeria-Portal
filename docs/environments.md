@@ -38,8 +38,12 @@ Local files and emails are kept in `.data`, which Git ignores. Tests use `.data/
 
 Practise a move of existing records, its rollback and its recovery with `npm run rehearse:migration`. It works only on this computer's own databases: see [existing records](migration.md).
 
+Practise the busy day, outages, a restore and going back with `npm run rehearse:recovery`, after `npm run build`. It also uses only databases of its own on this computer.
+
+Whether a release may happen at all is in the [go/no-go checklist](release-1a-readiness.md).
+
 To go back, redeploy the previous build. Migrations only move forward, so each must keep the previous version working.
 
 The reverse proxy must handle TLS and **replace** any incoming `X-Forwarded-For` header with the real client address.
-Limits on sign-in and on starting an application depend on it. Its access log must leave out query strings, because staff searches put
+Limits on sign-in, on starting an application and on refused payment notices depend on it. Its access log must leave out query strings, because staff searches put
 names in the address. The host must also supply the correct system time and restart failed processes.

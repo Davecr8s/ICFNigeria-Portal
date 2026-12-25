@@ -26,17 +26,19 @@ To try files, sign in as a member and open http://localhost:3000/style-guide/fil
 
 ## Commands
 
-| Command                                          | Purpose                                                                            |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `npm run dev` / `npm run worker:dev`             | Run the portal / background jobs with reload                                       |
-| `npm run build`                                  | Build the portal, the worker and the migration command                             |
-| `npm start` / `npm run worker`                   | Run the built portal / worker                                                      |
-| `npm run db:generate` / `db:migrate` / `db:seed` | Write a migration / apply migrations / add invented records                        |
-| `npm run db:reset -- --yes`                      | Erase and rebuild the local development database                                   |
-| `npm run access:first-officers`                  | Set up the first President and Secretary, once per system                          |
-| `npm run lint`, `typecheck`, `format`            | Static checks and formatting                                                       |
-| `npm run test:unit` / `test:integration`         | Fast tests / tests against PostgreSQL                                              |
-| `npm run test:e2e`                               | Browser tests against the last build. First run: `npx playwright install chromium` |
+| Command                                            | Purpose                                                                            |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `npm run dev` / `npm run worker:dev`               | Run the portal / background jobs with reload                                       |
+| `npm run build`                                    | Build the portal, the worker and the migration command                             |
+| `npm start` / `npm run worker`                     | Run the built portal / worker                                                      |
+| `npm run db:generate` / `db:migrate` / `db:seed`   | Write a migration / apply migrations / add invented records                        |
+| `npm run db:reset -- --yes`                        | Erase and rebuild the local development database                                   |
+| `npm run access:first-officers`                    | Set up the first President and Secretary, once per system                          |
+| `npm run lint`, `typecheck`, `format`              | Static checks and formatting                                                       |
+| `npm run test:unit` / `test:integration`           | Fast tests / tests against PostgreSQL                                              |
+| `npm run uat` / `npm run readiness`                | Run the acceptance cases / rewrite the go/no-go checklist                          |
+| `npm run rehearse:migration` / `rehearse:recovery` | Practise a move of records / a busy day, outages, a restore and going back         |
+| `npm run test:e2e`                                 | Browser tests against the last build. First run: `npx playwright install chromium` |
 
 Integration and browser tests share `icf_test`, so run them one after the other. Integration tests erase it.
 
@@ -52,7 +54,7 @@ Integration and browser tests share `icf_test`, so run them one after the other.
 - [Gate 0 decision sheet](docs/gate-0.md)
 - [Requirements register, conflicts and decisions needed from ICF Nigeria](docs/requirements.md)
 - [Traceability: owner, phase and test ID for each requirement](docs/traceability.csv)
-- [Acceptance testing](docs/uat.md)
+- [Acceptance testing](docs/uat.md), the [Release 1A go/no-go checklist](docs/release-1a-readiness.md) and the [security review](docs/security-review-1a.md)
 - [Data dictionary](docs/data-dictionary.md)
-- Runbooks: [local problems](docs/runbooks/local-development.md) , [staff access](docs/runbooks/staff-access.md) and [interim renewals](docs/runbooks/interim-renewals.md)
+- Runbooks: [local problems](docs/runbooks/local-development.md) , [staff access](docs/runbooks/staff-access.md), [interim renewals](docs/runbooks/interim-renewals.md) and [operations (draft)](docs/runbooks/operations.md)
 - [Implementation log](docs/implementation-log.md)

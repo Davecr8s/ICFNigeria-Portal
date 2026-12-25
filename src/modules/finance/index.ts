@@ -32,6 +32,7 @@ export {
   type OwnPayment,
 } from './payments';
 export { postPayment, type PostingHold } from './posting';
+export { noticeLimit, refusedNotices } from './notice-limit';
 export { signatureHeader, signNotice } from './notice-signature';
 export {
   countNoticesToCheck,

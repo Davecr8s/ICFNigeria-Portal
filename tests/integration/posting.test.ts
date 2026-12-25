@@ -23,6 +23,7 @@ import {
   processWaitingNotices,
   recheckNotice,
   recheckPayment,
+  refusedNotices,
   signNotice,
   startPayment,
   voidInvoice,
@@ -122,11 +123,18 @@ const attemptOf = async (reference: string) =>
   (
     await db.select().from(paymentAttempt).where(eq(paymentAttempt.providerReference, reference))
   )[0]!;
-const send = (body: string, signature: string | null = signNotice(Buffer.from(body), secret)) =>
+const send = (
+  body: string,
+  signature: string | null = signNotice(Buffer.from(body), secret),
+  address: string = randomUUID(),
+) =>
   POST(
     new Request('http://localhost/api/webhooks/payments', {
       method: 'POST',
-      headers: signature === null ? {} : { 'Paystack-Signature': signature },
+      headers: {
+        'X-Forwarded-For': address,
+        ...(signature !== null && { 'Paystack-Signature': signature }),
+      },
       body,
     }),
   );
@@ -251,6 +259,44 @@ describe('the address for notices', () => {
     expect(await noticesOn(reference)).toEqual([]);
     await nothingPosted(bill);
     expect((await attemptOf(reference)).status).toBe('pending');
+  });
+
+  it('makes an address wait after many forged notices, and never a busy provider', async () => {
+    const forged = (address: string) => send('{}', null, address);
+    const statuses = async (sent: Promise<Response>[]) =>
+      (await Promise.all(sent)).map((answer) => answer.status);
+    const times = <T>(count: number, make: () => T) => Array.from({ length: count }, make);
+
+    // Ten times the limit, all signed, from one address.
+    const provider = randomUUID();
+    const busy = times(refusedNotices.max * 10, () =>
+      send(about(`PAY-${randomUUID()}`), undefined, provider),
+    );
+    expect(new Set(await statuses(busy))).toEqual(new Set([200]));
+
+    const { who, bill, reference } = await begun('succeeded');
+    const attacker = randomUUID();
+    expect(new Set(await statuses(times(refusedNotices.max, () => forged(attacker))))).toEqual(
+      new Set([401]),
+    );
+    const late = await send(about(reference), undefined, attacker);
+    expect([late.status, late.headers.get('Retry-After'), await late.text()]).toEqual([
+      429,
+      String(refusedNotices.seconds),
+      '',
+    ]);
+    // Everybody else is still heard.
+    expect((await send(about(`PAY-${randomUUID()}`), undefined, provider)).status).toBe(200);
+
+    // The real notice that was turned away is not lost: the worker asks the provider by itself.
+    expect(await noticesOn(reference)).toEqual([]);
+    for (let round = 0; round < 5 && !(await ledger(bill.id)).payments.length; round += 1)
+      await checkPayments(db, gateway);
+    await postedOnce(who, bill);
+    // Sent again once the wait is over, it changes nothing more.
+    expect((await send(about(reference))).status).toBe(200);
+    expect(await work(reference)).toEqual(['posted']);
+    await postedOnce(who, bill);
   });
 
   it.each<[string, Partial<Env>]>([

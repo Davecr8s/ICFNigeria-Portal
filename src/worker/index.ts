@@ -25,10 +25,12 @@ import { uploadsReady } from '@/platform/files/upload';
 import { createBoss, stopSender } from '@/platform/jobs/client';
 import { JobError, runQueue } from '@/platform/jobs/run';
 import { logger } from '@/platform/logging/logger';
+import { keepConsoleSafe } from '@/platform/logging/safe-console';
 import { createDelivery } from '@/platform/messages/deliver';
 import { createStorage, storageReady } from '@/platform/storage/storage';
 import { keepHouse } from './housekeeping';
 
+keepConsoleSafe();
 await checkStartup();
 const env = getEnv();
 const db = getDatabase();

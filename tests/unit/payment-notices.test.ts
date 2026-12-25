@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { createNoticeLimit, refusedNotices } from '@/modules/finance/notice-limit';
 import { checkSignature, signNotice, toleranceSeconds } from '@/modules/finance/notice-signature';
 import { readNotice } from '@/modules/finance/notices';
 
@@ -104,5 +105,29 @@ describe('reading a payment notice', () => {
         data: { id: 1, reference: 'Ada Example, ada@example.test' },
       }),
     ).toMatchObject({ kind: 'charge.success', reference: null });
+  });
+});
+
+describe('the limit on refused notices', () => {
+  const { max, seconds } = refusedNotices;
+  it('blocks one address after too many, says so once, and forgets after the time', () => {
+    let now = 1_000_000;
+    const limit = createNoticeLimit(() => now);
+    const answers = Array.from({ length: max + 5 }, () => limit.refused('a'));
+    expect(answers.filter(Boolean)).toHaveLength(1);
+    expect(answers[max - 1]).toBe(true);
+    expect([limit.blocked('a'), limit.blocked('b')]).toEqual([true, false]);
+    now += seconds * 1000 - 1;
+    expect(limit.blocked('a')).toBe(true);
+    now += 1;
+    expect(limit.blocked('a')).toBe(false);
+    expect(limit.refused('a')).toBe(false);
+  });
+  it('keeps a bounded number of addresses, and drops the oldest first', () => {
+    const limit = createNoticeLimit(() => 0);
+    for (let one = 0; one < max; one += 1) limit.refused('first');
+    for (let one = 0; one < 10_000; one += 1) limit.refused(String(one));
+    expect(limit.size()).toBe(10_000);
+    expect(limit.blocked('first')).toBe(false);
   });
 });
