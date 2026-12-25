@@ -1,6 +1,6 @@
 # 25. Records from before the portal
 
-Status: accepted for invented data. File formats wait for D04 and D09, required fields for D05, Chapter IDs for D06, and real data for D21
+Status: accepted for invented data. The row about the January register is replaced by [decision 26](0026-january-register.md). File formats wait for D04 and D09, required fields for D05, Chapter IDs for D06, and real data for D21
 Date: 25 December 2026
 Type: policy and architecture
 Answers: MIG-01 to MIG-03 and the import part of MEM-18, and prepares MIG-04 and MIG-06. Builds on decisions 9, 11, 14, 15 and 23

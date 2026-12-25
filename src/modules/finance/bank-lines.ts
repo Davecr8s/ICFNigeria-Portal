@@ -3,11 +3,13 @@ import type { Executor, Transaction } from '@/platform/database/client';
 import { bankEntry, transferAssignment } from '@/platform/database/schema';
 import { FinanceError } from './errors';
 
-export type TransferState = 'unallocated' | 'returned' | 'waiting' | 'recorded' | 'payout';
+export type TransferState =
+  'unallocated' | 'returned' | 'waiting' | 'recorded' | 'payout' | 'register';
 
 /** Where one incoming bank line stands. Always worked out, never stored. */
 export const entryState = sql<TransferState>`case
   when exists (select 1 from payment p where p.bank_entry_id = "bank_entry"."id") then 'recorded'
+  when bank_entry_register("bank_entry"."id") is not null then 'register'
   when exists (select 1 from bank_entry_mark k where k.bank_entry_id = "bank_entry"."id" and k.ended_at is null)
     or exists (select 1 from settlement s where s.bank_entry_id = "bank_entry"."id") then 'payout'
   when exists (select 1 from payment_match m where m.bank_entry_id = "bank_entry"."id"

@@ -74,6 +74,7 @@ const matrix: Record<Role, string[]> = {
     'membership_review:close',
     'fee_schedule:view',
     'fee_schedule:draft',
+    'register:approve',
   ],
   membership_support: membership,
   finance_director: [
@@ -89,6 +90,8 @@ const matrix: Record<Role, string[]> = {
     'ledger:view',
     'history:prepare',
     'history:approve',
+    'register:request',
+    'register:approve',
     'correction:request',
     'exemption:request',
     'transfer:view',
@@ -106,6 +109,7 @@ const matrix: Record<Role, string[]> = {
   finance_support: [
     'finance_workspace:view',
     'history:prepare',
+    'register:request',
     'transfer:view',
     'transfer:propose',
     'finance_file:upload',

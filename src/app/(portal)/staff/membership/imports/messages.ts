@@ -24,7 +24,7 @@ export const importMessages: Record<ImportProblem, string> = {
   totals_needed:
     'Enter how many rows the source has and their total, for at least one currency. Use digits, such as 25,000.50.',
   later_step:
-    'The January register is only compared for now. A later step adds it to the portal. Nothing was changed.',
+    'The three sheets of the January register are approved together, on the page January register. Nothing was changed.',
   difference_unexplained:
     'The stated totals and what goes in do not agree. Explain the difference first. Nothing was changed.',
   nothing_to_explain: 'There is no difference to explain. Reload the page.',
@@ -34,6 +34,21 @@ export const importMessages: Record<ImportProblem, string> = {
     'A row repeats a payment or a balance that the same member already has. Leave it out. Nothing was changed.',
   same_member_twice:
     'Two rows are set to change the same member. Leave one of them out. Nothing was changed.',
+  sheets_missing:
+    'Add and check all three sheets first: Renewals, Payments and Unmatched. Nothing was changed.',
+  sheets_stale:
+    'The three sheets do not describe the same moment. Give them the same date, and check Renewals first, then Payments, then Unmatched. Nothing was changed.',
+  sheets_differ:
+    'The register gives another amount received than its payments add up to. Correct the register and add its sheets again. Nothing was changed.',
+  renewal_left_out:
+    'Counted money belongs to a renewal that would stay out. Settle who the person is, or leave the payment out and explain it. Nothing was changed.',
+  already_billed:
+    'Somebody in the register already has a portal invoice for that year. Cancel the invoice, or leave the row out. Nothing was changed.',
+  already_added: 'The register of that year was already added. It goes in only once.',
+  already_asked: 'A request already waits for the directors. Withdraw it before you ask again.',
+  already_decided:
+    'You have decided, or somebody in your role has. A different director must decide.',
+  own_request: 'You asked for this, so two other people must decide.',
 };
 
 export const fileProblems: Record<string, string> = {
@@ -155,6 +170,8 @@ export const outcomeNames = {
   details_added: 'Empty details filled in',
   payment_recorded: 'Earlier payments recorded',
   balance_recorded: 'Opening balances recorded',
+  renewal_recorded: 'January renewals recorded',
+  unmatched_listed: 'Kept on the list without an owner',
   no_change: 'No change',
   left_out: 'Left out',
 } as const;

@@ -110,6 +110,11 @@ export default async function HistoryPage({
         Payments and balances from ICF Nigeria&apos;s earlier records, and the January register.
         They are kept apart from money that the portal confirmed itself.
       </p>
+      <p>
+        <Link href="/staff/register" className={link}>
+          January register: ask for approval, and what was added
+        </Link>
+      </p>
       {!historyOpen() ? (
         <Alert tone="info" title="Earlier records are closed">
           Files cannot be added at the moment.

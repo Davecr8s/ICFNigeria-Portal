@@ -85,6 +85,7 @@ import {
   referenceKey,
   sortFile,
   splitEmpty,
+  type Context,
   type Plan,
 } from './earlier-rows';
 import { ImportError } from './import-errors';
@@ -98,7 +99,7 @@ export type ImportOutcome = (typeof importOutcomes)[number];
 export const importsOpen = () => getEnv().IMPORTS_MODE === 'open';
 export const historyOpen = () => importsOpen() && getEnv().HISTORY_MODE === 'open';
 /** Real members and payments enter the portal only in the authorised migration (P38). Until then this stays shut. */
-const migrationLocked = (source: Batch['source']) =>
+export const migrationLocked = (source: Batch['source']) =>
   source !== 'global_report' && getEnv().APP_ENV === 'production';
 /** Old forms, payments, balances and the January register have a setting of their own. */
 const isOpen = (source: Batch['source']) =>
@@ -121,10 +122,10 @@ const maySee = (actor: Actor, source: Batch['source']) =>
   (namesPeople.includes(source) && holds(actor, 'import:prepare'));
 
 /** Every command and query checks for itself, whatever the page has already checked. */
-function authorise(actor: Actor, permission: Permission) {
+export function authorise(actor: Actor, permission: Permission) {
   if (decide(actor, permission) !== 'allowed') throw new ImportError('not_allowed');
 }
-function parse<T>(schema: z.ZodType<T>, input: unknown): T {
+export function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
   if (!result.success) throw new ImportError('invalid_input');
   return result.data;
@@ -138,10 +139,10 @@ function authoriseAny(actor: Actor) {
 }
 const words = (least: number, most: number) =>
   z.string().transform(tidy).pipe(z.string().min(least).max(most));
-const reason = words(5, 1000);
+export const reason = words(5, 1000);
 const target = z.object({ reference: z.string().max(40), version: z.string().max(20) });
 
-const audit = (
+export const audit = (
   tx: Transaction,
   actorId: string | null,
   importId: string,
@@ -169,7 +170,11 @@ async function lock(
   return batch;
 }
 /** Always later than before, so that every other open screen becomes out of date. */
-const move = (tx: Transaction, batch: Batch, change: Partial<Pick<Batch, 'status' | 'problem'>>) =>
+export const move = (
+  tx: Transaction,
+  batch: Batch,
+  change: Partial<Pick<Batch, 'status' | 'problem'>>,
+) =>
   tx
     .update(importBatch)
     .set({ ...change, updatedAt: new Date(Math.max(Date.now(), batch.updatedAt.getTime() + 1)) })
@@ -353,7 +358,7 @@ function readStated(data: Record<string, unknown>) {
 }
 
 /** Everyone the chapter knows, with only what a comparison needs. */
-async function knownMembers(db: Executor): Promise<KnownMember[]> {
+export async function knownMembers(db: Executor): Promise<KnownMember[]> {
   const rows = await db
     .select({
       id: member.id,
@@ -518,6 +523,27 @@ const essence = ({ number, result, reasons, memberId, candidates }: Reading) =>
     candidates.map((one) => [one.memberId, [...one.reasons].sort()]),
   ]);
 
+/** Sorts the rows again. If anything about the people or the money has changed since the check, nothing goes on. */
+export function assertCurrent(
+  source: Batch['source'],
+  rows: readonly (typeof importRow.$inferSelect)[],
+  members: readonly KnownMember[],
+  context: Context,
+) {
+  const again = sortFile(
+    source,
+    rows.map((row) => ({
+      number: row.rowNumber,
+      data: row.data,
+      broken: stillBroken(row.reasons),
+    })),
+    members,
+    context,
+  );
+  if (again.some((reading, index) => essence(reading) !== essence(asReading(rows[index]!))))
+    throw new ImportError('out_of_date');
+}
+
 /** Records what a reviewer says about one row. Saying who a person is needs the Director. */
 export async function decideRow(db: Database, actor: Actor, input: unknown) {
   authoriseAny(actor);
@@ -628,18 +654,7 @@ export async function approveImport(db: Database, actor: Actor, input: unknown) 
       .orderBy(asc(importRow.rowNumber));
     const members = await knownMembers(tx);
     const context = await contextFor(tx, batch, check);
-    const again = sortFile(
-      batch.source,
-      rows.map((row) => ({
-        number: row.rowNumber,
-        data: row.data,
-        broken: stillBroken(row.reasons),
-      })),
-      members,
-      context,
-    );
-    if (again.some((reading, index) => essence(reading) !== essence(asReading(rows[index]!))))
-      throw new ImportError('out_of_date');
+    assertCurrent(batch.source, rows, members, context);
     const money = isMoney(batch.source) ? await reconcile(tx, batch, check) : null;
     if (money && !money.agrees && !money.explanation)
       throw new ImportError('difference_unexplained');
@@ -1161,9 +1176,9 @@ const possible: Record<Batch['source'], readonly ImportOutcome[]> = {
   historic_form: ['details_added'],
   payment_history: ['payment_recorded'],
   opening_balance: ['balance_recorded'],
-  interim_renewals: [],
-  interim_payments: [],
-  interim_unmatched: [],
+  interim_renewals: ['renewal_recorded'],
+  interim_payments: ['payment_recorded'],
+  interim_unmatched: ['unmatched_listed'],
 };
 
 /** Counts that must add up to the rows in the file. */

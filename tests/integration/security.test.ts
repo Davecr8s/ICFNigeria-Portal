@@ -317,36 +317,41 @@ describe('other people’s records', () => {
     certificate: schema.certificate,
   } satisfies Record<RecordKind, object>;
 
-  it('are refused for every role and kind, and the owner is allowed by role', async () => {
-    const accounts = await db.select().from(user);
-    const idOf = (role: string) =>
-      accounts.find((row) => row.email === `${role.replaceAll('_', '-')}@example.test`)!.id;
-    const owned = { applicant: 0, member: 0 };
-    const mine: Record<string, RecordKind[]> = {
-      applicant: ['application', 'invoice'],
-      member: ['profile', 'invoice', 'receipt', 'registration', 'certificate'],
-    };
-    for (const kind of recordKinds) {
-      const records = await db.select({ id: tables[kind].id }).from(tables[kind]);
-      expect(records.length, kind).toBeGreaterThan(1);
-      for (const { id } of records) {
-        const allowed: string[] = [];
-        for (const role of roles) {
-          const actor = actorWith([role], { userId: idOf(role) });
-          if ((await decideRecord(db, actor, kind, id)) === 'allowed') allowed.push(role);
+  // Asks about every record in the database for every role, and other test files leave many.
+  it(
+    'are refused for every role and kind, and the owner is allowed by role',
+    { timeout: 30_000 },
+    async () => {
+      const accounts = await db.select().from(user);
+      const idOf = (role: string) =>
+        accounts.find((row) => row.email === `${role.replaceAll('_', '-')}@example.test`)!.id;
+      const owned = { applicant: 0, member: 0 };
+      const mine: Record<string, RecordKind[]> = {
+        applicant: ['application', 'invoice'],
+        member: ['profile', 'invoice', 'receipt', 'registration', 'certificate'],
+      };
+      for (const kind of recordKinds) {
+        const records = await db.select({ id: tables[kind].id }).from(tables[kind]);
+        expect(records.length, kind).toBeGreaterThan(1);
+        for (const { id } of records) {
+          const allowed: string[] = [];
+          for (const role of roles) {
+            const actor = actorWith([role], { userId: idOf(role) });
+            if ((await decideRecord(db, actor, kind, id)) === 'allowed') allowed.push(role);
+          }
+          expect(allowed.length, kind).toBeLessThanOrEqual(1);
+          for (const role of allowed) {
+            expect(mine[role]).toContain(kind);
+            owned[role as 'member'] += 1;
+          }
+          expect(await decideRecord(db, null, kind, id)).toBe('unauthenticated');
         }
-        expect(allowed.length, kind).toBeLessThanOrEqual(1);
-        for (const role of allowed) {
-          expect(mine[role]).toContain(kind);
-          owned[role as 'member'] += 1;
-        }
-        expect(await decideRecord(db, null, kind, id)).toBe('unauthenticated');
       }
-    }
-    // The sample applicant has one application. The sample member has a profile, an invoice, a receipt,
-    // a registration and a certificate.
-    expect(owned).toEqual({ applicant: 1, member: 5 });
-  });
+      // The sample applicant has one application. The sample member has a profile, an invoice, a receipt,
+      // a registration and a certificate.
+      expect(owned).toEqual({ applicant: 1, member: 5 });
+    },
+  );
 
   it('look the same as missing or malformed ones', async () => {
     const actor = actorWith(['member']);

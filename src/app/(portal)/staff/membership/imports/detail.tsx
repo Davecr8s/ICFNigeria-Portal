@@ -364,8 +364,10 @@ export function ImportDetail({
         <Card title="Approval">
           {item.isInterim ? (
             <p>
-              The January register is only compared for now. Adding it to the portal is a later
-              step, so nothing here changes a member, an invoice or a receipt.
+              The three sheets of the January register are approved together, by two directors:{' '}
+              <Link href="/staff/register" className={link}>
+                January register
+              </Link>
             </p>
           ) : !item.canApprove ? (
             <p>Only the {item.isMoney ? 'Finance Director' : 'Membership Director'} can approve.</p>

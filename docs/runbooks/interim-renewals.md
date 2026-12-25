@@ -35,9 +35,26 @@ completed register in this project**: it will hold personal and payment details 
 ## Cutover, once only
 
 The portal can compare the register now: **Finance**, **Records from before the portal**. Save the Renewals, Payments and Unmatched sheets as CSV, with the title above the headings, and add them in that order. The figures must equal
-the Summary sheet. Nothing is added to the portal. With invented files only, until the Board approves more.
+the Summary sheet. With invented files only, until the Board approves more.
 
-Adding the register for good is built in P24. Do not enter January renewals in the portal by hand before that. The whole move is in the [cutover runbook](cutover.md).
+Then open **January register**. Finance types the membership year and asks for approval. The **Finance Director and the Membership Director** both approve, and only then is everything added, together.
+The rules are in [decision 26](../decisions/0026-january-register.md). Do not enter January renewals in the portal by hand. The whole move is in the [cutover runbook](cutover.md).
+
+Before you start, check that:
+
+- Finance support adds the sheets, not either director. Whoever adds or checks a sheet, or asks, cannot approve.
+- neither director's own renewal is in the register. If one is, another person in the same role must decide (D32).
+- the Summary sheet is signed. An approved register cannot be corrected or removed in the portal.
+
+If a sheet, a member or a decision changes after the request, the request ends and nothing is added. Check the sheets again and ask again.
+
+After it is added:
+
+- Each member sees their own January renewal, payments and old receipt number. No new receipt is made.
+- Nobody in it gets a portal invoice, reminder or unpaid line for that year.
+- Part-paid and unpaid people are listed on the same page. **Nothing bills them or extends their membership by itself.** The directors decide (D02, D03, D07).
+- Money without an owner stays on that page. When Finance finds its owner, it is matched from the bank statement in the usual way.
+- When the January bank statement is added later, its counted lines show "In the January register" and cannot be matched again. This works only if the bank reference is in the register.
 
 | Step | Who                                      | Action                                                                                                |
 | ---- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |

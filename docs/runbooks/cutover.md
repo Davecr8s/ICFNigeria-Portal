@@ -29,7 +29,7 @@ Length and start: to agree.
 | 4    | IT                  | Back up the database and files. Write down the time and fingerprint                           |
 | 5    | Membership          | Master List, then old forms, then the ICF Global report: check, decide and approve each one   |
 | 6    | Finance             | Earlier payments, then opening balances: check, explain and approve each one                  |
-| 7    | Finance, Membership | The January register, using the step built in P24                                             |
+| 7    | Finance, Membership | The January register, all three sheets at once: see [interim renewals](interim-renewals.md)   |
 | 8    | Both directors      | Compare rows and totals with step 3. Open records of their own choice too. How many: to agree |
 | 9    | Both directors      | Sign the reconciliation. Only then do invitations start                                       |
 

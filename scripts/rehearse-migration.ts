@@ -373,7 +373,7 @@ try {
   );
   say();
 
-  say('## 4. The January register, compared and not committed');
+  say('## 4. The January register: compared, approved by two directors, added once');
   say();
   const on = { fileDate: '2026-12-20' };
   for (const step of [
@@ -395,6 +395,39 @@ try {
       register.differences.length,
     ],
     [4000000n, 1600000n, 2400000n, 600000n, 150000n, 2, 0],
+  );
+  const why = 'Rehearsal with invented files';
+  await membership.requestRegister(db, staff.finance_support, { year: '2027', reason: why });
+  const [request] = await db.select().from(schema.registerRequest);
+  const interim = () =>
+    Promise.all(
+      [schema.interimRenewal, schema.interimPayment, schema.interimUnmatched].map((table) =>
+        db.$count(table),
+      ),
+    );
+  const approve = (actor: Actor) =>
+    membership.decideRegister(db, actor, {
+      request: request!.id,
+      decision: 'approved',
+      reason: why,
+    });
+  expectSame(
+    'one approval adds nothing',
+    [await approve(staff.membership_director), await interim()],
+    ['waiting', [0, 0, 0]],
+  );
+  expectSame(
+    'the second approval adds the renewals of known people, their counted payments and the open transfer',
+    [await approve(staff.finance_director), await interim()],
+    ['added', [3, 2, 1]],
+  );
+  expectSame(
+    'the same register is refused a second time',
+    await membership.requestRegister(db, staff.finance_support, { year: '2027', reason: why }).then(
+      () => 'accepted',
+      (error: { code?: string }) => error.code,
+    ),
+    'already_added',
   );
   say();
 

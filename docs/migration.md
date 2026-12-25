@@ -61,11 +61,16 @@ The Finance Director downloads the log as the exception register. It has rows, r
 
 ## Checking it all
 
-`npm run rehearse:migration -- <report file>` runs everything on throwaway local databases with invented files: backup, import, final update, the same rows again, the January comparison, rollback and recovery. It needs the
+`npm run rehearse:migration -- <report file>` runs everything on throwaway local databases with invented files: backup, import, final update, the same rows again, the January register with its two approvals, rollback and recovery. It needs the
 PostgreSQL 17 tools, found through `PG_BIN` or the standard Windows folder. It refuses a server that is not on this computer and removes only the databases it made. The last report is
-[here](evidence/p23/rehearsal.md).
+[here](evidence/p24/rehearsal.md).
 
 After a restore, PostgreSQL writes some rules with fewer brackets. The comparison ignores brackets and spaces in rules, and nothing else.
+
+## Adding the January register
+
+All three sheets go in together, after the Finance Director and the Membership Director both approve: [decision 26](decisions/0026-january-register.md) and
+[interim renewals](runbooks/interim-renewals.md). The other kinds of file are approved one at a time.
 
 ## Still needed from ICF Nigeria
 

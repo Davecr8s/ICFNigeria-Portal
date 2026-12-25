@@ -227,6 +227,13 @@ export const protectedRoutes = [
     anyOf: ['transfer:approve'],
     inMenu: true,
   },
+  // Reached from Membership and from Finance. A director's home stays the workspace.
+  {
+    path: '/staff/register',
+    label: 'January register',
+    anyOf: ['register:request', 'register:approve'],
+    inMenu: false,
+  },
   { path: '/staff/fees', label: 'Fee approvals', anyOf: ['fee_schedule:approve'], inMenu: true },
   {
     path: '/staff/education',

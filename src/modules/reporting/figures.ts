@@ -29,7 +29,11 @@ import {
   listRenewals,
   listStatusRequests,
 } from '@/modules/identity';
-import { getApplicationTotals, listApplications } from '@/modules/membership';
+import {
+  countWaitingRegisters,
+  getApplicationTotals,
+  listApplications,
+} from '@/modules/membership';
 import type { Database } from '@/platform/database/client';
 import { decide, type Actor, type Permission } from '@/platform/permissions/policy';
 
@@ -153,6 +157,22 @@ const register: readonly Figure[] = [
     href: () => '/staff/membership/reviews',
     draft: 'D07 and D28',
     load: async (db, actor) => ({ count: await countReviews(db, actor) }),
+  },
+  {
+    key: 'register',
+    area: 'membership',
+    group: 'todo',
+    label: 'January register to approve',
+    means:
+      'A request to add the January register that waits for the Finance Director and the Membership Director, including one you decided.',
+    period: 'now',
+    source: 'January register',
+    owner: 'Finance Director and Membership Director',
+    next: 'Compare the totals with the register, then decide.',
+    permission: 'register:approve',
+    href: () => '/staff/register',
+    draft: 'D15 and D32',
+    load: async (db, actor) => ({ count: await countWaitingRegisters(db, actor) }),
   },
   listed('membership', '/staff/membership/privacy', listPrivacy, {
     key: 'privacy',
@@ -281,6 +301,22 @@ const register: readonly Figure[] = [
     draft: 'D03',
   }),
 
+  {
+    key: 'register_finance',
+    area: 'finance',
+    group: 'todo',
+    label: 'January register to approve',
+    means:
+      'A request to add the January register that waits for the Finance Director and the Membership Director, including one you decided.',
+    period: 'now',
+    source: 'January register',
+    owner: 'Finance Director and Membership Director',
+    next: 'Compare the totals with the register, then decide.',
+    permission: 'register:approve',
+    href: () => '/staff/register',
+    draft: 'D15 and D32',
+    load: async (db, actor) => ({ count: await countWaitingRegisters(db, actor) }),
+  },
   listed('finance', '/staff/finance/payments', listAttempts, {
     key: 'payments_check',
     label: 'Online payments to check',

@@ -263,7 +263,8 @@ export default async function TransfersPage({
 }
 
 function Warnings({ item }: { item: TransferView }) {
-  if (item.state === 'recorded' || item.state === 'payout') return null;
+  if (item.state === 'recorded' || item.state === 'payout' || item.state === 'register')
+    return null;
   return (
     <>
       {item.online && (

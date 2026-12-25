@@ -370,16 +370,21 @@ export type Plan = {
     | 'details_added'
     | 'payment_recorded'
     | 'balance_recorded'
+    | 'renewal_recorded'
+    | 'unmatched_listed'
     | 'no_change'
     | 'left_out';
   why?: string;
   memberId?: string | null;
 };
 
+/** Money whose owner nobody knows yet. It is kept on a list and counts for nobody. */
+const listedReasons: ReadonlySet<string> = new Set(['still_open', 'refund_requested']);
+
 /** What an approval will do with one row. Anything that is not plain is left out. */
 export function planRow(
   source: ImportSource,
-  row: Pick<Reading, 'result' | 'memberId'>,
+  row: Pick<Reading, 'result' | 'memberId' | 'reasons'>,
   said?: Said,
 ): Plan {
   if (said?.decision === 'leave_out')
@@ -390,11 +395,13 @@ export function planRow(
     historic_form: 'details_added',
     payment_history: 'payment_recorded',
     opening_balance: 'balance_recorded',
-    // Nothing is written for these yet. The word only says that the row would go in.
-    interim_renewals: 'payment_recorded',
+    interim_renewals: 'renewal_recorded',
     interim_payments: 'payment_recorded',
-    interim_unmatched: 'payment_recorded',
+    // Settled there, and already counted as the payment it moved to.
+    interim_unmatched: 'no_change',
   };
+  if (source === 'interim_unmatched' && listedReasons.has(row.reasons.join()))
+    return { outcome: 'unmatched_listed' };
   if (row.result === 'ready')
     return source === 'master_list'
       ? { outcome: 'member_created' }

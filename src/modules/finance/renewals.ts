@@ -25,6 +25,7 @@ export type OwnRenewal =
   | { step: 'closed' }
   | { step: 'not_member' }
   | ({ step: 'renewed' } & Year)
+  | ({ step: 'interim' } & Year)
   | ({ step: 'held'; holds: InvoiceHold[] } & Year)
   | ({ step: 'confirm'; name: string; bill: Bill; token: string } & Year)
   | ({ step: 'pay'; invoice: OwnInvoice } & Year)
@@ -59,7 +60,9 @@ async function nextCycle(db: Executor, memberId: string) {
     const now = rows.find((row) => row.cycleId === cycle.id);
     return now ? [{ cycle, now }] : [];
   });
-  return all.find(({ now }) => now.state !== 'renewed') ?? all.at(-1) ?? null;
+  return (
+    all.find(({ now }) => now.state !== 'renewed' && now.state !== 'interim') ?? all.at(-1) ?? null
+  );
 }
 
 const tokenFor = (cycle: OpenCycle, person: MemberRow, bill: Bill) =>
@@ -75,7 +78,7 @@ export async function getOwnRenewal(db: Database, actor: Actor): Promise<OwnRene
   const { cycle, now } = next;
   const { year, termStartsOn, termEndsOn, graceEndsOn } = cycle;
   const about = { year, termStartsOn, termEndsOn, graceEndsOn };
-  if (now.state === 'renewed') return { step: 'renewed', ...about };
+  if (now.state === 'renewed' || now.state === 'interim') return { step: now.state, ...about };
   if (now.invoiceId) {
     const invoice = (await listOwnInvoices(db, actor))?.find((bill) => bill.id === now.invoiceId);
     if (invoice) return { step: now.state === 'settled' ? 'settled' : 'pay', invoice, ...about };
@@ -105,7 +108,8 @@ export async function confirmDues(db: Database, actor: Actor, input: unknown): P
       if (!found) throw new FinanceError('not_allowed');
       const [person] = await tx.select().from(member).where(eq(member.id, found.id)).for('update');
       const next = await nextCycle(tx, person!.id);
-      if (!next || next.now.state === 'renewed') throw new FinanceError('not_open');
+      if (!next || next.now.state === 'renewed' || next.now.state === 'interim')
+        throw new FinanceError('not_open');
       if (next.now.reference) return next.now.reference;
       const { bill } = await assessDues(tx, person!, next.cycle.scheduleId);
       if (!bill) throw new FinanceError('held');

@@ -39,6 +39,7 @@ import {
 import {
   closeReview,
   countReviews,
+  decideMemberRequest,
   exportUnpaid,
   getRenewalHolds,
   lapseOverdue,
@@ -46,6 +47,7 @@ import {
   listReviews,
   renewIfReady,
   renewWaiting,
+  requestMemberChange,
 } from '@/modules/identity';
 import { queueReminders, reminderStillNeeded } from '@/modules/notifications';
 import type { Env } from '@/platform/config/env';
@@ -68,6 +70,7 @@ import {
   renewalCycle,
   renewalStatus,
   roleAssignment,
+  verifiedGlobalId,
 } from '@/platform/database/schema';
 import type { EmailMessage } from '@/platform/email/email';
 import { stopSender } from '@/platform/jobs/client';
@@ -435,6 +438,48 @@ describe('a renewal year', () => {
       chapterId: who.chapterId,
     });
     expect(await renewIfReady(db, who.id)).toBe('nothing_settled');
+  });
+
+  it('keeps the Chapter ID of a member without a Global ID who links one later and changes tier', async () => {
+    const who = await person('active', 'not_claimed');
+    const first = await openYear();
+    const before = await confirm(who);
+    expect(before.totalMinor).toBe(20_000n);
+    await pay(before, 20_000n);
+    expect(await renewIfReady(db, who.id)).toBe('renewed');
+    await stopCycle(db, president, { cycle: first.cycle, reason });
+
+    const value = tag();
+    const request = await requestMemberChange(db, await as('membership_support'), {
+      member: who.id,
+      kind: 'global_id',
+      value,
+      validUntil: day(700),
+      evidenceOn: day(-1),
+      reason,
+    });
+    // Asking changes nothing.
+    const linked = () =>
+      db.select().from(verifiedGlobalId).where(eq(verifiedGlobalId.memberId, who.id));
+    expect(await linked()).toEqual([]);
+    await decideMemberRequest(db, director, { request, decision: 'approved', reason });
+    expect(await linked()).toMatchObject([{ globalId: value, endedAt: null }]);
+
+    await openYear({}, { termStartsOn: day(301), termEndsOn: day(600) });
+    const after = await confirm(who);
+    expect(after.totalMinor).toBe(10_000n);
+    await pay(after, 10_000n);
+    expect(await renewIfReady(db, who.id)).toBe('renewed');
+    expect((await termsOf(who.id)).map((term) => term.tierCode).sort()).toEqual(['HIGH', 'LOW']);
+    expect(await recordOf(who.id)).toMatchObject({
+      chapterId: who.chapterId,
+      chapterStatus: 'active',
+    });
+    // The first year keeps its price.
+    expect((await invoicesOf(who.id)).map((bill) => bill.totalMinor).sort()).toEqual([
+      10_000n,
+      20_000n,
+    ]);
   });
 
   it('gives one invoice however often dues are confirmed, and none without a person', async () => {

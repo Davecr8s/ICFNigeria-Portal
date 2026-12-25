@@ -35,6 +35,7 @@ const tones: Record<keyof typeof renewalStateNames, Tone> = {
   part_paid: 'warning',
   settled: 'danger',
   renewed: 'success',
+  interim: 'info',
 };
 
 export default async function RenewalsPage({

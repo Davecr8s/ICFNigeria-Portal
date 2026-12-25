@@ -46,6 +46,7 @@ export type FinanceProblem =
   | 'invalid_person'
   | 'assigned_elsewhere'
   | 'online_payment'
+  | 'in_register'
   | 'lookalike'
   | 'unbalanced'
   | 'invoice_not_open'

@@ -42,7 +42,7 @@ import {
   recordNumber,
   updateOwnProfile,
 } from '@/modules/identity';
-import { listApplications } from '@/modules/membership';
+import { getRegisterDesk, listApplications } from '@/modules/membership';
 import { figures, figuresFor, readMeasures, type Reading } from '@/modules/reporting';
 import type { Env } from '@/platform/config/env';
 import { getDatabase } from '@/platform/database/client';
@@ -590,6 +590,8 @@ describe('every figure', () => {
       const expected = (await figure.load(db, actor, thisMonth)).count;
       if (pathname === '/staff/membership/reviews') {
         expect((await listReviews(db, actor)).open.length).toBe(expected);
+      } else if (pathname === '/staff/register') {
+        expect((await getRegisterDesk(db, actor)).waiting ? 1 : 0, figure.key).toBe(expected);
       } else {
         const status = searchParams.get('status') ?? '';
         expect((await everyRow(pathname, actor, status)).size, figure.key).toBe(expected);

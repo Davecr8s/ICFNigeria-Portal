@@ -128,7 +128,7 @@ export function MoneyCheck({
                 [
                   [`Stated by the source, in ${currency}`, money.stated],
                   ['Read from the file', money.read],
-                  [committed ? 'Added' : item.isInterim ? 'Agrees' : 'Will be added', money.adding],
+                  [committed ? 'Added' : 'Will be added', money.adding],
                   ['Already held', money.already],
                   ['Stays out', money.waiting],
                 ] as const
@@ -169,12 +169,10 @@ export function MoneyCheck({
         </div>
       </Card>
       <YearTable caption="In the file, by calendar year" rows={money.inFile} />
-      {!item.isInterim && (
-        <YearTable
-          caption={committed ? 'In the portal before the approval' : 'In the portal now'}
-          rows={money.before}
-        />
-      )}
+      <YearTable
+        caption={committed ? 'In the portal before the approval' : 'In the portal now'}
+        rows={money.before}
+      />
       {money.added && <YearTable caption="Added by the approval" rows={money.added} />}
       {money.after && <YearTable caption="In the portal after the approval" rows={money.after} />}
     </>

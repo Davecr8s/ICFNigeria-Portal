@@ -10,6 +10,7 @@ import {
   decideCorrection,
   decideExplanation,
   decideMatch,
+  decidePlan,
   discardPayoutFile,
   explainDifference,
   exportReport,
@@ -28,6 +29,7 @@ import {
   listPayments,
   listPayoutFiles,
   listPayouts,
+  listPlans,
   listProviders,
   listWaitingExplanations,
   markPayout,
@@ -36,6 +38,7 @@ import {
   readPeriod,
   recordRefund,
   requestCorrection,
+  requestPlan,
   saveLayout,
   startPayment,
   withdrawExplanation,
@@ -1116,6 +1119,160 @@ describe('the payment list and its exports (FIN-12, FIN-13, SEC-05)', () => {
       'Provider payout',
       'Provider payout',
     ]);
+  });
+
+  /**
+   * One invented month, added up on paper first. Every figure below is typed, never calculated.
+   *
+   *   Five invoices of 1,500.50                                     7,502.50
+   *   Online from Ada and Bola, 1,500.50 each                       3,001.00
+   *   One company transfer for Chidi and Dayo                       3,001.00
+   *   A part payment by transfer from Efe                           1,000.00
+   *   Received                                                      7,002.00
+   *   Refunded to Bola                                                500.50
+   *   Provider fees, 22.51 for each online payment                     45.02
+   *   A transfer that nobody recognises                               700.00
+   *   In the bank: 7,002.00 - 500.50 - 45.02 + 700.00               7,156.48
+   *   Still owed: Bola 500.50 and Efe 500.50                        1,001.00
+   */
+  it('agrees with a sample month worked out by hand', async () => {
+    const planDay = (offset: number) =>
+      new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(
+        new Date(Date.now() + offset * 86_400_000),
+      );
+    const [ada, bola] = [await paid(on(3)), await paid(on(4))];
+    const [chidi, dayo, efe] = [await owes(), await owes(), await owes()];
+    const [company, part, unknown] = await bank([
+      { on: on(6), amount: 300_100n },
+      { on: on(7), amount: 100_000n },
+      { on: on(8), amount: 70_000n },
+    ]);
+    async function match(entry: string, payerName: string, amount: string, bills: string[]) {
+      const letter = await addEvidence(db, support, {
+        file: await newFile(support.userId, 'clean', 'finance_evidence', newSha()),
+        kind: 'payer_letter',
+        payerName,
+        amount,
+        paidOn: on(6),
+      });
+      const { rows } = await db.execute<{ id: string }>(
+        sql`select id from transfer_evidence where reference = ${letter}`,
+      );
+      await proposeMatch(db, support, {
+        transfer: entry,
+        version: 0,
+        payerKind: 'organisation',
+        payerName,
+        shares: bills.map((invoice) => ({
+          invoice,
+          amount: bills.length === 1 ? amount : '1500.50',
+        })),
+        evidence: [rows[0]!.id],
+        explanation: 'The letter names the payer and the invoices',
+        reason,
+      });
+      const proposal = (await getTransfer(db, finance, entry))!.versions[0]!.id;
+      await decideMatch(db, finance, { match: proposal, decision: 'approved', reason });
+      // One approval counts for nobody.
+      expect((await getTransfer(db, finance, entry))!.state).not.toBe('matched');
+      await decideMatch(db, president, { match: proposal, decision: 'approved', reason });
+    }
+    await match(company!, 'Example Employer Ltd', '3001.00', [
+      chidi.bill.reference,
+      dayo.bill.reference,
+    ]);
+    // A part payment counts only under a plan that was agreed.
+    await requestPlan(db, finance, {
+      invoice: efe.bill.id,
+      reason,
+      parts: [
+        { amount: '1000.00', dueOn: planDay(0) },
+        { amount: '500.50', dueOn: planDay(10) },
+      ],
+    });
+    const [plan] = await listPlans(db, finance, efe.bill.id);
+    await decidePlan(db, president, { plan: plan!.id, decision: 'approved', reason });
+    await match(part!, 'Efe Example', '1000.00', [efe.bill.reference]);
+
+    const refund = `RF-${code()}`;
+    const asked = await requestCorrection(db, finance, {
+      payment: (await paymentBy(bola.reference)).id,
+      kind: 'refund',
+      amount: '500.50',
+      reason,
+      evidence: reason,
+    });
+    const { id: correction } = (await getCorrection(db, finance, asked))!;
+    await decideCorrection(db, president, { correction, decision: 'approved', reason });
+    await recordRefund(db, finance, {
+      correction,
+      reference: refund,
+      happenedOn: new Date().toISOString().slice(0, 10),
+      evidence: reason,
+    });
+    const added = await payout(
+      [
+        { reference: ada.reference, on: on(3) },
+        { reference: bola.reference, on: on(4) },
+        { reference: refund, on: on(5), kind: 'Refund', gross: -50_050n, fee: 0n },
+      ],
+      on(6),
+    );
+    expect(added).toMatchObject({ gross: 250_050n, fees: 4_502n, net: 245_548n, differences: 0 });
+    const [paidOut] = await bank([{ on: on(6), amount: 245_548n, words: added.reference }]);
+    await agree(added.id, paidOut!);
+
+    // The list on the screen.
+    const period = { from: on(1), to: on(28) };
+    const { totals } = await listPayments(db, finance, period, { q: '', status: '', page: 1 });
+    expect(totals).toEqual([
+      {
+        currency: 'NGN',
+        count: 4,
+        receivedMinor: 700_200n,
+        appliedMinor: 650_150n,
+        returnedMinor: 50_050n,
+        creditMinor: 0n,
+        inBankMinor: 700_200n,
+        feesMinor: 4_502n,
+      },
+    ]);
+    // The bank.
+    const [summary] = await getBankSummary(db, finance, period);
+    expect(summary).toMatchObject({
+      receivedMinor: 715_648n,
+      payoutsMinor: 245_548n,
+      unmatchedMinor: 70_000n,
+      unexplained: 0,
+    });
+    expect((await getTransfer(db, finance, unknown!))!.versions).toEqual([]);
+    // The two files.
+    const rows = await exported('payments');
+    expect(rows).toHaveLength(5);
+    expect(add(rows, 'Received (once for each payment)')).toBe(700_200n);
+    expect(add(rows, 'Provider fee (once for each payment)')).toBe(4_502n);
+    expect(add(rows, 'Amount on the receipt')).toBe(700_200n);
+    const lines = await exported('reconciliation');
+    expect(add(lines, 'Whole bank line (once for each line)')).toBe(715_648n);
+    // Every person's account and receipt.
+    const people: [Person, bigint, bigint, string][] = [
+      [ada.who, 150_050n, 0n, ada.who.name],
+      [bola.who, 100_000n, 50_050n, bola.who.name],
+      [chidi.who, 150_050n, 0n, 'Example Employer Ltd'],
+      [dayo.who, 150_050n, 0n, 'Example Employer Ltd'],
+      [efe.who, 100_000n, 50_050n, 'Efe Example'],
+    ];
+    for (const [person, settledMinor, balanceMinor, payer] of people) {
+      const { sums } = (await getAccount(db, finance, person.id))!;
+      expect(sums).toHaveLength(1);
+      expect(sums[0]).toMatchObject({ settledMinor, balanceMinor, creditMinor: 0n });
+      const receipts = await listOwnReceipts(db, person.actor);
+      expect(receipts).toHaveLength(1);
+      expect(await getReceipt(db, finance, receipts[0]!.reference)).toMatchObject({
+        payer,
+        beneficiary: person.name,
+      });
+    }
   });
 
   it('finds, filters and limits by day', async () => {

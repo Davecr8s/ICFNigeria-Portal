@@ -77,6 +77,11 @@ export default async function MembershipWorkspacePage({
         <Link href="/staff/membership/imports" className={link}>
           Imports: lists, reports and old forms
         </Link>
+        {decide(actor, 'register:approve') === 'allowed' && (
+          <Link href="/staff/register" className={link}>
+            {labelOf('/staff/register')}
+          </Link>
+        )}
         <Link href="/staff/membership/privacy" className={link}>
           Privacy requests
         </Link>

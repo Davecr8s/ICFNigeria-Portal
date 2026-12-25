@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatDate } from '@/app/format';
+import { JanuaryRecords } from '@/app/january-records';
 import { accessTo, labelOf } from '@/app/routes';
 import {
   accountFilters,
@@ -91,8 +92,8 @@ export default async function AccountsPage({
 
 /** Kept apart from the account above, and in none of its totals. */
 function Earlier({ records }: { records: Awaited<ReturnType<typeof getEarlierRecords>> }) {
-  const { payments, balances } = records;
-  if (!payments.length && !balances.length) return null;
+  const { payments, balances, register } = records;
+  if (!payments.length && !balances.length && !register.length) return null;
   const day = (date: string) => formatDate(new Date(`${date}T12:00Z`));
   return (
     <>
@@ -101,6 +102,7 @@ function Earlier({ records }: { records: Awaited<ReturnType<typeof getEarlierRec
         From ICF Nigeria&apos;s own earlier records. They are not part of the totals above, settle
         no invoice and have no new receipt.
       </p>
+      <JanuaryRecords records={register} forStaff />
       <Table
         caption="Earlier payments"
         rows={payments}

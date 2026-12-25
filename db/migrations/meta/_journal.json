@@ -134,6 +134,13 @@
       "when": 1798198411911,
       "tag": "0018_history",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798202474776,
+      "tag": "0019_register",
+      "breakpoints": true
     }
   ]
 }

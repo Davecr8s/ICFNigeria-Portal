@@ -62,6 +62,7 @@ export type InvoiceHold =
   | 'no_tier'
   | 'several_tiers'
   | 'already_invoiced'
+  | 'in_register'
   | 'has_term'
   | 'due_date_passed';
 
@@ -150,7 +151,7 @@ export async function assessDues(
   const evidence = await readEvidence(db, person.id, on);
   if (evidence.hold) holds.push(evidence.hold);
   if (usable) {
-    const [invoiced, terms] = await Promise.all([
+    const [invoiced, register, terms] = await Promise.all([
       db.$count(
         invoice,
         and(
@@ -158,6 +159,11 @@ export async function assessDues(
           eq(invoice.renewalYear, usable.year),
           eq(invoice.status, 'issued'),
         ),
+      ),
+      // Also for a record joined to this one. The database refuses the invoice too.
+      db.$count(
+        member,
+        and(eq(member.id, person.id), sql`in_register(${member.id}, ${usable.year})`),
       ),
       db.$count(
         membershipTerm,
@@ -169,6 +175,7 @@ export async function assessDues(
       ),
     ]);
     if (invoiced) holds.push('already_invoiced');
+    if (register) holds.push('in_register');
     if (terms) holds.push('has_term');
   }
   const dueOn = schedule && dueDate(schedule, on);

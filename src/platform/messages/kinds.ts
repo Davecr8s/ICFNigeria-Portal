@@ -294,6 +294,22 @@ export const messageKinds = {
     heading: 'There is a decision on what you asked for',
     paragraphs: ['Open Corrections, the invoice or Money to check to see it.'],
   },
+  'register.approval_waiting': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: false,
+    subject: 'The January register waits for your approval',
+    heading: 'Finance has asked to add the January register',
+    paragraphs: ['Open January register to see it. Two different directors must approve.'],
+  },
+  'register.decided': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: false,
+    subject: 'There is news about the January register',
+    heading: 'A director has decided, or your request has ended',
+    paragraphs: ['Open January register to see what happened.'],
+  },
   'transfer.approval_waiting': {
     stream: 'transactional',
     inPortal: true,

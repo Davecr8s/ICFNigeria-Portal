@@ -25,7 +25,7 @@ type FieldRule = {
 /** Files about people, for Membership. The others hold money, for Finance. */
 const peopleSources: readonly ImportSource[] = ['master_list', 'global_report', 'historic_form'];
 export const isMoney = (source: ImportSource) => !peopleSources.includes(source);
-/** The sheets of the January register: compared now, posted in P24. */
+/** The sheets of the January register. They are added only together: see register.ts. */
 export const isInterim = (source: ImportSource) => source.startsWith('interim_');
 
 const person = {

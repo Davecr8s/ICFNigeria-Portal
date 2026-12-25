@@ -81,6 +81,8 @@ export const invoiceHoldWords: Record<InvoiceHold, string> = {
   no_tier: 'No approved tier fits the evidence.',
   several_tiers: 'More than one approved tier fits the evidence.',
   already_invoiced: 'Dues for this membership year were already invoiced.',
+  in_register:
+    'The January register already asked this person for the dues of this year. Nobody is billed twice.',
   has_term: 'This person already has a membership period in this year.',
   due_date_passed: 'The due date in the approved fees has passed. A new version is needed.',
 };
@@ -284,6 +286,7 @@ export const financeProblems: Record<FinanceProblem, string> = {
   assigned_elsewhere: 'This transfer was given to somebody else.',
   online_payment:
     'The bank text names an online payment, so this money is already followed there. It cannot be matched again.',
+  in_register: 'The January register already counted this money. It cannot be matched again.',
   lookalike:
     'Another bank line looks the same. Say why this is not the same money before you go on.',
   unbalanced: 'The shares and the credit must equal the transfer exactly.',
@@ -320,6 +323,7 @@ export const transferStateNames: Record<TransferState, string> = {
   waiting: 'Waiting for approval',
   recorded: 'Recorded',
   payout: 'Provider payout',
+  register: 'In the January register',
 };
 export const transferStateTones: Record<TransferState, Tone> = {
   unallocated: 'warning',
@@ -327,6 +331,7 @@ export const transferStateTones: Record<TransferState, Tone> = {
   waiting: 'info',
   recorded: 'success',
   payout: 'neutral',
+  register: 'neutral',
 };
 export const evidenceSortNames: Record<EvidenceSort, string> = {
   transfer_slip: 'Transfer slip',

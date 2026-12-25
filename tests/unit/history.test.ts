@@ -334,8 +334,15 @@ it('leaves a row out unless it is plain or a person decided', () => {
   const row = (result: 'ready' | 'held' | 'duplicate' | 'no_change') => ({
     result,
     memberId: 'a-1',
+    reasons: result === 'held' ? ['still_open'] : [],
   });
   expect(planRow('payment_history', row('held')).outcome).toBe('left_out');
+  // Only a transfer without an owner is kept, and only in its own list.
+  expect(planRow('interim_unmatched', row('held')).outcome).toBe('unmatched_listed');
+  expect(planRow('interim_unmatched', { ...row('held'), reasons: ['no_amount'] }).outcome).toBe(
+    'left_out',
+  );
+  expect(planRow('interim_unmatched', row('ready')).outcome).toBe('no_change');
   expect(planRow('payment_history', row('duplicate')).outcome).toBe('left_out');
   expect(planRow('payment_history', row('no_change')).outcome).toBe('no_change');
   expect(

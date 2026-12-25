@@ -64,6 +64,16 @@ export {
   type RowList,
 } from './imports';
 export { getEarlierRecords, getRegister, type Register } from './earlier';
+export {
+  countWaitingRegisters,
+  decideRegister,
+  getOwnRegister,
+  getRegisterDesk,
+  requestRegister,
+  withdrawRegister,
+  type OwnRegister,
+  type RegisterDesk,
+} from './register';
 export { globalKey } from './import-rows';
 export { compare as compareIdentities, type Known } from './matches';
 export { writeCsv } from '@/platform/files/csv';

@@ -257,6 +257,7 @@ export const renewalStateNames = {
   part_paid: 'Part paid',
   settled: 'Settled, not renewed',
   renewed: 'Renewed',
+  interim: 'In the January register',
 } as const;
 const extraFilters = {
   unpaid: 'Unpaid',

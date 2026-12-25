@@ -34,12 +34,14 @@ export const transferFilters = [
   'Waiting for approval',
   'Recorded',
   'Provider payouts',
+  'In the January register',
 ] as const;
 const filters: Record<string, SQL> = {
   'To allocate': sql`${entryState} in ('unallocated', 'returned')`,
   'Waiting for approval': sql`${entryState} = 'waiting'`,
   Recorded: sql`${entryState} = 'recorded'`,
   'Provider payouts': sql`${entryState} = 'payout'`,
+  'In the January register': sql`${entryState} = 'register'`,
 };
 export const transferPageSize = 25;
 
@@ -174,7 +176,8 @@ export async function assignTransfer(db: Database, actor: Actor, raw: unknown) {
   );
   await db.transaction(async (tx) => {
     const entry = await lockEntry(tx, data.transfer);
-    if (entry.state === 'recorded' || entry.state === 'payout') throw new FinanceError('not_open');
+    if (['recorded', 'payout', 'register'].includes(entry.state))
+      throw new FinanceError('not_open');
     if (!(await getActiveRoles(tx, data.person)).includes('finance_support'))
       throw new FinanceError('invalid_person');
     if ((await assigneeOf(tx, entry.id)) === data.person) throw new FinanceError('changed');

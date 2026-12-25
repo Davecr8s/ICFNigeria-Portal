@@ -179,7 +179,7 @@ describe('structure', () => {
         'approval_decision',
       ]),
     );
-    expect(fixed.length).toBe(44);
+    expect(fixed.length).toBe(48);
   });
 
   it('protects history from the owner role too', async () => {

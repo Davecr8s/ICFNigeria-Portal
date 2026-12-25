@@ -199,6 +199,7 @@ export async function proposeMatch(db: Database, actor: Actor, raw: unknown): Pr
   if (credit > 0n && !correctionsOpen()) throw new FinanceError('corrections_closed');
   return db.transaction(async (tx) => {
     const entry = await lockEntry(tx, data.transfer);
+    if (entry.state === 'register') throw new FinanceError('in_register');
     if (entry.state !== 'unallocated' && entry.state !== 'returned')
       throw new FinanceError('not_open');
     const { rows } = await tx.execute<{ online: string | null; alike: boolean; versions: number }>(
@@ -385,7 +386,9 @@ export async function decideMatch(
       );
       const problem = rows[0]!.online
         ? { code: 'online_payment' as const, about: rows[0]!.online }
-        : await findShareProblem(tx, shares);
+        : entry.state === 'register'
+          ? { code: 'in_register' as const, about: 'January register' }
+          : await findShareProblem(tx, shares);
       if (problem?.code === 'payment_waiting')
         throw new FinanceError('payment_waiting', problem.about);
       if (problem) {

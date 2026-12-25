@@ -454,7 +454,7 @@ describe('the invented migration, in order', () => {
     await expect(
       db.execute(sql`insert into import_commit (import_id, check_id, reason, approved_by)
         select ${batch.id}, max(id::text)::uuid, 'x', ${finance.director.userId} from import_check where import_id = ${batch.id}`),
-    ).rejects.toMatchObject({ cause: { message: expect.stringContaining('not committed') } });
+    ).rejects.toMatchObject({ cause: { message: expect.stringContaining('only as a whole') } });
     expect([await live(), await db.$count(earlierPayment)]).toEqual(before);
     // A new check of the first sheet makes the others out of date.
     await check(renewals, naira(4, '40,000.00'));

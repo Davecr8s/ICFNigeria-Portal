@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { ActionForm } from '@/app/action-form';
 import { globalConditionNames } from '@/app/finance-words';
 import { formatDate } from '@/app/format';
+import { JanuaryRecords } from '@/app/january-records';
 import { OwnInvoices } from '@/app/own-invoices';
 import { accessTo, labelOf } from '@/app/routes';
 import {
@@ -16,6 +17,7 @@ import {
   type OwnRenewal,
 } from '@/modules/finance';
 import { chapterStatusNames, getOwnRecord } from '@/modules/identity';
+import { getOwnRegister } from '@/modules/membership';
 import { requirePermission, requireStanding } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { buttonClass } from '@/ui/button';
@@ -72,12 +74,14 @@ export default async function RenewalPage() {
   const db = getDatabase();
   const renewal = await getOwnRenewal(db, actor);
   const record = await getOwnRecord(db, actor);
+  const register = await getOwnRegister(db, actor);
   const payments =
     renewal.step === 'pay' && paymentsOpen() ? await listOwnPayments(db, actor) : null;
   return (
     <>
       <h1 className="text-title">{labelOf('/member/renewal')}</h1>
       <Renewal renewal={renewal} payments={payments} />
+      <JanuaryRecords records={register} />
       {record && renewal.step !== 'confirm' && renewal.step !== 'not_member' && (
         <p className="wrap-anywhere">
           Your Chapter status now: <strong>{chapterStatusNames[record.status]}</strong>
@@ -120,6 +124,13 @@ function Renewal({ renewal, payments }: { renewal: OwnRenewal; payments: OwnPaym
           </Link>
         </p>
       </>
+    );
+  if (renewal.step === 'interim')
+    return (
+      <Alert tone="info" title={`Your dues for ${renewal.year} are in the January register`}>
+        ICF Nigeria recorded them before renewals opened here, so there is nothing to confirm or pay
+        on this page. Your own record is below.
+      </Alert>
     );
   if (renewal.step === 'renewed')
     return (

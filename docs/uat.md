@@ -1,10 +1,22 @@
 # User acceptance testing
 
-**No acceptance test has been run.** This explains how they will be run and recorded.
+**No acceptance test has been run.** This explains how they will be run and recorded. The developer has rehearsed the Release 1A cases: see the
+[UAT register](uat-register.md). A rehearsal is not acceptance.
 
 - Each requirement has one acceptance test ID in [traceability.csv](traceability.csv): `MEM-01` is tested by `UAT-MEM-01`.
 - The scenario to perform is the "Acceptance scenario" in the [requirements register](requirements.md#2-requirements-matrix).
 - The `evidence` column lists automated tests that already cover part of a requirement. They do not replace acceptance.
+
+## The rehearsal
+
+`npm run uat` builds the portal, empties the local test database, runs every case of `tests/uat/cases.ts` and rewrites the register and its
+[evidence](evidence/p24/results.json). It takes several minutes and stops with an error if a case failed or did not run.
+
+- "Passed" needs every test named for the case to have run and passed. A missing or skipped test makes it "Not run". A unit test holds both files to this.
+- "Blocked" means that nobody can perform it yet, and says why.
+- A failure stays in the register after it is corrected. A failed case counts as blocking until somebody rates it as a defect.
+- "Owner acceptance" is never filled in by the command. Owners record it as below.
+- The case IDs (`UAT-1A-01`) are for the rehearsal and for the owners' session. The IDs per requirement (`UAT-MEM-01`) stay as they are.
 
 ## Running a test
 

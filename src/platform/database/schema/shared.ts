@@ -137,6 +137,7 @@ export const approvalKinds = [
   'instalment_plan',
   'finance_exception',
   'finance_difference',
+  'interim_register',
 ] as const;
 
 /** Asks for approval of one exact version. Changed evidence needs a new request. */
@@ -158,7 +159,7 @@ export const approvalRequest = pgTable(
     check('approval_request_required', sql`${t.requiredApprovals} in (1, 2)`),
     check(
       'approval_request_match_needs_two',
-      sql`${t.kind} <> 'payment_match' or ${t.requiredApprovals} = 2`,
+      sql`${t.kind} not in ('payment_match', 'interim_register') or ${t.requiredApprovals} = 2`,
     ),
   ],
 );

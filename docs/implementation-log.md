@@ -2,6 +2,44 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 25 December 2026: P24 acceptance rehearsal and the January register
+
+**Done, the January register:** its three sheets can now go in, all together and once, after the Finance Director and the Membership Director both approve. Neither may have added a sheet, asked, or have a renewal of
+their own in it. Each member sees their own January renewal, payments and old receipt number. Nobody in it gets a second invoice, a reminder or an unpaid line for that year, and its bank lines cannot be matched again. Money
+without an owner counts for nobody. Unpaid and part-paid people are listed, and nothing bills them by itself. See [decision 26](decisions/0026-january-register.md) and the [runbook](runbooks/interim-renewals.md). Added
+migration `0019` with four tables, two permissions, two messages and the page `/staff/register`. No new package, setting or service.
+
+**Done, the acceptance suite:** `npm run uat` runs 24 cases and writes the [UAT register](uat-register.md). A case passes only when every test named for it ran and passed, and a unit test holds the register to that. New
+tests: a sample month worked out by hand, a member without a Global ID who links one later, and the January register in the browser.
+
+**This is a rehearsal by the developer with invented data. No ICF owner has accepted anything, and the pilot is not approved.** A form for the owners, with room for their results and signatures, is in `docs/uat-pack/` (not in Git).
+
+**Result of the suite:** 20 cases passed, 4 are blocked, none failed and none was left out. The first two full runs had failures. They stay in the register with their fixes.
+
+**Verified on this computer (developer checks only, invented data):** format, lint, type check, 523 unit tests (19 new), 668 database tests (18 new), 119 browser tests (one replaced by a longer one) and build. The dependency audit found 0 vulnerabilities. The checks ran on the source that the register describes.
+
+**Rollback drill:** the [rehearsal](evidence/p24/rehearsal.md) now also adds the January register, and still restores the earlier state exactly.
+
+An axe scan of 9 screens at 390, 768 and 1440 pixels found no violations. Screenshots are in `docs/evidence/p24`.
+
+**Upgrade from P23, rehearsed:** no existing record changed, there or in the local development database. Of P23's 650 database tests, 647 passed on the new tables. One expects the older table count, one the older message about the January register, and one needs a setup step that the rehearsal leaves out.
+
+**Found and corrected while testing:** a register without any unmatched money could never be approved. Three faults were in the tests themselves: files that shared membership years, a page test that
+mistook the new page for a home page, and a check of every record as every role that ran past its 5 seconds and now has 30. All four are in the register as defects. Outside the suite, a member's
+card said "Recorded in January" above a payment from December, and now says which year the dues are for.
+
+**Tests changed on purpose:** the count of protected tables (44 to 48), the page and permission lists, and the test that said the January register cannot be approved, which now follows it to the end.
+
+**Blocked, with the reason in the register:** the real payment provider in test mode (D09), a real email (D18), a restore on staging (D17, D20) and the real January register (D01, P38).
+
+**Not verified:** acceptance by anyone at ICF Nigeria, a qualified IT review, real data, staging, any server, CI on GitHub, screen readers, a real phone, and browsers other than Chromium.
+
+**Limits:** an added register cannot be corrected in the portal. A company transfer that paid for several people under one bank reference is held. A payment without a bank reference is not recognised on a later statement.
+
+**Decisions needed:** **D01 before 1 January 2027.** D16: who accepts each part. D32, new: who approves if a director is in the register. D02, D03 and D07 for unpaid and part-paid January renewals. D09, D17, D18 and D20 to unblock the four cases.
+
+**Suggested next step:** the owners perform the acceptance tests on a staging copy. P25, the Release 1A readiness decision, needs their results.
+
 ## 25 December 2026: P23 records from before the portal
 
 **Done:** Finance can add earlier payments and opening balances, and compare the January register. Membership can add old forms, which only fill empty details of known members. Every file is

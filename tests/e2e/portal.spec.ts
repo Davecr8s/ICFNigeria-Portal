@@ -26,6 +26,7 @@ const allowed: Record<Role, string[]> = {
     '/staff/membership/renewals',
     '/staff/membership/reviews',
     '/staff/membership/privacy',
+    '/staff/register',
     '/staff/finance/fees',
     '/measures',
   ],
@@ -60,6 +61,7 @@ const allowed: Record<Role, string[]> = {
     '/staff/finance/reports',
     '/staff/finance/renewals',
     '/staff/transfers',
+    '/staff/register',
     '/measures',
     '/payment/receipts',
   ],
@@ -71,6 +73,7 @@ const allowed: Record<Role, string[]> = {
     '/staff/finance/evidence',
     '/staff/finance/statements',
     '/staff/finance/statements/columns',
+    '/staff/register',
   ],
   education_director: ['/staff', '/staff/education', '/measures'],
   education_team: ['/staff', '/staff/education'],
@@ -105,7 +108,10 @@ for (const role of roles) {
   test(`${role} opens only its own pages, and its menu matches`, async ({ page }) => {
     await signInAs(page.request, role);
     // A page inside a workspace is reached from it, not from staff home.
-    const workspaces = allowed[role].filter((path) => /^\/staff\/[a-z]+$/.test(path));
+    const workspaces = protectedRoutes
+      .filter((route) => route.path.startsWith('/staff/') && route.inMenu)
+      .map((route) => route.path)
+      .filter((path) => allowed[role].includes(path));
     for (const { path } of protectedRoutes) {
       const response = await page.request.get(path, { maxRedirects: 0 });
       const location = response.headers().location;

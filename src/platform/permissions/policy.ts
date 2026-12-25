@@ -33,6 +33,9 @@ export const permissions = [
   // Payments, balances and the January register from before the portal. DRAFT until D15.
   'history:prepare',
   'history:approve',
+  // The January register goes in once, after two approvals. DRAFT until D15 and D32.
+  'register:request',
+  'register:approve',
   // Member records
   'identity:view',
   'identity:prepare',
@@ -151,6 +154,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'import:prepare',
     'import:approve',
     'import:export',
+    'register:approve',
     'identity:view',
     'identity:prepare',
     'identity:approve',
@@ -198,6 +202,8 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'ledger:view',
     'history:prepare',
     'history:approve',
+    'register:request',
+    'register:approve',
     'correction:request',
     'exemption:request',
     'transfer:view',
@@ -216,6 +222,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
   finance_support: [
     'finance_workspace:view',
     'history:prepare',
+    'register:request',
     'transfer:view',
     'transfer:propose',
     'finance_file:upload',

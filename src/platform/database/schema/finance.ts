@@ -849,11 +849,13 @@ export const renewalStates = [
   'due',
   'part_paid',
   'settled',
+  /** The dues of that year are in the January register, so the portal asks for nothing. */
+  'interim',
 ] as const;
 
 /**
  * Where each member stands in each approved cycle, worked out when read. Lists, reminders, lapsing and the
- * database's own checks all use this one definition. Created in migration 0012.
+ * database's own checks all use this one definition. Created in migration 0012, replaced in 0019.
  */
 export const renewalStatus = pgView('renewal_status', {
   cycleId: uuid('cycle_id').notNull(),

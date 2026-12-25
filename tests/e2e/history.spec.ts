@@ -1,6 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { eq, min } from 'drizzle-orm';
+import { getDatabase } from '../../src/platform/database/client';
+import { member, registerRequest } from '../../src/platform/database/schema';
 import { createRecord, letters, signInAs } from './accounts';
 
 const path = '/staff/finance/history';
@@ -117,23 +120,116 @@ test('Finance prepares earlier payments, Membership names a person, the Finance 
   await expect(page.getByText(`R1-${id}`)).toBeVisible();
 });
 
-test('the January register is compared and cannot be approved', async ({ page }) => {
-  test.setTimeout(120_000);
+test('the January register is added once, after two directors who added no sheet approve it', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const id = randomBytes(4).toString('hex').toUpperCase();
+  const as = async (role: Parameters<typeof signInAs>[1], name?: string) => {
+    const own = await (await browser.newContext()).newPage();
+    return { page: own, person: await signInAs(own.request, role, name) };
+  };
+  const { page: support } = await as('finance_support');
+  const { page: membership } = await as('membership_director');
+  const { page: ada, person } = await as('member', `Ada ${id}`);
   await signInAs(page.request, 'finance_director');
-  const id = randomBytes(4).toString('hex');
-  const sheet = async (name: string) =>
-    (await readFile(`tests/fixtures/migration/register-${name}.csv`, 'utf8')).replace(
-      /^(One row|Payments whose)/m,
-      `${id} $1`,
-    );
-  await add(page, 'January register: Renewals', `Renewals ${id}`, await sheet('renewals'));
-  await check(page, '4', '40,000.00');
-  await expect(page.getByText('The January register is only compared for now')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Approve and commit' })).toHaveCount(0);
-  await expect(page.getByText('Rows with only a printed number, not counted: 2')).toBeVisible();
-  await page.goto(path);
-  await showing(page, 'January register');
-  await expect(amount(page, 'Total due')).toHaveText('NGN 40,000.00');
+  const [record] = await getDatabase().select().from(member).where(eq(member.userId, person.id));
+  const other = await createRecord(`Bayo ${id}`);
+  // Each run bills a year of its own, long past, so that it can run again on the same database.
+  const [last] = await getDatabase()
+    .select({ year: min(registerRequest.renewalYear) })
+    .from(registerRequest);
+  const year = String(Math.min(last?.year ?? 2016, 2016) - 1);
+
+  const renewals = [
+    'Renewal reference,Member full name (beneficiary),"Chapter or application ID, if known",Approved tier,Purpose,Amount due (NGN),Confirmed by (Membership),Date confirmed,Amount received (NGN)',
+    `REN-${id}-1,Ada ${id},${record!.chapterId},Invented tier,Annual dues,"10,000.00",Checker,01/12/2026,"10,000.00"`,
+    `REN-${id}-2,Bayo ${id},${other.chapterId},Invented tier,Annual dues,"10,000.00",Checker,01/12/2026,"6,000.00"`,
+  ].join('\n');
+  await add(support, 'January register: Renewals', `Renewals ${id}`, renewals);
+  await check(support, '2', '20,000.00');
+  await expect(support.getByRole('button', { name: 'Approve and commit' })).toHaveCount(0);
+  await add(
+    support,
+    'January register: Payments',
+    `Payments ${id}`,
+    [
+      'Payment number,Date received,Renewal reference,Payer name or company,Amount (NGN),Bank reference,Seen on bank statement?,Checked by (Finance),Came from Unmatched?,"Finance Director approval (name, date)","President approval (name, date)",Receipt number,Counted?',
+      `PAY-${id}-1,03/12/2026,REN-${id}-1,Example Ltd,"10,000.00",BK-${id}-1,Yes,Finance One,No,,,R-${id},Yes`,
+      `PAY-${id}-2,04/12/2026,REN-${id}-2,Example Ltd,"6,000.00",BK-${id}-2,Yes,Finance One,No,,,,Yes`,
+    ].join('\n'),
+  );
+  await check(support, '2', '16,000.00');
+  await add(
+    support,
+    'January register: Unmatched',
+    `Unmatched ${id}`,
+    [
+      'Item number,Date received,Amount (NGN),Bank reference,Status,Moved to payment number',
+      `UNM-${id}-1,05/12/2026,"1,500.00",BK-${id}-3,Open,`,
+    ].join('\n'),
+  );
+  await check(support, '1', '1,500.00');
+
+  // Finance asks, and cannot approve.
+  const desk = '/staff/register';
+  await support.goto(desk);
+  await expect(amount(support, 'Total due').first()).toHaveText('NGN 20,000.00');
+  await expect(amount(support, 'Received and counted').first()).toHaveText('NGN 16,000.00');
+  await support.getByLabel('Membership year of these dues').fill(year);
+  await support.getByLabel('Reason').fill('Both checkers signed the Summary sheet');
+  await support.getByRole('button', { name: 'Send to both directors' }).click();
+  await showing(support, `Waiting for approval: dues for ${year}`);
+  await expect(support.getByLabel('Decision')).toHaveCount(0);
+
+  const approve = async (by: Page) => {
+    await by.goto(desk);
+    await by.getByLabel('Decision').selectOption('approved');
+    await by.getByLabel('Reason').fill('Compared with the signed Summary sheet');
+    await by.getByRole('button', { name: 'Record the decision' }).click();
+  };
+  await approve(membership);
+  await expect(
+    membership.getByText('You have decided, or somebody', { exact: false }),
+  ).toBeVisible();
+  // One approval adds nothing.
+  await ada.goto('/member/renewal');
+  await expect(ada.getByText(`REN-${id}-1`)).toHaveCount(0);
+  await approve(page);
+  await showing(page, `Added: dues for ${year}`);
+  const unsettled = page.getByRole('table', { name: `Dues for ${year} that are not settled: 1` });
+  await expect(unsettled).toContainText(`Bayo ${id}`);
+  await expect(unsettled).not.toContainText(`Ada ${id}`);
+  await expect(page.getByText(`BK-${id}-3`)).toBeVisible();
+  await expect(page.getByText('Open. Counts for nobody').first()).toBeVisible();
+
+  // Membership sees who owes, but no person's amount.
+  await membership.goto(desk);
+  const names = membership.getByRole('table', { name: `Dues for ${year} that are not settled: 1` });
+  await expect(names).toContainText(`Bayo ${id}`);
+  await expect(names).not.toContainText(/NGN \d|\d\.\d\d/);
+
+  // Ada sees their own record with the old receipt number, and nothing about anyone else.
+  await ada.goto('/member/renewal');
+  await showing(ada, `Dues for ${year}, recorded before the portal: REN-${id}-1`);
+  await expect(ada.getByText(`R-${id}`, { exact: true })).toBeVisible();
+  await expect(ada.locator('main')).not.toContainText(`REN-${id}-2`);
+  await ada.goto(desk);
+  await expect(ada.getByText(`Bayo ${id}`)).toHaveCount(0);
+
+  // The same sheets cannot go in again.
+  await support.goto(desk);
+  await expect(support.getByRole('button', { name: 'Send to both directors' })).toHaveCount(0);
+  await support.goto(path);
+  await support.getByLabel('What the file is').selectOption('January register: Renewals');
+  await support.getByLabel('Version').fill(`Again ${id}`);
+  await support.getByLabel('Date of the file').fill('2026-12-20');
+  await support
+    .getByLabel('File to check')
+    .setInputFiles({ name: 'list.csv', mimeType: 'text/csv', buffer: Buffer.from(renewals) });
+  await support.getByRole('button', { name: 'Send file' }).click();
+  await expect(support.getByText('This exact file is already here')).toBeVisible();
   for (const width of [320, 768, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     const wider = () =>

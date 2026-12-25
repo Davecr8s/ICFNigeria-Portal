@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { JanuaryRecords } from '@/app/january-records';
 import { accessTo, labelOf } from '@/app/routes';
 import { formatMoney, getOwnHistory } from '@/modules/finance';
+import { getOwnRegister } from '@/modules/membership';
 import { requirePermission, requireStanding } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { decide } from '@/platform/permissions/policy';
@@ -15,7 +17,10 @@ export const metadata: Metadata = { title: labelOf(path) };
 export default async function OwnHistoryPage() {
   const actor = await requirePermission(...accessTo(path));
   await requireStanding(actor, 'current', 'waiting', 'none');
-  const history = await getOwnHistory(getDatabase(), actor);
+  const [history, register] = await Promise.all([
+    getOwnHistory(getDatabase(), actor),
+    getOwnRegister(getDatabase(), actor),
+  ]);
   return (
     <>
       <h1 className="text-title">{labelOf(path)}</h1>
@@ -33,6 +38,7 @@ export default async function OwnHistoryPage() {
         </Alert>
       )}
       <History entries={history?.entries ?? []} />
+      <JanuaryRecords records={register} />
       <p>
         <Link
           href={

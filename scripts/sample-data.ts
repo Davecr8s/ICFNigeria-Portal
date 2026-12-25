@@ -64,6 +64,7 @@ export async function createSampleRecords(db: Database): Promise<boolean> {
     await sampleApplications(tx, staff, members.dayo, members.hauwa);
     await sampleImport(tx, staff, members);
     await sampleHistory(tx, staff, members);
+    await sampleRegister(tx, staff, members);
     await sampleFinance(tx, staff, members);
     await sampleEvents(tx, staff, members);
     await sampleGovernance(tx, staff);
@@ -553,9 +554,123 @@ async function sampleImport(tx: Transaction, staff: Staff, members: Members) {
 }
 
 /** One payment and one balance from before the portal, each from its own approved file. */
+const samplePerson = { chapterId: `${label}-0001`, fullName: 'Ada Example' };
+const sampleAmount = 1_000_000n;
+
+/** One checked file of old money, with one row about Ada. The caller approves it. */
+async function sampleMoneyFile(
+  tx: Transaction,
+  staff: Staff,
+  members: Members,
+  file: {
+    number: number;
+    source: (typeof s.importSources)[number];
+    columns: Record<string, string>;
+    data: Record<string, string>;
+    /** What the source says it holds. */
+    stated: number;
+    /** Money without an owner. */
+    nobody?: boolean;
+  },
+) {
+  const { number, source, columns, data, stated, nobody = false } = file;
+  const name = `${source.replace('_', '-')}.csv`;
+  const stored = one(
+    await tx
+      .insert(s.storedFile)
+      .values({
+        kind: 'history_source',
+        storageKey: `sample/${name}`,
+        originalName: name,
+        contentType: 'text/csv',
+        byteSize: 1,
+        sha256: sha256(name),
+        uploadedBy: staff.finance_support,
+      })
+      .returning(),
+  );
+  const batch = one(
+    await tx
+      .insert(s.importBatch)
+      .values({
+        reference: `${label}-IMP-${number}`,
+        source,
+        fileId: stored.id,
+        fileSha256: stored.sha256,
+        versionLabel: `${label} version`,
+        fileDate: '2023-12-31',
+        uploadedBy: staff.finance_support,
+        createdAt: at('2025-02-01'),
+      })
+      .returning(),
+  );
+  const move = (status: 'checking' | 'review' | 'committed') =>
+    tx.update(s.importBatch).set({ status }).where(eq(s.importBatch.id, batch.id));
+  const checkId = one(
+    await tx
+      .insert(s.importCheck)
+      .values({
+        importId: batch.id,
+        number: 1,
+        columns: { ...columns, chapterId: 'Chapter ID', fullName: 'Name' },
+        ignored: [],
+        dateFormat: 'ymd',
+        positiveMeans: source === 'opening_balance' ? 'owes' : null,
+        currency,
+        requestedBy: staff.finance_support,
+      })
+      .returning(),
+  ).id;
+  await move('checking');
+  const row = one(
+    await tx
+      .insert(s.importRow)
+      .values({
+        checkId,
+        rowNumber: 2,
+        data: nobody ? data : { ...data, ...samplePerson },
+        result: nobody ? 'held' : 'ready',
+        reasons: nobody ? ['still_open'] : [],
+        notes: [],
+        candidates: [],
+        memberId: nobody ? null : members.ada,
+      })
+      .returning(),
+  );
+  await tx
+    .insert(s.importReport)
+    .values({ checkId, headingRow: 1, rows: 1, emptyRows: 0, resultSha256: sha256(name) });
+  await tx
+    .insert(s.importControl)
+    .values({ checkId, currency, rows: stated, amountMinor: BigInt(stated) * sampleAmount });
+  const total = { checkId, period: '2023', currency, rows: 1, amountMinor: sampleAmount };
+  await tx.insert(s.importTotal).values({ ...total, stage: 'file' });
+  await move('review');
+  return {
+    name,
+    checkId,
+    fields: { rowId: row.id, amountMinor: sampleAmount, currency },
+    approve: async (approvedBy: string) =>
+      one(
+        await tx
+          .insert(s.importCommit)
+          .values({ importId: batch.id, checkId, reason: `${label} approval`, approvedBy })
+          .returning(),
+      ).id,
+    finish: async (commitId: string, outcome: (typeof s.importOutcomes)[number]) => {
+      await tx
+        .insert(s.importTotal)
+        .values((['added', 'after'] as const).map((stage) => ({ ...total, stage })));
+      await tx
+        .insert(s.importRowOutcome)
+        .values({ rowId: row.id, commitId, outcome, memberId: nobody ? null : members.ada });
+      await move('committed');
+    },
+  };
+}
+
+/** One payment and one balance from before the portal, added the way the import does it. */
 async function sampleHistory(tx: Transaction, staff: Staff, members: Members) {
-  const amountMinor = 1_000_000n;
-  const person = { chapterId: `${label}-0001`, fullName: 'Ada Example' };
   const files = [
     {
       source: 'payment_history',
@@ -571,98 +686,22 @@ async function sampleHistory(tx: Transaction, staff: Staff, members: Members) {
     },
   ] as const;
   for (const [index, { source, columns, data, outcome }] of files.entries()) {
-    const name = `${source.replace('_', '-')}.csv`;
-    const file = one(
-      await tx
-        .insert(s.storedFile)
-        .values({
-          kind: 'history_source',
-          storageKey: `sample/${name}`,
-          originalName: name,
-          contentType: 'text/csv',
-          byteSize: 1,
-          sha256: sha256(name),
-          uploadedBy: staff.finance_support,
-        })
-        .returning(),
-    );
-    const batch = one(
-      await tx
-        .insert(s.importBatch)
-        .values({
-          reference: `${label}-IMP-${index + 2}`,
-          source,
-          fileId: file.id,
-          fileSha256: file.sha256,
-          versionLabel: `${label} version`,
-          fileDate: '2023-12-31',
-          uploadedBy: staff.finance_support,
-          createdAt: at('2025-02-01'),
-        })
-        .returning(),
-    );
-    const move = (status: 'checking' | 'review' | 'committed') =>
-      tx.update(s.importBatch).set({ status }).where(eq(s.importBatch.id, batch.id));
-    const check = one(
-      await tx
-        .insert(s.importCheck)
-        .values({
-          importId: batch.id,
-          number: 1,
-          columns: { ...columns, chapterId: 'Chapter ID', fullName: 'Name' },
-          ignored: [],
-          dateFormat: 'ymd',
-          positiveMeans: source === 'opening_balance' ? 'owes' : null,
-          currency,
-          requestedBy: staff.finance_support,
-        })
-        .returning(),
-    );
-    const checkId = check.id;
-    await move('checking');
-    const row = one(
-      await tx
-        .insert(s.importRow)
-        .values({
-          checkId,
-          rowNumber: 2,
-          data: { ...data, ...person },
-          result: 'ready',
-          reasons: [],
-          notes: [],
-          candidates: [],
-          memberId: members.ada,
-        })
-        .returning(),
-    );
-    await tx
-      .insert(s.importReport)
-      .values({ checkId, headingRow: 1, rows: 1, emptyRows: 0, resultSha256: sha256(name) });
     // The source said two rows and one was found, so somebody had to explain it.
-    await tx
-      .insert(s.importControl)
-      .values({ checkId, currency, rows: 2, amountMinor: 2n * amountMinor });
-    const total = { checkId, period: '2023', currency, rows: 1, amountMinor };
-    await tx.insert(s.importTotal).values({ ...total, stage: 'file' });
-    await move('review');
+    const file = await sampleMoneyFile(tx, staff, members, {
+      number: index + 2,
+      source,
+      columns,
+      data,
+      stated: 2,
+    });
     await tx.insert(s.importExplanation).values({
-      checkId,
-      difference: sha256(`${name} difference`),
+      checkId: file.checkId,
+      difference: sha256(`${file.name} difference`),
       reason: `${label} explanation`,
       explainedBy: staff.finance_support,
     });
-    const commit = one(
-      await tx
-        .insert(s.importCommit)
-        .values({
-          importId: batch.id,
-          checkId,
-          reason: `${label} approval`,
-          approvedBy: staff.finance_director,
-        })
-        .returning(),
-    );
-    const record = { memberId: members.ada, rowId: row.id, amountMinor, currency };
+    const commit = await file.approve(staff.finance_director);
+    const record = { ...file.fields, memberId: members.ada };
     if (source === 'payment_history')
       await tx.insert(s.earlierPayment).values({
         ...record,
@@ -671,14 +710,92 @@ async function sampleHistory(tx: Transaction, staff: Staff, members: Members) {
         receiptNumber: `${label}-OLD-R1`,
       });
     else await tx.insert(s.openingBalance).values({ ...record, asAt: '2023-12-31' });
-    await tx
-      .insert(s.importTotal)
-      .values((['added', 'after'] as const).map((stage) => ({ ...total, stage })));
-    await tx
-      .insert(s.importRowOutcome)
-      .values({ rowId: row.id, commitId: commit.id, outcome, memberId: members.ada });
-    await move('committed');
+    await file.finish(commit, outcome);
   }
+}
+
+/** An invented interim register for 2023: one renewal, paid in full, and one transfer without an owner. */
+async function sampleRegister(tx: Transaction, staff: Staff, members: Members) {
+  const [amount, paidOn] = ['10,000.00', '2023-01-31'];
+  const file = (
+    number: number,
+    source: (typeof s.importSources)[number],
+    data: Record<string, string>,
+    nobody = false,
+  ) =>
+    sampleMoneyFile(tx, staff, members, {
+      number,
+      source,
+      columns: Object.fromEntries(Object.keys(data).map((field) => [field, field])),
+      data,
+      stated: 1,
+      nobody,
+    });
+  const renewalReference = `${label}-REN-1`;
+  const sheets = [
+    await file(4, 'interim_renewals', { renewalReference, amount, paidOn }),
+    await file(5, 'interim_payments', {
+      sourceReference: `${label}-PAY-R1`,
+      renewalReference,
+      amount,
+      paidOn,
+    }),
+    await file(6, 'interim_unmatched', { sourceReference: `${label}-UNM-1`, amount, paidOn }, true),
+  ] as const;
+  const [renewals, payments, unmatched] = sheets;
+  const approval = await approve(tx, 'interim_register', staff.finance_support, [
+    [staff.finance_director, 'finance_director'],
+    [staff.membership_director, 'membership_director'],
+  ]);
+  const requestId = one(
+    await tx
+      .insert(s.registerRequest)
+      .values({
+        approvalRequestId: approval.id,
+        renewalYear: 2023,
+        renewalsCheckId: renewals.checkId,
+        paymentsCheckId: payments.checkId,
+        unmatchedCheckId: unmatched.checkId,
+        contents: sha256('sample register'),
+      })
+      .returning(),
+  ).id;
+  await approval.decide();
+  const commits: string[] = [];
+  for (const sheet of sheets) commits.push(await sheet.approve(staff.membership_director));
+  const renewal = one(
+    await tx
+      .insert(s.interimRenewal)
+      .values({
+        ...renewals.fields,
+        requestId,
+        memberId: members.ada,
+        renewalYear: 2023,
+        renewalReference,
+        tier: `${label} tier`,
+        confirmedOn: paidOn,
+      })
+      .returning(),
+  );
+  await tx.insert(s.interimPayment).values({
+    ...payments.fields,
+    requestId,
+    renewalId: renewal.id,
+    sourceReference: `${label}-PAY-R1`,
+    bankReference: `${label}-REGISTER-1`,
+    paidOn,
+    receiptNumber: `${label}-R23-1`,
+  });
+  await tx.insert(s.interimUnmatched).values({
+    ...unmatched.fields,
+    requestId,
+    sourceReference: `${label}-UNM-1`,
+    paidOn,
+    refundRequested: false,
+  });
+  const outcomes = ['renewal_recorded', 'payment_recorded', 'unmatched_listed'] as const;
+  for (const [index, sheet] of sheets.entries())
+    await sheet.finish(commits[index]!, outcomes[index]!);
 }
 
 async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {

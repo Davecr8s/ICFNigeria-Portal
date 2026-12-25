@@ -200,12 +200,12 @@ Append-only. Each answer about optional messages. The latest counts, and no answ
 
 Asks for approval of one exact version. Serves SEC-03, FIN-08, EDU-07.
 
-| Column                                 | Meaning                                               |
-| -------------------------------------- | ----------------------------------------------------- |
-| `id`, `kind`                           | Key, and what is being approved                       |
-| `required_approvals`                   | 1 or 2. A payment match always needs 2                |
-| `requested_by`, `reason`, `created_at` | Who asked, why and when                               |
-| `withdrawn_at`                         | Cancelled by the requester. Not possible once decided |
+| Column                                 | Meaning                                                      |
+| -------------------------------------- | ------------------------------------------------------------ |
+| `id`, `kind`                           | Key, and what is being approved                              |
+| `required_approvals`                   | 1 or 2. A payment match and a January register always need 2 |
+| `requested_by`, `reason`, `created_at` | Who asked, why and when                                      |
+| `withdrawn_at`                         | Cancelled by the requester. Not possible once decided        |
 
 ### `approval_decision`
 
@@ -547,12 +547,12 @@ Append-only. The approval, once for each import. Serves MIG-03.
 
 Append-only. What happened to every row, so that totals add up. Serves MIG-03.
 
-| Column                | Meaning                                                                                                                                                         |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `row_id`, `commit_id` | Keys                                                                                                                                                            |
-| `outcome`             | `member_created`, `chapter_id_added`, `global_id_linked`, `status_recorded`, `details_added`, `payment_recorded`, `balance_recorded`, `no_change` or `left_out` |
-| `why`                 | Why a row was left out                                                                                                                                          |
-| `member_id`           | The member concerned                                                                                                                                            |
+| Column                | Meaning                                                                                                                                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `row_id`, `commit_id` | Keys                                                                                                                                                                                                    |
+| `outcome`             | `member_created`, `chapter_id_added`, `global_id_linked`, `status_recorded`, `details_added`, `payment_recorded`, `balance_recorded`, `renewal_recorded`, `unmatched_listed`, `no_change` or `left_out` |
+| `why`                 | Why a row was left out                                                                                                                                                                                  |
+| `member_id`           | The member concerned                                                                                                                                                                                    |
 
 ### `import_report`
 
@@ -618,6 +618,57 @@ Append-only. What a member owed on one day before the portal. Never an invoice. 
 | `as_at`                     | The day it describes. One balance for each member, currency and day |
 | `amount_minor`, `currency`  | Above zero is owed. Below zero is a credit                          |
 | `created_at`                | When it was added                                                   |
+
+### `register_request`
+
+Append-only. Asks two directors to add the January register: exactly these three dry runs, or nothing. Serves MIG-05, MIG-06.
+
+| Column                                                         | Meaning                                                                          |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `id`, `approval_request_id`                                    | Key, and the approval it waits for                                               |
+| `renewal_year`                                                 | The membership year these dues are for, as a person typed it. No sheet says it   |
+| `renewals_check_id`, `payments_check_id`, `unmatched_check_id` | The dry run of each sheet                                                        |
+| `contents`                                                     | A fingerprint of everything that would be added. If it changes, the request ends |
+| `created_at`                                                   | When                                                                             |
+
+### `interim_renewal`
+
+Append-only. Dues that ICF Nigeria agreed by hand before the portal opened. Not an invoice: it activates nobody. One for each member and year. Serves MIG-06.
+
+| Column                                    | Meaning                                                          |
+| ----------------------------------------- | ---------------------------------------------------------------- |
+| `id`, `member_id`, `row_id`, `request_id` | Keys. The row leads to the file, the request to both approvals   |
+| `renewal_year`                            | The year. No portal invoice for dues can exist beside it         |
+| `renewal_reference`                       | The reference in the register. Unique                            |
+| `tier`, `purpose`, `confirmed_on`         | As the register gives them. The tier is words, not a portal tier |
+| `amount_minor`, `currency`                | What was due                                                     |
+| `created_at`                              | When it was added                                                |
+
+### `interim_payment`
+
+Append-only. Money that the register counted for one renewal. Not a `payment`: no portal total holds it. Serves MIG-06.
+
+| Column                                     | Meaning                                                         |
+| ------------------------------------------ | --------------------------------------------------------------- |
+| `id`, `renewal_id`, `row_id`, `request_id` | Keys                                                            |
+| `source_reference`                         | The payment number in the register. Unique                      |
+| `bank_reference`                           | Unique, also against the bank lines and payments of the portal  |
+| `paid_on`, `amount_minor`, `currency`      | As the register gives them                                      |
+| `payer_name`                               | **P** Who paid                                                  |
+| `receipt_number`                           | The receipt that was already issued. Unique. No new one is made |
+| `created_at`                               | When it was added                                               |
+
+### `interim_unmatched`
+
+Append-only. Money in the register that nobody has claimed. It counts for no member. Serves MIG-06.
+
+| Column                                | Meaning                                                   |
+| ------------------------------------- | --------------------------------------------------------- |
+| `id`, `row_id`, `request_id`          | Keys                                                      |
+| `source_reference`, `bank_reference`  | Its number in the register, and the reference of the bank |
+| `paid_on`, `amount_minor`, `currency` | As the register gives them                                |
+| `refund_requested`                    | Whether the register says that the money should go back   |
+| `created_at`                          | When it was added                                         |
 
 ## Finance
 

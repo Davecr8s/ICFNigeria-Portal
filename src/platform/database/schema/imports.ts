@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   date,
   index,
@@ -9,6 +10,7 @@ import {
   primaryKey,
   text,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { user } from './access';
@@ -23,9 +25,9 @@ import {
   updatedAt,
 } from './columns';
 import { member } from './people';
-import { storedFile } from './shared';
+import { approvalRequest, storedFile } from './shared';
 
-/** The three `interim` sources are the sheets of the January register. They are checked and never committed (P24). */
+/** The three `interim` sources are the sheets of the January register. They are only ever committed together. */
 export const importSources = [
   'master_list',
   'global_report',
@@ -208,6 +210,8 @@ export const importOutcomes = [
   'details_added',
   'payment_recorded',
   'balance_recorded',
+  'renewal_recorded',
+  'unmatched_listed',
   'no_change',
   'left_out',
 ] as const;
@@ -368,5 +372,119 @@ export const openingBalance = pgTable(
   (t) => [
     unique('opening_balance_once').on(t.memberId, t.currency, t.asAt),
     currencyCheck('opening_balance_currency', t.currency),
+  ],
+);
+
+const sheet = (name: string) =>
+  uuid(name)
+    .notNull()
+    .references(() => importCheck.id, { onDelete: 'restrict' });
+
+/**
+ * Append-only. Asks two directors to add one January register: exactly these three checks, for this membership year.
+ * It is added when both have approved, all three sheets together. One register for each year.
+ */
+export const registerRequest = pgTable(
+  'register_request',
+  {
+    id: key(),
+    approvalRequestId: uuid('approval_request_id')
+      .notNull()
+      .unique()
+      .references(() => approvalRequest.id, { onDelete: 'restrict' }),
+    /** The year the dues are for, as a person said. No sheet has a column for it. */
+    renewalYear: integer('renewal_year').notNull(),
+    renewalsCheckId: sheet('renewals_check_id'),
+    paymentsCheckId: sheet('payments_check_id'),
+    unmatchedCheckId: sheet('unmatched_check_id'),
+    /** A fingerprint of what would go in. A later decision about a row needs a new request. */
+    contents: text('contents').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check('register_request_contents', sql`${t.contents} ~ '^[0-9a-f]{64}$'`),
+    check('register_request_year', sql`${t.renewalYear} between 2000 and 2100`),
+  ],
+);
+
+const registered = () => ({
+  id: key(),
+  amountMinor: money('amount_minor').notNull(),
+  currency: currency(),
+  /** The row it came from, and through it the file. */
+  rowId: uuid('row_id')
+    .notNull()
+    .unique()
+    .references(() => importRow.id, { onDelete: 'restrict' }),
+  requestId: uuid('request_id')
+    .notNull()
+    .references(() => registerRequest.id, { onDelete: 'restrict' }),
+  createdAt: createdAt(),
+});
+
+/**
+ * Append-only. Dues that the January register asked a member for. Not an invoice: it opens no membership period, and it
+ * stops the portal from billing the same person again for that year.
+ */
+export const interimRenewal = pgTable(
+  'interim_renewal',
+  {
+    ...registered(),
+    memberId: uuid('member_id')
+      .notNull()
+      .references(() => member.id, { onDelete: 'restrict' }),
+    renewalYear: integer('renewal_year').notNull(),
+    renewalReference: text('renewal_reference').notNull().unique(),
+    /** As written in the register. Not a tier of the approved fees. */
+    tier: text('tier'),
+    purpose: text('purpose'),
+    confirmedOn: date('confirmed_on').notNull(),
+  },
+  (t) => [
+    unique('interim_renewal_once').on(t.memberId, t.renewalYear),
+    currencyCheck('interim_renewal_currency', t.currency),
+    check('interim_renewal_amount', sql`${t.amountMinor} > 0`),
+  ],
+);
+
+/** Append-only. Money that the January register counted. Not a `payment`, and it never gets a new receipt. */
+export const interimPayment = pgTable(
+  'interim_payment',
+  {
+    ...registered(),
+    renewalId: uuid('renewal_id')
+      .notNull()
+      .references(() => interimRenewal.id, { onDelete: 'restrict' }),
+    /** The payment number of the register. */
+    sourceReference: text('source_reference').notNull().unique(),
+    bankReference: text('bank_reference'),
+    paidOn: date('paid_on').notNull(),
+    payerName: text('payer_name'),
+    /** The receipt that was already issued, exactly as written. */
+    receiptNumber: text('receipt_number'),
+  },
+  (t) => [
+    index('interim_payment_renewal_idx').on(t.renewalId, t.paidOn),
+    uniqueIndex('interim_payment_receipt').on(sql`upper(${t.receiptNumber})`),
+    // The portal looks for it whenever a line of a bank statement is matched.
+    uniqueIndex('interim_payment_bank').on(sql`upper(${t.bankReference})`),
+    currencyCheck('interim_payment_currency', t.currency),
+    check('interim_payment_amount', sql`${t.amountMinor} > 0`),
+  ],
+);
+
+/** Append-only. Money of the January register whose owner nobody knows. It counts for nobody. */
+export const interimUnmatched = pgTable(
+  'interim_unmatched',
+  {
+    ...registered(),
+    sourceReference: text('source_reference').notNull().unique(),
+    bankReference: text('bank_reference'),
+    paidOn: date('paid_on').notNull(),
+    refundRequested: boolean('refund_requested').notNull(),
+  },
+  (t) => [
+    currencyCheck('interim_unmatched_currency', t.currency),
+    check('interim_unmatched_amount', sql`${t.amountMinor} > 0`),
   ],
 );

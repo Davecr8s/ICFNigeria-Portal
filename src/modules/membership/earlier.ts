@@ -11,6 +11,9 @@ import {
   importRow,
   importRowDecision,
   importTotal,
+  interimPayment,
+  interimRenewal,
+  interimUnmatched,
   memberMerge,
   openingBalance,
   payment,
@@ -62,7 +65,7 @@ const rowsOf = (db: Executor, checkId: string) =>
   db.select().from(importRow).where(eq(importRow.checkId, checkId)).orderBy(importRow.rowNumber);
 
 /** The newest checked copy of one sheet of the January register. */
-async function newestSheet(
+export async function newestSheet(
   db: Executor,
   source: 'interim_renewals' | 'interim_payments' | 'interim_unmatched',
 ) {
@@ -101,12 +104,17 @@ export async function contextFor(db: Executor, batch: Batch, check: Check): Prom
     .select({ one: payment.externalReference, other: bankEntry.bankReference })
     .from(payment)
     .leftJoin(bankEntry, eq(bankEntry.id, payment.bankEntryId));
+  const register = await db
+    .select({ one: interimPayment.sourceReference, other: interimPayment.bankReference })
+    .from(interimPayment);
   const sheet = async (source: 'interim_renewals' | 'interim_payments') =>
     (await newestSheet(db, source))?.rows.map(asReading) ?? null;
   return {
     ...base,
     recorded: new Set(
-      recorded.flatMap(({ one, other }) => [one, other].flatMap((x) => (x ? referenceKey(x) : []))),
+      [...recorded, ...register].flatMap(({ one, other }) =>
+        [one, other].flatMap((x) => (x ? referenceKey(x) : [])),
+      ),
     ),
     earlier:
       batch.source === 'payment_history'
@@ -200,7 +208,9 @@ export async function reconcile(db: Executor, batch: Batch, check: Check) {
   ).map(({ currency, rows: n, amountMinor }) => ({ currency, rows: n, amountMinor }));
   const inFile = sumUp([...parts.adding, ...parts.already, ...parts.waiting]);
   const read = byCurrency(inFile);
-  const agrees = fingerprint(stated) === fingerprint(read) && !heldRows.length && !unreadable;
+  // "No rows and nothing" agrees with an empty sheet.
+  const something = stated.filter((one) => one.rows || one.amountMinor);
+  const agrees = fingerprint(something) === fingerprint(read) && !heldRows.length && !unreadable;
   const difference = fingerprint({ stated, read, heldRows, unreadable });
   const [explanation] = await db
     .select({ reason: importExplanation.reason, at: importExplanation.explainedAt, by: user.name })
@@ -227,11 +237,17 @@ export async function reconcile(db: Executor, batch: Batch, check: Check) {
   };
 }
 
-/** What the portal holds from before it opened, by calendar year. */
+/** What the portal holds of one kind of record from before it opened, by calendar year. */
 export async function earlierTotals(db: Executor, source: Batch['source']): Promise<PeriodSum[]> {
-  if (source !== 'payment_history' && source !== 'opening_balance') return [];
-  const table = source === 'payment_history' ? earlierPayment : openingBalance;
-  const day = source === 'payment_history' ? earlierPayment.paidOn : openingBalance.asAt;
+  const held = {
+    payment_history: [earlierPayment, earlierPayment.paidOn],
+    opening_balance: [openingBalance, openingBalance.asAt],
+    interim_renewals: [interimRenewal, interimRenewal.confirmedOn],
+    interim_payments: [interimPayment, interimPayment.paidOn],
+    interim_unmatched: [interimUnmatched, interimUnmatched.paidOn],
+  } as const;
+  if (!(source in held)) return [];
+  const [table, day] = held[source as keyof typeof held];
   const period = sql<string>`to_char(${day}, 'YYYY')`;
   const rows = await db
     .select({
@@ -282,19 +298,60 @@ export function assertExact(
     throw new Error('The totals after an import do not equal the totals before it plus its rows');
 }
 
+/** A member's record and those that were joined to it. */
+const recordsOf = async (db: Executor, memberId: string) => [
+  memberId,
+  ...(
+    await db
+      .select({ id: memberMerge.duplicateMemberId })
+      .from(memberMerge)
+      .where(eq(memberMerge.memberId, memberId))
+  ).map((row) => row.id),
+];
+
+/** One member's dues in the January register, with what was counted for them. The caller has authorised. */
+export async function registersOf(db: Executor, memberId: string) {
+  const renewals = await db
+    .select()
+    .from(interimRenewal)
+    .where(inArray(interimRenewal.memberId, await recordsOf(db, memberId)))
+    .orderBy(desc(interimRenewal.renewalYear), asc(interimRenewal.renewalReference));
+  const payments = renewals.length
+    ? await db
+        .select()
+        .from(interimPayment)
+        .where(
+          inArray(
+            interimPayment.renewalId,
+            renewals.map((one) => one.id),
+          ),
+        )
+        .orderBy(asc(interimPayment.paidOn), asc(interimPayment.sourceReference))
+    : [];
+  return renewals.map((one) => {
+    const own = payments.filter((payment) => payment.renewalId === one.id);
+    return {
+      reference: one.renewalReference,
+      year: one.renewalYear,
+      tier: one.tier,
+      currency: one.currency,
+      dueMinor: one.amountMinor,
+      paidMinor: own.reduce((sum, payment) => sum + payment.amountMinor, 0n),
+      payments: own.map(({ sourceReference, paidOn, amountMinor, receiptNumber }) => ({
+        sourceReference,
+        paidOn,
+        amountMinor,
+        receiptNumber,
+      })),
+    };
+  });
+}
+
 /** Payments and balances from before the portal, for one member and the records joined to theirs. */
 export async function getEarlierRecords(db: Executor, actor: Actor, memberId: string) {
   if (decide(actor, 'ledger:view') !== 'allowed') throw new ImportError('not_allowed');
-  const ids = [
-    memberId,
-    ...(
-      await db
-        .select({ id: memberMerge.duplicateMemberId })
-        .from(memberMerge)
-        .where(eq(memberMerge.memberId, memberId))
-    ).map((row) => row.id),
-  ];
-  const [payments, balances] = await Promise.all([
+  const ids = await recordsOf(db, memberId);
+  const [payments, balances, register] = await Promise.all([
     db
       .select()
       .from(earlierPayment)
@@ -305,13 +362,22 @@ export async function getEarlierRecords(db: Executor, actor: Actor, memberId: st
       .from(openingBalance)
       .where(inArray(openingBalance.memberId, ids))
       .orderBy(desc(openingBalance.asAt), asc(openingBalance.currency)),
+    registersOf(db, memberId),
   ]);
-  return { payments, balances };
+  return { payments, balances, register };
 }
 
-/** Compares the three sheets of the January register with each other. Holds references and amounts, no names. */
+/** The January register as its sheets stand now, for Finance. */
 export async function getRegister(db: Executor, actor: Actor) {
   if (decide(actor, 'history:prepare') !== 'allowed') throw new ImportError('not_allowed');
+  return compareSheets(db);
+}
+
+/**
+ * Compares the three sheets of the January register with each other. Holds references and amounts, no names. The caller
+ * has authorised.
+ */
+export async function compareSheets(db: Executor) {
   const [renewals, payments, unmatched] = await Promise.all([
     newestSheet(db, 'interim_renewals'),
     newestSheet(db, 'interim_payments'),
