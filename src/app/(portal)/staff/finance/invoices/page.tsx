@@ -267,6 +267,16 @@ function Invoice({ item }: { item: InvoiceView }) {
             </>
           )}
         </dl>
+        {item.receipts.length > 0 && (
+          <ul className="mt-4">
+            {item.receipts.map((one) => (
+              <li key={one.reference}>
+                Receipt {one.reference}: {formatMoney(one.amountMinor, one.currency)}, paid{' '}
+                {formatDate(one.paidAt)}
+              </li>
+            ))}
+          </ul>
+        )}
         <p className="mt-4">This is an invoice, not a receipt.</p>
       </Card>
       {item.status === 'issued' && !item.isOwn && (

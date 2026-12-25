@@ -65,10 +65,23 @@ export default async function PaymentPage({
 function Status({ payment, returned }: { payment: OwnPayment; returned: boolean }) {
   switch (payment.status) {
     case 'verified':
+      if (payment.receipt)
+        return (
+          <Alert tone="success" title="Your payment is recorded">
+            Your receipt number is {payment.receipt}. The payment provider confirmed the payment,
+            and it is on your invoice.
+          </Alert>
+        );
+      if (payment.hold)
+        return (
+          <Alert tone="warning" title="ICF Nigeria must check this payment">
+            The payment provider confirmed it, but your invoice was already settled or cancelled. Do
+            not pay again. Quote the payment reference if you contact ICF Nigeria.
+          </Alert>
+        );
       return (
         <Alert tone="info" title="The payment provider confirmed this payment">
-          ICF Nigeria still has to record it on your invoice. Do not pay again. This is not a
-          receipt.
+          It will be on your invoice in a few minutes. Do not pay again. This is not a receipt.
         </Alert>
       );
     case 'mismatched':

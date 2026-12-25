@@ -1,5 +1,18 @@
 import { randomBytes } from 'node:crypto';
-import { and, asc, desc, eq, gt, inArray, lt, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { z } from 'zod';
 import { getEnv } from '@/platform/config/env';
 import type { Database } from '@/platform/database/client';
@@ -17,7 +30,13 @@ import { decide, type Actor } from '@/platform/permissions/policy';
 import { getStanding, memberOwner, standingNeeded } from '@/platform/permissions/standing';
 import { FinanceError } from './errors';
 import { payerFor } from './invoices';
-import { GatewayError, gatewayReady, type PaymentGateway } from './payment-gateway';
+import {
+  GatewayError,
+  gatewayReady,
+  type PaymentGateway,
+  type VerifiedTransaction,
+} from './payment-gateway';
+import { postPayment } from './posting';
 import {
   audit,
   authorise,
@@ -25,6 +44,7 @@ import {
   invoicesOpen,
   parse,
   paymentOnItsWay,
+  reason,
   violated,
 } from './shared';
 
@@ -32,6 +52,9 @@ export type AttemptStatus = (typeof attemptStatuses)[number];
 type Attempt = typeof paymentAttempt.$inferSelect;
 
 export const paymentsOpen = () => invoicesOpen() && gatewayReady(getEnv());
+/** The secret that signs notices, while notices are accepted at all. */
+export const noticeSecret = () =>
+  (paymentsOpen() ? getEnv().PAYMENTS_WEBHOOK_SECRET : undefined) ?? null;
 
 /** DRAFT, approved for P17 by the product lead: how long a checkout stays open, and how long it is watched after. */
 export const checkoutMinutes = 30;
@@ -222,7 +245,7 @@ async function settle(
   db: Database,
   id: string,
   answer: Answer | null,
-  reported?: { amountMinor: bigint; currency: string },
+  found?: VerifiedTransaction | null,
 ): Promise<AttemptStatus> {
   return db.transaction(async (tx) => {
     const [now] = await tx
@@ -233,7 +256,7 @@ async function settle(
     const paid = answer === 'verified' || answer === 'mismatched';
     const news =
       answer !== null &&
-      (open.includes(now!.status) || (givenUp.includes(now!.status) && paid && Boolean(reported)));
+      (open.includes(now!.status) || (givenUp.includes(now!.status) && paid && Boolean(found)));
     const at = new Date();
     await tx
       .update(paymentAttempt)
@@ -243,8 +266,10 @@ async function settle(
           status: answer,
           settledAt: at,
           ...(paid && {
-            reportedMinor: reported!.amountMinor,
-            reportedCurrency: reported!.currency,
+            reportedMinor: found!.amount.amountMinor,
+            reportedCurrency: found!.amount.currency,
+            // A time that is still to come is not believed.
+            reportedPaidAt: found!.paidAt && found!.paidAt <= at ? found!.paidAt : null,
           }),
         }),
       })
@@ -276,9 +301,9 @@ function answerFor(
 }
 
 /**
- * Asks the provider about one attempt and records what it says. The only way an attempt is ever confirmed.
- * It changes no balance and no membership: P18 posts the payment. Without an answer nothing changes, not even
- * after the time is up, because the attempt may have been paid. Null means that there was no answer.
+ * Asks the provider about one attempt and records what it says. The only way an attempt is ever confirmed. A
+ * confirmed one is posted next, also when an earlier check was interrupted in between. Without an answer nothing
+ * changes, not even after the time is up, because the attempt may have been paid. Null means that there was no answer.
  */
 export async function checkPayment(
   db: Database,
@@ -287,6 +312,7 @@ export async function checkPayment(
 ): Promise<AttemptStatus | null> {
   const [attempt] = await db.select().from(paymentAttempt).where(eq(paymentAttempt.id, id));
   if (!attempt || attempt.provider !== gateway.name) return null;
+  if (attempt.status === 'verified') await postPayment(db, id);
   if (attempt.status === 'verified' || attempt.status === 'mismatched') return attempt.status;
   const askedAt = Date.now();
   let found;
@@ -300,7 +326,31 @@ export async function checkPayment(
     await settle(db, id, null);
     return null;
   }
-  return settle(db, id, answerFor(attempt, found, askedAt), found?.amount);
+  const status = await settle(db, id, answerFor(attempt, found, askedAt), found);
+  if (status === 'verified') await postPayment(db, id);
+  return status;
+}
+
+/** Confirmed, but the step after it was interrupted. This needs no answer, so it works while the provider is silent. */
+async function postConfirmed(db: Database, provider: string) {
+  const rows = await db
+    .select({ id: paymentAttempt.id })
+    .from(paymentAttempt)
+    .where(
+      and(
+        eq(paymentAttempt.provider, provider),
+        eq(paymentAttempt.status, 'verified'),
+        isNull(paymentAttempt.holdReason),
+        sql`not exists (select 1 from payment p where p.attempt_id = "payment_attempt"."id")`,
+      ),
+    )
+    .limit(100);
+  for (const { id } of rows)
+    try {
+      await postPayment(db, id);
+    } catch (error) {
+      logger.error({ attempt: id, err: (error as Error).name }, 'payment not posted');
+    }
 }
 
 /**
@@ -308,6 +358,7 @@ export async function checkPayment(
  * provider can still confirm them. Stops early when the provider does not answer.
  */
 export async function checkPayments(db: Database, gateway: PaymentGateway): Promise<number> {
+  await postConfirmed(db, gateway.name);
   const rows = await db
     .select({ id: paymentAttempt.id })
     .from(paymentAttempt)
@@ -351,6 +402,12 @@ const shown = {
   expiresAt: paymentAttempt.expiresAt,
   checkedAt: paymentAttempt.checkedAt,
   late: paymentAttempt.late,
+  hold: paymentAttempt.holdReason,
+  // The receipt says that the payment is on the invoice.
+  receipt: sql<
+    string | null
+  >`(select r.reference from payment p join allocation a on a.payment_id = p.id
+    join receipt r on r.allocation_id = a.id where p.attempt_id = "payment_attempt"."id" limit 1)`,
 };
 const own = (db: Database, actor: Actor, wanted?: SQL) =>
   db
@@ -382,6 +439,7 @@ export async function listOwnPayments(db: Database, actor: Actor): Promise<OwnPa
     and(
       inArray(paymentAttempt.status, [...open, 'verified', 'mismatched']),
       paymentOnItsWay(sql`"invoice"."id"`),
+      sql`not exists (select 1 from payment p where p.attempt_id = "payment_attempt"."id")`,
     ),
   );
 }
@@ -406,7 +464,7 @@ export const attemptFilters = [
   'Failed',
   'Expired',
 ] as const;
-const toCheck = or(eq(paymentAttempt.status, 'mismatched'), eq(paymentAttempt.late, true))!;
+const toCheck = or(eq(paymentAttempt.status, 'mismatched'), isNotNull(paymentAttempt.holdReason))!;
 const filters: Record<string, SQL> = {
   'Needs checking': toCheck,
   'In progress': inArray(paymentAttempt.status, open),
@@ -424,7 +482,7 @@ const staffRow = {
   provider: paymentAttempt.provider,
 };
 
-/** Every try at paying online, newest first. Finance only reads it: nobody can confirm an attempt by hand. */
+/** Every try at paying online, newest first. Nobody can confirm an attempt by hand. */
 export async function listAttempts(
   db: Database,
   actor: Actor,
@@ -466,11 +524,33 @@ export async function getAttempt(db: Database, actor: Actor, reference: string) 
     .from(paymentAttempt)
     .innerJoin(invoice, eq(invoice.id, paymentAttempt.invoiceId))
     .where(eq(paymentAttempt.providerReference, reference));
-  return row ?? null;
+  return row ? { ...row, mayRecheck: row.status !== 'mismatched' && !row.receipt } : null;
 }
 export type AttemptView = NonNullable<Awaited<ReturnType<typeof getAttempt>>>;
 
 export async function countAttemptsToCheck(db: Database, actor: Actor): Promise<number> {
   authorise(actor, 'payment_attempt:view');
   return db.$count(paymentAttempt, toCheck);
+}
+
+/**
+ * Finance asks the provider again about one attempt, with a reason, also after the days in which the worker does.
+ * It can only pass on what the provider says. Null: no answer. An attempt that does not agree is final (D07).
+ */
+export async function recheckPayment(
+  db: Database,
+  gateway: PaymentGateway,
+  actor: Actor,
+  input: unknown,
+): Promise<AttemptStatus | null> {
+  authorise(actor, 'payment_attempt:recheck');
+  if (!paymentsOpen()) throw new FinanceError('payments_closed');
+  const data = parse(z.object({ payment: z.string().max(100), reason }), input);
+  const row = await getAttempt(db, actor, data.payment);
+  if (!row) throw new FinanceError('not_found');
+  if (!row.mayRecheck || row.provider !== gateway.name) throw new FinanceError('not_open');
+  await audit(db, actor.userId, ['payment_attempt', row.id], 'payment.rechecked', {
+    reason: data.reason,
+  });
+  return checkPayment(db, gateway, row.id);
 }

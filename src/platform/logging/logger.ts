@@ -13,6 +13,8 @@ const sensitive = [
   'DATABASE_URL',
   'AUTH_SECRET',
   'PAYSTACK_SECRET_KEY',
+  'PAYMENTS_WEBHOOK_SECRET',
+  'signature',
 ];
 
 /**

@@ -77,6 +77,7 @@ const matrix: Record<Role, string[]> = {
     'invoice:issue',
     'invoice:void',
     'payment_attempt:view',
+    'payment_attempt:recheck',
     'exemption:request',
     'finance_file:upload',
     'bank_file:view',

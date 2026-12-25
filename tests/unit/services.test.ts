@@ -96,6 +96,7 @@ describe.each(adapters)('payment gateway contract: %s', (_name, make) => {
       reference: asked.reference,
       status: 'pending',
       amount: asked.amount,
+      paidAt: null,
     });
     expect(await gateway.verify('PAY-NEVER-USED')).toBeNull();
   });
@@ -147,6 +148,7 @@ describe('practice payments', () => {
         reference,
         status,
         amount: { amountMinor, currency },
+        paidAt: status === 'succeeded' ? expect.any(Date) : null,
       });
     }
   });

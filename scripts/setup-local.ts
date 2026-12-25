@@ -49,6 +49,7 @@ try {
       DATABASE_URL: url('icf_app'),
       DATABASE_MIGRATION_URL: url('icf_owner'),
       AUTH_SECRET: secret(),
+      PAYMENTS_WEBHOOK_SECRET: `whsec_${secret()}`,
     };
     const content = template.replace(/^([A-Z_]+)=.*$/gm, (line, key: string) =>
       key in values ? `${key}=${values[key]}` : line,

@@ -108,6 +108,12 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/staff/finance/notices',
+    label: 'Payment notices',
+    anyOf: ['payment_attempt:view'],
+    inMenu: false,
+  },
+  {
     path: '/staff/finance/renewals',
     label: 'Renewal invoices',
     anyOf: ['invoice:issue'],
@@ -169,6 +175,7 @@ export const openRoutes = [
   '/api/files',
   '/api/imports',
   '/api/renewals',
+  '/api/webhooks/payments',
   '/api/join',
   '/api/email-change',
   '/api/photo/[id]',

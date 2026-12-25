@@ -633,16 +633,20 @@ One try at paying online. Never counts as a payment. What it is for is fixed whe
 | `checkout_url`, `checked_at`                 | The provider's page, shown only to the member, and the last time we asked                      |
 | `reported_minor`, `reported_currency`        | What the provider said was paid. "Verified" only if it agrees                                  |
 | `late`                                       | Confirmed after the portal had given up on it                                                  |
+| `reported_paid_at`                           | When the provider says it was paid                                                             |
+| `hold_reason`                                | Why confirmed money is not posted: not_issued or over_balance. Empty otherwise                 |
 
 ### `provider_event`
 
-Notices from a payment provider, kept so a repeat is recognised. The notice itself is not stored. Serves FIN-06.
+Notices from a payment provider, kept so a repeat is recognised. The notice itself is not stored. "Posted" needs its payment, and posted or ignored is final. Serves FIN-06.
 
-| Column                                   | Meaning                                       |
-| ---------------------------------------- | --------------------------------------------- |
-| `id`, `provider`, `event_key`            | Unique together                               |
-| `kind`, `provider_reference`             | What it was about                             |
-| `outcome`, `received_at`, `processed_at` | received, posted, ignored or held, with times |
+| Column                                   | Meaning                                                                                 |
+| ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| `id`, `provider`, `event_key`            | Unique together                                                                         |
+| `kind`, `provider_reference`             | What it was about                                                                       |
+| `outcome`, `received_at`, `processed_at` | received, posted, ignored or held, with times                                           |
+| `attempt_id`                             | The attempt it was about, once known                                                    |
+| `hold_reason`                            | Why a person must look: also unknown_reference, mismatched, not_confirmed or correction |
 
 ### `bank_statement`
 

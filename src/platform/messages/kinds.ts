@@ -252,6 +252,18 @@ export const messageKinds = {
     paragraphs: ['Do not pay it. Sign in to see your invoices.'],
     action: { label: 'Sign in', link: 'sign_in' },
   },
+  'payment.received': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'Your ICF Nigeria invoice',
+    heading: 'Your payment is recorded',
+    paragraphs: [
+      'The payment provider confirmed your payment, and it is now on your invoice. Sign in to see the receipt number and your balance.',
+      'This message never asks you for card or bank details.',
+    ],
+    action: { label: 'Sign in', link: 'sign_in' },
+  },
   'membership.activated': {
     stream: 'transactional',
     inPortal: true,

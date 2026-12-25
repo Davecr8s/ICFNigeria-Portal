@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -16,7 +19,12 @@ import {
   listOwnInvoices,
   listSchedules,
   listWaitingForInvoice,
+  MockPaymentGateway,
+  practiceNotice,
   previewInvoice,
+  processNotice,
+  receiveNotice,
+  startPayment,
   removeFee,
   retireSchedule,
   submitSchedule,
@@ -42,6 +50,7 @@ import {
   membershipActivation,
   membershipTerm,
   notification,
+  providerEvent,
 } from '@/platform/database/schema';
 import { stopSender } from '@/platform/jobs/client';
 import { getActiveRoles } from '@/platform/permissions/active-roles';
@@ -640,6 +649,49 @@ describe('other purposes', () => {
 });
 
 describe('activation', () => {
+  it('follows one confirmed online payment, however often its notice arrives', async () => {
+    settings.current = { ...settings.current, PAYMENTS_MODE: 'mock' };
+    const secret = 'whsec_invented_for_tests_only_0001';
+    const root = await mkdtemp(path.join(tmpdir(), 'icf-activate-'));
+    const gateway = new MockPaymentGateway(root);
+    const person = await approvedApplicant({ chapterId: true });
+    const schedule = await approvedFees();
+    const bill = await issue(dues(person.id, schedule));
+    const reference = await startPayment(db, gateway, person.actor, { invoice: bill.id });
+    const { body, signature } = practiceNotice(reference, secret);
+    const deliver = () => receiveNotice(db, 'mock', secret, Buffer.from(body), signature);
+    const follow = async () => {
+      await Promise.all(Array.from({ length: 10 }, deliver));
+      const [notice] = await db
+        .select()
+        .from(providerEvent)
+        .where(eq(providerEvent.providerReference, reference));
+      const results = await Promise.all(
+        Array.from({ length: 10 }, () =>
+          processNotice(db, gateway, notice!.id).catch((error: { code: string }) => error.code),
+        ),
+      );
+      await Promise.all(Array.from({ length: 5 }, () => activateIfReady(db, person.id)));
+      return new Set(results);
+    };
+    // A signed notice alone activates nobody.
+    expect(await follow()).toEqual(new Set(['not_final']));
+    expect(await statusOf(person.id)).toBe('pending');
+
+    await gateway.settle(reference, 'succeeded');
+    expect(await follow()).toEqual(new Set(['posted']));
+    expect(await statusOf(person.id)).toBe('active');
+    expect(await db.$count(membershipTerm, eq(membershipTerm.memberId, person.id))).toBe(1);
+    expect(
+      (await auditOf('member', person.id)).filter((row) => row.action === 'membership.activated'),
+    ).toHaveLength(1);
+    expect(await getInvoice(db, finance, bill.reference)).toMatchObject({
+      billing: 'paid',
+      receipts: [{ amountMinor: bill.totalMinor }],
+    });
+    await rm(root, { recursive: true, force: true });
+  });
+
   it('waits for the whole of the dues, then happens once, with its proof', async () => {
     const schedule = await approvedFees();
     const person = await approvedApplicant({ chapterId: true });

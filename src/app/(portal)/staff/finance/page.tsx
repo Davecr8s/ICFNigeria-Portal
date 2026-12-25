@@ -4,6 +4,7 @@ import { formatDate } from '@/app/format';
 import { accessTo, labelOf } from '@/app/routes';
 import {
   countAttemptsToCheck,
+  countNoticesToCheck,
   countWaitingSchedules,
   invoicesOpen,
   listWaitingForInvoice,
@@ -22,6 +23,7 @@ export default async function FinanceWorkspacePage() {
   const waiting = await listWaitingForInvoice(db, actor);
   const fees = await countWaitingSchedules(db, actor);
   const toCheck = await countAttemptsToCheck(db, actor);
+  const notices = await countNoticesToCheck(db, actor);
   return (
     <>
       <h1 className="text-title">{labelOf('/staff/finance')}</h1>
@@ -39,6 +41,10 @@ export default async function FinanceWorkspacePage() {
           {labelOf('/staff/finance/payments')}
           {toCheck > 0 && `: ${toCheck} to check`}
         </Link>
+        <Link href="/staff/finance/notices" className={link}>
+          {labelOf('/staff/finance/notices')}
+          {notices > 0 && `: ${notices} to check`}
+        </Link>
         <Link href="/staff/finance/fees" className={link}>
           Fees{fees > 0 && `: ${fees} waiting for approval`}
         </Link>
@@ -48,8 +54,9 @@ export default async function FinanceWorkspacePage() {
           They open once ICF Nigeria has approved its fees and terms. You can prepare fees now.
         </Alert>
       )}
-      <Alert tone="info" title="The portal does not record payments yet">
-        An invoice says what is owed. It never means that anything was paid.
+      <Alert tone="info" title="Only confirmed online payments are recorded">
+        The portal asks the payment provider before it records one. Bank transfers cannot be
+        recorded here yet. An invoice never means that anything was paid.
       </Alert>
       <Card title="Approved applicants without a dues invoice">
         {waiting.length === 0 ? (

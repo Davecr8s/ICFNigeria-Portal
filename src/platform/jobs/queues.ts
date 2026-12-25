@@ -11,6 +11,9 @@ export const queues = {
   'file.check': z.object({ fileId: id }),
   'file.erase': z.object({ fileId: id }),
   'import.run': z.object({ importId: id }),
+  'payment.notice': z.object({ noticeId: id }),
+  /** Looks again whether settled dues activate or renew someone. Queued with the payment, so it runs after it. */
+  'membership.update': z.object({ memberId: id }),
   /** Reserved, so that it follows the same rules. Opened by the steps that build it (P21, P29). */
   'document.create': z.object({ documentId: id }),
   /** Emails queued before P09. The worker finishes them; nothing new is added. Remove after release 1A. */

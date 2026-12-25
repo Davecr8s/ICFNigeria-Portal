@@ -26,18 +26,18 @@ also looks every three minutes, for a condition that was met after the payment.
 
 ## HTTP endpoints
 
-| Endpoint                      | State          | Contract                                                                                                                 |
-| ----------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/health`             | Exists         | 200 or 503 with `status` and `database`. No detail about a fault                                                         |
-| `/api/auth/*`                 | Exists         | Managed by Better Auth. Registration is closed                                                                           |
-| `GET /go`                     | Exists         | Redirects a signed-in person to their area                                                                               |
-| `POST /api/webhooks/payments` | _Planned, P18_ | See below                                                                                                                |
-| `POST /api/join`              | Exists         | An email address, from our own pages only. The same 200 for every valid address                                          |
-| `POST /api/email-change`      | Exists         | The token from the email, from our own pages only. 200 with the next address, or 400 for every bad link                  |
-| `GET /api/photo/[id]`         | Exists         | A small copy of a member's photo, for that member and for current members if they appear in the directory. 404 otherwise |
-| `POST /api/files`             | Exists         | One file and its kind, from our own pages only. 201 with an ID, or a named problem                                       |
-| `POST /api/imports`           | Exists         | The log of one import as CSV, with a reason, from our own pages only. Membership Director                                |
-| `GET /api/files/{id}`         | Exists         | Needs a two-minute link for this session, and permission. Every refusal is the same 404                                  |
+| Endpoint                      | State  | Contract                                                                                                                 |
+| ----------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/health`             | Exists | 200 or 503 with `status` and `database`. No detail about a fault                                                         |
+| `/api/auth/*`                 | Exists | Managed by Better Auth. Registration is closed                                                                           |
+| `GET /go`                     | Exists | Redirects a signed-in person to their area                                                                               |
+| `POST /api/webhooks/payments` | Exists | Signed notices from the payment provider. No body in any answer. See below                                               |
+| `POST /api/join`              | Exists | An email address, from our own pages only. The same 200 for every valid address                                          |
+| `POST /api/email-change`      | Exists | The token from the email, from our own pages only. 200 with the next address, or 400 for every bad link                  |
+| `GET /api/photo/[id]`         | Exists | A small copy of a member's photo, for that member and for current members if they appear in the directory. 404 otherwise |
+| `POST /api/files`             | Exists | One file and its kind, from our own pages only. 201 with an ID, or a named problem                                       |
+| `POST /api/imports`           | Exists | The log of one import as CSV, with a reason, from our own pages only. Membership Director                                |
+| `GET /api/files/{id}`         | Exists | Needs a two-minute link for this session, and permission. Every refusal is the same 404                                  |
 
 ## Files and messages
 
@@ -46,13 +46,17 @@ also looks every three minutes, for a condition that was met after the payment.
 - To send a message: `queueMessage(tx, { kind, to, about, key })`. `to` is a person, or `{ mailbox: 'membership' }` for a shared address held in the settings. The same `key` never makes a second message.
 - To remove a file: `removeFile(tx, actorId, fileId, reason)`. It closes at once and is erased by a job.
 
-## Webhooks (_planned_)
+## Webhooks
 
-1. Read the raw body with a size limit. Verify the signature and time before parsing. Reject failures without detail.
+1. Read the raw body, 64 KB at most. Verify the signature and time before parsing. Refuse with 401 (or 413) and no detail. While payments are
+   closed or there is no secret the answer is 503, so that the provider tries again.
 2. Store the event under a unique provider key. If it is already stored, answer 200 and stop.
 3. Queue processing in the same transaction and answer 200 quickly.
 4. The worker asks the provider for the transaction and compares reference, status, amount and currency with our attempt.
-5. Post once, or raise an exception. Never trust amounts or member details in the notice.
+5. Post once, or hold it for Finance. Never trust amounts or member details in the notice.
+
+`checkPayment` is the only way to confirm an attempt and `postPayment` the only way to post one. The notice, the member's page, the
+worker and Finance's "Check again" all use them, so their order does not matter.
 
 ## Transactions
 
@@ -84,7 +88,8 @@ These steps belong in one transaction, together with their audit event and jobs:
 | Approve an exemption       | Approval, exemption posted, reminders cancelled, message                        | The balance must be what was asked                                      |
 | Renew a member             | Term, proof, status change if lapsed, message                                   | One renewal for each invoice; settled in full                           |
 | Lapse a member             | Status change, message                                                          | Read again under a lock: nothing paid, no period today                  |
-| Post a payment             | Attempt verified, payment, allocation, receipt                                  | Provider and its reference are unique                                   |
+| Post a payment             | Payment, allocation, receipt number, message, job that updates the membership   | One payment for each attempt; provider and its reference are unique     |
+| Take in a notice           | Event, job                                                                      | Provider and event key are unique                                       |
 | Post an unclear transfer   | Payment, one allocation and receipt per approved line                           | A bank entry and a match post once                                      |
 | Refund                     | Adjustment posted, allocation reversed, any new allocation                      | An allocation is reversed once                                          |
 | Issue certificates         | Certificate per approved item, notification                                     | One certificate per item                                                |

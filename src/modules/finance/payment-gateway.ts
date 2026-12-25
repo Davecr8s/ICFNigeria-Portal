@@ -3,6 +3,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Env } from '@/platform/config/env';
+import { signNotice } from './notice-signature';
 
 /** Integer minor units: NGN 1.00 is 100n. Never use floating point for money. */
 export interface Money {
@@ -25,6 +26,8 @@ export interface VerifiedTransaction {
   status: 'pending' | 'succeeded' | 'failed';
   /** What the provider reports, which may not be what we asked for. */
   amount: { amountMinor: bigint; currency: string };
+  /** When the provider says it was paid. Null if it does not say. */
+  paidAt: Date | null;
 }
 
 /**
@@ -60,7 +63,12 @@ export function assertCheckout(request: CheckoutRequest): void {
 
 export const practiceOutcomes = ['succeeded', 'failed', 'wrong_amount', 'wrong_currency'] as const;
 export type PracticeOutcome = (typeof practiceOutcomes)[number];
-type Stored = { amountMinor: string; returnUrl: string; outcome: PracticeOutcome | null };
+type Stored = {
+  amountMinor: string;
+  returnUrl: string;
+  outcome: PracticeOutcome | null;
+  answeredAt?: string;
+};
 
 /**
  * A pretend provider for development and tests. It keeps its own small files, apart from the database, so that
@@ -115,6 +123,8 @@ export class MockPaymentGateway implements PaymentGateway {
         amountMinor: outcome === 'wrong_amount' ? asked + 1n : asked,
         currency: outcome === 'wrong_currency' ? 'USD' : 'NGN',
       },
+      paidAt:
+        outcome && outcome !== 'failed' && stored.answeredAt ? new Date(stored.answeredAt) : null,
     };
   }
 
@@ -124,11 +134,17 @@ export class MockPaymentGateway implements PaymentGateway {
     if (!stored) throw new GatewayError('refused');
     if (outcome) {
       const partial = `${this.file(key)}.${randomUUID()}`;
-      await writeFile(partial, JSON.stringify({ ...stored, outcome }));
+      await writeFile(partial, JSON.stringify({ ...stored, outcome, answeredAt: new Date() }));
       await rename(partial, this.file(key));
     }
     return stored.returnUrl;
   }
+}
+
+/** The notice that the practice provider sends after a payment, signed in the way a real one signs it. */
+export function practiceNotice(paid: string, secret: string) {
+  const body = JSON.stringify({ event: 'charge.success', data: { id: paid, reference: paid } });
+  return { body, signature: signNotice(Buffer.from(body), secret) };
 }
 
 type Settings = Pick<Env, 'PAYMENTS_MODE'> & Partial<Pick<Env, 'APP_ENV'>>;

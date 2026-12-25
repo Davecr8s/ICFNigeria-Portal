@@ -5,6 +5,9 @@ import type {
   FeePurpose,
   FinanceProblem,
   InvoiceHold,
+  NoticeHold,
+  NoticeOutcome,
+  PostingHold,
   ScheduleProblem,
   ScheduleState,
 } from '@/modules/finance';
@@ -125,6 +128,43 @@ export const attemptStateTones: Record<AttemptStatus, Tone> = {
   failed: 'neutral',
   expired: 'neutral',
 };
+
+/** Why confirmed money was not recorded. What becomes of it is not decided (D07). */
+export const postingHoldWords: Record<PostingHold, string> = {
+  not_issued: 'The provider confirmed this payment, but the invoice was cancelled in the meantime.',
+  over_balance:
+    'The provider confirmed this payment, but the invoice owes less than was paid. It may have been paid twice.',
+};
+export const noticeHoldWords: Record<NoticeHold, string> = {
+  ...postingHoldWords,
+  unknown_reference:
+    'The notice is signed, but the portal never started a payment with this reference. Look for it at the provider.',
+  mismatched: 'The provider reported another amount or currency than the invoice.',
+  not_confirmed:
+    'The notice says that it was paid, but the provider did not confirm it when asked.',
+  correction:
+    'It is about money that goes back or is disputed. The rules for this are not decided yet (D07), so nothing changed.',
+};
+export const noticeOutcomeNames: Record<NoticeOutcome, string> = {
+  received: 'Waiting for the provider',
+  posted: 'Recorded',
+  ignored: 'Nothing to do',
+  held: 'Held',
+};
+export const noticeOutcomeTones: Record<NoticeOutcome, Tone> = {
+  received: 'neutral',
+  posted: 'success',
+  ignored: 'neutral',
+  held: 'danger',
+};
+export const noticeKindName = (kind: string) =>
+  kind === 'charge.success'
+    ? 'A payment'
+    : /^refund/.test(kind)
+      ? 'A refund'
+      : /dispute|chargeback/.test(kind)
+        ? 'A dispute'
+        : 'Something else';
 
 export const financeProblems: Record<FinanceProblem, string> = {
   not_allowed: 'You cannot do this.',

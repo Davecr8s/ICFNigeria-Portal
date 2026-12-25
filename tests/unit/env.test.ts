@@ -34,7 +34,12 @@ describe('parseEnv', () => {
       });
     }
     expect(
-      parseEnv({ ...production, PAYMENTS_MODE: 'live', PAYSTACK_SECRET_KEY: 'sk_live_x' }),
+      parseEnv({
+        ...production,
+        PAYMENTS_MODE: 'live',
+        PAYSTACK_SECRET_KEY: 'sk_live_x',
+        PAYMENTS_WEBHOOK_SECRET: 'whsec_invented_0123456789',
+      }),
     ).toMatchObject({ PAYMENTS_MODE: 'live' });
   });
 
@@ -125,6 +130,21 @@ describe('parseEnv', () => {
     ['test payments in production', { ...production, PAYMENTS_MODE: 'test' }, 'PAYMENTS_MODE'],
     ['mock payments in production', { ...production, PAYMENTS_MODE: 'mock' }, 'PAYMENTS_MODE'],
     ['live mode without a key', { ...production, PAYMENTS_MODE: 'live' }, 'PAYSTACK_SECRET_KEY'],
+    [
+      'live mode without a signing secret',
+      { ...production, PAYMENTS_MODE: 'live', PAYSTACK_SECRET_KEY: 'sk_live_x' },
+      'PAYMENTS_WEBHOOK_SECRET',
+    ],
+    [
+      'an API key as signing secret',
+      { ...base, PAYMENTS_WEBHOOK_SECRET: 'sk_test_0123456789abcdef' },
+      'PAYMENTS_WEBHOOK_SECRET',
+    ],
+    [
+      'a short signing secret',
+      { ...base, PAYMENTS_WEBHOOK_SECRET: 'whsec_x' },
+      'PAYMENTS_WEBHOOK_SECRET',
+    ],
     ['captured email in staging', { ...staging, EMAIL_MODE: 'capture' }, 'EMAIL_MODE'],
     ['local files in production', { ...production, STORAGE_MODE: 'local' }, 'STORAGE_MODE'],
     ['local files in staging', { ...staging, STORAGE_MODE: 'local' }, 'STORAGE_MODE'],

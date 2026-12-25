@@ -104,7 +104,7 @@ test('a member pays online, and only the provider can confirm it', async ({ page
   // Typing the address of a successful return proves nothing, whatever it claims.
   await page.goto(`${address}&returned=1&status=success&trxref=${reference}`);
   await expect(page.getByRole('heading', { name: 'Verifying payment' })).toBeVisible();
-  await expect(main).not.toContainText('confirmed this payment');
+  await expect(main).not.toContainText('Your payment is recorded');
   await otherPage.goto(address);
   await expect(otherPage.getByText('There is no such payment')).toBeVisible();
 
@@ -118,12 +118,12 @@ test('a member pays online, and only the provider can confirm it', async ({ page
   await expect(page.getByText('This is practice. No money moves.')).toBeVisible();
   await expect(page.locator('input:not([type="hidden"])')).toHaveCount(0);
   await page.getByRole('button', { name: 'The payment succeeds' }).click();
-  await expect(page.getByText('The payment provider confirmed this payment')).toBeVisible({
-    timeout: 20_000,
-  });
+  await expect(page.getByText('Your payment is recorded')).toBeVisible({ timeout: 20_000 });
+  const receipt = (await main.innerText()).match(/RCT-\d{6}/)![0];
   await page.goto('/member/billing');
-  await expect(bill).toContainText('Payment due');
-  await expect(bill).toContainText('Do not pay again');
+  await expect(bill).toContainText('Paid');
+  await expect(bill).toContainText(`${receipt}: NGN 2,500.50`);
+  await expect(bill).toContainText(/Balance\s*NGN 0\.00/);
   await expect(bill.getByRole('button', { name: 'Pay online' })).toHaveCount(0);
 
   // The second invoice: a failure, then another try that comes back with a wrong amount.
@@ -140,6 +140,22 @@ test('a member pays online, and only the provider can confirm it', async ({ page
     timeout: 20_000,
   });
 
+  // The practice provider also sent a signed notice to the public address. The worker followed it up.
+  await expect(async () => {
+    await financePage.goto(`/staff/finance/notices?q=${reference}`);
+    await expect(financePage.getByRole('row', { name: new RegExp(reference) })).toContainText(
+      'Recorded',
+      { timeout: 1000 },
+    );
+  }).toPass({ timeout: 30_000 });
+  await financePage.getByRole('link', { name: reference }).click();
+  await expect(
+    financePage.getByRole('heading', { name: 'Payment notice', level: 1 }),
+  ).toBeVisible();
+  await expect(financePage.getByRole('main').getByRole('button')).toHaveCount(0);
+  await financePage.goto(`/staff/finance/invoices?item=${first}`);
+  await expect(financePage.getByText(`Receipt ${receipt}: NGN 2,500.50`)).toBeVisible();
+
   // Finance sees all three, and what does not agree. There is nothing to press.
   await financePage.goto('/staff/finance');
   await financePage.getByRole('link', { name: /^Online payments: \d+ to check$/ }).click();
@@ -153,11 +169,51 @@ test('a member pays online, and only the provider can confirm it', async ({ page
   await expect(financePage.getByRole('main').getByRole('button')).toHaveCount(0);
 });
 
+test('Finance can only ask the provider again, and a forged notice is refused', async ({
+  page,
+  browser,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  const financePage = await browser.newPage();
+  const person = await signInAs(page.request, 'member', `Payer ${tag()} Example`);
+  await signInAs(financePage.request, 'finance_director');
+  const [record] = await db.select().from(member).where(eq(member.userId, person.id));
+  const fee = `Invented workshop ${tag()}`;
+  await approvedFee(fee);
+  const invoice = await issue(financePage, record!.id, fee);
+  await page.goto('/member/billing');
+  await card(page, `Invoice ${invoice}`).getByRole('button', { name: 'Pay online' }).click();
+  await expect(page.getByRole('heading', { name: 'Ready to pay' })).toBeVisible();
+  const reference = new URL(page.url()).searchParams.get('attempt')!;
+
+  const data = JSON.stringify({ event: 'charge.success', data: { id: 1, reference } });
+  for (const headers of <Record<string, string>[]>[
+    {},
+    { 'Paystack-Signature': `t=${Math.floor(Date.now() / 1000)},v1=whk_x:${'a'.repeat(128)}` },
+  ]) {
+    const answer = await request.post('/api/webhooks/payments', {
+      headers: { 'Content-Type': 'application/json', ...headers },
+      data,
+    });
+    expect([answer.status(), await answer.text()]).toEqual([401, '']);
+  }
+
+  await financePage.goto(`/staff/finance/payments?item=${reference}`);
+  const again = card(financePage, 'Check again');
+  await again.getByLabel('Reason').fill('The member says that it was paid');
+  await again.getByRole('button', { name: 'Check again' }).click();
+  await expect(again.getByText('Checked. Now: In progress.')).toBeVisible();
+  await page.goto('/member/billing');
+  await expect(card(page, `Invoice ${invoice}`)).toContainText('Payment due');
+});
+
 test('nothing can be paid where online payment is switched off', async ({ browser }) => {
   const closed = 'http://localhost:3211';
   const page = await browser.newPage();
   await signInAs(page.request, 'member');
   await page.goto(`${closed}/member`);
   await expect(page.getByText('payments and events are not open here yet')).toBeVisible();
+  expect((await page.request.post(`${closed}/api/webhooks/payments`)).status()).toBe(503);
   expect((await page.goto(`${closed}/payment/practice?attempt=PAY-TEST-TEST`))!.status()).toBe(404);
 });

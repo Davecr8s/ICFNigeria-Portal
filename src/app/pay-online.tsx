@@ -7,7 +7,7 @@ import { PayerFields } from './payer-fields';
 
 /** Paying one invoice, or what became of a payment that is on its way. */
 export function PayOnline({ bill, payments }: { bill: OwnInvoice; payments: OwnPayment[] }) {
-  if (bill.status !== 'issued' || (bill.balanceMinor ?? 0n) <= 0n) return null;
+  // Also on a settled invoice: a second payment for it is held, and the person must know.
   const current =
     payments.find((one) => one.invoiceId === bill.id && one.status === 'mismatched') ??
     payments.find((one) => one.invoiceId === bill.id);
@@ -17,7 +17,7 @@ export function PayOnline({ bill, payments }: { bill: OwnInvoice; payments: OwnP
       <div className="border-line mt-5 border-t pt-5">
         <p className="mb-3 max-w-prose">
           {done
-            ? 'The payment provider reported an online payment for this invoice. It is not recorded here yet. Do not pay again.'
+            ? 'The payment provider reported an online payment that is not recorded on this invoice. Do not pay again.'
             : 'You started an online payment for this invoice.'}
         </p>
         <Link
@@ -29,6 +29,7 @@ export function PayOnline({ bill, payments }: { bill: OwnInvoice; payments: OwnP
       </div>
     );
   }
+  if (bill.status !== 'issued' || (bill.balanceMinor ?? 0n) <= 0n) return null;
   const other = bill.payer && bill.payer !== bill.beneficiary ? bill.payer : '';
   return (
     <div className="border-line mt-5 border-t pt-5">

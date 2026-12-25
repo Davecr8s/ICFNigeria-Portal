@@ -6,29 +6,21 @@ import { and, eq } from 'drizzle-orm';
 import { Client } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  addFee,
   attemptFilters,
   attemptPageSize,
   checkOwnPayment,
   checkPayment,
   checkPayments,
   countAttemptsToCheck,
-  createSchedule,
-  decideSchedule,
   getAttempt,
   getInvoice,
   getOwnPayment,
-  getSchedule,
-  issueInvoice,
   listAttempts,
   listOwnInvoices,
   listOwnPayments,
   MockPaymentGateway,
-  previewInvoice,
   startPayment,
-  submitSchedule,
   voidInvoice,
-  type CheckoutRequest,
   type PaymentGateway,
   type VerifiedTransaction,
 } from '@/modules/finance';
@@ -37,10 +29,7 @@ import { getDatabase } from '@/platform/database/client';
 import {
   allocation,
   auditEvent,
-  chapterStatusChange,
-  feeRule,
   invoice,
-  member,
   membershipTerm,
   payer,
   payment,
@@ -51,7 +40,15 @@ import { stopSender } from '@/platform/jobs/client';
 import type { Actor } from '@/platform/permissions/policy';
 import { roles, type Role } from '@/platform/permissions/roles';
 import { actorWith } from '../actor';
-import { payInvoice } from './payments';
+import {
+  approvedWorkshop,
+  memberPerson,
+  moveBack,
+  payInvoice,
+  pretend,
+  silent,
+  workshopInvoice,
+} from './payments';
 import { createPerson } from './people';
 
 // Every price, person and payment here is invented. No provider is contacted and no money moves.
@@ -66,10 +63,6 @@ const owner = new Client({ connectionString: process.env.DATABASE_MIGRATION_URL 
 const as = async (...held: Role[]) => actorWith(held, { userId: (await createPerson(...held)).id });
 const reason = 'A good reason';
 const tag = () => randomUUID().slice(0, 8).toUpperCase();
-const day = (offset: number) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(
-    new Date(Date.now() + offset * 86_400_000),
-  );
 const refusal = async (work: Promise<unknown>) =>
   work.then(
     () => 'accepted',
@@ -87,26 +80,7 @@ beforeAll(async () => {
   await owner.connect();
   finance = await as('finance_director');
   const president = await as('president');
-  const schedule = await createSchedule(db, finance, {
-    name: `Invented ${tag()}`,
-    effectiveFrom: day(0),
-    dueDays: '14',
-  });
-  await addFee(db, finance, {
-    schedule,
-    code: tag(),
-    purpose: 'other',
-    description: 'Invented workshop',
-    amount: '1500.50',
-  });
-  await submitSchedule(db, finance, { schedule, reason });
-  await decideSchedule(db, president, {
-    schedule,
-    request: (await getSchedule(db, president, schedule))!.requestId,
-    decision: 'approved',
-    reason,
-  });
-  rule = (await db.select().from(feeRule).where(eq(feeRule.scheduleId, schedule)))[0]!.id;
+  rule = await approvedWorkshop(finance, president);
 });
 beforeEach(() => {
   settings.current = { INVOICES_MODE: 'open', PAYMENTS_MODE: 'mock' };
@@ -118,22 +92,9 @@ afterAll(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-async function person(status: 'active' | 'lapsed' | 'suspended' = 'active') {
-  const actor = await as('member');
-  const [row] = await db
-    .insert(member)
-    .values({ fullName: `Person ${tag()} Example`, chapterId: `T-${tag()}`, userId: actor.userId })
-    .returning();
-  await db.insert(chapterStatusChange).values({ memberId: row!.id, toStatus: status, reason });
-  return { actor, id: row!.id, name: row!.fullName };
-}
+const person = memberPerson;
 type Person = Awaited<ReturnType<typeof person>>;
-async function billFor(who: Person, more: object = {}) {
-  const input = { member: who.id, kind: 'other', lines: [{ rule, quantity: 1 }], ...more };
-  const { token } = await previewInvoice(db, finance, input);
-  const reference = await issueInvoice(db, finance, { ...input, token });
-  return (await db.select().from(invoice).where(eq(invoice.reference, reference)))[0]!;
-}
+const billFor = (who: Person, more: object = {}) => workshopInvoice(finance, rule, who.id, more);
 async function setUp(more: object = {}) {
   const who = await person();
   return { who, bill: await billFor(who, more) };
@@ -156,33 +117,7 @@ const actionsOn = async (reference: string) =>
       .where(eq(auditEvent.targetId, (await attemptOf(reference)).id))
       .orderBy(auditEvent.id)
   ).map((row) => row.action);
-/** Only the owner of the test database can move the times of an attempt. */
-async function timePasses(reference: string, hours: number) {
-  await owner.query('begin');
-  await owner.query('alter table payment_attempt disable trigger user');
-  await owner.query(
-    `update payment_attempt set created_at = created_at - $2 * interval '1 hour',
-       expires_at = expires_at - $2 * interval '1 hour', checked_at = checked_at - $2 * interval '1 hour'
-     where provider_reference = $1`,
-    [reference, hours],
-  );
-  await owner.query('alter table payment_attempt enable trigger user');
-  await owner.query('commit');
-}
-/** A provider whose behaviour a test chooses. */
-function pretend(more: Partial<PaymentGateway>) {
-  const asked: CheckoutRequest[] = [];
-  return {
-    asked,
-    name: 'mock',
-    startCheckout: async (request: CheckoutRequest) => {
-      asked.push(request);
-      return { checkoutUrl: `https://pay.example.test/${request.reference}` };
-    },
-    verify: async () => null,
-    ...more,
-  };
-}
+const timePasses = (reference: string, hours: number) => moveBack(owner, reference, hours);
 const untouched = async (who: Person, bill: { id: string; reference: string }) => {
   const view = (await getInvoice(db, finance, bill.reference))!;
   expect(view).toMatchObject({ billing: 'due', allocatedMinor: 0n });
@@ -326,9 +261,10 @@ describe('starting a payment', () => {
 });
 
 describe('the answer of the provider', () => {
-  it('is the only thing that confirms an attempt, and it still changes no balance', async () => {
+  it('is the only thing that confirms an attempt, and it posts the payment', async () => {
     const { who, bill } = await setUp();
     const reference = await start(who, bill);
+    await untouched(who, bill);
     // Coming back proves nothing: the provider still says that it is waiting.
     expect(await checkOwnPayment(db, gateway, who.actor, reference)).toBe('pending');
     await gateway.settle(reference, 'succeeded');
@@ -338,14 +274,15 @@ describe('the answer of the provider', () => {
       reportedCurrency: 'NGN',
       late: false,
     });
-    await untouched(who, bill);
-    expect(await db.$count(payment, eq(payment.externalReference, reference))).toBe(0);
-    // Nobody can pay a second time while the first is not recorded.
-    expect(await refusal(start(who, bill))).toBe('payment_waiting');
-    expect((await listOwnPayments(db, who.actor)).map((row) => row.reference)).toEqual([reference]);
-    expect(await refusal(voidInvoice(db, finance, { invoice: bill.id, reason }))).toBe(
-      'payment_waiting',
-    );
+    expect(await db.$count(payment, eq(payment.externalReference, reference))).toBe(1);
+    expect(await getInvoice(db, finance, bill.reference)).toMatchObject({
+      billing: 'paid',
+      allocatedMinor: 150_050n,
+      balanceMinor: 0n,
+    });
+    expect(await refusal(start(who, bill))).toBe('not_open');
+    expect(await listOwnPayments(db, who.actor)).toEqual([]);
+    expect(await refusal(voidInvoice(db, finance, { invoice: bill.id, reason }))).toBe('has_money');
   });
 
   it.each([
@@ -383,7 +320,7 @@ describe('the answer of the provider', () => {
     expect(await actionsOn(reference)).toEqual(['payment.started', 'payment.verified']);
   });
 
-  it('lets a person try again after a failure, and flags a failure that turns out paid', async () => {
+  it('lets a person try again after a failure, and records a failure that turns out paid', async () => {
     const { who, bill } = await setUp();
     const first = await start(who, bill);
     await gateway.settle(first, 'failed');
@@ -392,9 +329,21 @@ describe('the answer of the provider', () => {
     expect(second).not.toBe(first);
     await gateway.settle(first, 'succeeded');
     expect(await check(first)).toBe('verified');
-    expect(await getAttempt(db, finance, first)).toMatchObject({ late: true });
-    const list = await listAttempts(db, finance, { q: first, status: 'Needs checking', page: 1 });
-    expect(list.rows.map((row) => row.reference)).toEqual([first]);
+    expect(await getAttempt(db, finance, first)).toMatchObject({
+      late: true,
+      hold: null,
+      receipt: expect.stringMatching(/^RCT-\d{6}$/),
+    });
+    // The second one was still open. If it is paid too, that money is held.
+    await gateway.settle(second, 'succeeded');
+    expect(await check(second)).toBe('verified');
+    expect(await getAttempt(db, finance, second)).toMatchObject({
+      hold: 'over_balance',
+      receipt: null,
+    });
+    const list = await listAttempts(db, finance, { q: second, status: 'Needs checking', page: 1 });
+    expect(list.rows.map((row) => row.reference)).toEqual([second]);
+    expect((await listOwnPayments(db, who.actor)).map((row) => row.reference)).toEqual([second]);
   });
 
   it('about another reference counts as no answer', async () => {
@@ -404,6 +353,7 @@ describe('the answer of the provider', () => {
       reference: 'PAY-SOMETHING-ELSE',
       status: 'succeeded',
       amount: { amountMinor: 150_050n, currency: 'NGN' },
+      paidAt: null,
     };
     expect(await check(reference, pretend({ verify: async () => other }))).toBeNull();
     expect((await attemptOf(reference)).status).toBe('pending');
@@ -412,15 +362,6 @@ describe('the answer of the provider', () => {
 });
 
 describe('when time runs out or the provider is silent', () => {
-  const silent = pretend({
-    startCheckout: async () => {
-      throw new Error('socket closed');
-    },
-    verify: async () => {
-      throw new Error('socket closed');
-    },
-  });
-
   it('expires only after a last check, and still notices a late payment', async () => {
     const { who, bill } = await setUp();
     const reference = await start(who, bill);
@@ -449,7 +390,7 @@ describe('when time runs out or the provider is silent', () => {
     const reference = await start(who, bill);
     await gateway.settle(reference, 'succeeded');
     await timePasses(reference, 1);
-    expect(await refusal(start(who, bill))).toBe('payment_waiting');
+    expect(await refusal(start(who, bill))).toBe('not_open');
     expect(await attemptOf(reference)).toMatchObject({ status: 'verified', late: false });
   });
 

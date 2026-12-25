@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { attemptStateNames, attemptStateTones } from '@/app/finance-words';
+import { attemptStateNames, attemptStateTones, postingHoldWords } from '@/app/finance-words';
 import { formatTime } from '@/app/format';
 import { accessTo, labelOf } from '@/app/routes';
 import {
@@ -9,6 +9,7 @@ import {
   formatMoney,
   getAttempt,
   listAttempts,
+  paymentsOpen,
   type AttemptView,
 } from '@/modules/finance';
 import { requirePermission } from '@/platform/auth/access';
@@ -19,16 +20,20 @@ import { Queue } from '@/ui/queue';
 import { queueHref, readQueueState, type SearchParams } from '@/ui/queue-state';
 import { Alert, Chip } from '@/ui/status';
 import { Fact } from '../../membership/members/request-card';
+import { recheckPaymentAction } from './actions';
+import { Recheck } from './recheck';
 
 const path = '/staff/finance/payments';
 export const metadata: Metadata = { title: labelOf(path) };
 const link = 'text-indigo inline-block py-1 font-semibold underline';
 
-const State = ({ row }: { row: AttemptView }) => (
-  <Chip tone={attemptStateTones[row.status]}>
-    {row.late ? `${attemptStateNames[row.status]}, late` : attemptStateNames[row.status]}
-  </Chip>
-);
+/** A row of the list. One opened attempt also says whether it can be checked again. */
+type Row = Omit<AttemptView, 'mayRecheck'>;
+const State = ({ row }: { row: Row }) => {
+  if (row.hold) return <Chip tone="danger">Confirmed, held</Chip>;
+  const words = row.receipt ? 'Recorded' : attemptStateNames[row.status];
+  return <Chip tone={attemptStateTones[row.status]}>{row.late ? `${words}, late` : words}</Chip>;
+};
 
 export default async function PaymentsPage({
   searchParams,
@@ -60,8 +65,9 @@ export default async function PaymentsPage({
         </Link>
       </p>
       <h1 className="text-title">{labelOf(path)}</h1>
-      <Alert tone="info" title="These are attempts to pay, not payments">
-        Even a confirmed one does not change a balance yet. Nobody can confirm one by hand.
+      <Alert tone="info" title="These are attempts to pay">
+        One is recorded on its invoice once the payment provider has confirmed it. Nobody can
+        confirm one by hand.
       </Alert>
       <Queue
         path={path}
@@ -99,13 +105,16 @@ function Attempt({ item }: { item: AttemptView }) {
           online until it is settled.
         </Alert>
       )}
-      {item.late && (
-        <Alert tone="warning" title="This was confirmed after its time was up">
-          The member may have paid again. Compare it with other payments for this invoice.
+      {item.hold && (
+        <Alert tone="warning" title="This payment is held">
+          {postingHoldWords[item.hold]} Nothing was recorded on the invoice. Returning or moving the
+          money waits for ICF Nigeria&apos;s rules (D07).
         </Alert>
       )}
-      {item.late && item.invoiceStatus === 'void' && (
-        <Alert tone="warning" title="The invoice was voided in the meantime" />
+      {item.late && (
+        <Alert tone="info" title="This was confirmed late">
+          The member may have paid again. Compare it with other payments for this invoice.
+        </Alert>
       )}
       <Card title={item.reference} status={<State row={item} />}>
         <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
@@ -120,6 +129,7 @@ function Attempt({ item }: { item: AttemptView }) {
               {item.invoice}
             </Link>
           </Fact>
+          {item.receipt && <Fact label="Receipt">{item.receipt}</Fact>}
           <Fact label="Amount asked for">{formatMoney(item.amountMinor, item.currency)}</Fact>
           {item.reportedMinor !== null && item.reportedCurrency && (
             <Fact label="Amount the provider reported">
@@ -136,6 +146,9 @@ function Attempt({ item }: { item: AttemptView }) {
           </Fact>
         </dl>
       </Card>
+      {item.mayRecheck && paymentsOpen() && (
+        <Recheck action={recheckPaymentAction} name="payment" value={item.reference} />
+      )}
     </>
   );
 }

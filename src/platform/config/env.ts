@@ -23,6 +23,10 @@ const schema = z
       .string()
       .optional()
       .transform((value) => value || undefined),
+    PAYMENTS_WEBHOOK_SECRET: z
+      .string()
+      .optional()
+      .transform((value) => value || undefined),
     APPLICATIONS_MODE: z.enum(['closed', 'open']).default('closed'),
     MEMBERSHIP_ALERT_EMAIL: z
       .union([z.literal(''), z.email()])
@@ -116,6 +120,13 @@ const schema = z
       reject('PAYSTACK_SECRET_KEY', `must start with ${expected} in ${env.APP_ENV}`);
     if (!key && (env.PAYMENTS_MODE === 'test' || env.PAYMENTS_MODE === 'live'))
       reject('PAYSTACK_SECRET_KEY', 'is required for this PAYMENTS_MODE');
+
+    // Its own secret, never the API key. The provider gives no way to tell a test one from a live one.
+    const signing = env.PAYMENTS_WEBHOOK_SECRET;
+    if (signing && (!/^whsec_\S{16,}$/.test(signing) || placeholder.test(signing)))
+      reject('PAYMENTS_WEBHOOK_SECRET', 'must be a signing secret that starts with whsec_');
+    if (!signing && (env.PAYMENTS_MODE === 'test' || env.PAYMENTS_MODE === 'live'))
+      reject('PAYMENTS_WEBHOOK_SECRET', 'is required for this PAYMENTS_MODE');
   });
 
 export type Env = z.infer<typeof schema>;

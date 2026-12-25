@@ -42,6 +42,7 @@ const allowed: Record<Role, string[]> = {
     '/staff/finance/invoices',
     '/staff/finance/invoices/new',
     '/staff/finance/payments',
+    '/staff/finance/notices',
     '/staff/finance/renewals',
   ],
   education_director: ['/staff', '/staff/education'],

@@ -2,6 +2,49 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 25 December 2026: P18 payment notices and posting
+
+**Done:** The portal accepts signed payment notices, asks the provider about each one, and posts a confirmed payment once: payment, share of the
+invoice, receipt number, audit entry, message and a look at the membership, together or not at all. The notice, the member's page, the worker and
+Finance's "Check again" use the same step, in any order. Finance has a page of payment notices. Money that does not agree, or that the invoice does
+not need, is held. Members see their receipt number and balance. See [decision 20](decisions/0020-payment-notices-and-posting.md) and the
+[runbook](runbooks/payment-notices.md). Added migration `0014`, the setting `PAYMENTS_WEBHOOK_SECRET`, two job queues and one permission. No new package.
+
+**The provider is still a practice one.** It signs its notices as Paystack documents today. Paystack itself is not connected (D09), was not contacted, and no
+money moved.
+
+**Verified on this computer (UAT-FIN-05 and UAT-FIN-06, parts of UAT-MEM-04, developer checks only, invented data):** format, lint, type check, 409 unit tests
+(24 new), 475 database tests (29 new), 109 browser tests (1 new) and build. The dependency audit found 0 vulnerabilities. Covered:
+
+- Ten copies of one notice at the same moment give one payment, one receipt number, one message and one activation.
+- Forged, changed, old, future, too long and unsigned notices, the older signature, and another secret are refused, and nothing of them is kept.
+- Notice first, page first, all at once, repeated, and a success after a failure give the same result.
+- An interruption while saving the notice, between the answer and the payment, and in the last step of posting; a silent provider; and every notice lost.
+- Another amount or currency, a failed, open or unknown payment, an invoice paid twice, settled by transfer or cancelled: nobody is activated.
+- Balance, payment and receipt agree to the kobo. Every role is tested on the new page and actions.
+
+An axe scan of nine screens at 390, 768 and 1440 pixels found no violations. Screenshots are in `docs/evidence/p18`.
+
+**Upgrade from P17, rehearsed:** no existing record changed. Seven payments that P17 had confirmed but could not post were then posted once each. Of P17's
+446 database tests, 445 passed on the new tables. One needs a setup step that the rehearsal leaves out. For 214 of them, one sample notice had
+to be changed first, because the database now refuses a notice that begins as posted. The local development database was then upgraded with every
+existing record unchanged.
+
+**Tests changed on purpose:** P17's tests expected that a confirmed payment changes nothing. They now expect it to be posted. A late payment is on
+Finance's list to check only if it is held. Sample data takes a notice in before it calls it posted.
+
+**Not verified:** any real provider, its signature on a real notice, real or test money, a delivered email, any server, CI on GitHub, screen readers, a
+real phone, and browsers other than Chromium. Going back to P17 was not rehearsed. No acceptance test has been run. The Paystack rules come from
+search summaries of its own pages, which refuse automated reading. Check them on a real test account.
+
+**Limits:** no refund, reversal, part payment or way out for held money (P19, D07). No bank transfers (P20) and no receipt document (P21). A new applicant still
+cannot become active outside the tests, because the Chapter ID format is missing (D06). Nothing yet limits how often someone calls the notice
+address (P34); a call without a valid signature costs little and stores nothing.
+
+**Decisions needed:** **D01 before 1 January 2027.** D07 before P19. D09 for the payment account, test access and channels.
+
+**Suggested next step:** P19, part payments, overpayments, refunds and reversals. Its rules wait for D07.
+
 ## 25 December 2026: P17 starting an online payment
 
 **Done:** A member, or an approved applicant with an invoice, can start an online payment for the whole balance and say who pays: themselves, another

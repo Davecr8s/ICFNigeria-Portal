@@ -12,7 +12,9 @@ import {
   member,
   membershipTerm,
   payer,
+  payment,
   paymentAttempt,
+  receipt,
   user,
 } from '@/platform/database/schema';
 import { queueMessage } from '@/platform/messages/queue';
@@ -597,6 +599,24 @@ const linesOf = async (db: Executor, ids: string[]) =>
         .orderBy(asc(invoiceLine.position))
     : [];
 
+/** Payments on these invoices, each with its receipt number. The receipt itself is a later step (P21). */
+const receiptsOf = async (db: Executor, ids: string[]) =>
+  ids.length
+    ? db
+        .select({
+          reference: receipt.reference,
+          invoiceId: allocation.invoiceId,
+          amountMinor: allocation.amountMinor,
+          currency: allocation.currency,
+          paidAt: payment.paidAt,
+        })
+        .from(receipt)
+        .innerJoin(allocation, eq(allocation.id, receipt.allocationId))
+        .innerJoin(payment, eq(payment.id, allocation.paymentId))
+        .where(inArray(allocation.invoiceId, ids))
+        .orderBy(asc(payment.paidAt), asc(receipt.reference))
+    : [];
+
 /** One invoice for Finance, with its fee version, its evidence and what it replaced. */
 export async function getInvoice(db: Database, actor: Actor, reference: string) {
   authorise(actor, 'invoice:view');
@@ -620,7 +640,7 @@ export async function getInvoice(db: Database, actor: Actor, reference: string) 
     .where(and(eq(invoice.reference, reference), ne(invoice.status, 'draft')));
   if (!row) return null;
   const { memberUserId, replacesId, ...rest } = row;
-  const [linked, lines, allocations] = await Promise.all([
+  const [linked, lines, receipts, allocations] = await Promise.all([
     db
       .select({ reference: invoice.reference, replaces: invoice.replacesInvoiceId })
       .from(invoice)
@@ -631,11 +651,13 @@ export async function getInvoice(db: Database, actor: Actor, reference: string) 
         ),
       ),
     linesOf(db, [row.id]),
+    receiptsOf(db, [row.id]),
     db.$count(allocation, eq(allocation.invoiceId, row.id)),
   ]);
   return {
     ...rest,
     lines,
+    receipts,
     isOwn: memberUserId === actor.userId,
     hasMoney: allocations > 0,
     replaces: linked.find((one) => one.replaces !== row.id)?.reference ?? null,
@@ -720,11 +742,13 @@ export async function listOwnInvoices(db: Database, actor: Actor) {
     .leftJoin(invoiceBalance, eq(invoiceBalance.invoiceId, invoice.id))
     .where(and(ne(invoice.status, 'draft'), sql`${memberOwner} = ${actor.userId}`))
     .orderBy(desc(invoice.issuedAt), desc(invoice.reference));
-  const lines = await linesOf(
-    db,
-    rows.map((row) => row.id),
-  );
-  return rows.map((row) => ({ ...row, lines: lines.filter((one) => one.invoiceId === row.id) }));
+  const ids = rows.map((row) => row.id);
+  const [lines, receipts] = await Promise.all([linesOf(db, ids), receiptsOf(db, ids)]);
+  return rows.map((row) => ({
+    ...row,
+    lines: lines.filter((one) => one.invoiceId === row.id),
+    receipts: receipts.filter((one) => one.invoiceId === row.id),
+  }));
 }
 export type OwnInvoice = NonNullable<Awaited<ReturnType<typeof listOwnInvoices>>>[number];
 

@@ -878,7 +878,7 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
       attemptId,
       amountMinor: fee,
     } as const;
-    return pay(name, online, [[invoiceId, fee]]);
+    return { ...(await pay(name, online, [[invoiceId, fee]])), attemptId };
   };
 
   const first = await payOnline('PAID', paid);
@@ -917,14 +917,21 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
   await payOnline('TWICE-2', overpaid);
   const returned = await payOnline('REFUNDED', refunded);
   await attemptOnline(`${label}-GW-FAILED`, part, 'failed', at('2025-01-14'));
-  await tx.insert(s.providerEvent).values({
-    provider: 'sample_gateway',
-    eventKey: `${label}-EVENT-1`,
-    kind: 'payment',
-    providerReference: `${label}-GW-PAID`,
-    outcome: 'posted',
-    processedAt: at('2025-01-15'),
-  });
+  const notice = one(
+    await tx
+      .insert(s.providerEvent)
+      .values({
+        provider: 'sample_gateway',
+        eventKey: `${label}-EVENT-1`,
+        kind: 'payment',
+        providerReference: `${label}-GW-PAID`,
+      })
+      .returning(),
+  );
+  await tx
+    .update(s.providerEvent)
+    .set({ outcome: 'posted', processedAt: at('2025-01-15'), attemptId: first.attemptId })
+    .where(eq(s.providerEvent.id, notice.id));
   await pay(
     'CLEAR',
     { channel: 'bank_transfer', amountMinor: 400_000n, bankEntryId: entries.CLEAR },

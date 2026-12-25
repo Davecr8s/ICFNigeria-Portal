@@ -4,6 +4,7 @@ export {
   GatewayError,
   gatewayReady,
   MockPaymentGateway,
+  practiceNotice,
   practiceOutcomes,
   type CheckoutRequest,
   type Money,
@@ -22,12 +23,31 @@ export {
   getOwnPayment,
   listAttempts,
   listOwnPayments,
+  noticeSecret,
   paymentsOpen,
+  recheckPayment,
   startPayment,
   type AttemptStatus,
   type AttemptView,
   type OwnPayment,
 } from './payments';
+export { postPayment, type PostingHold } from './posting';
+export { signatureHeader, signNotice } from './notice-signature';
+export {
+  countNoticesToCheck,
+  getNotice,
+  largestNotice,
+  listNotices,
+  noticeFilters,
+  noticePageSize,
+  processNotice,
+  processWaitingNotices,
+  receiveNotice,
+  recheckNotice,
+  type NoticeHold,
+  type NoticeOutcome,
+  type NoticeView,
+} from './notices';
 export { FinanceError, type FinanceProblem } from './errors';
 export { formatMoney, parseAmount } from './money';
 export { invoicesOpen, renewalsOpen } from './shared';

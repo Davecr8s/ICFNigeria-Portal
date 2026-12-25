@@ -93,6 +93,19 @@ export function OwnInvoices({
                 </>
               )}
             </dl>
+            {bill.receipts.length > 0 && (
+              <div className="mt-4">
+                <h3 className="text-ink font-semibold">Receipts</h3>
+                <ul>
+                  {bill.receipts.map((one) => (
+                    <li key={one.reference}>
+                      {one.reference}: {formatMoney(one.amountMinor, one.currency)}, paid{' '}
+                      {formatDate(one.paidAt)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {payments && <PayOnline bill={bill} payments={payments} />}
           </Card>
         );

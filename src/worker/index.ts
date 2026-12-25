@@ -1,5 +1,17 @@
-import { checkPayments, createPaymentGateway, paymentsOpen } from '@/modules/finance';
-import { activateWaiting, lapseOverdue, renewWaiting } from '@/modules/identity';
+import {
+  checkPayments,
+  createPaymentGateway,
+  paymentsOpen,
+  processNotice,
+  processWaitingNotices,
+} from '@/modules/finance';
+import {
+  activateIfReady,
+  activateWaiting,
+  lapseOverdue,
+  renewIfReady,
+  renewWaiting,
+} from '@/modules/identity';
 import { createImportRun } from '@/modules/membership';
 import { queueReminders, reminderStillNeeded } from '@/modules/notifications';
 import { getEnv } from '@/platform/config/env';
@@ -54,6 +66,15 @@ await runQueue(
   'import.run',
   storageReady(env) ? createImportRun(db, createStorage(env)) : notConfigured,
 );
+await runQueue(boss, 'payment.notice', async ({ noticeId }) => {
+  if (!paymentsOpen()) return notConfigured();
+  return processNotice(db, createPaymentGateway(env), noticeId);
+});
+await runQueue(boss, 'membership.update', async ({ memberId }) => {
+  const { outcome } = await activateIfReady(db, memberId);
+  // Someone who is not pending may have paid renewal dues.
+  return outcome === 'not_pending' ? renewIfReady(db, memberId) : outcome;
+});
 // Emails queued by the version before P09.
 await runQueue(boss, 'email.send', async ({ to, subject, text }, jobId) => {
   if (!ready.email) throw new JobError('not_configured');
@@ -94,7 +115,9 @@ async function askAboutPayments() {
   if (asking || !paymentsOpen()) return;
   asking = true;
   try {
-    await checkPayments(db, createPaymentGateway(env));
+    const gateway = createPaymentGateway(env);
+    await checkPayments(db, gateway);
+    await processWaitingNotices(db, gateway);
   } catch (error) {
     logger.error({ err: (error as Error).name }, 'payments not checked');
   } finally {

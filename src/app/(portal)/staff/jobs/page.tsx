@@ -19,6 +19,8 @@ const jobNames: Record<QueueName, string> = {
   'file.check': 'Check a file',
   'file.erase': 'Erase a file',
   'import.run': 'Check an import',
+  'payment.notice': 'Check a payment notice',
+  'membership.update': 'Update a membership after a payment',
   'document.create': 'Create a document (not open yet)',
   'email.send': 'Email from the previous version',
 };
@@ -26,6 +28,8 @@ const reasons: Record<string, string> = {
   not_sent: 'The email service did not accept it.',
   not_configured: 'The service it needs is not connected.',
   being_sent: 'Another attempt was still running.',
+  provider_silent: 'The payment provider did not answer.',
+  not_final: 'The payment provider has not decided yet.',
   file_missing: 'The stored file could not be found.',
   file_changed: 'The stored file is not the one that was added.',
 };

@@ -2,16 +2,17 @@
 
 For the super admin (IT). Open **Background jobs** in the staff menu. It shows counts and references, never people or contents.
 
-| What you see                      | What it means                                       | What to do                                                             |
-| --------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------- |
-| "Jobs are not being picked up"    | The worker has stopped                              | Restart the worker. Waiting jobs start by themselves                   |
-| "Waiting for an email service"    | No email service is connected (D18)                 | Nothing is lost. Messages go out once one is connected                 |
-| "Trying again later"              | An attempt failed and another is planned            | Wait. Look at the service if the number keeps growing                  |
-| "Did not accept it"               | The email service refused 13 attempts               | Check the service and its limits, then choose **Try again**            |
-| "Service is not connected"        | Storage or scanning settings are missing            | Fix the settings, restart the worker, then **Try again**               |
-| "Stored file could not be found"  | The file is missing from storage                    | Do not try again until storage is checked. Ask the person to add a new |
-| "Not the one that was added"      | The file changed while it waited                    | Treat it as a security incident. Do not try again                      |
-| "Email from the previous version" | An old email used up its attempts during an upgrade | Ask the person to request a new one                                    |
+| What you see                                               | What it means                                       | What to do                                                                                      |
+| ---------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| "Jobs are not being picked up"                             | The worker has stopped                              | Restart the worker. Waiting jobs start by themselves                                            |
+| "Waiting for an email service"                             | No email service is connected (D18)                 | Nothing is lost. Messages go out once one is connected                                          |
+| "Trying again later"                                       | An attempt failed and another is planned            | Wait. Look at the service if the number keeps growing                                           |
+| "Did not accept it"                                        | The email service refused 13 attempts               | Check the service and its limits, then choose **Try again**                                     |
+| "Service is not connected"                                 | Storage or scanning settings are missing            | Fix the settings, restart the worker, then **Try again**                                        |
+| "Stored file could not be found"                           | The file is missing from storage                    | Do not try again until storage is checked. Ask the person to add a new                          |
+| "Not the one that was added"                               | The file changed while it waited                    | Treat it as a security incident. Do not try again                                               |
+| "Payment provider did not answer" or "has not decided yet" | A payment notice waited about six hours             | Nothing is lost: the worker keeps asking. See the [payment notices runbook](payment-notices.md) |
+| "Email from the previous version"                          | An old email used up its attempts during an upgrade | Ask the person to request a new one                                                             |
 
 **Try again** needs a reason and is recorded in the audit history. It cannot send a message that was already sent.
 

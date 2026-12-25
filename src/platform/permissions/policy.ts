@@ -45,6 +45,7 @@ export const permissions = [
   'invoice:void',
   'billing_status:view',
   'payment_attempt:view',
+  'payment_attempt:recheck',
   // Renewals
   'own_renewal:confirm',
   'renewal:view',
@@ -160,6 +161,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'invoice:issue',
     'invoice:void',
     'payment_attempt:view',
+    'payment_attempt:recheck',
     'exemption:request',
     'finance_file:upload',
     'bank_file:view',

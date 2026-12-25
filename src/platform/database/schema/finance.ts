@@ -122,6 +122,7 @@ export const payer = pgTable(
 
 /** Gives each invoice its number. A number is never used twice, and a gap means nothing. */
 export const invoiceNumber = pgSequence('invoice_number');
+export const receiptNumber = pgSequence('receipt_number');
 
 /** Frozen once issued. A mistake is voided and replaced, never edited. */
 export const invoice = pgTable(
@@ -223,6 +224,8 @@ export const attemptStatuses = [
   'mismatched',
   'expired',
 ] as const;
+/** Why confirmed money waits: the invoice is no longer issued, or owes less than was paid (D07). */
+export const postingHolds = ['not_issued', 'over_balance'] as const;
 
 /**
  * One try at paying online. It never counts as a payment. Card details are never stored. What it is for is
@@ -255,6 +258,10 @@ export const paymentAttempt = pgTable(
     reportedCurrency: text('reported_currency'),
     // The provider confirmed it after the portal had given up on it.
     late: boolean('late').notNull().default(false),
+    // When the provider says it was paid. Empty if it did not say.
+    reportedPaidAt: instant('reported_paid_at'),
+    // Confirmed money that could not be posted by itself, and why.
+    holdReason: text('hold_reason', { enum: postingHolds }),
   },
   (t) => [
     unique('payment_attempt_reference').on(t.provider, t.providerReference),
@@ -264,6 +271,8 @@ export const paymentAttempt = pgTable(
       foreignColumns: [invoice.id, invoice.currency],
     }).onDelete('restrict'),
     oneOf('payment_attempt_status', t.status, attemptStatuses),
+    oneOf('payment_attempt_hold', t.holdReason, postingHolds),
+    check('payment_attempt_held', sql`${t.holdReason} is null or ${t.status} = 'verified'`),
     check('payment_attempt_amount', sql`${t.amountMinor} > 0`),
     index('payment_attempt_invoice_idx').on(t.invoiceId),
     uniqueIndex('payment_attempt_one_open')
@@ -271,6 +280,16 @@ export const paymentAttempt = pgTable(
       .where(sql`${t.status} in ('started', 'pending')`),
   ],
 );
+
+export const noticeOutcomes = ['received', 'posted', 'ignored', 'held'] as const;
+/** What a person must look into before anything else happens. */
+export const noticeHolds = [
+  ...postingHolds,
+  'unknown_reference',
+  'mismatched',
+  'not_confirmed',
+  'correction',
+] as const;
 
 /** Notices from a payment provider, so a repeated notice is recognised. No message bodies. */
 export const providerEvent = pgTable(
@@ -281,15 +300,18 @@ export const providerEvent = pgTable(
     eventKey: text('event_key').notNull(),
     kind: text('kind').notNull(),
     providerReference: text('provider_reference'),
-    outcome: text('outcome', { enum: ['received', 'posted', 'ignored', 'held'] })
-      .notNull()
-      .default('received'),
+    outcome: text('outcome', { enum: noticeOutcomes }).notNull().default('received'),
     receivedAt: instant('received_at').notNull().defaultNow(),
     processedAt: instant('processed_at'),
+    attemptId: uuid('attempt_id').references(() => paymentAttempt.id, { onDelete: 'restrict' }),
+    holdReason: text('hold_reason', { enum: noticeHolds }),
   },
   (t) => [
     unique('provider_event_key').on(t.provider, t.eventKey),
-    oneOf('provider_event_outcome', t.outcome, ['received', 'posted', 'ignored', 'held']),
+    oneOf('provider_event_outcome', t.outcome, noticeOutcomes),
+    oneOf('provider_event_hold', t.holdReason, noticeHolds),
+    check('provider_event_held', sql`(${t.outcome} = 'held') = (${t.holdReason} is not null)`),
+    index('provider_event_attempt_idx').on(t.attemptId),
   ],
 );
 
