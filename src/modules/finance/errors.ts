@@ -32,6 +32,7 @@ export type FinanceProblem =
   | 'transfers_closed'
   | 'unreadable_statement'
   | 'statement_headings'
+  | 'statement_columns'
   | 'statement_row'
   | 'statement_days'
   | 'statement_balance'
@@ -51,7 +52,19 @@ export type FinanceProblem =
   | 'share_too_much'
   | 'part_not_agreed'
   | 'already_decided'
-  | 'out_of_date';
+  | 'out_of_date'
+  | 'reconciliation_closed'
+  | 'payout_headings'
+  | 'payout_row'
+  | 'payout_totals'
+  | 'payout_days'
+  | 'payout_known'
+  | 'same_payout_file'
+  | 'payout_line_known'
+  | 'payout_bank'
+  | 'payout_note'
+  | 'no_difference'
+  | 'long_period';
 
 /** A refusal with a stable name, so that screens and tests do not depend on wording. */
 export class FinanceError extends Error {

@@ -275,6 +275,7 @@ test('staging and production refuse a database that holds test accounts', () => 
         RENEWALS_MODE: 'closed',
         CORRECTIONS_MODE: 'closed',
         TRANSFERS_MODE: 'closed',
+        RECONCILIATION_MODE: 'closed',
         MEMBERSHIP_ALERT_EMAIL: '',
       },
       encoding: 'utf8',

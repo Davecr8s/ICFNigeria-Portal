@@ -5,6 +5,7 @@ import {
   adjustment,
   approvalDecision,
   approvalRequest,
+  differenceExplanation,
   exceptionClosure,
   member,
   storedFile,
@@ -134,6 +135,7 @@ export async function checkFile(tx: Transaction, actor: Actor, id: string | unde
       sql`${adjustment.evidenceFileId} = ${id} or ${adjustment.executedFileId} = ${id}`,
     )) +
     (await tx.$count(exceptionClosure, eq(exceptionClosure.evidenceFileId, id))) +
+    (await tx.$count(differenceExplanation, eq(differenceExplanation.evidenceFileId, id))) +
     (await tx.$count(transferEvidence, eq(transferEvidence.fileId, id)));
   if (!file || used) throw new FinanceError('invalid_file');
   return file.id;

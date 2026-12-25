@@ -12,6 +12,7 @@ import {
   applicationEvidence,
   bankStatement,
   certificate,
+  differenceExplanation,
   exceptionClosure,
   importBatch,
   invoice,
@@ -23,6 +24,7 @@ import {
   paymentMatchEvidence,
   receipt,
   registration,
+  settlement,
   storedFile,
   transferEvidence,
   verifiedCredential,
@@ -163,6 +165,16 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
         ).map(() => ({ ownerId: null })),
     },
     {
+      staff: 'match_evidence:view',
+      find: async (db, id) =>
+        (
+          await db
+            .select({ id: differenceExplanation.id })
+            .from(differenceExplanation)
+            .where(eq(differenceExplanation.evidenceFileId, id))
+        ).map(() => ({ ownerId: null })),
+    },
+    {
       staff: 'transfer:view',
       find: async (db, id) =>
         (
@@ -236,6 +248,15 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
             .select({ id: bankStatement.id })
             .from(bankStatement)
             .where(eq(bankStatement.fileId, id))
+        ).map(() => ({ ownerId: null })),
+    },
+  ],
+  payout_report: [
+    {
+      staff: 'settlement:view',
+      find: async (db, id) =>
+        (
+          await db.select({ id: settlement.id }).from(settlement).where(eq(settlement.fileId, id))
         ).map(() => ({ ownerId: null })),
     },
   ],

@@ -2,6 +2,49 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 25 December 2026: P21 receipts and reconciliation
+
+**Done:** Every confirmed payment on an invoice has a private receipt that its beneficiary and the Finance Director can open and print. Finance adds the payment
+provider's payout reports, chooses the columns of a bank's file, and agrees a payout with the bank's own line. "Payment confirmed" and "Reached the bank" are shown
+separately everywhere. What does not agree is listed as a difference, which Finance explains and the President accepts. No amount is ever changed to fit. A payment list
+for any period up to a year can be downloaded, as can a report that puts member and purpose beside each bank line. See
+[decision 23](decisions/0023-receipts-and-reconciliation.md) and the [runbook](runbooks/reconciliation.md). Added migration `0017`, the setting `RECONCILIATION_MODE` and
+four permissions; applicants can now open their own receipts. No new package.
+
+**Who accepts a difference is a draft until D30,** so staging and production refuse to start with it switched on. No bank or provider was contacted, and no real file was used.
+
+**Verified on this computer (parts of UAT-FIN-10 to UAT-FIN-13 and UAT-SEC-05, developer checks only, invented data):** format, lint, type check, 477 unit tests
+(20 new), 611 database tests (29 new), 114 browser tests (1 new) and build. The dependency audit found 0 vulnerabilities. Covered:
+
+- An invented batch that reconciles to the bank's net to the kobo, with its fees shown and nothing unexplained; and one with every kind of line that does not agree.
+- Receipt, list, export and ledger showing the same amounts, for full, part and corrected payments.
+- Another member's receipt, a suspended or closed member, and every role against every new page, function and export.
+- The same report, payout or line twice, totals that do not add up, impossible days, and two people pressing at once.
+- Text that a spreadsheet would run, amounts with a minus sign, a missing reason, an old password check and more than a year.
+- The database refusing the same things when the portal is bypassed, and the setting switched off.
+
+An axe scan of 15 screens at 390, 768 and 1440 pixels found no violations. Screenshots are in `docs/evidence/p21`.
+
+**Upgrade from P20, rehearsed:** no existing record changed. Of P20's 582 database tests, 580 passed on the new tables. One expects the older table count, and one needs a
+setup step that the rehearsal leaves out.
+
+**Mistake, corrected:** an early draft of migration `0017` was applied to the local development database by accident, before the receipt had a currency. The final version differs by one empty
+column, its check and one function. These were added by hand in one transaction and the migration record was set to the final file. The structure is now identical to
+a clean build, and every existing record equals the snapshot taken after P20. No other database had the draft, except the test database, which is rebuilt on each run.
+
+**Tests changed on purpose:** the count of protected tables; the page and permission lists; and one browser check, because a receipt number is now a link.
+
+**Not verified:** a real bank statement or payout report, any real provider, printing on paper, a delivered email, any server, CI on GitHub, screen readers, a real
+phone, and browsers other than Chromium. Going back to P20 was not rehearsed. No acceptance test has been run.
+
+**Limits:** one payout for each file, in one set layout, and only with a net above zero. An agreement between a payout and a bank line cannot be undone. Months are not closed, so a later refund changes
+an earlier month's report. Receipts say only "ICF Nigeria". Receipts from before P21 do not show what was left to pay.
+
+**Decisions needed:** **D01 before 1 January 2027.** D09: a bank statement and a payout report with personal details removed. D25: accept this report in place of
+bank narration. D30: who accepts a difference. D31: what a receipt must say. D08: stand-ins. D15: the role list.
+
+**Suggested next step:** P22, dashboards and reports.
+
 ## 25 December 2026: P20 bank transfers and joint approval
 
 **Done:** Finance adds a bank statement as a CSV file, and every line of incoming money starts as unallocated. A proposed new role, Finance support, adds evidence

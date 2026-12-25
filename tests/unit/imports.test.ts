@@ -76,6 +76,13 @@ it('writes downloads that a spreadsheet cannot run', () => {
   );
 });
 
+it('writes money as a plain amount, and still protects text that looks like one', () => {
+  const big = 900_719_925_474_099_301n;
+  expect(writeCsv([[-150_050n, 5n, -5n, 0n, big, '-1500.50', 7]])).toBe(
+    `\uFEFF-1500.50,0.05,-0.05,0.00,9007199254740993.01,"'-1500.50",7\r\n`,
+  );
+});
+
 describe('reading a date', () => {
   it.each([
     ['2026-12-31', 'dmy', '2026-12-31'],

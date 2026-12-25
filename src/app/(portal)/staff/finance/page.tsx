@@ -6,6 +6,7 @@ import {
   countAttemptsToCheck,
   countExceptions,
   countNoticesToCheck,
+  countOpenDifferences,
   countRefundsToMake,
   countTransfersToAllocate,
   countWaitingSchedules,
@@ -64,6 +65,7 @@ async function DirectorLinks({ actor }: { actor: Actor }) {
   const notices = await countNoticesToCheck(db, actor);
   const exceptions = await countExceptions(db, actor);
   const refunds = await countRefundsToMake(db, actor);
+  const differences = await countOpenDifferences(db, actor);
   return (
     <p className="flex flex-wrap gap-x-8">
       <Link href="/staff/finance/invoices" className={link}>
@@ -93,6 +95,16 @@ async function DirectorLinks({ actor }: { actor: Actor }) {
       </Link>
       <Link href="/staff/finance/accounts" className={link}>
         {labelOf('/staff/finance/accounts')}
+      </Link>
+      <Link href="/staff/finance/payouts" className={link}>
+        {labelOf('/staff/finance/payouts')}
+      </Link>
+      <Link href="/staff/finance/differences" className={link}>
+        {labelOf('/staff/finance/differences')}
+        {differences > 0 && `: ${differences}`}
+      </Link>
+      <Link href="/staff/finance/reports" className={link}>
+        {labelOf('/staff/finance/reports')}
       </Link>
       <Link href="/staff/finance/fees" className={link}>
         Fees{fees > 0 && `: ${fees} waiting for approval`}

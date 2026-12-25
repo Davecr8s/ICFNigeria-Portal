@@ -44,8 +44,10 @@ export default async function StatementsPage() {
         <Card title="1. Send the file">
           <div className="mb-4 grid max-w-prose gap-2">
             <p>
-              A CSV file whose first row is exactly: {statementHeadings.join(', ')}. Write days as
-              2026-01-31 or 31/01/2026, and amounts without a currency sign.
+              A CSV file as your bank gives it. If its first row is exactly{' '}
+              {statementHeadings.join(', ')}, the portal reads it at once. For any other file you
+              say which column holds what. Days must look like 2026-01-31, 31/01/2026 or
+              31-Jan-2026, and amounts have no currency sign.
             </p>
             <p>Include every line of the account, also money that went out.</p>
           </div>
@@ -61,6 +63,12 @@ export default async function StatementsPage() {
               <ActionForm action={importStatementAction} submit="Check and add" about={file.name}>
                 <input type="hidden" name="file" value={file.id} />
                 <p>If one line is not clear or the balances do not agree, nothing is added.</p>
+                <p>
+                  <Link href={`/staff/finance/statements/columns?file=${file.id}`} className={link}>
+                    Choose the columns of this file
+                    <span className="sr-only"> {file.name}</span>
+                  </Link>
+                </p>
                 <Field
                   label="Account"
                   hint="A name such as Main account. Never the account number. Use the same name each time."

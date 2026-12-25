@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { UploadForm } from '@/app/files/upload-form';
-import { correctionKindNames } from '@/app/finance-words';
+import { bankStateTones, correctionKindNames } from '@/app/finance-words';
 import { formatDate, formatTime } from '@/app/format';
 import { accessTo, labelOf } from '@/app/routes';
 import {
+  bankStateNames,
   correctionKinds,
   correctionsOpen,
   formatMoney,
@@ -19,6 +20,7 @@ import { Card } from '@/ui/card';
 import { Field } from '@/ui/field';
 import { PageState } from '@/ui/page-state';
 import type { SearchParams } from '@/ui/queue-state';
+import { Chip } from '@/ui/status';
 import { Table } from '@/ui/table';
 import { Fact } from '../../../membership/members/request-card';
 import { requestCorrectionAction } from '../../corrections/actions';
@@ -93,6 +95,17 @@ function Payment({ item, ask }: { item: RecordedPayment; ask: CorrectionKind | u
           <Fact label="On invoices now">{money(item.allocatedMinor)}</Fact>
           <Fact label="Credit not applied">{money(item.creditMinor)}</Fact>
           <Fact label="Went back">{money(item.returnedMinor)}</Fact>
+          <Fact label="In the bank">
+            <Chip tone={bankStateTones[item.bank]}>{bankStateNames[item.bank]}</Chip>
+            {item.payoutId && (
+              <Link
+                href={`/staff/finance/payouts?item=${item.payoutId}`}
+                className={`${link} ml-3`}
+              >
+                See the payout
+              </Link>
+            )}
+          </Fact>
         </dl>
       </Card>
       <Table
@@ -103,7 +116,21 @@ function Payment({ item, ask }: { item: RecordedPayment; ask: CorrectionKind | u
         columns={[
           { header: 'Invoice', cell: (row) => row.invoice },
           { header: 'Day', cell: (row) => formatDate(row.createdAt) },
-          { header: 'Receipt', cell: (row) => row.receipt ?? 'None' },
+          {
+            header: 'Receipt',
+            cell: (row) =>
+              row.receipt ? (
+                <Link
+                  href={`/payment/receipts?item=${row.receipt}`}
+                  prefetch={false}
+                  className={link}
+                >
+                  {row.receipt}
+                </Link>
+              ) : (
+                'None'
+              ),
+          },
           { header: 'Because of', cell: (row) => row.correction ?? 'The payment' },
           {
             header: 'Amount',

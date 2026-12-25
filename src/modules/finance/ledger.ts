@@ -10,6 +10,7 @@ import {
   payment,
   paymentAttempt,
   paymentBalance,
+  paymentSettlement,
   receipt,
 } from '@/platform/database/schema';
 import { decide, type Actor } from '@/platform/permissions/policy';
@@ -290,12 +291,16 @@ export async function getRecordedPayment(db: Database, actor: Actor, reference: 
       beneficiary: member.fullName,
       isOnline: sql<boolean>`${payment.attemptId} is not null`,
       transferId: payment.bankEntryId,
+      /** Whether the bank shows this money, which is not the same as a confirmed payment. */
+      bank: paymentSettlement.state,
+      payoutId: paymentSettlement.settlementId,
       recordedBy: sql<
         string | null
       >`(select u.name from "user" u where u.id = ${payment.recordedBy})`,
     })
     .from(payment)
     .innerJoin(paymentBalance, eq(paymentBalance.paymentId, payment.id))
+    .innerJoin(paymentSettlement, eq(paymentSettlement.paymentId, payment.id))
     .leftJoin(paymentAttempt, eq(paymentAttempt.id, payment.attemptId))
     .leftJoin(member, eq(member.id, paymentBalance.memberId))
     .where(eq(payment.reference, reference));

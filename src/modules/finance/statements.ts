@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto';
 import { and, desc, eq, gte, isNull, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getEnv } from '@/platform/config/env';
-import type { Database } from '@/platform/database/client';
-import { bankEntry, bankStatement, storedFile } from '@/platform/database/schema';
-import { readCsv } from '@/platform/files/csv';
+import type { Database, Executor } from '@/platform/database/client';
+import { bankEntry, bankStatement, statementLayout, storedFile } from '@/platform/database/schema';
+import { readCsv, type CsvFile } from '@/platform/files/csv';
 import { readText } from '@/platform/files/inspect';
 import { removeFile } from '@/platform/files/retention';
 import type { Actor } from '@/platform/permissions/policy';
@@ -13,7 +13,7 @@ import { FinanceError } from './errors';
 import { formatMoney, parseAmount } from './money';
 import { audit, authorise, parse, today, transfersOpen } from './shared';
 
-/** The one layout the portal reads. ICF Nigeria's bank has not given a sample yet (D09), so nothing is guessed. */
+/** The portal's own layout. For any other file Finance says which column holds what, so nothing is guessed (D09). */
 export const statementHeadings = [
   'Date',
   'Description',
@@ -33,38 +33,82 @@ export type StatementLine = {
   bankReference: string | null;
 };
 
-/** 2026-01-31 or 31/01/2026. The month is never first. */
-function readDay(text: string): string | null {
-  const local = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
-  const day = z.iso.date().safeParse(local ? `${local[3]}-${local[2]}-${local[1]}` : text);
+export type StatementColumns = {
+  date: string;
+  description: string;
+  reference: string | null;
+  moneyIn: string | null;
+  moneyOut: string | null;
+  /** One column for both, in which money out has a minus sign. */
+  amount: string | null;
+};
+const ownColumns: StatementColumns = {
+  date: 'Date',
+  description: 'Description',
+  reference: 'Reference',
+  moneyIn: 'Money in',
+  moneyOut: 'Money out',
+  amount: null,
+};
+
+const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+/** 2026-01-31, 31/01/2026, 31-01-2026 or 31-Jan-2026. The month is never first. */
+export function readDay(text: string): string | null {
+  const local = /^(\d{2})([/ -])(\d{2}|[a-z]{3})\2(\d{4})$/i.exec(text);
+  const named = local ? months.indexOf(local[3]!.toLowerCase()) + 1 : 0;
+  const month = named ? String(named).padStart(2, '0') : local?.[3];
+  const day = z.iso.date().safeParse(local ? `${local[4]}-${month}-${local[1]}` : text);
   return day.success ? day.data : null;
 }
 /** Null when it is not a plain amount. An empty cell and a zero are nothing. */
 function readMoney(text: string): bigint | null {
   return /^(0+(\.0{1,2})?)?$/.test(text) ? 0n : parseAmount(text);
 }
+/** The same, where a minus sign may come first. */
+export function readSigned(text: string): bigint | null {
+  const size = readMoney(text.replace(/^-/, ''));
+  return size === null ? null : text.startsWith('-') ? -size : size;
+}
 
 /** Reads every line or none. A row that is not clear is named, and nothing is saved. */
-export function readStatement(text: string): StatementLine[] {
+export function readStatement(text: string, columns?: StatementColumns): StatementLine[] {
   const file = readCsv(text);
   if (!file.ok) throw new FinanceError('unreadable_statement');
+  return linesOf(file, columns);
+}
+function linesOf(file: CsvFile & { ok: true }, columns?: StatementColumns): StatementLine[] {
   const headings = file.headings.map((heading) => heading.toLowerCase());
-  const at = statementHeadings.map((heading) => headings.indexOf(heading.toLowerCase()));
-  if (at.includes(-1) || headings.length !== statementHeadings.length)
-    throw new FinanceError('statement_headings');
+  const {
+    date,
+    description,
+    reference: known,
+    moneyIn: paidIn,
+    moneyOut,
+    amount,
+  } = columns ?? ownColumns;
+  const at = [date, description, known, paidIn, moneyOut, amount].map((heading) =>
+    heading === null ? null : headings.indexOf(heading.toLowerCase()),
+  );
+  // The portal's own layout is exact. In a bank's file, columns that nobody chose are left alone.
+  if (at.includes(-1) || (!columns && headings.length !== statementHeadings.length))
+    throw new FinanceError(columns ? 'statement_columns' : 'statement_headings');
   return file.rows.map(({ number, cells }) => {
     const refuse = () => new FinanceError('statement_row', `row ${number}`);
     if (cells.length > headings.length && cells.slice(headings.length).some(Boolean))
       throw refuse();
-    const [day, narration, reference, moneyIn, moneyOut] = at.map((index) => cells[index] ?? '');
+    const [day, narration, reference, moneyIn, moneyOut, both] = at.map((index) =>
+      index === null ? '' : (cells[index] ?? ''),
+    );
     const bookedOn = readDay(day!);
-    const received = readMoney(moneyIn!);
-    const spent = readMoney(moneyOut!);
+    const signed = readSigned(both!);
+    const received = signed && signed > 0n ? signed : readMoney(moneyIn!);
+    const spent = signed && signed < 0n ? -signed : readMoney(moneyOut!);
     if (
       !bookedOn ||
       !narration ||
       narration.length > longest ||
       reference!.length > longest ||
+      signed === null ||
       received === null ||
       spent === null ||
       received > 0n === spent > 0n
@@ -113,20 +157,22 @@ const balance = z
   .trim()
   .max(30)
   .transform((text, context) => {
-    const size = readMoney(text.replace(/^-/, ''));
-    if (text && size !== null) return text.startsWith('-') ? -size : size;
+    const size = readSigned(text);
+    if (text && size !== null) return size;
     context.addIssue({ code: 'custom' });
     return z.NEVER;
   });
+// The name is shown to staff, so it must never hold a whole account number.
+const accountName = z
+  .string()
+  .trim()
+  .min(3)
+  .max(60)
+  .refine((text) => !/\d{5,}/.test(text.replace(/[\s-]/g, '')))
+  .transform((text) => text.replace(/\s+/g, ' '));
 const input = z.object({
   file: z.uuid(),
-  // The name is shown to staff, so it must never hold a whole account number.
-  account: z
-    .string()
-    .trim()
-    .min(3)
-    .max(60)
-    .refine((text) => !/\d{5,}/.test(text.replace(/[\s-]/g, ''))),
+  account: accountName,
   startsOn: z.iso.date(),
   endsOn: z.iso.date(),
   opening: balance,
@@ -174,6 +220,141 @@ export async function listStatements(db: Database, actor: Actor) {
     .limit(50);
 }
 
+/** The columns that count for an account today. Null: the portal's own headings. */
+async function layoutOf(db: Executor, account: string) {
+  const [row] = await db
+    .select()
+    .from(statementLayout)
+    .where(sql`lower(${statementLayout.accountLabel}) = ${account.toLowerCase()}`)
+    .orderBy(desc(statementLayout.createdAt), desc(statementLayout.id))
+    .limit(1);
+  return row ?? null;
+}
+const columnsOf = (row: typeof statementLayout.$inferSelect): StatementColumns => ({
+  date: row.dateColumn,
+  description: row.descriptionColumn,
+  reference: row.referenceColumn,
+  moneyIn: row.moneyInColumn,
+  moneyOut: row.moneyOutColumn,
+  amount: row.amountColumn,
+});
+
+/** The checked bytes of a file that this person added and that is not a record yet. */
+export async function readOwnFile(
+  db: Executor,
+  actor: Actor,
+  id: string,
+  kind: 'bank_statement' | 'payout_report',
+  storage: PrivateStorage,
+) {
+  const [file] = await db
+    .select()
+    .from(storedFile)
+    .where(
+      and(
+        eq(storedFile.id, id),
+        eq(storedFile.kind, kind),
+        eq(storedFile.uploadedBy, actor.userId),
+        isNull(storedFile.removedAt),
+      ),
+    );
+  if (!file) throw new FinanceError('invalid_file');
+  if (file.scanStatus !== 'clean') throw new FinanceError('file_not_ready');
+  const bytes = await storage.get(file.storageKey);
+  if (!bytes || createHash('sha256').update(bytes).digest('hex') !== file.releasedSha256)
+    throw new FinanceError('invalid_file');
+  return { file, text: readText(bytes) ?? '' };
+}
+
+const column = z.string().trim().max(300).default('');
+const chosen = z.object({
+  file: z.uuid(),
+  account: accountName,
+  date: column,
+  description: column,
+  reference: column,
+  moneyIn: column,
+  moneyOut: column,
+  amount: column,
+});
+/** Null while something needed is missing. Two columns or one, never both, and none of them twice. */
+function columnsFrom(data: z.infer<typeof chosen>): StatementColumns | null {
+  const { date, description, reference, moneyIn, moneyOut, amount } = data;
+  const used = [date, description, reference, moneyIn, moneyOut, amount].filter(Boolean);
+  if (!date || !description || new Set(used).size !== used.length) return null;
+  if (amount ? moneyIn || moneyOut : !moneyIn || !moneyOut) return null;
+  return {
+    date,
+    description,
+    reference: reference || null,
+    moneyIn: moneyIn || null,
+    moneyOut: moneyOut || null,
+    amount: amount || null,
+  };
+}
+
+/** What a file looks like with the columns that were chosen, before anything is saved. */
+export async function previewStatement(
+  db: Database,
+  actor: Actor,
+  raw: unknown,
+  storage: PrivateStorage = createStorage(getEnv()),
+) {
+  authorise(actor, 'bank_file:upload');
+  const { file: id } = parse(z.object({ file: z.uuid() }), raw);
+  const { file, text } = await readOwnFile(db, actor, id, 'bank_statement', storage);
+  const table = readCsv(text);
+  if (!table.ok) throw new FinanceError('unreadable_statement');
+  const seen = {
+    name: file.originalName,
+    headings: table.headings,
+    first: table.rows.slice(0, 3).map((row) => row.cells),
+  };
+  const data = chosen.safeParse(raw);
+  const columns = data.success ? columnsFrom(data.data) : null;
+  if (!columns) return { ...seen, columns: null, lines: null, problem: null };
+  try {
+    const lines = linesOf(table, columns);
+    return { ...seen, columns, lines, problem: null };
+  } catch (error) {
+    if (!(error instanceof FinanceError)) throw error;
+    return { ...seen, columns, lines: null, problem: error };
+  }
+}
+export type StatementPreview = Awaited<ReturnType<typeof previewStatement>>;
+
+/** Keeps the columns for this account, once they read every line of a real file of it. */
+export async function saveLayout(
+  db: Database,
+  actor: Actor,
+  raw: unknown,
+  storage: PrivateStorage = createStorage(getEnv()),
+) {
+  authorise(actor, 'bank_file:upload');
+  if (!transfersOpen()) throw new FinanceError('transfers_closed');
+  const data = parse(chosen, raw);
+  const { columns, problem } = await previewStatement(db, actor, data, storage);
+  if (problem) throw problem;
+  if (!columns) throw new FinanceError('statement_columns');
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(statementLayout)
+      .values({
+        accountLabel: data.account,
+        dateColumn: columns.date,
+        descriptionColumn: columns.description,
+        referenceColumn: columns.reference,
+        moneyInColumn: columns.moneyIn,
+        moneyOutColumn: columns.moneyOut,
+        amountColumn: columns.amount,
+        createdBy: actor.userId,
+        createdAt: sql`clock_timestamp()` as unknown as Date,
+      })
+      .returning({ id: statementLayout.id });
+    await audit(tx, actor.userId, ['statement_layout', row!.id], 'statement_layout.saved');
+  });
+}
+
 /** Throws a file away that could not be read, or that was the wrong one. */
 export async function discardStatementFile(db: Database, actor: Actor, raw: unknown) {
   authorise(actor, 'bank_file:upload');
@@ -204,26 +385,13 @@ export async function importStatement(
   return db.transaction(async (tx) => {
     // One statement at a time, so that two files with the same days cannot both add them.
     await tx.execute(sql`select pg_advisory_xact_lock(72419011)`);
-    const [file] = await tx
-      .select()
-      .from(storedFile)
-      .where(
-        and(
-          eq(storedFile.id, data.file),
-          eq(storedFile.kind, 'bank_statement'),
-          eq(storedFile.uploadedBy, actor.userId),
-          isNull(storedFile.removedAt),
-        ),
-      );
-    if (!file || (await tx.$count(bankStatement, eq(bankStatement.fileId, file.id))))
+    if (await tx.$count(bankStatement, eq(bankStatement.fileId, data.file)))
       throw new FinanceError('invalid_file');
-    if (file.scanStatus !== 'clean') throw new FinanceError('file_not_ready');
+    const { file, text } = await readOwnFile(tx, actor, data.file, 'bank_statement', storage);
     if (await tx.$count(bankStatement, eq(bankStatement.fileSha256, file.sha256)))
       throw new FinanceError('same_statement');
-    const bytes = await storage.get(file.storageKey);
-    if (!bytes || createHash('sha256').update(bytes).digest('hex') !== file.releasedSha256)
-      throw new FinanceError('invalid_file');
-    const lines = readStatement(readText(bytes) ?? '');
+    const layout = await layoutOf(tx, data.account);
+    const lines = readStatement(text, layout ? columnsOf(layout) : undefined);
     const outside = lines.find(
       (line) => line.bookedOn < data.startsOn || line.bookedOn > data.endsOn,
     );
@@ -235,7 +403,7 @@ export async function importStatement(
         `the lines lead to ${formatMoney(sum, 'NGN')}, not ${formatMoney(data.closing, 'NGN')}`,
       );
 
-    const account = data.account.replace(/\s+/g, ' ');
+    const { account } = data;
     const earlier = await tx
       .select()
       .from(bankStatement)
@@ -279,6 +447,7 @@ export async function importStatement(
         closingMinor: data.closing,
         lines: lines.length,
         alreadyKnown: lines.length - fresh.length,
+        layoutId: layout?.id,
         importedBy: actor.userId,
       })
       .returning({ id: bankStatement.id });

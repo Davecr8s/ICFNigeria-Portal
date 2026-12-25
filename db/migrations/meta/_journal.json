@@ -120,6 +120,13 @@
       "when": 1798188134032,
       "tag": "0016_transfers",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798192474052,
+      "tag": "0017_receipts_and_payouts",
+      "breakpoints": true
     }
   ]
 }

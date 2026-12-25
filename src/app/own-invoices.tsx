@@ -106,8 +106,14 @@ export function OwnInvoices({
                 <ul>
                   {bill.receipts.map((one) => (
                     <li key={one.reference}>
-                      {one.reference}: {formatMoney(one.amountMinor, one.currency)}, paid{' '}
-                      {formatDate(one.paidAt)}
+                      <Link
+                        href={`/payment/receipts?item=${one.reference}`}
+                        prefetch={false}
+                        className="text-indigo inline-block py-1 font-semibold underline"
+                      >
+                        {one.reference}
+                      </Link>
+                      : {formatMoney(one.amountMinor, one.currency)}, paid {formatDate(one.paidAt)}
                       {one.corrected &&
                         '. This payment was corrected later. The balance above counts.'}
                     </li>

@@ -1,7 +1,7 @@
 # Finance
 
 Fee schedules, invoices, payments, allocations, receipts, bank matching and settlement. Fees, invoices, online payments with a
-practice provider, instalments, corrections and bank transfers exist. Receipt files and settlement do not. **Nothing here can send money.**
+practice provider, instalments, corrections and bank transfers exist. Receipts, payout reports, differences and reports exist too. **Nothing here can send money.**
 
 - `fees.ts` prepares and approves fee schedules. `fee-rules.ts` holds the rules without a database.
 - `eligibility.ts` reads the evidence, and `invoices.ts` works out, issues and voids invoices.
@@ -13,6 +13,8 @@ practice provider, instalments, corrections and bank transfers exist. Receipt fi
   `approvals.ts` is the approval step that they share. `ledger.ts` reads the history of a person and of a payment.
 - `statements.ts` reads bank statements, `transfers.ts` lists incoming lines, evidence and who works on them, and `matches.ts` holds proposals and
   both approvals. It is the only way a bank transfer reaches an invoice. `bank-lines.ts` says where a line stands.
+- `receipts.ts` shows receipts. `payouts.ts` reads payout reports and agrees them with a bank line, `differences.ts` finds what does not agree and
+  holds the explanations, and `reports.ts` holds the payment list, the bank totals and both exports. None of them records a payment.
 - Activation, renewing and lapsing are in the identity module, because they change the Chapter status.
 
 **Playbook steps:** P15–P21

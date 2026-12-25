@@ -4,7 +4,7 @@ import { roles, type Role } from '../../src/platform/permissions/roles';
 import { signInAs } from './accounts';
 
 // Written out by hand from docs/role-matrix.md, so that a mistake in the policy file is caught.
-const paying = ['/payment', '/payment/history', '/payment/practice'];
+const paying = ['/payment', '/payment/receipts', '/payment/history', '/payment/practice'];
 const member = [
   '/member',
   '/member/profile',
@@ -52,8 +52,13 @@ const allowed: Record<Role, string[]> = {
     '/staff/finance/transfers',
     '/staff/finance/evidence',
     '/staff/finance/statements',
+    '/staff/finance/statements/columns',
+    '/staff/finance/payouts',
+    '/staff/finance/differences',
+    '/staff/finance/reports',
     '/staff/finance/renewals',
     '/staff/transfers',
+    '/payment/receipts',
   ],
   finance_support: [
     '/staff',
@@ -61,6 +66,7 @@ const allowed: Record<Role, string[]> = {
     '/staff/finance/transfers',
     '/staff/finance/evidence',
     '/staff/finance/statements',
+    '/staff/finance/statements/columns',
   ],
   education_director: ['/staff', '/staff/education'],
   education_team: ['/staff', '/staff/education'],

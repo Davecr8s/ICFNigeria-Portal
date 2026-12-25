@@ -38,6 +38,12 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/payment/receipts',
+    label: 'Your receipts',
+    anyOf: ['own_receipt:view', 'receipt_file:view'],
+    inMenu: false,
+  },
+  {
     path: '/payment/history',
     label: 'Your payment history',
     anyOf: ['own_ledger:view'],
@@ -162,6 +168,30 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/staff/finance/payouts',
+    label: 'Provider payouts',
+    anyOf: ['settlement:view'],
+    inMenu: false,
+  },
+  {
+    path: '/staff/finance/differences',
+    label: 'Differences',
+    anyOf: ['settlement:view'],
+    inMenu: false,
+  },
+  {
+    path: '/staff/finance/reports',
+    label: 'Payments and reports',
+    anyOf: ['ledger:view'],
+    inMenu: false,
+  },
+  {
+    path: '/staff/finance/statements/columns',
+    label: 'Columns of a bank file',
+    anyOf: ['bank_file:upload'],
+    inMenu: false,
+  },
+  {
     path: '/staff/finance/statements',
     label: 'Bank statements',
     anyOf: ['bank_file:upload'],
@@ -241,6 +271,7 @@ export const openRoutes = [
   '/api/files',
   '/api/imports',
   '/api/renewals',
+  '/api/finance-reports',
   '/api/webhooks/payments',
   '/api/join',
   '/api/email-change',

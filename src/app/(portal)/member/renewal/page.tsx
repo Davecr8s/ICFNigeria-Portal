@@ -129,7 +129,12 @@ function Renewal({ renewal, payments }: { renewal: OwnRenewal; payments: OwnPaym
           It covers {period}.
         </Alert>
         <Card title="Receipt" action={billing}>
-          <p>Receipts are not available here yet. Your invoices show what was confirmed.</p>
+          <p>
+            Your receipt shows what was confirmed.{' '}
+            <Link href="/payment/receipts" className="text-indigo font-semibold underline">
+              See your receipts
+            </Link>
+          </p>
         </Card>
       </>
     );

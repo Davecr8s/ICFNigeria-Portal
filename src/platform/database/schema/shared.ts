@@ -136,6 +136,7 @@ export const approvalKinds = [
   'renewal_cycle',
   'instalment_plan',
   'finance_exception',
+  'finance_difference',
 ] as const;
 
 /** Asks for approval of one exact version. Changed evidence needs a new request. */

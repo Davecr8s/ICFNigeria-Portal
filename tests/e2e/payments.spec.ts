@@ -88,7 +88,9 @@ test('a member pays online, and only the provider can confirm it', async ({ page
   ).toBeVisible();
   await expect(financePage.getByRole('main').getByRole('button')).toHaveCount(0);
   await financePage.goto(`/staff/finance/invoices?item=${first}`);
-  await expect(financePage.getByText(`Receipt ${receipt}: NGN 2,500.50`)).toBeVisible();
+  await expect(financePage.getByRole('listitem').filter({ hasText: receipt })).toContainText(
+    `Receipt ${receipt}: NGN 2,500.50`,
+  );
 
   // Finance sees all three, and what does not agree. There is nothing to press.
   await financePage.goto('/staff/finance');

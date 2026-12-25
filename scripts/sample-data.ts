@@ -1188,7 +1188,7 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
 
   const amounts = { currency, grossMinor: 2n * fee, deductionMinor: 20_000n, netMinor: 1_980_000n };
   const payout = { provider: 'sample_gateway', settledOn: '2025-01-16', ...amounts };
-  const [settled] = await tx
+  const [settled, notInBank] = await tx
     .insert(s.settlement)
     .values([
       {
@@ -1212,6 +1212,37 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
       netMinor: fee - 10_000n,
     })),
   );
+  // The second payout is not in the bank. Finance explained it, and the President agreed.
+  const agreeing = await approve(
+    tx,
+    'finance_difference',
+    staff.finance_director,
+    presidentApproves,
+  );
+  const explanation = one(
+    await tx
+      .insert(s.differenceExplanation)
+      .values({
+        kind: 'payout_missing',
+        settlementId: notInBank!.id,
+        evidence: `${label} evidence`,
+        approvalRequestId: agreeing.id,
+      })
+      .returning(),
+  );
+  await agreeing.decide();
+  await tx
+    .update(s.differenceExplanation)
+    .set({ agreedAt: new Date() })
+    .where(eq(s.differenceExplanation.id, explanation.id));
+  await tx.insert(s.statementLayout).values({
+    accountLabel: `${label} account`,
+    dateColumn: 'Value date',
+    descriptionColumn: 'Details',
+    moneyInColumn: 'Credit',
+    moneyOutColumn: 'Debit',
+    createdBy: staff.finance_director,
+  });
 }
 
 async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {

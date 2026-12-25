@@ -69,8 +69,14 @@ function Status({ payment, returned }: { payment: OwnPayment; returned: boolean 
       if (payment.receipt)
         return (
           <Alert tone="success" title="Your payment is recorded">
-            Your receipt number is {payment.receipt}. The payment provider confirmed the payment.
-            Your invoice shows the balance.
+            <Link
+              href={`/payment/receipts?item=${payment.receipt}`}
+              prefetch={false}
+              className="text-indigo font-semibold underline"
+            >
+              Your receipt number is {payment.receipt}.
+            </Link>{' '}
+            The payment provider confirmed the payment. Your invoice shows the balance.
             {credit > 0n &&
               ` ${formatMoney(credit, payment.currency)} was not needed and is kept as credit. Contact ICF Nigeria about it.`}
           </Alert>

@@ -26,6 +26,9 @@ export const correctionsOpen = () => invoicesOpen() && getEnv().CORRECTIONS_MODE
 /** Bank transfers and who approves them. DRAFT rules until D08 and D27. */
 export const transfersOpen = () => invoicesOpen() && getEnv().TRANSFERS_MODE === 'open';
 
+/** Payout reports, matching with the bank, and differences. DRAFT until ICF Nigeria names who agrees (D30). */
+export const reconciliationOpen = () => invoicesOpen() && getEnv().RECONCILIATION_MODE === 'open';
+
 /** The day in Lagos. A fee, a due date and a term are days there, not in UTC. */
 export const today = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date());

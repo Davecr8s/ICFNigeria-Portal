@@ -108,6 +108,18 @@ function cellOf(value: string): string {
   const safe = /^\s*[=+\-@|%]/.test(value) || /^[\t\r\n]/.test(value) ? `'${value}` : value;
   return /["',;\r\n\t]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
-/** The mark at the start tells Excel that the file is UTF-8. */
-export const writeCsv = (rows: readonly (readonly (string | number)[])[]) =>
-  `\uFEFF${rows.map((row) => row.map((value) => cellOf(String(value))).join(',')).join('\r\n')}\r\n`;
+/** An amount in minor units, such as -1500.50. Only digits, so it needs no protection and a spreadsheet can add it up. */
+function amountOf(minor: bigint): string {
+  const size = (minor < 0n ? -minor : minor).toString().padStart(3, '0');
+  return `${minor < 0n ? '-' : ''}${size.slice(0, -2)}.${size.slice(-2)}`;
+}
+export type CsvCell = string | number | bigint;
+/** The mark at the start tells Excel that the file is UTF-8. A bigint is money in minor units. */
+export const writeCsv = (rows: readonly (readonly CsvCell[])[]) =>
+  `\uFEFF${rows
+    .map((row) =>
+      row
+        .map((value) => (typeof value === 'bigint' ? amountOf(value) : cellOf(String(value))))
+        .join(','),
+    )
+    .join('\r\n')}\r\n`;

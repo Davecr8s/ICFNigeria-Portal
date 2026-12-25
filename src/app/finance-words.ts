@@ -1,9 +1,11 @@
 import type {
   AttemptStatus,
+  BankState,
   ClosureFinding,
   CorrectionKind,
   CorrectionState,
   CycleState,
+  DifferenceKind,
   EntryKind,
   EvidenceHold,
   EvidenceSort,
@@ -13,6 +15,7 @@ import type {
   InvoiceHold,
   NoticeHold,
   NoticeOutcome,
+  PayoutLineKind,
   PostingHold,
   ScheduleProblem,
   ScheduleState,
@@ -261,6 +264,8 @@ export const financeProblems: Record<FinanceProblem, string> = {
   unreadable_statement: 'The file cannot be read as a table. Save it again as "CSV UTF-8".',
   statement_headings:
     'The first row must hold exactly these headings: Date, Description, Reference, Money in, Money out.',
+  statement_columns:
+    'The columns do not fit this file. Choose a day, a description, and either two amount columns or one. Use each column once.',
   statement_row:
     'One row is not clear, so nothing was added. It needs a day, a description, and an amount in or out, not both.',
   statement_days:
@@ -289,6 +294,24 @@ export const financeProblems: Record<FinanceProblem, string> = {
   already_decided: 'You or your office already decided on this. Another person must do the rest.',
   out_of_date:
     'An invoice changed since this was proposed, so nothing was recorded. The proposal went back to Finance.',
+  reconciliation_closed:
+    'Payouts and differences are closed until ICF Nigeria names who agrees to a difference (D30).',
+  payout_headings:
+    'The first row must hold exactly these headings: Reference, Paid on, Kind, Currency, Gross, Fees, Net.',
+  payout_row:
+    'One row is not clear, so nothing was added. Gross without fees must be net, every row needs the same currency, and each reference comes once.',
+  payout_totals: 'The rows do not add up to the totals you wrote, so nothing was added.',
+  payout_days:
+    'The days do not fit. No payment can be later than its payout, and no payout can be in the future.',
+  payout_known: 'A payout with that reference was already added.',
+  same_payout_file: 'This exact file was already added.',
+  payout_line_known: 'A row was already counted in an earlier payout, so nothing was added.',
+  payout_bank:
+    'That bank line does not fit: it needs the same net amount and currency, a day that is not before the payout, and it cannot be in use.',
+  payout_note:
+    'The bank does not name this payout on that line. Say how you know that they belong together.',
+  no_difference: 'There is no such difference any more. Reload the page.',
+  long_period: 'Give a first and a last day, at most a year apart.',
 };
 
 export const transferStateNames: Record<TransferState, string> = {
@@ -310,4 +333,36 @@ export const evidenceSortNames: Record<EvidenceSort, string> = {
   payer_letter: 'Letter or email from the payer',
   bank_advice: 'Advice from the bank',
   other: 'Something else',
+};
+
+export const bankStateTones: Record<BankState, Tone> = {
+  in_bank: 'success',
+  paid_out: 'info',
+  differs: 'danger',
+  not_paid_out: 'neutral',
+};
+export const payoutLineKindNames: Record<PayoutLineKind, string> = {
+  payment: 'Payment',
+  refund: 'Refund',
+  dispute: 'Dispute',
+  other: 'Something else',
+};
+/** What the difference means, and where to look first. */
+export const differenceWords: Record<DifferenceKind, string> = {
+  payment_unknown:
+    'The provider paid out money for a payment that the portal has not recorded. Look for the reference in online payments and payment notices, and at the provider.',
+  payment_amount:
+    'The provider paid out another amount or currency than the portal recorded. The recorded payment does not change.',
+  payment_day:
+    'The report gives another day than the provider gave when it confirmed the payment. The money agrees.',
+  return_unknown:
+    'The provider took money back, but no refund or chargeback with this reference is recorded. If it is real, ask for a correction of the payment first.',
+  return_amount: 'The provider took back another amount than the recorded refund or chargeback.',
+  other_line: 'This line is not a payment, a refund or a dispute. Ask the provider what it is for.',
+  payment_missing:
+    'The provider confirmed this payment and has since paid out later ones, but this one is in no payout.',
+  payout_missing:
+    'The provider reported this payout, but no bank line was agreed with it, and a bank statement already goes past its day.',
+  bank_unknown:
+    'A bank line was marked as a payout of the provider, but no payout report was added for it.',
 };

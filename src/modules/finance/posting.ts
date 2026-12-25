@@ -123,7 +123,7 @@ export async function postPayment(
   });
 }
 
-/** Puts money on an invoice, with a receipt number. */
+/** Puts money on an invoice, with a receipt number and the balance at that moment. The caller locked the invoice. */
 export async function applyShare(
   tx: Transaction,
   paymentId: string,
@@ -135,12 +135,18 @@ export async function applyShare(
     .insert(allocation)
     .values({ paymentId, invoiceId, amountMinor, currency })
     .returning({ id: allocation.id });
+  const [bill] = await tx
+    .select({ left: invoiceBalance.balanceMinor })
+    .from(invoiceBalance)
+    .where(eq(invoiceBalance.invoiceId, invoiceId));
   const number = await tx.execute<{ n: string }>(sql`select nextval('receipt_number')::text as n`);
   const [proof] = await tx
     .insert(receipt)
     .values({
       reference: `RCT-${number.rows[0]!.n.padStart(6, '0')}`,
       allocationId: applied!.id,
+      balanceMinor: bill!.left,
+      currency,
     })
     .returning({ id: receipt.id, reference: receipt.reference });
   return proof!;

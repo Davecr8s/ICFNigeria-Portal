@@ -10,6 +10,7 @@ export const fileKinds = [
   'certificate',
   'import_source',
   'bank_statement',
+  'payout_report',
 ] as const;
 export type FileKind = (typeof fileKinds)[number];
 
@@ -86,8 +87,15 @@ export const kindRules: Readonly<Record<FileKind, KindRule>> = {
     label: 'Bank statement',
     maxBytes: 5 * megabyte,
     types: ['text/csv'],
-    hint: 'With the headings Date, Description, Reference, Money in and Money out.',
+    hint: "As your bank gives it, or with the portal's own headings.",
     upload: 'bank_file:upload',
+  },
+  payout_report: {
+    label: 'Payout report',
+    maxBytes: 5 * megabyte,
+    types: ['text/csv'],
+    hint: 'With the headings Reference, Paid on, Kind, Currency, Gross, Fees and Net.',
+    upload: 'settlement:manage',
   },
 };
 export const largestFile = Math.max(...fileKinds.map((kind) => kindRules[kind].maxBytes));

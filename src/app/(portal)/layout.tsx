@@ -11,8 +11,10 @@ export default async function PortalLayout({ children }: { children: ReactNode }
   const items = actor ? menuFor(actor) : [];
   return (
     <PageShell actions={<AccountActions />}>
-      <div className="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14">
-        <div>{items.length > 0 && <Navigation label="Your areas" items={items} />}</div>
+      <div className="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14 print:block">
+        <div className="print:hidden">
+          {items.length > 0 && <Navigation label="Your areas" items={items} />}
+        </div>
         <div className="gap-stack grid min-w-0 content-start">{children}</div>
       </div>
     </PageShell>

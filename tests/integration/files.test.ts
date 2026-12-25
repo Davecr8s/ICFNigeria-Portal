@@ -71,6 +71,7 @@ describe('adding a file', () => {
       certificate: [],
       import_source: ['membership_director', 'membership_support'],
       bank_statement: ['finance_director', 'finance_support'],
+      payout_report: ['finance_director'],
     };
     for (const kind of fileKinds)
       for (const role of roles) {

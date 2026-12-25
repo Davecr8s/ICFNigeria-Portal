@@ -12,6 +12,7 @@ import {
   importStatement,
   markPayout,
   proposeMatch,
+  saveLayout,
   unmarkPayout,
   withdrawMatch,
 } from '@/modules/finance';
@@ -44,6 +45,14 @@ export async function discardStatementAction(_: FormState, form: FormData): Prom
   return run(async () => {
     await discardStatementFile(getDatabase(), actor, Object.fromEntries(form));
     return 'Thrown away.';
+  });
+}
+
+export async function saveLayoutAction(_: FormState, form: FormData): Promise<FormState> {
+  const actor = await requirePermission(...accessTo('/staff/finance/statements/columns'));
+  return run(async () => {
+    await saveLayout(getDatabase(), actor, Object.fromEntries(form));
+    return 'Kept for this account. You can add the statement now.';
   });
 }
 

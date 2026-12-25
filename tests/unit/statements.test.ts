@@ -68,6 +68,50 @@ describe('reading a bank statement', () => {
   });
 });
 
+describe('reading the columns that Finance chose for a bank', () => {
+  // Invented headings. No real bank is meant.
+  const columns = {
+    date: 'Value date',
+    description: 'Details',
+    reference: null,
+    moneyIn: null,
+    moneyOut: null,
+    amount: 'Movement',
+  };
+  const chosen = (row: string) =>
+    readStatement(`Entry,Value date,Details,Movement,Balance\n${row}`, columns);
+
+  it('reads one signed column and leaves the columns nobody chose alone', () => {
+    expect(chosen('1,31-Jan-2026,Words,"-1,500.50",=9').at(0)).toEqual({
+      row: 2,
+      bookedOn: '2026-01-31',
+      amountMinor: -150_050n,
+      narration: 'Words',
+      bankReference: null,
+    });
+    expect(chosen('1,31/01/2026,Words,20,9')[0]).toMatchObject({ amountMinor: 2_000n });
+  });
+
+  it('names a row it cannot read, and a column that is missing', () => {
+    for (const row of [
+      '1,01/31/2026,Words,20,9',
+      '1,31-Foo-2026,Words,20,9',
+      '1,31-01/2026,Words,20,9',
+      '1,31-01-2026,Words,--20,9',
+      '1,31-01-2026,Words,0.00,9',
+      '1,31-01-2026,Words,,9',
+      '1,31-01-2026,Words,(20),9',
+    ])
+      expect(
+        problem(() => chosen(row)),
+        row,
+      ).toBe('statement_row: row 2');
+    expect(problem(() => readStatement(`${heading}\n2026-01-31,W,,1,`, columns))).toBe(
+      'statement_columns',
+    );
+  });
+});
+
 describe('lines that an earlier statement may hold', () => {
   const line = (bookedOn: string, narration: string, amountMinor = 100n): StatementLine => ({
     row: 2,

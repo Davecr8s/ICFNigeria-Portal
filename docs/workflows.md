@@ -103,6 +103,8 @@ flowchart TD
   made outside the portal before Finance records it. See [decision 21](decisions/0021-part-payments-and-corrections.md).
 - Built in P20, as a draft until D08 and D27: bank statements, evidence and joint approval of every transfer, also of one that looks clear. See
   [decision 22](decisions/0022-bank-transfers.md).
+- Built in P21, as a draft until D30: receipts, payout reports, matching with the bank, differences and reports. Finance explains what cannot be
+  put right and the President accepts it. See [decision 23](decisions/0023-receipts-and-reconciliation.md).
 - A receipt confirms a verified payment. "Settled" separately confirms the money reached the bank.
 - Joint approval settles only who a transfer is for. It cannot override a failed gateway payment or replace the bank check.
 - Refunds, chargebacks and reversals are new entries linked to the original, approved under rule D07. Nothing is edited or

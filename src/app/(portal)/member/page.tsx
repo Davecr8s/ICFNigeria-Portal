@@ -7,7 +7,7 @@ import {
   getOwnRecord,
   mayUseDirectory,
 } from '@/modules/identity';
-import { getOwnRenewal, listOwnInvoices, paymentsOpen } from '@/modules/finance';
+import { getOwnRenewal, listOwnInvoices, listOwnReceipts, paymentsOpen } from '@/modules/finance';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { buttonClass } from '@/ui/button';
@@ -25,6 +25,7 @@ export default async function MemberPage() {
   const profile = await getOwnProfile(db, actor);
   const directory = await mayUseDirectory(db, actor);
   const invoices = (await listOwnInvoices(db, actor)) ?? [];
+  const receipts = (await listOwnReceipts(db, actor)).length;
   const renewal = await getOwnRenewal(db, actor);
   const unpaid = invoices.filter(
     ({ billing }) => billing === 'due' || billing === 'part_paid',
@@ -91,6 +92,21 @@ export default async function MemberPage() {
               : unpaid === 1
                 ? 'One invoice is not fully paid.'
                 : `${unpaid} invoices are not fully paid.`}
+          </p>
+        </Card>
+      )}
+      {receipts > 0 && (
+        <Card
+          title={labelOf('/payment/receipts')}
+          action={
+            <Link href="/payment/receipts" className={buttonClass('secondary')}>
+              See your receipts
+            </Link>
+          }
+        >
+          <p>
+            {receipts === 1 ? 'You have one receipt' : `You have ${receipts} receipts`} for
+            confirmed payments.
           </p>
         </Card>
       )}

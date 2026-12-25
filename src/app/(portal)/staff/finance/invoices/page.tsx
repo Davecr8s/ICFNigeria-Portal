@@ -337,8 +337,15 @@ function Invoice({ item }: { item: InvoiceView }) {
           <ul className="mt-4">
             {item.receipts.map((one) => (
               <li key={one.reference}>
-                Receipt {one.reference}: {formatMoney(one.amountMinor, one.currency)}, paid{' '}
-                {formatDate(one.paidAt)}
+                Receipt{' '}
+                <Link
+                  href={`/payment/receipts?item=${one.reference}`}
+                  prefetch={false}
+                  className={link}
+                >
+                  {one.reference}
+                </Link>
+                : {formatMoney(one.amountMinor, one.currency)}, paid {formatDate(one.paidAt)}
                 {one.corrected && '. Corrected later'}
               </li>
             ))}

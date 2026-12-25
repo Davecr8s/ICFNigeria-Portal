@@ -69,31 +69,34 @@ worker and Finance's "Check again" all use them, so their order does not matter.
 
 These steps belong in one transaction, together with their audit event and jobs:
 
-| Action                     | Written together                                                                | What makes a repeat harmless                                            |
-| -------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Send an application        | Version, agreements, application change, possible matches, messages             | One open application; a sent one answers with its reference             |
-| Decide an application      | Application change, message and, on approval, pending member, profile and claim | The starting status and the version on screen must be current           |
-| Commit an import           | Approval, member records or findings, an outcome for every row                  | One commit for each import; rows are sorted again and must be unchanged |
-| Approve a protected change | Approval, end of the old value, new value or merge, messages                    | One open request of each kind; the old value must be unchanged          |
-| Save a profile             | New values, and which fields changed                                            | The values on screen must be current                                    |
-| Answer a privacy request   | Answer, step, message                                                           | It is settled once                                                      |
-| Confirm a new email        | New address, end of all sessions, message to the old address                    | The link works once                                                     |
-| Approve fees               | Approval, new version in force, last day of the old one, message                | The request on screen must be the open one                              |
-| Issue an invoice           | Lines, then status issued, message                                              | Preview must be current; one dues invoice for each member and year      |
-| Void an invoice            | Status void with reason, message                                                | Only an issued invoice without money                                    |
-| Activate a member          | Term, proof, status change, member access, message                              | One activation for each member, invoice and application                 |
-| Confirm own dues           | Invoice, message                                                                | The dues on screen must be current; the same answer when repeated       |
-| Start an online payment    | Attempt; the checkout is opened after the commit                                | One open attempt for each invoice; the same answer when repeated        |
-| Check an attempt           | Answer of the provider                                                          | Read again under a lock; one answer, and a confirmed one is final       |
-| Approve an exemption       | Approval, exemption posted, reminders cancelled, message                        | The balance must be what was asked                                      |
-| Renew a member             | Term, proof, status change if lapsed, message                                   | One renewal for each invoice; settled in full                           |
-| Lapse a member             | Status change, message                                                          | Read again under a lock: nothing paid, no period today                  |
-| Post a payment             | Payment, allocation, receipt number, message, job that updates the membership   | One payment for each attempt; provider and its reference are unique     |
-| Take in a notice           | Event, job                                                                      | Provider and event key are unique                                       |
-| Post an unclear transfer   | Payment, one allocation and receipt per approved line                           | A bank entry and a match post once                                      |
-| Refund                     | Adjustment posted, allocation reversed, any new allocation                      | An allocation is reversed once                                          |
-| Issue certificates         | Certificate per approved item, notification                                     | One certificate per item                                                |
-| Change Chapter status      | Status change (updates the member), membership term if one starts               | The starting status must be current                                     |
+| Action                     | Written together                                                                | What makes a repeat harmless                                                  |
+| -------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Send an application        | Version, agreements, application change, possible matches, messages             | One open application; a sent one answers with its reference                   |
+| Decide an application      | Application change, message and, on approval, pending member, profile and claim | The starting status and the version on screen must be current                 |
+| Commit an import           | Approval, member records or findings, an outcome for every row                  | One commit for each import; rows are sorted again and must be unchanged       |
+| Approve a protected change | Approval, end of the old value, new value or merge, messages                    | One open request of each kind; the old value must be unchanged                |
+| Save a profile             | New values, and which fields changed                                            | The values on screen must be current                                          |
+| Answer a privacy request   | Answer, step, message                                                           | It is settled once                                                            |
+| Confirm a new email        | New address, end of all sessions, message to the old address                    | The link works once                                                           |
+| Approve fees               | Approval, new version in force, last day of the old one, message                | The request on screen must be the open one                                    |
+| Issue an invoice           | Lines, then status issued, message                                              | Preview must be current; one dues invoice for each member and year            |
+| Void an invoice            | Status void with reason, message                                                | Only an issued invoice without money                                          |
+| Activate a member          | Term, proof, status change, member access, message                              | One activation for each member, invoice and application                       |
+| Confirm own dues           | Invoice, message                                                                | The dues on screen must be current; the same answer when repeated             |
+| Start an online payment    | Attempt; the checkout is opened after the commit                                | One open attempt for each invoice; the same answer when repeated              |
+| Check an attempt           | Answer of the provider                                                          | Read again under a lock; one answer, and a confirmed one is final             |
+| Approve an exemption       | Approval, exemption posted, reminders cancelled, message                        | The balance must be what was asked                                            |
+| Renew a member             | Term, proof, status change if lapsed, message                                   | One renewal for each invoice; settled in full                                 |
+| Lapse a member             | Status change, message                                                          | Read again under a lock: nothing paid, no period today                        |
+| Post a payment             | Payment, allocation, receipt number, message, job that updates the membership   | One payment for each attempt; provider and its reference are unique           |
+| Take in a notice           | Event, job                                                                      | Provider and event key are unique                                             |
+| Post an unclear transfer   | Payment, one allocation and receipt per approved line                           | A bank entry and a match post once                                            |
+| Add a payout report        | Payout, its lines, links to payments                                            | One report, payout reference and line each count once; no payment is recorded |
+| Agree a payout             | Bank line on the payout                                                         | A bank line belongs to one payout or payment                                  |
+| Accept an explanation      | Decision, acceptance                                                            | One open explanation for each difference                                      |
+| Refund                     | Adjustment posted, allocation reversed, any new allocation                      | An allocation is reversed once                                                |
+| Issue certificates         | Certificate per approved item, notification                                     | One certificate per item                                                      |
+| Change Chapter status      | Status change (updates the member), membership term if one starts               | The starting status must be current                                           |
 
 ## Errors
 

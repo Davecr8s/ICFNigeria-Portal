@@ -321,6 +321,34 @@ export const providerEvent = pgTable(
   ],
 );
 
+/**
+ * Which columns of one bank account's file hold what, as Finance chose them. A bank names its columns as it likes, so
+ * nothing is guessed (D09). Never edited: the newest row of an account counts, and each statement keeps the one it used.
+ */
+export const statementLayout = pgTable(
+  'statement_layout',
+  {
+    id: key(),
+    accountLabel: text('account_label').notNull(),
+    dateColumn: text('date_column').notNull(),
+    descriptionColumn: text('description_column').notNull(),
+    referenceColumn: text('reference_column'),
+    /** Either two columns, or one in which money out has a minus sign. */
+    moneyInColumn: text('money_in_column'),
+    moneyOutColumn: text('money_out_column'),
+    amountColumn: text('amount_column'),
+    createdBy: by('created_by').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check(
+      'statement_layout_amounts',
+      sql`(${t.amountColumn} is null and num_nonnulls(${t.moneyInColumn}, ${t.moneyOutColumn}) = 2) or (${t.amountColumn} is not null and num_nonnulls(${t.moneyInColumn}, ${t.moneyOutColumn}) = 0)`,
+    ),
+    index('statement_layout_account_idx').on(t.accountLabel, t.createdAt),
+  ],
+);
+
 export const bankStatement = pgTable(
   'bank_statement',
   {
@@ -336,6 +364,8 @@ export const bankStatement = pgTable(
     /** Lines in the file, and how many of them an earlier statement of the same account already had. */
     lines: integer('lines'),
     alreadyKnown: integer('already_known'),
+    /** The columns that were read. Empty for the portal's own headings. */
+    layoutId: uuid('layout_id').references(() => statementLayout.id, { onDelete: 'restrict' }),
     importedBy: by('imported_by').notNull(),
     importedAt: instant('imported_at').notNull().defaultNow(),
   },
@@ -574,17 +604,26 @@ export const allocation = pgTable(
   ],
 );
 
-/** One receipt per allocation. The PDF is added once it has been produced. */
-export const receipt = pgTable('receipt', {
-  id: key(),
-  reference: text('reference').notNull().unique(),
-  allocationId: uuid('allocation_id')
-    .notNull()
-    .unique()
-    .references(() => allocation.id, { onDelete: 'restrict' }),
-  issuedAt: instant('issued_at').notNull().defaultNow(),
-  fileId: uuid('file_id').references(() => storedFile.id, { onDelete: 'restrict' }),
-});
+/**
+ * One receipt per allocation, shown as a private page that can be printed. `balance_minor` is what the invoice still
+ * owed right after this payment, fixed when the receipt was issued. Receipts from before P21 have none.
+ */
+export const receipt = pgTable(
+  'receipt',
+  {
+    id: key(),
+    reference: text('reference').notNull().unique(),
+    allocationId: uuid('allocation_id')
+      .notNull()
+      .unique()
+      .references(() => allocation.id, { onDelete: 'restrict' }),
+    issuedAt: instant('issued_at').notNull().defaultNow(),
+    fileId: uuid('file_id').references(() => storedFile.id, { onDelete: 'restrict' }),
+    balanceMinor: money('balance_minor'),
+    currency: text('currency'),
+  },
+  (t) => [check('receipt_balance', sql`num_nonnulls(${t.balanceMinor}, ${t.currency}) in (0, 2)`)],
+);
 
 /** Money the provider says it paid out, to compare with the bank. */
 export const settlement = pgTable(
@@ -602,8 +641,16 @@ export const settlement = pgTable(
     bankEntryId: uuid('bank_entry_id').unique(),
     reconciledAt: instant('reconciled_at'),
     reconciledBy: by('reconciled_by'),
+    // The report it came from. Payouts from before P21 have none.
+    fileId: file('file_id').unique(),
+    fileSha256: text('file_sha256').unique(),
+    importedBy: by('imported_by'),
   },
   (t) => [
+    check(
+      'settlement_file',
+      sql`num_nonnulls(${t.fileId}, ${t.fileSha256}, ${t.importedBy}) in (0, 3)`,
+    ),
     unique('settlement_reference').on(t.provider, t.providerReference),
     unique('settlement_id_currency').on(t.id, t.currency),
     foreignKey({
@@ -620,7 +667,12 @@ export const settlement = pgTable(
   ],
 );
 
-/** `payment_id` stays empty for a line the portal cannot recognise, which Finance investigates. */
+export const payoutLineKinds = ['payment', 'refund', 'dispute', 'other'] as const;
+
+/**
+ * One line of a payout report. Money that the provider took back is negative. `payment_id` stays empty for a line the
+ * portal cannot recognise, which Finance investigates.
+ */
 export const settlementLine = pgTable(
   'settlement_line',
   {
@@ -632,9 +684,20 @@ export const settlementLine = pgTable(
     grossMinor: money('gross_minor').notNull(),
     deductionMinor: money('deduction_minor').notNull(),
     netMinor: money('net_minor').notNull(),
+    kind: text('kind', { enum: payoutLineKinds }).notNull().default('payment'),
+    /** The row in the file, and the day that the report gives. */
+    lineNumber: integer('line_number'),
+    paidOn: date('paid_on'),
   },
   (t) => [
-    unique('settlement_line_reference').on(t.settlementId, t.providerReference),
+    unique('settlement_line_once').on(t.settlementId, t.kind, t.providerReference),
+    oneOf('settlement_line_kind', t.kind, payoutLineKinds),
+    check(
+      'settlement_line_direction',
+      sql`(${t.kind} = 'payment' and ${t.grossMinor} > 0) or (${t.kind} in ('refund', 'dispute') and ${t.grossMinor} < 0) or ${t.kind} = 'other'`,
+    ),
+    check('settlement_line_payment', sql`${t.paymentId} is null or ${t.kind} = 'payment'`),
+    index('settlement_line_provider_idx').on(t.providerReference),
     foreignKey({
       name: 'settlement_line_settlement_fk',
       columns: [t.settlementId, t.currency],
@@ -1052,4 +1115,68 @@ export const transferAssignment = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index('transfer_assignment_entry_idx').on(t.bankEntryId, t.createdAt)],
+);
+
+/** How a line of a payout, a payment, a payout or a bank line can disagree with the rest. */
+export const differenceKinds = [
+  'payment_unknown',
+  'payment_amount',
+  'payment_day',
+  'return_unknown',
+  'return_amount',
+  'other_line',
+  'payment_missing',
+  'payout_missing',
+  'bank_unknown',
+] as const;
+
+/** What each line of a payout report agrees with. Always worked out. Created in migration 0017. */
+export const payoutLineCheck = pgView('payout_line_check', {
+  lineId: uuid('line_id').notNull(),
+  settlementId: uuid('settlement_id').notNull(),
+  paymentId: uuid('payment_id'),
+  adjustmentId: uuid('adjustment_id'),
+  finding: text('finding', { enum: differenceKinds }),
+}).existing();
+
+export const bankStates = ['in_bank', 'paid_out', 'differs', 'not_paid_out'] as const;
+
+/** Whether the money of a payment is known to be in the bank. Separate from the payment itself. Created in 0017. */
+export const paymentSettlement = pgView('payment_settlement', {
+  paymentId: uuid('payment_id').notNull(),
+  state: text('state', { enum: bankStates }).notNull(),
+  lineId: uuid('line_id'),
+  settlementId: uuid('settlement_id'),
+  /** The bank's own line: of the transfer, or of the agreed payout. */
+  bankEntryId: uuid('bank_entry_id'),
+}).existing();
+
+/**
+ * Finance explains a difference with evidence, and a second person agrees. It changes no amount, and it counts only for
+ * the kind of difference it was written for.
+ */
+export const differenceExplanation = pgTable(
+  'difference_explanation',
+  {
+    id: key(),
+    kind: text('kind', { enum: differenceKinds }).notNull(),
+    lineId: uuid('line_id').references(() => settlementLine.id, { onDelete: 'restrict' }),
+    paymentId: uuid('payment_id').references(() => payment.id, { onDelete: 'restrict' }),
+    settlementId: uuid('settlement_id').references(() => settlement.id, { onDelete: 'restrict' }),
+    bankEntryId: uuid('bank_entry_id').references(() => bankEntry.id, { onDelete: 'restrict' }),
+    evidence: text('evidence').notNull(),
+    evidenceFileId: file('evidence_file_id'),
+    approvalRequestId: approval().notNull(),
+    createdAt: createdAt(),
+    agreedAt: instant('agreed_at'),
+  },
+  (t) => [
+    oneOf('difference_explanation_kind', t.kind, differenceKinds),
+    check(
+      'difference_explanation_target',
+      sql`num_nonnulls(${t.lineId}, ${t.paymentId}, ${t.settlementId}, ${t.bankEntryId}) = 1 and case ${t.kind} when 'payment_missing' then ${t.paymentId} is not null when 'payout_missing' then ${t.settlementId} is not null when 'bank_unknown' then ${t.bankEntryId} is not null else ${t.lineId} is not null end`,
+    ),
+    index('difference_explanation_line_idx').on(t.lineId),
+    index('difference_explanation_payment_idx').on(t.paymentId),
+  ],
 );

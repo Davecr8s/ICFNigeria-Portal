@@ -9,10 +9,12 @@ import {
   formatMoney,
   listWaitingClosures,
   listWaitingCorrections,
+  listWaitingExplanations,
   listWaitingPlans,
 } from '@/modules/finance';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
+import { decide } from '@/platform/permissions/policy';
 import { Card } from '@/ui/card';
 import { SelectField } from '@/ui/field';
 import { PageState } from '@/ui/page-state';
@@ -30,6 +32,8 @@ import {
   PlanParts,
   ReasonField,
 } from '../finance/corrections/facts';
+import { decideExplanationAction } from '../finance/payouts/actions';
+import { BothSides, ExplanationFacts } from '../finance/payouts/facts';
 import { Fact } from '../membership/members/request-card';
 
 const path = '/staff/corrections';
@@ -41,19 +45,23 @@ export default async function FinanceApprovalsPage() {
   const corrections = await listWaitingCorrections(db, actor);
   const closures = await listWaitingClosures(db, actor);
   const plans = await listWaitingPlans(db, actor);
+  const explanations =
+    decide(actor, 'difference:approve') === 'allowed'
+      ? await listWaitingExplanations(db, actor)
+      : [];
   return (
     <>
       <h1 className="text-title">{labelOf(path)}</h1>
       <p className="max-w-prose">
-        Finance asks for refunds, other corrections, closed questions and instalments. You decide.
-        Approving never sends money.
+        Finance asks for refunds, other corrections, closed questions, instalments and explained
+        differences. You decide. Approving never sends money.
       </p>
       {!correctionsOpen() && (
         <Alert tone="info" title="Corrections are closed">
           They open once ICF Nigeria has approved its rules (D07).
         </Alert>
       )}
-      {corrections.length + closures.length + plans.length === 0 && (
+      {corrections.length + closures.length + plans.length + explanations.length === 0 && (
         <PageState kind="empty" title="Nothing is waiting for you" />
       )}
       {corrections.map((row) => (
@@ -86,6 +94,33 @@ export default async function FinanceApprovalsPage() {
             mayDecide={row.mayDecide}
           >
             If you approve, the question is closed. No payment is recorded.
+          </Decision>
+        </Card>
+      ))}
+      {explanations.map((row) => (
+        <Card
+          key={row.id}
+          title={`Explained difference: ${row.about?.reference ?? 'the two agree now'}`}
+        >
+          {row.about ? (
+            <BothSides item={row.about} links={false} />
+          ) : (
+            <p>
+              The records agree by now. Refuse this explanation, because nothing is left to explain.
+            </p>
+          )}
+          <div className="border-line mt-5 border-t pt-5">
+            <ExplanationFacts item={row} />
+          </div>
+          <Decision
+            action={decideExplanationAction}
+            name="explanation"
+            id={row.id}
+            about={row.about?.reference ?? 'this difference'}
+            mayDecide={row.mayDecide}
+          >
+            If you approve, the difference counts as explained. No amount changes, and it stays
+            readable.
           </Decision>
         </Card>
       ))}

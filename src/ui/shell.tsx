@@ -22,7 +22,7 @@ export function Shell({
       >
         Skip to main content
       </a>
-      <header className="border-line relative border-b bg-white">
+      <header className="border-line relative border-b bg-white print:hidden">
         <div className="px-gutter mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 py-4">
           <Link href="/" className="flex items-center gap-4">
             {/* next/image writes inline styles, which the security policy blocks. */}
@@ -42,11 +42,11 @@ export function Shell({
       <main
         id="main"
         tabIndex={-1}
-        className="px-gutter py-section mx-auto w-full max-w-7xl flex-1 focus:outline-none"
+        className="px-gutter py-section mx-auto w-full max-w-7xl flex-1 print:p-0 focus:outline-none"
       >
         {children}
       </main>
-      <footer className="on-ink bg-indigo-dark text-white">
+      <footer className="on-ink bg-indigo-dark text-white print:hidden">
         <div className="px-gutter mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-10 gap-y-6 py-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img

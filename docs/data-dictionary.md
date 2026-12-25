@@ -659,6 +659,18 @@ One imported file. The same file is refused twice. Serves FIN-08, FIN-11.
 | `starts_on`, `ends_on`, `opening_minor`, `closing_minor` | Period and balances. The lines must lead from one to the other   |
 | `lines`, `already_known`                                 | Lines in the file, and how many an earlier statement already had |
 | `imported_by`, `imported_at`                             | Who and when                                                     |
+| `layout_id`                                              | The columns that were used. Empty for the portal's own layout    |
+
+### `statement_layout`
+
+Which column of a bank's file holds what, for one account. Append-only: the newest one counts. Serves FIN-11.
+
+| Column                                                  | Meaning                                                             |
+| ------------------------------------------------------- | ------------------------------------------------------------------- |
+| `id`, `account_label`                                   | Key, and the account. Never the full number                         |
+| `date_column`, `description_column`, `reference_column` | Headings in the bank's file. A reference is optional                |
+| `money_in_column`, `money_out_column`, `amount_column`  | Either the first two, or one column with a minus sign for money out |
+| `created_by`, `created_at`                              | Who and when                                                        |
 
 ### `bank_entry`
 
@@ -823,29 +835,47 @@ Draft until D07 and D28. Serves FIN-09, MEM-04, MEM-11.
 
 One per allocation. Confirms a verified payment, not that the bank has settled it. Serves FIN-10.
 
-| Column                             | Meaning                     |
-| ---------------------------------- | --------------------------- |
-| `id`, `reference`, `allocation_id` | Keys                        |
-| `issued_at`, `file_id`             | When, and the PDF once made |
+| Column                             | Meaning                                                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `id`, `reference`, `allocation_id` | Keys                                                                                                   |
+| `issued_at`, `file_id`             | When. No file is made: the receipt is a page that can be printed (P21)                                 |
+| `balance_minor`, `currency`        | What the invoice still owed at that moment. Together or not at all. Empty for receipts from before P21 |
 
 ### `settlement`
 
 What a provider says it paid out. Serves FIN-11.
 
-| Column                                                    | Meaning                                 |
-| --------------------------------------------------------- | --------------------------------------- |
-| `id`, `provider`, `provider_reference`                    | Unique together                         |
-| `currency`, `gross_minor`, `deduction_minor`, `net_minor` | Net is gross less deductions            |
-| `settled_on`, `imported_at`                               | Dates                                   |
-| `bank_entry_id`, `reconciled_at`, `reconciled_by`         | Filled in together once the bank agrees |
+| Column                                                    | Meaning                                                                                              |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `id`, `provider`, `provider_reference`                    | Unique together                                                                                      |
+| `currency`, `gross_minor`, `deduction_minor`, `net_minor` | Net is gross less deductions                                                                         |
+| `settled_on`, `imported_at`                               | Dates                                                                                                |
+| `bank_entry_id`, `reconciled_at`, `reconciled_by`         | Filled in together once the bank agrees                                                              |
+| `file_id`, `file_sha256`, `imported_by`                   | The report, its fingerprint and who added it. Together or not at all. The same file is refused twice |
 
 ### `settlement_line`
+
+One line of a payout report. With a report, the lines must add up to the payout and one line counts once for each provider.
 
 | Column                                                    | Meaning                                                          |
 | --------------------------------------------------------- | ---------------------------------------------------------------- |
 | `id`, `settlement_id`, `provider_reference`               | Keys                                                             |
 | `payment_id`                                              | Empty while Finance investigates a line the portal does not know |
+| `kind`                                                    | payment, refund, dispute or other                                |
+| `line_number`, `paid_on`                                  | The row in the file, and the day the provider gives              |
 | `currency`, `gross_minor`, `deduction_minor`, `net_minor` | Net is gross less deductions                                     |
+
+### `difference_explanation`
+
+Why two records do not agree, accepted by a second person. It changes no amount. Append-only except for the acceptance. Serves FIN-11.
+
+| Column                                                    | Meaning                                                                                    |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `id`, `kind`                                              | Key, and what differs. A new kind of difference on the same record needs a new explanation |
+| `line_id`, `payment_id`, `settlement_id`, `bank_entry_id` | Exactly one: what it is about                                                              |
+| `evidence`, `evidence_file_id`                            | **P** Where it was seen, and an optional document                                          |
+| `approval_request_id`                                     | The request, its reason and the decision                                                   |
+| `created_at`, `agreed_at`                                 | When asked, and when accepted                                                              |
 
 ### `membership_activation`
 
@@ -1014,6 +1044,16 @@ Append-only register. A change is a new version. Serves GOV-04.
 | `summary`, `decided_on`, `minutes_version_id` | What, when and where it was minuted                          |
 | `owner_id`, `due_on`, `status`                | Who acts, by when, and open, in_progress, done or superseded |
 | `recorded_by`, `recorded_at`                  | Who and when                                                 |
+
+## Views
+
+Worked out each time they are read, so they cannot go out of date.
+
+| View                 | Meaning                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| `invoice_balance`    | What each invoice still owes                                                         |
+| `payout_line_check`  | What each payout line agrees with, by the provider's own reference, and what differs |
+| `payment_settlement` | Whether a payment reached the bank: in_bank, paid_out, differs or not_paid_out       |
 
 ## Rules the database enforces
 

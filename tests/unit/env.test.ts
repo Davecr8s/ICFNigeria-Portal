@@ -33,6 +33,7 @@ describe('parseEnv', () => {
         RENEWALS_MODE: 'closed',
         CORRECTIONS_MODE: 'closed',
         TRANSFERS_MODE: 'closed',
+        RECONCILIATION_MODE: 'closed',
       });
     }
     expect(
@@ -112,6 +113,16 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...base, TRANSFERS_MODE: 'open' })).toThrow('needs INVOICES_MODE');
     for (const settings of [staging, production])
       expect(() => parseEnv({ ...settings, ...open })).toThrow('TRANSFERS_MODE: must stay closed');
+  });
+
+  it('keeps payouts and differences closed outside this computer, and without invoices', () => {
+    const open = { INVOICES_MODE: 'open', RECONCILIATION_MODE: 'open' };
+    expect(parseEnv({ ...base, ...open }).RECONCILIATION_MODE).toBe('open');
+    expect(() => parseEnv({ ...base, RECONCILIATION_MODE: 'open' })).toThrow('needs INVOICES_MODE');
+    for (const settings of [staging, production])
+      expect(() => parseEnv({ ...settings, ...open })).toThrow(
+        'RECONCILIATION_MODE: must stay closed',
+      );
   });
 
   it('treats an empty public link as not confirmed', () => {
