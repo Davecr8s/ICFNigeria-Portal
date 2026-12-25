@@ -950,8 +950,9 @@ describe('no money leaves the portal', () => {
       .filter((name) => /\.(ts|tsx)$/.test(name))
       .map((name) => path.join('src', name));
     expect(files.length).toBeGreaterThan(100);
-    for (const file of files) {
-      const text = await readFile(file, 'utf8');
+    const texts = await Promise.all(files.map((file) => readFile(file, 'utf8')));
+    for (const [at, file] of files.entries()) {
+      const text = texts[at]!;
       expect(text, file).not.toMatch(/api\.paystack|\/refund\b['"`]|\/transfer\b['"`]|startRefund/);
     }
     // What a provider can be asked: to open a checkout, and what became of it.

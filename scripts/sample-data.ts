@@ -941,9 +941,80 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
     [[part, 400_000n]],
   );
 
+  /** Instalments for the whole balance, agreed by the President. */
+  const arrange = async (invoiceId: string, parts: bigint[]) => {
+    const agreed = await approve(tx, 'instalment_plan', staff.finance_director, [
+      [staff.president, 'president'],
+    ]);
+    const plan = one(
+      await tx
+        .insert(s.instalmentPlan)
+        .values({
+          invoiceId,
+          totalMinor: parts.reduce((sum, amount) => sum + amount, 0n),
+          currency,
+          reason: `${label} instalments`,
+          approvalRequestId: agreed.id,
+        })
+        .returning(),
+    );
+    await tx.insert(s.instalment).values(
+      parts.map((amountMinor, index) => ({
+        planId: plan.id,
+        position: index + 1,
+        amountMinor,
+        dueOn: `2025-0${index + 2}-01`,
+      })),
+    );
+    await agreed.decide();
+    await tx
+      .update(s.instalmentPlan)
+      .set({ approvedAt: new Date() })
+      .where(eq(s.instalmentPlan.id, plan.id));
+  };
+
   // One transfer for two people, approved by two others. A second match still waits for one approval.
-  const propose = async (name: string, approvers: [string, Role][], lines: [string, bigint][]) => {
-    const request = await approve(tx, 'payment_match', staff.membership_support, approvers, 2);
+  const evidenceFor = async (name: string, amountMinor: bigint) => {
+    const [file] = await tx
+      .insert(s.storedFile)
+      .values({
+        kind: 'finance_evidence',
+        storageKey: `sample/transfer-${name}`,
+        originalName: 'transfer-slip.pdf',
+        contentType: 'application/pdf',
+        byteSize: 1,
+        sha256: sha256(`transfer ${name}`),
+        uploadedBy: staff.finance_support,
+        scanStatus: 'clean',
+        checkedAt: at('2025-01-16'),
+        releasedType: 'application/pdf',
+        releasedSize: 1,
+        releasedSha256: sha256(`transfer ${name}`),
+      })
+      .returning();
+    return one(
+      await tx
+        .insert(s.transferEvidence)
+        .values({
+          reference: `${label}-EVD-${name}`,
+          kind: 'transfer_slip',
+          fileId: file!.id,
+          payerName: organisation.name,
+          amountMinor,
+          currency,
+          paidOn: '2025-01-15',
+          addedBy: staff.finance_support,
+        })
+        .returning(),
+    ).id;
+  };
+  const propose = async (
+    name: string,
+    approvers: [string, Role][],
+    lines: [string, bigint][],
+    creditMinor: bigint,
+  ) => {
+    const request = await approve(tx, 'payment_match', staff.finance_support, approvers, 2);
     const match = one(
       await tx
         .insert(s.paymentMatch)
@@ -951,10 +1022,17 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
           bankEntryId: entries[name]!,
           currency,
           approvalRequestId: request.id,
+          payerKind: 'organisation',
+          payerName: organisation.name,
+          creditMinor,
           evidence: `${label} evidence`,
         })
         .returning(),
     );
+    const total = lines.reduce((sum, [, amountMinor]) => sum + amountMinor, creditMinor);
+    await tx
+      .insert(s.paymentMatchEvidence)
+      .values({ matchId: match.id, evidenceId: await evidenceFor(name, total) });
     await tx.insert(s.paymentMatchLine).values(
       lines.map(([invoiceId, amountMinor]) => ({
         matchId: match.id,
@@ -970,7 +1048,9 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
     [sponsored, fee],
     [part, 100_000n],
   ];
-  const matchId = await propose('UNCLEAR', board, shares);
+  // The transfer pays a part of one invoice, so that part was agreed first.
+  await arrange(part, [100_000n, 500_000n]);
+  const matchId = await propose('UNCLEAR', board, shares, 900_000n);
   await pay(
     'UNCLEAR',
     {
@@ -1010,7 +1090,18 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
     reason: `${label} renewal`,
     changedAt: new Date(),
   });
-  await propose('WAITING', board.slice(0, 1), [[part, 500_000n]]);
+  await propose('WAITING', board.slice(0, 1), [[part, 500_000n]], 500_000n);
+  await tx.insert(s.transferAssignment).values({
+    bankEntryId: entries.WAITING!,
+    assignedTo: staff.finance_support,
+    assignedBy: staff.finance_director,
+    reason: `${label} assignment`,
+  });
+  await tx.insert(s.bankEntryMark).values({
+    bankEntryId: entries.PAYOUT!,
+    reason: `${label} payout`,
+    markedBy: staff.finance_director,
+  });
 
   const adjust = async (name: string, values: Partial<typeof s.adjustment.$inferInsert>) => {
     const request = await approve(tx, 'adjustment', staff.finance_director, [
@@ -1093,28 +1184,7 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
     .set({ closedAt: new Date() })
     .where(eq(s.exceptionClosure.id, closure.id));
 
-  const agreed = await approve(tx, 'instalment_plan', staff.finance_director, presidentApproves);
-  const plan = one(
-    await tx
-      .insert(s.instalmentPlan)
-      .values({
-        invoiceId: due,
-        totalMinor: fee,
-        currency,
-        reason: `${label} instalments`,
-        approvalRequestId: agreed.id,
-      })
-      .returning(),
-  );
-  await tx.insert(s.instalment).values([
-    { planId: plan.id, position: 1, amountMinor: 600_000n, dueOn: '2025-02-01' },
-    { planId: plan.id, position: 2, amountMinor: 400_000n, dueOn: '2025-03-01' },
-  ]);
-  await agreed.decide();
-  await tx
-    .update(s.instalmentPlan)
-    .set({ approvedAt: new Date() })
-    .where(eq(s.instalmentPlan.id, plan.id));
+  await arrange(due, [600_000n, 400_000n]);
 
   const amounts = { currency, grossMinor: 2n * fee, deductionMinor: 20_000n, netMinor: 1_980_000n };
   const payout = { provider: 'sample_gateway', settledOn: '2025-01-16', ...amounts };

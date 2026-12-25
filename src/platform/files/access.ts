@@ -20,9 +20,11 @@ import {
   memberRequest,
   minutesVersion,
   paymentMatch,
+  paymentMatchEvidence,
   receipt,
   registration,
   storedFile,
+  transferEvidence,
   verifiedCredential,
   verifiedGlobalId,
 } from '../database/schema';
@@ -160,6 +162,31 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
             .where(eq(exceptionClosure.evidenceFileId, id))
         ).map(() => ({ ownerId: null })),
     },
+    {
+      staff: 'transfer:view',
+      find: async (db, id) =>
+        (
+          await db
+            .select({ id: transferEvidence.id })
+            .from(transferEvidence)
+            .where(eq(transferEvidence.fileId, id))
+        ).map(() => ({ ownerId: null })),
+    },
+    {
+      // An approver sees the evidence of a proposal, and no other.
+      staff: 'match_evidence:view',
+      find: async (db, id) =>
+        (
+          await db
+            .select({ id: transferEvidence.id })
+            .from(transferEvidence)
+            .innerJoin(
+              paymentMatchEvidence,
+              eq(paymentMatchEvidence.evidenceId, transferEvidence.id),
+            )
+            .where(eq(transferEvidence.fileId, id))
+        ).map(() => ({ ownerId: null })),
+    },
   ],
   receipt: [
     {
@@ -197,6 +224,18 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
             .select({ id: importBatch.id })
             .from(importBatch)
             .where(eq(importBatch.fileId, id))
+        ).map(() => ({ ownerId: null })),
+    },
+  ],
+  bank_statement: [
+    {
+      staff: 'bank_file:view',
+      find: async (db, id) =>
+        (
+          await db
+            .select({ id: bankStatement.id })
+            .from(bankStatement)
+            .where(eq(bankStatement.fileId, id))
         ).map(() => ({ ownerId: null })),
     },
   ],

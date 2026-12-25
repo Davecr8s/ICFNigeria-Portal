@@ -35,7 +35,7 @@ const day = (offset: number) =>
     new Date(Date.now() + offset * 86_400_000),
   );
 
-/** An invented bank transfer that Finance confirmed. P20 will build the real way in. */
+/** An invented bank transfer that Finance confirmed. The portal itself needs a proposal and two approvals. */
 export async function payInvoice(confirmedBy: string, invoiceId: string, amountMinor: bigint) {
   const name = randomUUID();
   const [statement] = await db

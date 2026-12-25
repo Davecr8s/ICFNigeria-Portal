@@ -33,6 +33,7 @@ export const requestableRoles = [
   'membership_director',
   'membership_support',
   'finance_director',
+  'finance_support',
   'education_director',
   'education_team',
   'vice_president',

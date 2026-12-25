@@ -333,6 +333,9 @@ export const bankStatement = pgTable(
     endsOn: date('ends_on').notNull(),
     openingMinor: money('opening_minor').notNull(),
     closingMinor: money('closing_minor').notNull(),
+    /** Lines in the file, and how many of them an earlier statement of the same account already had. */
+    lines: integer('lines'),
+    alreadyKnown: integer('already_known'),
     importedBy: by('imported_by').notNull(),
     importedAt: instant('imported_at').notNull().defaultNow(),
   },
@@ -379,7 +382,19 @@ export const paymentMatch = pgTable(
     bankEntryId: uuid('bank_entry_id').notNull(),
     currency: currency(),
     approvalRequestId: approval().notNull(),
+    /** A match that was sent back is never edited. The next one gets the next number. */
+    version: integer('version').notNull().default(1),
+    /** Who sent the money, as Finance read it from the evidence. */
+    payerKind: text('payer_kind', { enum: ['person', 'organisation'] }),
+    payerName: text('payer_name'),
+    /** What no invoice takes. Always written down, so that shares and credit equal the transfer (D07). */
+    creditMinor: money('credit_minor')
+      .notNull()
+      .default(sql`0`),
+    /** Why this is not the same money as a line that looks like it. */
+    duplicateNote: text('duplicate_note'),
     evidence: text('evidence').notNull(),
+    /** Before P20 a match had one file here. Now see `payment_match_evidence`. */
     evidenceFileId: uuid('evidence_file_id').references(() => storedFile.id, {
       onDelete: 'restrict',
     }),
@@ -387,6 +402,10 @@ export const paymentMatch = pgTable(
   },
   (t) => [
     unique('payment_match_id_currency').on(t.id, t.currency),
+    unique('payment_match_version').on(t.bankEntryId, t.version),
+    check('payment_match_credit', sql`${t.creditMinor} >= 0`),
+    check('payment_match_payer', sql`num_nonnulls(${t.payerKind}, ${t.payerName}) in (0, 2)`),
+    oneOf('payment_match_payer_kind', t.payerKind, ['person', 'organisation']),
     foreignKey({
       name: 'payment_match_bank_entry_fk',
       columns: [t.bankEntryId, t.currency],
@@ -936,4 +955,101 @@ export const membershipReview = pgTable(
       .where(sql`${t.closedAt} is null`),
     index('membership_review_member_idx').on(t.memberId),
   ],
+);
+
+/** Gives each piece of evidence, and each recorded transfer, its number. */
+export const evidenceNumber = pgSequence('evidence_number');
+export const transferNumber = pgSequence('transfer_number');
+
+export const evidenceSorts = ['transfer_slip', 'payer_letter', 'bank_advice', 'other'] as const;
+
+/**
+ * A document that helps to say whose money a transfer is. Never edited: a better copy replaces it. It never records
+ * money, because only the bank's own line shows that money arrived.
+ */
+export const transferEvidence = pgTable(
+  'transfer_evidence',
+  {
+    id: key(),
+    reference: text('reference').notNull().unique(),
+    kind: text('kind', { enum: evidenceSorts }).notNull(),
+    fileId: file('file_id').notNull().unique(),
+    /** What the document says, as Finance read it. */
+    payerName: text('payer_name').notNull(),
+    amountMinor: money('amount_minor').notNull(),
+    currency: currency(),
+    paidOn: date('paid_on').notNull(),
+    bankReference: text('bank_reference'),
+    note: text('note'),
+    replacesId: uuid('replaces_id')
+      .unique()
+      .references((): AnyPgColumn => transferEvidence.id, { onDelete: 'restrict' }),
+    addedBy: by('added_by').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    oneOf('transfer_evidence_kind', t.kind, evidenceSorts),
+    currencyCheck('transfer_evidence_currency', t.currency),
+    check('transfer_evidence_amount', sql`${t.amountMinor} > 0`),
+  ],
+);
+
+/** The exact evidence behind one version of a match. */
+export const paymentMatchEvidence = pgTable(
+  'payment_match_evidence',
+  {
+    id: key(),
+    matchId: uuid('match_id')
+      .notNull()
+      .references(() => paymentMatch.id, { onDelete: 'restrict' }),
+    evidenceId: uuid('evidence_id')
+      .notNull()
+      .references(() => transferEvidence.id, { onDelete: 'restrict' }),
+  },
+  (t) => [
+    unique('payment_match_evidence_once').on(t.matchId, t.evidenceId),
+    index('payment_match_evidence_idx').on(t.evidenceId),
+  ],
+);
+
+/** Finance says that a line is a payout of the payment provider, so nobody takes it for a member's transfer. */
+export const bankEntryMark = pgTable(
+  'bank_entry_mark',
+  {
+    id: key(),
+    bankEntryId: uuid('bank_entry_id')
+      .notNull()
+      .references(() => bankEntry.id, { onDelete: 'restrict' }),
+    reason: text('reason').notNull(),
+    markedBy: by('marked_by').notNull(),
+    createdAt: createdAt(),
+    endedAt: instant('ended_at'),
+    endedBy: by('ended_by'),
+    endReason: text('end_reason'),
+  },
+  (t) => [
+    uniqueIndex('bank_entry_mark_one_open')
+      .on(t.bankEntryId)
+      .where(sql`${t.endedAt} is null`),
+    check(
+      'bank_entry_mark_end',
+      sql`num_nonnulls(${t.endedAt}, ${t.endedBy}, ${t.endReason}) in (0, 3)`,
+    ),
+  ],
+);
+
+/** Who works on a transfer. The newest row counts, and the older ones are its history. */
+export const transferAssignment = pgTable(
+  'transfer_assignment',
+  {
+    id: key(),
+    bankEntryId: uuid('bank_entry_id')
+      .notNull()
+      .references(() => bankEntry.id, { onDelete: 'restrict' }),
+    assignedTo: by('assigned_to').notNull(),
+    assignedBy: by('assigned_by').notNull(),
+    reason: text('reason').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('transfer_assignment_entry_idx').on(t.bankEntryId, t.createdAt)],
 );

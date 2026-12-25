@@ -32,6 +32,7 @@ describe('parseEnv', () => {
         INVOICES_MODE: 'closed',
         RENEWALS_MODE: 'closed',
         CORRECTIONS_MODE: 'closed',
+        TRANSFERS_MODE: 'closed',
       });
     }
     expect(
@@ -103,6 +104,14 @@ describe('parseEnv', () => {
       expect(() => parseEnv({ ...settings, ...open })).toThrow(
         'CORRECTIONS_MODE: must stay closed',
       );
+  });
+
+  it('keeps bank transfers closed outside this computer, and without invoices', () => {
+    const open = { INVOICES_MODE: 'open', TRANSFERS_MODE: 'open' };
+    expect(parseEnv({ ...base, ...open }).TRANSFERS_MODE).toBe('open');
+    expect(() => parseEnv({ ...base, TRANSFERS_MODE: 'open' })).toThrow('needs INVOICES_MODE');
+    for (const settings of [staging, production])
+      expect(() => parseEnv({ ...settings, ...open })).toThrow('TRANSFERS_MODE: must stay closed');
   });
 
   it('treats an empty public link as not confirmed', () => {

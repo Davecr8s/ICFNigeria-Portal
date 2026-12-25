@@ -150,6 +150,24 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/staff/finance/transfers',
+    label: 'Bank transfers',
+    anyOf: ['transfer:view'],
+    inMenu: false,
+  },
+  {
+    path: '/staff/finance/evidence',
+    label: 'Transfer evidence',
+    anyOf: ['transfer:view'],
+    inMenu: false,
+  },
+  {
+    path: '/staff/finance/statements',
+    label: 'Bank statements',
+    anyOf: ['bank_file:upload'],
+    inMenu: false,
+  },
+  {
     path: '/staff/finance/renewals',
     label: 'Renewal invoices',
     anyOf: ['invoice:issue'],
@@ -165,6 +183,12 @@ export const protectedRoutes = [
     path: '/staff/corrections',
     label: 'Finance approvals',
     anyOf: ['correction:approve'],
+    inMenu: true,
+  },
+  {
+    path: '/staff/transfers',
+    label: 'Transfer approvals',
+    anyOf: ['transfer:approve'],
     inMenu: true,
   },
   { path: '/staff/fees', label: 'Fee approvals', anyOf: ['fee_schedule:approve'], inMenu: true },

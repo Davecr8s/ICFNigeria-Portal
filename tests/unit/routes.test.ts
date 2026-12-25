@@ -88,10 +88,11 @@ describe('menus', () => {
   });
 
   it('offer staff home only when there is a choice to make', () => {
-    expect(menuFor(actor('finance_director')).map(({ href }) => href)).toEqual(['/staff/finance']);
+    expect(menuFor(actor('finance_support')).map(({ href }) => href)).toEqual(['/staff/finance']);
     const both = actor('finance_director', 'secretary');
     expect(staffWorkspaces(both).map(({ path }) => path)).toEqual([
       '/staff/finance',
+      '/staff/transfers',
       '/staff/governance',
       '/staff/access',
     ]);
@@ -107,6 +108,7 @@ it('sends each role to its own area after sign-in', () => {
     membership_director: '/staff',
     membership_support: '/staff',
     finance_director: '/staff',
+    finance_support: '/staff',
     education_director: '/staff',
     education_team: '/staff',
     president: '/staff',

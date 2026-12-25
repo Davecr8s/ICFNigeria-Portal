@@ -6,7 +6,7 @@ import type {
   importResults,
   importSources,
 } from '@/platform/database/schema';
-import { csvLimits, type CsvRow } from './csv';
+import { csvLimits, type CsvRow } from '@/platform/files/csv';
 import { nameKey } from './matches';
 
 export type ImportSource = (typeof importSources)[number];

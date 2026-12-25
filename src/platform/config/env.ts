@@ -42,6 +42,7 @@ const schema = z
     INVOICES_MODE: z.enum(['closed', 'open']).default('closed'),
     RENEWALS_MODE: z.enum(['closed', 'open']).default('closed'),
     CORRECTIONS_MODE: z.enum(['closed', 'open']).default('closed'),
+    TRANSFERS_MODE: z.enum(['closed', 'open']).default('closed'),
     WEBSITE_URL: publicLink,
     JOIN_URL: publicLink,
     RENEW_URL: publicLink,
@@ -105,6 +106,12 @@ const schema = z
       reject('CORRECTIONS_MODE', 'must stay closed until its rules are approved (D07)');
     if (env.CORRECTIONS_MODE === 'open' && env.INVOICES_MODE === 'closed')
       reject('CORRECTIONS_MODE', 'needs INVOICES_MODE to be open');
+
+    // Who proposes and who approves the owner of a bank transfer is a draft.
+    if (deployed && env.TRANSFERS_MODE === 'open')
+      reject('TRANSFERS_MODE', 'must stay closed until its approvers are ratified (D08, D27)');
+    if (env.TRANSFERS_MODE === 'open' && env.INVOICES_MODE === 'closed')
+      reject('TRANSFERS_MODE', 'needs INVOICES_MODE to be open');
 
     // An imported file holds many people's details, so it needs real storage and a real scanner.
     if (deployed && env.IMPORTS_MODE === 'open') {

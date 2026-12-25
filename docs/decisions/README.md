@@ -23,6 +23,7 @@
 | [0019 Starting an online payment](0019-online-payment-attempts.md)                        | Architecture | Accepted for invented data; D07 and D09 open           |
 | [0020 Payment notices and posting](0020-payment-notices-and-posting.md)                   | Architecture | Accepted for invented data; D07 and D09 open           |
 | [0021 Part payments and corrections](0021-part-payments-and-corrections.md)               | Policy       | Accepted for invented data; D07 and D28 open           |
+| [0022 Bank transfers and joint approval](0022-bank-transfers.md)                          | Policy       | Accepted for invented data; D07, D08 and D27 open      |
 
 D22 is partly answered by record 0008, and D10 by record 0013 until the Board confirms it. All other questions, D01 to D29, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from

@@ -6,6 +6,7 @@ import type {
   CycleState,
   EntryKind,
   EvidenceHold,
+  EvidenceSort,
   ExceptionReason,
   FeePurpose,
   FinanceProblem,
@@ -15,6 +16,7 @@ import type {
   PostingHold,
   ScheduleProblem,
   ScheduleState,
+  TransferState,
 } from '@/modules/finance';
 import type { ActivationHold, RenewalHold } from '@/modules/identity';
 import type { Tone } from '@/ui/status';
@@ -247,11 +249,65 @@ export const financeProblems: Record<FinanceProblem, string> = {
     'Instalments and corrections are closed until ICF Nigeria approves its rules (D07).',
   correction_open: 'This payment already has a correction that is not finished.',
   several_invoices:
-    'This payment covers several invoices. Ask for a reversal, or wait until transfers can be split here.',
+    'This payment covers several invoices, so only its credit can go back. For anything else, ask for a reversal of all of it first.',
   too_much: 'That is more than is left of this payment.',
   reference_used: 'That reference was already used for another correction. Check for a duplicate.',
   invalid_file: 'That file cannot be used. Add it again.',
   invalid_day: 'Give the day it happened: not before the payment, and not in the future.',
   invalid_parts:
     'The parts must add up to the balance exactly, in date order, with the first day today or later.',
+  transfers_closed:
+    'Bank transfers are closed until ICF Nigeria ratifies who proposes and who approves (D08, D27).',
+  unreadable_statement: 'The file cannot be read as a table. Save it again as "CSV UTF-8".',
+  statement_headings:
+    'The first row must hold exactly these headings: Date, Description, Reference, Money in, Money out.',
+  statement_row:
+    'One row is not clear, so nothing was added. It needs a day, a description, and an amount in or out, not both.',
+  statement_days:
+    'The days do not fit. Every line must be inside the period, and the last day must be over.',
+  statement_balance:
+    'The opening balance and the lines do not lead to the closing balance, so nothing was added.',
+  statement_conflict:
+    'An earlier statement of this account has other lines for the same day, so nothing was added. Find out which file is right.',
+  same_statement: 'This exact file was already added.',
+  nothing_new: 'Every line in this file was already added.',
+  file_not_ready: 'A file is still being checked, or cannot be opened. Try again in a minute.',
+  same_evidence: 'This exact document already has a number. Use that one.',
+  evidence_changed: 'A piece of evidence was replaced by a newer version. Use the newest one.',
+  evidence_needed: 'Choose at least one piece of evidence.',
+  invalid_person: 'That person does not prepare transfers.',
+  assigned_elsewhere: 'This transfer was given to somebody else.',
+  online_payment:
+    'The bank text names an online payment, so this money is already followed there. It cannot be matched again.',
+  lookalike:
+    'Another bank line looks the same. Say why this is not the same money before you go on.',
+  unbalanced: 'The shares and the credit must equal the transfer exactly.',
+  invoice_not_open: 'An invoice does not exist or was cancelled.',
+  share_too_much: 'A share is more than its invoice owes today.',
+  part_not_agreed:
+    'A share is less than its invoice owes, and no instalments were approved for that invoice.',
+  already_decided: 'You or your office already decided on this. Another person must do the rest.',
+  out_of_date:
+    'An invoice changed since this was proposed, so nothing was recorded. The proposal went back to Finance.',
+};
+
+export const transferStateNames: Record<TransferState, string> = {
+  unallocated: 'Unallocated',
+  returned: 'Unallocated, sent back',
+  waiting: 'Waiting for approval',
+  recorded: 'Recorded',
+  payout: 'Provider payout',
+};
+export const transferStateTones: Record<TransferState, Tone> = {
+  unallocated: 'warning',
+  returned: 'warning',
+  waiting: 'info',
+  recorded: 'success',
+  payout: 'neutral',
+};
+export const evidenceSortNames: Record<EvidenceSort, string> = {
+  transfer_slip: 'Transfer slip',
+  payer_letter: 'Letter or email from the payer',
+  bank_advice: 'Advice from the bank',
+  other: 'Something else',
 };

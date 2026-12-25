@@ -124,7 +124,7 @@ export async function postPayment(
 }
 
 /** Puts money on an invoice, with a receipt number. */
-async function applyShare(
+export async function applyShare(
   tx: Transaction,
   paymentId: string,
   invoiceId: string,

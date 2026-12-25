@@ -50,7 +50,13 @@ export {
 } from './notices';
 export { FinanceError, type FinanceProblem } from './errors';
 export { formatMoney, parseAmount } from './money';
-export { correctionsOpen, invoicesOpen, paymentOnItsWay, renewalsOpen } from './shared';
+export {
+  correctionsOpen,
+  invoicesOpen,
+  paymentOnItsWay,
+  renewalsOpen,
+  transfersOpen,
+} from './shared';
 export { chooseTier, type FeePurpose, type ScheduleProblem } from './fee-rules';
 export {
   addFee,
@@ -178,3 +184,39 @@ export {
   type LedgerEntry,
   type RecordedPayment,
 } from './ledger';
+export {
+  discardStatementFile,
+  importStatement,
+  listStatementFiles,
+  listStatements,
+  statementHeadings,
+} from './statements';
+export type { TransferState } from './bank-lines';
+export {
+  addEvidence,
+  assignTransfer,
+  countTransfersToAllocate,
+  getTransfer,
+  listEvidence,
+  listPreparers,
+  listTransfers,
+  markPayout,
+  transferFilters,
+  transferPageSize,
+  unmarkPayout,
+  type EvidenceItem,
+  type EvidenceSort,
+  type TransferView,
+} from './transfers';
+export {
+  countWaitingMatches,
+  decideMatch,
+  findOpenInvoices,
+  listWaitingMatches,
+  mostShares,
+  openInvoicesFor,
+  proposeMatch,
+  withdrawMatch,
+  type MatchView,
+  type OpenInvoice,
+} from './matches';

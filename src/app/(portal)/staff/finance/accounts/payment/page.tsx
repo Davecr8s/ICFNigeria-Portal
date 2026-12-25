@@ -77,7 +77,15 @@ function Payment({ item, ask }: { item: RecordedPayment; ask: CorrectionKind | u
           <Fact label="Paid">{formatDate(item.paidAt)}</Fact>
           <Fact label="For">{item.beneficiary ?? 'Several people'}</Fact>
           <Fact label="Paid by">{item.payer ?? 'Not recorded'}</Fact>
-          <Fact label="Way">{item.isOnline ? 'Online' : 'Bank transfer'}</Fact>
+          <Fact label="Way">
+            {item.isOnline || !item.transferId ? (
+              'Online'
+            ) : (
+              <Link href={`/staff/finance/transfers?item=${item.transferId}`} className={link}>
+                Bank transfer
+              </Link>
+            )}
+          </Fact>
           <Fact label="Recorded">
             {formatTime(item.recordedAt)}
             {item.recordedBy ? ` by ${item.recordedBy}` : ', by the portal'}

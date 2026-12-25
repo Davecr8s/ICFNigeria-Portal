@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { csvLimits, readCsv, writeCsv } from '@/modules/membership/csv';
+import { csvLimits, readCsv, writeCsv } from '@/platform/files/csv';
 import {
   choicesFor,
   guessColumn,

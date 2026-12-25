@@ -8,11 +8,14 @@ import {
   exceptionClosure,
   member,
   storedFile,
+  transferEvidence,
   type approvalKinds,
 } from '@/platform/database/schema';
 import { queueMessage } from '@/platform/messages/queue';
 import { getActiveRoles, holdersOf } from '@/platform/permissions/active-roles';
+import type { MessageKindName } from '@/platform/messages/kinds';
 import type { Actor } from '@/platform/permissions/policy';
+import type { Role } from '@/platform/permissions/roles';
 import { FinanceError } from './errors';
 
 /** DRAFT until D07 names the approver. The database makes sure that it is another person. */
@@ -34,19 +37,19 @@ export async function openRequest(
   kind: (typeof approvalKinds)[number],
   reason: string,
   about: readonly [type: string, id: string],
+  /** One approval of each. */
+  approvers: readonly Role[] = [approver],
+  message: MessageKindName = 'finance.approval_waiting',
 ): Promise<string> {
   const [request] = await tx
     .insert(approvalRequest)
-    .values({ kind, requiredApprovals: 1, requestedBy: actor.userId, reason })
+    .values({ kind, requiredApprovals: approvers.length, requestedBy: actor.userId, reason })
     .returning({ id: approvalRequest.id });
-  for (const person of await holdersOf(tx, approver))
-    if (person !== actor.userId)
-      await queueMessage(tx, {
-        kind: 'finance.approval_waiting',
-        to: person,
-        about,
-        key: request!.id,
-      });
+  const people = new Set<string>();
+  for (const role of approvers) for (const person of await holdersOf(tx, role)) people.add(person);
+  people.delete(actor.userId);
+  for (const person of people)
+    await queueMessage(tx, { kind: message, to: person, about, key: request!.id });
   return request!.id;
 }
 
@@ -79,23 +82,25 @@ export async function decideRequest(
   id: string,
   { decision, reason }: { decision: 'approved' | 'returned'; reason: string },
   about: readonly [type: string, id: string],
+  as: Role = approver,
+  message: MessageKindName = 'finance.approval_decided',
 ) {
   const request = await lockOpen(tx, id);
-  if (!(await getActiveRoles(tx, actor.userId)).includes(approver))
-    throw new FinanceError('not_allowed');
+  if (!(await getActiveRoles(tx, actor.userId)).includes(as)) throw new FinanceError('not_allowed');
   if (request.requestedBy === actor.userId) throw new FinanceError('own_request');
   await tx.insert(approvalDecision).values({
     requestId: id,
     decidedBy: actor.userId,
-    actingRole: approver,
+    actingRole: as,
     decision,
     reason,
   });
   await queueMessage(tx, {
-    kind: 'finance.approval_decided',
+    kind: message,
     to: request.requestedBy,
     about,
-    key: id,
+    // Two people may decide on one request, and each decision is news.
+    key: `${id}:${as}`,
   });
 }
 
@@ -127,7 +132,9 @@ export async function checkFile(tx: Transaction, actor: Actor, id: string | unde
     (await tx.$count(
       adjustment,
       sql`${adjustment.evidenceFileId} = ${id} or ${adjustment.executedFileId} = ${id}`,
-    )) + (await tx.$count(exceptionClosure, eq(exceptionClosure.evidenceFileId, id)));
+    )) +
+    (await tx.$count(exceptionClosure, eq(exceptionClosure.evidenceFileId, id))) +
+    (await tx.$count(transferEvidence, eq(transferEvidence.fileId, id)));
   if (!file || used) throw new FinanceError('invalid_file');
   return file.id;
 }

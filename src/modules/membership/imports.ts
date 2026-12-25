@@ -40,7 +40,7 @@ import {
 } from '@/platform/permissions/policy';
 import { createStorage, type PrivateStorage } from '@/platform/storage/storage';
 import { membershipTeam, newReference, versionOf } from './applications';
-import { readCsv, tidy, writeCsv } from './csv';
+import { readCsv, tidy, writeCsv } from '@/platform/files/csv';
 import {
   choicesFor,
   globalKey,

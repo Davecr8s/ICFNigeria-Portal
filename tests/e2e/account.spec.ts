@@ -36,7 +36,7 @@ test('staff set up two-step verification, then sign in with a code or a backup c
   const codes = await page.getByRole('status').getByRole('listitem').allInnerTexts();
   expect(codes).toHaveLength(10);
   await page.getByRole('link', { name: 'I have saved my backup codes' }).click();
-  await expect(page).toHaveURL(/\/staff\/finance$/);
+  await expect(page).toHaveURL(/\/staff$/);
 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await fillSignIn(page, email);
@@ -45,14 +45,14 @@ test('staff set up two-step verification, then sign in with a code or a backup c
   await expect(page.getByRole('alert').filter({ hasText: 'not right' })).toBeVisible();
   await page.getByLabel('Code from your authenticator app').fill(totp(uri, 1));
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page).toHaveURL(/\/staff\/finance$/);
+  await expect(page).toHaveURL(/\/staff$/);
 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await fillSignIn(page, email);
   await page.getByRole('button', { name: 'Use a backup code instead' }).click();
   await page.getByLabel('Backup code').fill(codes[0]!);
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page).toHaveURL(/\/staff\/finance$/);
+  await expect(page).toHaveURL(/\/staff$/);
 });
 
 test('a forgotten password is replaced by email link, once', async ({ page }) => {
@@ -274,6 +274,7 @@ test('staging and production refuse a database that holds test accounts', () => 
         INVOICES_MODE: 'closed',
         RENEWALS_MODE: 'closed',
         CORRECTIONS_MODE: 'closed',
+        TRANSFERS_MODE: 'closed',
         MEMBERSHIP_ALERT_EMAIL: '',
       },
       encoding: 'utf8',

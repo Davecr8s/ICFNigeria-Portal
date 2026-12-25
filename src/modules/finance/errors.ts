@@ -28,11 +28,38 @@ export type FinanceProblem =
   | 'reference_used'
   | 'invalid_file'
   | 'invalid_day'
-  | 'invalid_parts';
+  | 'invalid_parts'
+  | 'transfers_closed'
+  | 'unreadable_statement'
+  | 'statement_headings'
+  | 'statement_row'
+  | 'statement_days'
+  | 'statement_balance'
+  | 'statement_conflict'
+  | 'same_statement'
+  | 'nothing_new'
+  | 'file_not_ready'
+  | 'same_evidence'
+  | 'evidence_changed'
+  | 'evidence_needed'
+  | 'invalid_person'
+  | 'assigned_elsewhere'
+  | 'online_payment'
+  | 'lookalike'
+  | 'unbalanced'
+  | 'invoice_not_open'
+  | 'share_too_much'
+  | 'part_not_agreed'
+  | 'already_decided'
+  | 'out_of_date';
 
 /** A refusal with a stable name, so that screens and tests do not depend on wording. */
 export class FinanceError extends Error {
-  constructor(readonly code: FinanceProblem) {
+  constructor(
+    readonly code: FinanceProblem,
+    /** Which row, day, document or invoice. Shown to staff, never logged. */
+    readonly detail?: string,
+  ) {
     super(code);
   }
 }

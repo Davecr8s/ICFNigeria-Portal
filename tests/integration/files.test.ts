@@ -66,10 +66,11 @@ describe('adding a file', () => {
       credential: ['applicant', 'member', 'membership_director', 'membership_support'],
       headshot: ['applicant', 'member'],
       minutes: ['secretary'],
-      finance_evidence: ['finance_director'],
+      finance_evidence: ['finance_director', 'finance_support'],
       receipt: [],
       certificate: [],
       import_source: ['membership_director', 'membership_support'],
+      bank_statement: ['finance_director', 'finance_support'],
     };
     for (const kind of fileKinds)
       for (const role of roles) {
@@ -306,7 +307,7 @@ describe('opening a file', () => {
       'a bank statement',
       'finance_evidence',
       `insert into bank_statement (file_sha256, file_id, account_label, currency, starts_on, ends_on, opening_minor, closing_minor, imported_by) values (repeat('1', 64), '$file', 'x', 'NGN', '2025-01-01', '2025-01-02', 0, 0, ${idOf('finance_director')})`,
-      ['finance_director'],
+      ['finance_director', 'finance_support'],
     ],
     [
       'a receipt',

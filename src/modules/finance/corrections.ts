@@ -151,7 +151,7 @@ export async function requestCorrection(db: Database, actor: Actor, raw: unknown
       if (amountMinor <= 0n) throw new FinanceError('not_open');
       if (amountMinor > balance.allocatedMinor + balance.creditMinor)
         throw new FinanceError('too_much');
-      // One transfer for several people can only be split by its approved match (P20).
+      // A part of a transfer for several people cannot go back: which invoice it leaves was never agreed.
       if (data.kind !== 'reversal' && amountMinor > balance.creditMinor && shares.length > 1)
         throw new FinanceError('several_invoices');
       const happened =

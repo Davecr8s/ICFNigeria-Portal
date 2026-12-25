@@ -289,6 +289,7 @@ export async function getRecordedPayment(db: Database, actor: Actor, reference: 
       memberUserId: member.userId,
       beneficiary: member.fullName,
       isOnline: sql<boolean>`${payment.attemptId} is not null`,
+      transferId: payment.bankEntryId,
       recordedBy: sql<
         string | null
       >`(select u.name from "user" u where u.id = ${payment.recordedBy})`,

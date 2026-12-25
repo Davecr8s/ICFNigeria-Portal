@@ -50,6 +50,8 @@ export async function newFile(
   uploadedBy: string,
   state: 'clean' | 'pending' | 'rejected' = 'clean',
   kind: 'credential' | 'headshot' | 'finance_evidence' = 'credential',
+  // Give each file its own where a test cares whether two are the same.
+  sha256 = '0'.repeat(64),
 ) {
   const id = randomUUID();
   await db.insert(storedFile).values({
@@ -59,7 +61,7 @@ export async function newFile(
     originalName: 'credential.pdf',
     contentType: 'application/pdf',
     byteSize: 1,
-    sha256: '0'.repeat(64),
+    sha256,
     uploadedBy,
     scanStatus: state,
     ...(state !== 'pending' && { checkedAt: new Date() }),
@@ -67,7 +69,7 @@ export async function newFile(
     ...(state === 'clean' && {
       releasedType: 'application/pdf',
       releasedSize: 1,
-      releasedSha256: '0'.repeat(64),
+      releasedSha256: sha256,
     }),
   });
   return id;

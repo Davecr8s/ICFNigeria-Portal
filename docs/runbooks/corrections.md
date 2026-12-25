@@ -30,7 +30,7 @@ payment provider, and records it here afterwards.
 - "Already has a correction that is not finished": finish or stop that one first.
 - "More than is left": part of the payment already went back.
 - "Reference was already used": probably a duplicate. Compare both before you go on.
-- "Several invoices": one transfer paid for several people. It can only be reversed as a whole until P20.
+- "Several invoices": one transfer paid for several people. It can only be reversed as a whole, or refunded from its credit.
 
 ## After dues went back
 

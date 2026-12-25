@@ -109,7 +109,7 @@ describe('sample data', () => {
     const held = await db
       .selectDistinct({ role: schema.roleAssignment.role })
       .from(schema.roleAssignment);
-    expect(held.length).toBe(12);
+    expect(held.length).toBe(13);
   });
 
   it('gives each invoice its calculated billing status', async () => {
@@ -179,7 +179,7 @@ describe('structure', () => {
         'approval_decision',
       ]),
     );
-    expect(fixed.length).toBe(34);
+    expect(fixed.length).toBe(37);
   });
 
   it('protects history from the owner role too', async () => {

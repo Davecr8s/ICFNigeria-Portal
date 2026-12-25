@@ -52,6 +52,7 @@ CI has never run because there is no hosted repository.
 | App errors                                       | Unusual rise           | Compare with the latest release                                   |
 | Payments and notices that need checking          | Any                    | Follow the [payment notices runbook](runbooks/payment-notices.md) |
 | Approved refunds not recorded, or money to check | Older than a few days  | Follow the [corrections runbook](runbooks/corrections.md)         |
+| Transfers unallocated, or waiting for approval   | Older than a few days  | Follow the [bank transfers runbook](runbooks/bank-transfers.md)   |
 | Backup                                           | Missing or failed      | Run again the same day                                            |
 | Disk, memory, certificate expiry                 | 80% used; 21 days left | Extend or renew                                                   |
 

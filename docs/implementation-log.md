@@ -2,6 +2,51 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 25 December 2026: P20 bank transfers and joint approval
+
+**Done:** Finance adds a bank statement as a CSV file, and every line of incoming money starts as unallocated. A proposed new role, Finance support, adds evidence
+with its own number and proposes whose money a transfer is: payer, invoices, exact shares, evidence and reason. The Finance Director and the President each
+approve the same version, and the second approval records the payment, every share and the receipt numbers together. One company can pay for several members.
+A proposal that is sent back needs a new version and both approvals again. The Finance Director can give a transfer to somebody or mark it as a payout of the
+payment provider. The portal never matches anything by itself. See [decision 22](decisions/0022-bank-transfers.md) and the
+[runbook](runbooks/bank-transfers.md). Added migration `0016`, the setting `TRANSFERS_MODE`, five permissions and one role. No new package.
+
+**Every rule here is a draft until D08 and D27,** so staging and production refuse to start with it switched on. No bank was contacted and no real statement was used.
+
+**Verified on this computer (parts of UAT-FIN-08, UAT-FIN-04 and UAT-FIN-06, developer checks only, invented data):** format, lint, type check, 457 unit
+tests (29 new), 582 database tests (67 new), 113 browser tests (2 new) and build. The dependency audit found 0 vulnerabilities. Covered:
+
+- A company paying for one and for three members, an unclear reference, and a transfer that nobody can identify, which stays unallocated.
+- Shares too low, too high, repeated, empty, above the balance, in another currency, for an unknown or cancelled invoice, or for a part that nobody approved.
+- The same statement twice, overlapping ones, three at once, a covered day that reads differently, and lines that look the same.
+- One person with both roles, the proposer, a beneficiary, a role taken away, an old password check, and evidence replaced or removed after the first approval.
+- Both approvers at once, one approver twice at once, two transfers for one invoice, and an online payment before, during and after approval: recorded once at most.
+- Every role against every new function, page and file; the database refusing the same things when the portal is bypassed; and the setting switched off.
+
+An axe scan of 14 screens at 390, 768 and 1440 pixels found no violations. Screenshots are in `docs/evidence/p20`.
+
+**Upgrade from P19, rehearsed:** no existing record changed. Of P19's 515 database tests, 510 passed on the new tables. Four expect the older roles and table
+count. One needs a setup step that the rehearsal leaves out. For 214 of them the sample match first had to be given evidence, which is now compulsory. The local
+development database was then upgraded with every existing record unchanged.
+
+**Tests changed on purpose:** counts of roles and protected tables; who may add and open financial files; the Finance Director now lands on staff home, because
+that office has two work areas; and the check that a deployed portal refuses test accounts closes the new setting first. The check that no code can send money
+reads its files side by side, because it ran out of time in one full run. In one browser run the check of deployed settings also ran out of time, while the
+database upgrade ran beside it. The unit check of
+module boundaries did the same once beside lint and type check. Both passed alone, and both full runs were then repeated by themselves and passed.
+
+**Not verified:** a real statement from ICF Nigeria's bank, any real provider, a delivered email, any server, CI on GitHub, screen readers, a real phone, and
+browsers other than Chromium. Going back to P19 was not rehearsed. No acceptance test has been run.
+
+**Limits:** three different people are needed, and there is no stand-in, so a transfer for the Finance Director's or President's own dues cannot be approved. One
+statement layout, in naira only, and gaps between statements are not reported. A wrong match can only be reversed as a whole or refunded from its credit. The database
+itself still accepts a bank payment without a proposal when its line never had one; no code in the portal can make one. No receipt document and no reconciliation (P21).
+
+**Decisions needed:** **D01 before 1 January 2027.** D08: ratify both approvers and name stand-ins. D27: who proposes, and whether Finance support is right. D09: a
+sample statement with personal details removed. D15: the role list. D07: extra money and parts.
+
+**Suggested next step:** P21, receipts and reconciliation. Its bank and settlement part waits for the samples in D09.
+
 ## 25 December 2026: P19 part payments, extra money and corrections
 
 **Done:** Exact balances for part payments, with instalments only after the President approves them for one invoice. One list of money and notices that

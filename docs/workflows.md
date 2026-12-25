@@ -83,10 +83,8 @@ flowchart TD
   B -->|Bank transfer| S{Finance sees it on the bank record?}
   S -->|Not yet| U[Waits. Nothing posted]
   U --> S
-  S -->|Yes| F{Clear reference, beneficiary and purpose?}
-  F -->|No| Q[Unmatched queue. Nothing posted]
-  F -->|Yes| E
-  Q --> G[Finance gathers evidence and proposes a match]
+  S -->|Yes| Q[Unallocated list. Nothing posted]
+  Q --> G[Finance support gathers evidence and proposes a match]
   G --> H{Finance Director and President both approve? D08 and D27}
   H -->|No| Q
   H -->|Yes| E
@@ -103,6 +101,8 @@ flowchart TD
   [decision 19](decisions/0019-online-payment-attempts.md) and [decision 20](decisions/0020-payment-notices-and-posting.md).
 - Built in P19, as a draft until D07: instalments, extra money, refunds, chargebacks and reversals. Finance asks, the President approves, and a refund is
   made outside the portal before Finance records it. See [decision 21](decisions/0021-part-payments-and-corrections.md).
+- Built in P20, as a draft until D08 and D27: bank statements, evidence and joint approval of every transfer, also of one that looks clear. See
+  [decision 22](decisions/0022-bank-transfers.md).
 - A receipt confirms a verified payment. "Settled" separately confirms the money reached the bank.
 - Joint approval settles only who a transfer is for. It cannot override a failed gateway payment or replace the bank check.
 - Refunds, chargebacks and reversals are new entries linked to the original, approved under rule D07. Nothing is edited or

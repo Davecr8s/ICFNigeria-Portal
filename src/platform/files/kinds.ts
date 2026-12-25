@@ -9,6 +9,7 @@ export const fileKinds = [
   'receipt',
   'certificate',
   'import_source',
+  'bank_statement',
 ] as const;
 export type FileKind = (typeof fileKinds)[number];
 
@@ -80,6 +81,13 @@ export const kindRules: Readonly<Record<FileKind, KindRule>> = {
     types: ['text/csv'],
     hint: 'In Excel, choose Save As, then "CSV UTF-8".',
     upload: 'import:prepare',
+  },
+  bank_statement: {
+    label: 'Bank statement',
+    maxBytes: 5 * megabyte,
+    types: ['text/csv'],
+    hint: 'With the headings Date, Description, Reference, Money in and Money out.',
+    upload: 'bank_file:upload',
   },
 };
 export const largestFile = Math.max(...fileKinds.map((kind) => kindRules[kind].maxBytes));

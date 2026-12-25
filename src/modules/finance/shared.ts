@@ -23,6 +23,9 @@ export const renewalsOpen = () => invoicesOpen() && getEnv().RENEWALS_MODE === '
 /** Instalments, extra money, refunds, chargebacks and reversals. DRAFT rules until D07. */
 export const correctionsOpen = () => invoicesOpen() && getEnv().CORRECTIONS_MODE === 'open';
 
+/** Bank transfers and who approves them. DRAFT rules until D08 and D27. */
+export const transfersOpen = () => invoicesOpen() && getEnv().TRANSFERS_MODE === 'open';
+
 /** The day in Lagos. A fee, a due date and a term are days there, not in UTC. */
 export const today = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date());

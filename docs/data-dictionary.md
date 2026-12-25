@@ -650,14 +650,15 @@ Notices from a payment provider, kept so a repeat is recognised. The notice itse
 
 ### `bank_statement`
 
-One imported file. The same file is refused twice. Serves FIN-11.
+One imported file. The same file is refused twice. Serves FIN-08, FIN-11.
 
-| Column                                                   | Meaning                                      |
-| -------------------------------------------------------- | -------------------------------------------- |
-| `id`, `file_sha256`, `file_id`                           | Key, fingerprint and file                    |
-| `account_label`, `currency`                              | Which account. Never the full account number |
-| `starts_on`, `ends_on`, `opening_minor`, `closing_minor` | Period and balances                          |
-| `imported_by`, `imported_at`                             | Who and when                                 |
+| Column                                                   | Meaning                                                          |
+| -------------------------------------------------------- | ---------------------------------------------------------------- |
+| `id`, `file_sha256`, `file_id`                           | Key, fingerprint and file                                        |
+| `account_label`, `currency`                              | Which account. Never the full account number                     |
+| `starts_on`, `ends_on`, `opening_minor`, `closing_minor` | Period and balances. The lines must lead from one to the other   |
+| `lines`, `already_known`                                 | Lines in the file, and how many an earlier statement already had |
+| `imported_by`, `imported_at`                             | Who and when                                                     |
 
 ### `bank_entry`
 
@@ -672,13 +673,57 @@ One statement line exactly as reported. Append-only. Serves FIN-11, FIN-13.
 
 ### `payment_match`
 
-The proposed owner of an unclear transfer. Nothing is posted until two people approve. Serves FIN-08.
+One version of the proposed owner of a transfer. Append-only. Nothing is posted until two people approve this version. A new version starts with no approval. Serves FIN-08.
 
-| Column                                       | Meaning                                |
-| -------------------------------------------- | -------------------------------------- |
-| `id`, `bank_entry_id`, `currency`            | Keys                                   |
-| `approval_request_id`                        | The joint approval                     |
-| `evidence`, `evidence_file_id`, `created_at` | **P** Why this is believed to be right |
+| Column                            | Meaning                                                                        |
+| --------------------------------- | ------------------------------------------------------------------------------ |
+| `id`, `bank_entry_id`, `currency` | Keys                                                                           |
+| `approval_request_id`             | The joint approval                                                             |
+| `version`                         | 1, 2, 3 for each transfer                                                      |
+| `payer_kind`, `payer_name`        | **P** Who sent the money, as the evidence shows it                             |
+| `credit_minor`                    | What no invoice takes. Shares and credit equal the transfer (D07)              |
+| `duplicate_note`                  | Why this is not the same money as a similar line. Compulsory when there is one |
+| `evidence`, `created_at`          | **P** How the evidence shows it                                                |
+| `evidence_file_id`                | Not used since P20. See `payment_match_evidence`                               |
+
+### `payment_match_evidence`
+
+The exact documents behind one version. Append-only. Serves FIN-08.
+
+| Column                          | Meaning                                   |
+| ------------------------------- | ----------------------------------------- |
+| `id`, `match_id`, `evidence_id` | Keys. Each document once for each version |
+
+### `transfer_evidence`
+
+A document that helps to say whose money a transfer is. Append-only. It never records money. Serves FIN-08.
+
+| Column                                                                        | Meaning                                                         |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `id`, `reference`                                                             | Key and its own number, such as EVD-000001                      |
+| `kind`, `file_id`                                                             | transfer_slip, payer_letter, bank_advice or other, and the file |
+| `payer_name`, `amount_minor`, `currency`, `paid_on`, `bank_reference`, `note` | **P** What the document says, as Finance read it                |
+| `replaces_id`                                                                 | The earlier document that this one replaces, once               |
+| `added_by`, `created_at`                                                      | Who and when                                                    |
+
+### `bank_entry_mark`
+
+Finance says that a line is a payout of the payment provider, so nobody can match it to a member. Serves FIN-08, FIN-11.
+
+| Column                               | Meaning                                    |
+| ------------------------------------ | ------------------------------------------ |
+| `id`, `bank_entry_id`                | Keys. One open mark for each line          |
+| `reason`, `marked_by`, `created_at`  | Why, who and when                          |
+| `ended_at`, `ended_by`, `end_reason` | Filled in together when the mark is undone |
+
+### `transfer_assignment`
+
+Who works on a transfer. Append-only: the newest row counts. Serves FIN-08.
+
+| Column                                               | Meaning                    |
+| ---------------------------------------------------- | -------------------------- |
+| `id`, `bank_entry_id`                                | Keys                       |
+| `assigned_to`, `assigned_by`, `reason`, `created_at` | Who, by whom, why and when |
 
 ### `payment_match_line`
 

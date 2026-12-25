@@ -157,12 +157,14 @@ it('keeps every period undecided until the privacy lead signs off', () => {
   expect(Object.values(keepDays).every((days) => days === null)).toBe(true);
 });
 
-it('accepts only documents and pictures, up to ten megabytes, and text only for imports', () => {
+it('accepts only documents and pictures, up to ten megabytes, and text only for imports and bank statements', () => {
   for (const kind of fileKinds) {
     expect(kindRules[kind].maxBytes).toBeLessThanOrEqual(10 * 1024 * 1024);
     for (const type of kindRules[kind].types)
       expect(
-        kind === 'import_source' ? ['text/csv'] : ['application/pdf', 'image/jpeg', 'image/png'],
+        kind === 'import_source' || kind === 'bank_statement'
+          ? ['text/csv']
+          : ['application/pdf', 'image/jpeg', 'image/png'],
       ).toContain(type);
   }
 });
