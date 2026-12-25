@@ -44,22 +44,26 @@ export {
   cancelImport,
   createImportRun,
   decideRow,
+  explainDifference,
   exportImport,
   getImport,
   ImportError,
   importFilters,
   importPageSize,
+  historyOpen,
   importsOpen,
   importSourceNames,
   importStatusNames,
   listImports,
   matchColumns,
   rowLists,
+  sourcesFor,
   startImport,
   type ImportOutcome,
   type ImportProblem,
   type RowList,
 } from './imports';
+export { getEarlierRecords, getRegister, type Register } from './earlier';
 export { globalKey } from './import-rows';
 export { compare as compareIdentities, type Known } from './matches';
 export { writeCsv } from '@/platform/files/csv';

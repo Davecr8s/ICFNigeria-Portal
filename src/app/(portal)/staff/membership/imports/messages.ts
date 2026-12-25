@@ -11,7 +11,7 @@ export const importMessages: Record<ImportProblem, string> = {
     'The file cannot be read as a table. Cancel this import and send a corrected file.',
   same_file: 'This exact file is already here',
   columns_needed:
-    'Choose a different column for each required field. An end date also needs the order of day and month.',
+    'Choose a different column for each required field. A date needs the order of day and month, and money needs a currency.',
   not_open: 'This step is no longer possible. Reload the page.',
   changed: 'Someone else changed this import. Reload the page to see the latest version.',
   own_file: 'You uploaded this file, so someone else must decide.',
@@ -21,6 +21,17 @@ export const importMessages: Record<ImportProblem, string> = {
     'Real members can be added only in the authorised migration. Nothing was changed.',
   out_of_date:
     'Member records have changed since this check. Run the check again, then review it. Nothing was changed.',
+  totals_needed:
+    'Enter how many rows the source has and their total, for at least one currency. Use digits, such as 25,000.50.',
+  later_step:
+    'The January register is only compared for now. A later step adds it to the portal. Nothing was changed.',
+  difference_unexplained:
+    'The stated totals and what goes in do not agree. Explain the difference first. Nothing was changed.',
+  nothing_to_explain: 'There is no difference to explain. Reload the page.',
+  own_record:
+    'This file has a row about you, so someone else must approve it. Nothing was changed.',
+  same_payment_twice:
+    'A row repeats a payment or a balance that the same member already has. Leave it out. Nothing was changed.',
   same_member_twice:
     'Two rows are set to change the same member. Leave one of them out. Nothing was changed.',
 };
@@ -63,6 +74,59 @@ export const rowWords: Record<string, string> = {
   same_date_differs: 'We already hold a different status for the same date',
   now_unclear: 'The report is unclear, but our record is not',
   newer_known: 'We already hold a newer finding',
+  bad_phone:
+    'The phone number is not valid. It needs its country code, or a Nigerian mobile number',
+  bad_amount: 'The amount is not a plain amount, such as 25,000.50',
+  bad_currency: 'The currency is not a three-letter code, such as NGN',
+  after_file_date: 'The date is later than the date of the file',
+  repeated_reference: 'This reference appears more than once in the file',
+  // Waiting, because something is missing. Nobody fills it in here.
+  no_reference: 'No reference',
+  no_amount: 'No amount',
+  no_date: 'No date',
+  no_currency: 'No currency',
+  not_confirmed: 'Nobody from Membership is named as having confirmed it',
+  nobody_found: 'Nobody in the portal has this ID, name or email',
+  chapter_id_not_known: 'No member has this Chapter ID',
+  has_account: 'This member signs in and keeps their own details',
+  // Conflicts
+  ids_disagree: 'The Chapter ID and the ICF Global ID belong to two different people',
+  phone_differs: 'The phone number differs from our record',
+  reference_differs: 'We already hold this reference with other details',
+  already_recorded: 'The portal has already recorded money with this reference',
+  looks_repeated:
+    'The same member, day and amount as another payment. Correct the source if both are real',
+  balance_differs: 'We already hold a different balance for the same day',
+  second_balance: 'A second balance for the same member and currency',
+  // The January register
+  no_renewals_sheet: 'Add and check the Renewals sheet first, then check this one again',
+  no_payments_sheet: 'Add and check the Payments sheet first, then check this one again',
+  no_such_renewal: 'The Renewals sheet has no such reference',
+  not_on_statement: 'Not yet seen on the bank statement',
+  not_checked: 'Nobody from Finance is named as having checked it',
+  unmatched_not_said: 'The register does not say whether it came from Unmatched',
+  needs_two_approvals: 'It came from Unmatched and needs approval by two different people',
+  repeated_bank_reference: 'Another payment has the same bank reference',
+  receipt_too_early: 'It has a receipt number before it could be counted',
+  receipt_repeated: 'Another payment has the same receipt number',
+  counted_differs: 'The register and the portal disagree about whether it counts',
+  still_open: 'Still open. Settle it before the cutover',
+  refund_requested: 'A refund was asked for. Settle it before the cutover',
+  moved_not_found: 'It was moved to a payment number that the Payments sheet does not have',
+  moved_differs: 'It was moved to a payment with another amount',
+  moved_not_marked: 'The payment it was moved to does not say that it came from Unmatched',
+  // Ready
+  fills_email: 'Adds the email, which is empty now',
+  fills_phone: 'Adds the phone number, which is empty now',
+  fills_global_id: 'Adds the ICF Global ID, as something the person said',
+  fills_credential: 'Adds the credential, as something the person said',
+  earlier_payment: 'A payment from before the portal',
+  opening_balance: 'A balance from before the portal',
+  agrees: 'Agrees with the rest of the register',
+  receipt_kept: 'Its receipt was already issued. The number is kept and no new receipt is made',
+  no_receipt_given: 'The file gives no receipt number',
+  no_receipt_yet: 'No receipt has been issued yet',
+  person_not_settled: 'Who the renewal is for is not settled yet',
   new_person: 'New to the portal. The record starts as Pending',
   now_valid: 'ICF Global status becomes Valid',
   now_expired: 'ICF Global status becomes Expired',
@@ -88,6 +152,9 @@ export const outcomeNames = {
   chapter_id_added: 'Chapter ID added to a known person',
   global_id_linked: 'ICF Global ID linked',
   status_recorded: 'ICF Global status recorded',
+  details_added: 'Empty details filled in',
+  payment_recorded: 'Earlier payments recorded',
+  balance_recorded: 'Opening balances recorded',
   no_change: 'No change',
   left_out: 'Left out',
 } as const;

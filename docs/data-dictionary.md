@@ -161,17 +161,17 @@ Unsent jobs are kept for 14 days and finished ones for a day. After the last att
 
 Details of a private file. The file itself lives in private storage. A file is checked once, and the row is never deleted. Serves SEC-07.
 
-| Column                                              | Meaning                                                                       |
-| --------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `id`, `storage_key`                                 | Key, and the unique place in storage                                          |
-| `kind`                                              | One of the seven kinds. Empty for rows made before P09, which nobody can open |
-| `original_name`                                     | **P** Name when uploaded                                                      |
-| `content_type`, `byte_size`, `sha256`               | Type, size and fingerprint                                                    |
-| `scan_status`                                       | pending, clean or rejected                                                    |
-| `uploaded_by`, `created_at`                         | Who and when                                                                  |
-| `checked_at`, `refusal`                             | When it was checked, and why it was refused                                   |
-| `released_type`, `released_size`, `released_sha256` | The file people can open. A redrawn headshot differs from the upload          |
-| `removed_at`, `remove_reason`                       | The file was refused, or removed for a reason given. This row stays           |
+| Column                                              | Meaning                                                                     |
+| --------------------------------------------------- | --------------------------------------------------------------------------- |
+| `id`, `storage_key`                                 | Key, and the unique place in storage                                        |
+| `kind`                                              | One of the ten kinds. Empty for rows made before P09, which nobody can open |
+| `original_name`                                     | **P** Name when uploaded                                                    |
+| `content_type`, `byte_size`, `sha256`               | Type, size and fingerprint                                                  |
+| `scan_status`                                       | pending, clean or rejected                                                  |
+| `uploaded_by`, `created_at`                         | Who and when                                                                |
+| `checked_at`, `refusal`                             | When it was checked, and why it was refused                                 |
+| `released_type`, `released_size`, `released_sha256` | The file people can open. A redrawn headshot differs from the upload        |
+| `removed_at`, `remove_reason`                       | The file was refused, or removed for a reason given. This row stays         |
 
 ### `notification`
 
@@ -485,28 +485,30 @@ for D21.
 
 One file to import. Serves MEM-07, MIG-03.
 
-| Column                       | Meaning                                                                                                    |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `id`, `reference`            | Key, and the name people use                                                                               |
-| `source`                     | `master_list` or `global_report`                                                                           |
-| `file_id`, `file_sha256`     | The private file and its fingerprint. The same file cannot be open or committed twice                      |
-| `version_label`, `file_date` | What the sender calls this version, and the day it describes                                               |
-| `status`                     | `uploaded`, `checking`, `failed`, `review`, `committed` or `cancelled`. Only the listed steps are possible |
-| `problem`                    | Why the whole file could not be read                                                                       |
-| `uploaded_by`                | Can never approve it                                                                                       |
-| `created_at`, `updated_at`   | Times                                                                                                      |
+| Column                       | Meaning                                                                                                                                                                                |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`, `reference`            | Key, and the name people use                                                                                                                                                           |
+| `source`                     | `master_list`, `global_report`, `historic_form`, `payment_history`, `opening_balance`, or a sheet of the January register: `interim_renewals`, `interim_payments`, `interim_unmatched` |
+| `file_id`, `file_sha256`     | The private file and its fingerprint. The same file cannot be open or committed twice                                                                                                  |
+| `version_label`, `file_date` | What the sender calls this version, and the day it describes                                                                                                                           |
+| `status`                     | `uploaded`, `checking`, `failed`, `review`, `committed` or `cancelled`. Only the listed steps are possible                                                                             |
+| `problem`                    | Why the whole file could not be read                                                                                                                                                   |
+| `uploaded_by`                | Can never approve it                                                                                                                                                                   |
+| `created_at`, `updated_at`   | Times                                                                                                                                                                                  |
 
 ### `import_check`
 
 Append-only. One dry run. The highest number counts. Serves MIG-03.
 
-| Column                         | Meaning                                              |
-| ------------------------------ | ---------------------------------------------------- |
-| `id`, `import_id`, `number`    | Keys, and the number from 1                          |
-| `columns`                      | Our fields and the headings chosen for them          |
-| `ignored`                      | Headings nobody chose. Their contents are not copied |
-| `date_format`                  | Order of day and month, chosen by a person           |
-| `requested_by`, `requested_at` | Who and when                                         |
+| Column                         | Meaning                                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `id`, `import_id`, `number`    | Keys, and the number from 1                                                                             |
+| `columns`                      | Our fields and the headings chosen for them                                                             |
+| `ignored`                      | Headings nobody chose. Their contents are not copied                                                    |
+| `date_format`                  | Order of day and month, chosen by a person                                                              |
+| `positive_means`               | For opening balances: what a balance without a minus sign means, `owes` or `credit`. Chosen by a person |
+| `currency`                     | What every amount is in, as a person said, when the file has no currency column                         |
+| `requested_by`, `requested_at` | Who and when                                                                                            |
 
 ### `import_row`
 
@@ -545,12 +547,77 @@ Append-only. The approval, once for each import. Serves MIG-03.
 
 Append-only. What happened to every row, so that totals add up. Serves MIG-03.
 
-| Column                | Meaning                                                                                                |
-| --------------------- | ------------------------------------------------------------------------------------------------------ |
-| `row_id`, `commit_id` | Keys                                                                                                   |
-| `outcome`             | `member_created`, `chapter_id_added`, `global_id_linked`, `status_recorded`, `no_change` or `left_out` |
-| `why`                 | Why a row was left out                                                                                 |
-| `member_id`           | The member concerned                                                                                   |
+| Column                | Meaning                                                                                                                                                         |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `row_id`, `commit_id` | Keys                                                                                                                                                            |
+| `outcome`             | `member_created`, `chapter_id_added`, `global_id_linked`, `status_recorded`, `details_added`, `payment_recorded`, `balance_recorded`, `no_change` or `left_out` |
+| `why`                 | Why a row was left out                                                                                                                                          |
+| `member_id`           | The member concerned                                                                                                                                            |
+
+### `import_report`
+
+Append-only. What one dry run read, to compare with another run of the same file. Serves MIG-03.
+
+| Column               | Meaning                                                              |
+| -------------------- | -------------------------------------------------------------------- |
+| `check_id`           | Key, and the dry run                                                 |
+| `heading_row`        | Where the headings were. The January register has a title above them |
+| `rows`, `empty_rows` | Rows read, and register rows that hold only a printed number         |
+| `result_sha256`      | A fingerprint of every row, its result and its reasons               |
+| `created_at`         | When                                                                 |
+
+### `import_control`
+
+Append-only. What the owner of the source says it holds. Serves MIG-03.
+
+| Column                 | Meaning                                   |
+| ---------------------- | ----------------------------------------- |
+| `check_id`, `currency` | Keys                                      |
+| `rows`, `amount_minor` | The stated number of rows and their total |
+
+### `import_total`
+
+Append-only. Money by calendar year. Serves MIG-03.
+
+| Column                                    | Meaning                                                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `check_id`, `stage`, `period`, `currency` | Keys. The stage is `file`, `before`, `added` or `after`. The period is a year, or `unknown` |
+| `rows`, `amount_minor`                    | How many, and their total. Before plus added equals after, or the approval is undone        |
+
+### `import_explanation`
+
+Append-only. Why the stated totals, the file and what goes in do not agree. The newest counts. Serves MIG-03.
+
+| Column                                   | Meaning                                                                                   |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `id`, `check_id`                         | Keys                                                                                      |
+| `difference`                             | A fingerprint of the difference it explains. Another difference needs another explanation |
+| `reason`, `explained_by`, `explained_at` | Why, who and when                                                                         |
+
+### `earlier_payment`
+
+Append-only. A payment from before the portal, from ICF Nigeria's own records. Not a `payment`: it settles no invoice, activates nobody and gets
+no receipt. Serves MIG-02, MIG-03.
+
+| Column                                | Meaning                                                                        |
+| ------------------------------------- | ------------------------------------------------------------------------------ |
+| `id`, `member_id`, `row_id`           | Keys. The row leads to the file, the approval and the reason                   |
+| `source_reference`                    | The reference in the source. Unique, so the same payment cannot be added twice |
+| `paid_on`, `amount_minor`, `currency` | As the source gives them. Never filled in here                                 |
+| `receipt_number`                      | The receipt that was already issued, exactly as written                        |
+| `payer_name`, `purpose`               | **P** As the source gives them                                                 |
+| `created_at`                          | When it was added                                                              |
+
+### `opening_balance`
+
+Append-only. What a member owed on one day before the portal. Never an invoice. Serves MIG-03.
+
+| Column                      | Meaning                                                             |
+| --------------------------- | ------------------------------------------------------------------- |
+| `id`, `member_id`, `row_id` | Keys                                                                |
+| `as_at`                     | The day it describes. One balance for each member, currency and day |
+| `amount_minor`, `currency`  | Above zero is owed. Below zero is a credit                          |
+| `created_at`                | When it was added                                                   |
 
 ## Finance
 

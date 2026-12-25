@@ -48,6 +48,7 @@ const allowed: Record<Role, string[]> = {
     '/staff/finance/notices',
     '/staff/finance/exceptions',
     '/staff/finance/corrections',
+    '/staff/finance/history',
     '/staff/finance/accounts',
     '/staff/finance/accounts/payment',
     '/staff/finance/transfers',
@@ -65,6 +66,7 @@ const allowed: Record<Role, string[]> = {
   finance_support: [
     '/staff',
     '/staff/finance',
+    '/staff/finance/history',
     '/staff/finance/transfers',
     '/staff/finance/evidence',
     '/staff/finance/statements',

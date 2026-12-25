@@ -174,10 +174,6 @@ export async function getOwnHistory(db: Database, actor: Actor) {
 }
 
 export const accountFilters = ['Owes money', 'Credit not applied', 'Settled'] as const;
-const owed = sql<string>`coalesce((select sum(greatest(b.balance_minor, 0)) from invoice_balance b
-  where b.member_id = "member"."id"), 0)`;
-const credit = sql<string>`coalesce((select sum(b.credit_minor) from payment_balance b
-  where b.member_id = "member"."id"), 0)`;
 // Read once for everyone. Asking for each member's sum in turn takes seconds with thousands of members.
 const owing = sql`(select b.member_id from invoice_balance b where b.balance_minor > 0 and b.member_id is not null)`;
 const inCredit = sql`(select b.member_id from payment_balance b where b.credit_minor > 0 and b.member_id is not null)`;
@@ -188,7 +184,7 @@ const filters: Record<string, SQL> = {
 };
 export const accountPageSize = 25;
 
-/** Everyone who was ever invoiced, with what they owe and the credit they have. */
+/** Everyone who was ever invoiced or has a record from before the portal, with what they owe and the credit they have. */
 export async function listAccounts(
   db: Database,
   actor: Actor,
@@ -197,7 +193,9 @@ export async function listAccounts(
   authorise(actor, 'ledger:view');
   const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
   const wanted = and(
-    sql`exists (select 1 from invoice i where i.member_id = "member"."id" and i.status <> 'draft')`,
+    sql`("member"."id" in (select i.member_id from invoice i where i.status <> 'draft' and i.member_id is not null)
+      or "member"."id" in (select e.member_id from earlier_payment e)
+      or "member"."id" in (select o.member_id from opening_balance o))`,
     filters[status],
     q
       ? or(sql`${member.fullName} ilike ${like}`, sql`${member.chapterId} ilike ${like}`)
@@ -208,19 +206,34 @@ export async function listAccounts(
       id: member.id,
       name: member.fullName,
       chapterId: member.chapterId,
-      owed,
-      credit,
     })
     .from(member)
     .where(wanted)
     .orderBy(asc(member.fullName), asc(member.id))
     .limit(accountPageSize)
     .offset((page - 1) * accountPageSize);
+  // The sums of one page, read together: one member at a time takes a third of a second.
+  const ids = rows.map((row) => row.id);
+  const owed = await db
+    .select({
+      id: invoiceBalance.memberId,
+      sum: sql<string>`sum(greatest(${invoiceBalance.balanceMinor}, 0))`,
+    })
+    .from(invoiceBalance)
+    .where(inArray(invoiceBalance.memberId, ids))
+    .groupBy(invoiceBalance.memberId);
+  const credit = await db
+    .select({ id: paymentBalance.memberId, sum: sql<string>`sum(${paymentBalance.creditMinor})` })
+    .from(paymentBalance)
+    .where(inArray(paymentBalance.memberId, ids))
+    .groupBy(paymentBalance.memberId);
+  const of = (sums: typeof owed | typeof credit, id: string) =>
+    BigInt(sums.find((one) => one.id === id)?.sum ?? 0);
   return {
-    rows: rows.map(({ owed: o, credit: c, ...row }) => ({
+    rows: rows.map((row) => ({
       ...row,
-      owedMinor: BigInt(o),
-      creditMinor: BigInt(c),
+      owedMinor: of(owed, row.id),
+      creditMinor: of(credit, row.id),
     })),
     total: await db.$count(member, wanted),
   };

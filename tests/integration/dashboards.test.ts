@@ -409,7 +409,8 @@ describe('an invented ledger, worked out by hand (FIN-14, GOV-01)', () => {
 
 describe('membership figures (MEM-16)', () => {
   const inList = async (id: string, status: string) =>
-    (await everyRow('/staff/membership/members', director, status)).has(id);
+    // The whole record number finds one person, whatever the other test files left behind.
+    (await listMembers(db, director, { q: id, status, page: 1 })).rows.some((row) => row.id === id);
   type Finding = Partial<typeof globalStatusCheck.$inferInsert> & {
     status: (typeof globalStatusCheck.$inferInsert)['status'];
   };
@@ -648,7 +649,8 @@ describe('every figure', () => {
       'transfers_waiting',
     ]);
     expect(figuresFor(actorWith(['board_member'], { mfaVerified: false }), 'board')).toEqual([]);
-  });
+    // Every figure for every role, over what the other test files left behind.
+  }, 30_000);
 
   it('says nothing about a person to the Board', async () => {
     const known = (await db.select({ name: member.fullName, id: member.id }).from(member)).flatMap(

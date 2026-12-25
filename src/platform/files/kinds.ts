@@ -9,6 +9,7 @@ export const fileKinds = [
   'receipt',
   'certificate',
   'import_source',
+  'history_source',
   'bank_statement',
   'payout_report',
 ] as const;
@@ -82,6 +83,13 @@ export const kindRules: Readonly<Record<FileKind, KindRule>> = {
     types: ['text/csv'],
     hint: 'In Excel, choose Save As, then "CSV UTF-8".',
     upload: 'import:prepare',
+  },
+  history_source: {
+    label: 'File to check',
+    maxBytes: 5 * megabyte,
+    types: ['text/csv'],
+    hint: 'In Excel, choose Save As, then "CSV UTF-8".',
+    upload: 'history:prepare',
   },
   bank_statement: {
     label: 'Bank statement',

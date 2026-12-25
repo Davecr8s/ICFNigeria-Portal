@@ -10,6 +10,7 @@ import {
   listAccounts,
   type AccountView,
 } from '@/modules/finance';
+import { getEarlierRecords } from '@/modules/membership';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { Card } from '@/ui/card';
@@ -34,6 +35,7 @@ export default async function AccountsPage({
   const state = readQueueState(await searchParams, accountFilters);
   if (state.item) {
     const account = await getAccount(getDatabase(), actor, state.item);
+    const earlier = account && (await getEarlierRecords(getDatabase(), actor, account.id));
     return (
       <>
         <p>
@@ -43,7 +45,10 @@ export default async function AccountsPage({
         </p>
         <h1 className="text-title wrap-anywhere">{account ? account.name : 'Member account'}</h1>
         {account ? (
-          <Account account={account} />
+          <>
+            <Account account={account} />
+            <Earlier records={earlier!} />
+          </>
         ) : (
           <PageState kind="empty" title="It does not exist" />
         )}
@@ -78,7 +83,59 @@ export default async function AccountsPage({
             cell: (row) => formatMoney(row.creditMinor, 'NGN'),
           },
         ]}
-        nothingYet="Nobody has been invoiced yet"
+        nothingYet="Nobody has an account yet"
+      />
+    </>
+  );
+}
+
+/** Kept apart from the account above, and in none of its totals. */
+function Earlier({ records }: { records: Awaited<ReturnType<typeof getEarlierRecords>> }) {
+  const { payments, balances } = records;
+  if (!payments.length && !balances.length) return null;
+  const day = (date: string) => formatDate(new Date(`${date}T12:00Z`));
+  return (
+    <>
+      <h2 className="text-heading">Before the portal</h2>
+      <p>
+        From ICF Nigeria&apos;s own earlier records. They are not part of the totals above, settle
+        no invoice and have no new receipt.
+      </p>
+      <Table
+        caption="Earlier payments"
+        rows={payments}
+        rowKey={(row) => row.id}
+        empty="No earlier payments"
+        columns={[
+          { header: 'Reference', cell: (row) => row.sourceReference },
+          { header: 'Paid', cell: (row) => day(row.paidOn) },
+          { header: 'Receipt already issued', cell: (row) => row.receiptNumber ?? 'Not given' },
+          {
+            header: 'Amount',
+            numeric: true,
+            cell: (row) => formatMoney(row.amountMinor, row.currency),
+          },
+        ]}
+      />
+      <Table
+        caption="Opening balances"
+        rows={balances}
+        rowKey={(row) => row.id}
+        empty="No opening balance"
+        columns={[
+          { header: 'As at', cell: (row) => day(row.asAt) },
+          {
+            header: 'Meaning',
+            cell: (row) =>
+              row.amountMinor > 0n ? 'Owed' : row.amountMinor < 0n ? 'In credit' : 'Settled',
+          },
+          {
+            header: 'Amount',
+            numeric: true,
+            cell: (row) =>
+              formatMoney(row.amountMinor < 0n ? -row.amountMinor : row.amountMinor, row.currency),
+          },
+        ]}
       />
     </>
   );

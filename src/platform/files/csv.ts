@@ -10,7 +10,8 @@ export type CsvProblem =
 /** `number` is the row number a spreadsheet shows. The headings are row 1, or lower if blank rows come first. */
 export type CsvRow = { number: number; cells: string[] };
 export type CsvFile =
-  { ok: true; headings: string[]; rows: CsvRow[] } | { ok: false; problem: CsvProblem };
+  | { ok: true; headings: string[]; headingRow: number; rows: CsvRow[] }
+  | { ok: false; problem: CsvProblem };
 
 /** Drops characters that are invisible or reverse the text, and repeated spaces. */
 export const tidy = (value: string) =>
@@ -34,8 +35,10 @@ function separatorOf(text: string): string {
 /**
  * Reads a CSV file strictly. A file that is unclear is refused as a whole: guessing where a cell ends
  * would move one person's details into another person's row.
+ *
+ * `firstHeading` is for a sheet that has a title above its headings: everything before that row is skipped.
  */
-export function readCsv(source: string): CsvFile {
+export function readCsv(source: string, firstHeading?: string): CsvFile {
   const text = source.replace(/^\uFEFF/, '');
   const separator = separatorOf(text);
   const refuse = (problem: CsvProblem): CsvFile => ({ ok: false, problem });
@@ -86,7 +89,8 @@ export function readCsv(source: string): CsvFile {
   endRow();
   if (rows.length > csvLimits.rows + 1) return refuse('too_many_rows');
 
-  const [first, ...rest] = rows;
+  const from = firstHeading ? rows.findIndex((row) => row.cells[0] === firstHeading) : 0;
+  const [first, ...rest] = rows.slice(Math.max(from, 0));
   if (!first || !rest.length) return refuse('empty');
   const headings = [...first.cells];
   // A spreadsheet often leaves empty columns at the end.
@@ -100,7 +104,7 @@ export function readCsv(source: string): CsvFile {
   if (headings.some((heading) => !heading)) return refuse('empty_heading');
   if (new Set(headings.map((heading) => heading.toLowerCase())).size !== headings.length)
     return refuse('repeated_heading');
-  return { ok: true, headings, rows: rest };
+  return { ok: true, headings, headingRow: first.number, rows: rest };
 }
 
 /** One cell for a download. A value that a spreadsheet would run as a formula is made plain text. */

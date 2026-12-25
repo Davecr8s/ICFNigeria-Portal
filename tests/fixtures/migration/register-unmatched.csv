@@ -1,0 +1,7 @@
+Unmatched transfers: completed by Finance,,,,,,,,,,
+Payments whose member or purpose is not yet known. They do not count towards any balance.,,,,,,,,,,
+,,,,,,,,,,
+Item number,Date received,Amount (NGN),Payer as shown by the bank,Bank reference,Bank narration,Possible renewal reference,Who is following up,Status,Moved to payment number,Notes
+UNM-0001,05/12/2026,"6,000.00",EXAMPLE LTD,MIGBANK2,DUES,REN27-0002,Finance One,Matched,PAY-0002,
+UNM-0002,14/12/2026,"1,500.00",UNKNOWN,MIGBANK9,TRANSFER,,Finance One,Open,,
+UNM-0003,,,,,,,,,,

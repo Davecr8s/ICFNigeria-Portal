@@ -147,7 +147,9 @@ export const messageKinds = {
     byEmail: false,
     subject: 'An import is ready for review',
     heading: 'An import has been checked and is ready for review',
-    paragraphs: ['Open Imports in the Membership workspace to see it.'],
+    paragraphs: [
+      'Open Imports in Membership, or Records from before the portal in Finance, to see it.',
+    ],
   },
   'member.invited': {
     stream: 'transactional',

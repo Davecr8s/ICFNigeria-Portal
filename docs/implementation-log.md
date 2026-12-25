@@ -2,6 +2,51 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 25 December 2026: P23 records from before the portal
+
+**Done:** Finance can add earlier payments and opening balances, and compare the January register. Membership can add old forms, which only fill empty details of known members. Every file is
+checked before anything changes: rows, results with reasons, fingerprints, and totals by year and currency compared with what the source itself says. A difference must be explained before a Finance
+Director who did not add the file can approve it. Membership says who a person is without seeing amounts. Earlier money stays apart from the real ledger: it pays no invoice, activates nobody and
+makes no receipt. See [decision 25](decisions/0025-earlier-records.md), the [sources and fields](migration.md) and the [cutover runbook](runbooks/cutover.md). Added migration `0018` with six tables, the setting
+`HISTORY_MODE`, two permissions, and the command `npm run rehearse:migration`. No new package.
+
+**For ICF Nigeria, not in Git:** a guide to preparing safe sample files, and a checklist for the owners to sign, in `docs/migration-pack/`.
+
+**No real sample was received and there is no staging server.** So the dry run used invented files on this computer. Production refuses to start with `HISTORY_MODE` open.
+
+**Verified on this computer (parts of UAT-MIG-01 to UAT-MIG-03 and UAT-MEM-18, developer checks only, invented data):** format, lint, type check, 504 unit tests (24 new), 650 database tests (19 new), 119 browser tests (2 new) and build. The dependency audit found 0 vulnerabilities. Covered:
+
+- Files with missing amounts and dates, repeated references, equal payments on one day, mixed currencies, damaged rows and people nobody knows. Every total was worked out by hand.
+- The same file twice, the same rows in another order, and a later file that adds only what is new.
+- Every role against every step, a person's own file, a person's own record, two approvals at once, and a failure half-way that saves nothing.
+- The database refusing the same things when the portal is bypassed, and refusing to commit the January register.
+- An imported member being asked for what is missing, with nothing filled in for them.
+
+**Rollback drill:** the rehearsal backs up, imports, restores and imports again on throwaway databases. The restored data was identical, and the second import gave the same fingerprints. The
+[report](evidence/p23/rehearsal.md) has the figures. PostgreSQL writes two rules with fewer brackets after a restore, so the comparison ignores brackets and spaces in rules.
+
+An axe scan of 9 screens at 390, 768 and 1440 pixels found no violations. Screenshots are in `docs/evidence/p23`.
+
+**Upgrade from P22, rehearsed:** no existing record changed, there or in the local development database. Of P22's 631 database tests, 629 passed on the new tables. One expects the older table count, and one needs a setup step that the rehearsal leaves out.
+Before the upgrade, one P22 test (other people's records, every role) ran past its 5 seconds on a busy computer. It passed in the other runs, but is close to its limit.
+
+**Found and corrected while testing:** the member accounts page worked out one balance at a time and took a third of a second per page in the test database. It now takes a sixth of that. The Status filter on the new
+Finance page offered Membership's file types.
+
+**Tests changed on purpose:** the count of protected tables (38 to 44), the page, permission and file lists. In the dashboard tests, one check now finds its member by record number instead of reading every
+page, and one that runs every figure for every role may take 30 seconds. Both ran out of time as the shared test database grew. What they check is the same.
+
+**Not verified:** real or anonymised files, their headings, staging, the time a real move takes, real backups, any server, CI on GitHub, screen readers, a real phone, and browsers other than Chromium.
+No acceptance test has been run.
+
+**Limits:** an earlier record cannot be corrected or removed in the portal once it is added. Two real, equal payments by one person on one day stay out. Years are calendar years. Only the Finance Director sees earlier
+records; members do not yet. Invitations are sent one at a time. The January register is added for good in P24.
+
+**Decisions needed:** **D01 before 1 January 2027.** D04, D05, D06, D09 and D21, with samples. From Finance: how far back payments go, who confirms opening balances and for which day, and when the
+financial year starts.
+
+**Suggested next step:** P24, Release 1A acceptance testing and the January register.
+
 ## 25 December 2026: P22 dashboards, exports and measures
 
 **Done:** Membership, Finance, staff home and the Board overview open with figures, work to do first. Each staff figure opens the exact list behind it, and shows its meaning, period,

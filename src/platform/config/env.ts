@@ -37,6 +37,7 @@ const schema = z
       .optional()
       .transform((value) => value || undefined),
     IMPORTS_MODE: z.enum(['closed', 'open']).default('closed'),
+    HISTORY_MODE: z.enum(['closed', 'open']).default('closed'),
     STATUS_CHANGES_MODE: z.enum(['closed', 'open']).default('closed'),
     DIRECTORY_MODE: z.enum(['closed', 'open']).default('closed'),
     INVOICES_MODE: z.enum(['closed', 'open']).default('closed'),
@@ -126,6 +127,12 @@ const schema = z
         reject('STORAGE_MODE', 'is required before imports open');
       if (env.SCAN_MODE === 'disabled') reject('SCAN_MODE', 'is required before imports open');
     }
+
+    // Staging rehearses with invented files. Real history waits for the authorised migration (P38).
+    if (env.APP_ENV === 'production' && env.HISTORY_MODE === 'open')
+      reject('HISTORY_MODE', 'must stay closed until the authorised migration');
+    if (env.HISTORY_MODE === 'open' && env.IMPORTS_MODE === 'closed')
+      reject('HISTORY_MODE', 'needs IMPORTS_MODE to be open');
 
     if (env.APP_ENV === 'production') {
       if (env.PAYMENTS_MODE === 'test')

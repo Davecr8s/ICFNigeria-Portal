@@ -51,6 +51,9 @@ export default async function FinanceWorkspacePage({
         <Link href="/staff/finance/statements" className={link}>
           {labelOf('/staff/finance/statements')}
         </Link>
+        <Link href="/staff/finance/history" className={link}>
+          {labelOf('/staff/finance/history')}
+        </Link>
       </p>
       {!invoicesOpen() && (
         <Alert tone="info" title="Invoices are closed">

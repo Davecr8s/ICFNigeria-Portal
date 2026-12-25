@@ -34,7 +34,10 @@ completed register in this project**: it will hold personal and payment details 
 
 ## Cutover, once only
 
-The import of the register is built in P24. Do not enter January renewals in the portal by hand before that.
+The portal can compare the register now: **Finance**, **Records from before the portal**. Save the Renewals, Payments and Unmatched sheets as CSV, with the title above the headings, and add them in that order. The figures must equal
+the Summary sheet. Nothing is added to the portal. With invented files only, until the Board approves more.
+
+Adding the register for good is built in P24. Do not enter January renewals in the portal by hand before that. The whole move is in the [cutover runbook](cutover.md).
 
 | Step | Who                                      | Action                                                                                                |
 | ---- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |

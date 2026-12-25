@@ -5,6 +5,7 @@ import { formatDate } from '@/app/format';
 import { accessTo, labelOf } from '@/app/routes';
 import {
   getImport,
+  ImportError,
   importFilters,
   importPageSize,
   importsOpen,
@@ -12,6 +13,7 @@ import {
   importStatusNames,
   listImports,
   rowLists,
+  sourcesFor,
   type RowList,
 } from '@/modules/membership';
 import { requirePermission } from '@/platform/auth/access';
@@ -22,12 +24,26 @@ import { PageState } from '@/ui/page-state';
 import { Queue } from '@/ui/queue';
 import { queueHref, readQueueState, type SearchParams } from '@/ui/queue-state';
 import { Alert, Chip } from '@/ui/status';
-import { startImportAction } from './actions';
+import {
+  approveImportAction,
+  cancelImportAction,
+  decideRowAction,
+  explainDifferenceAction,
+  matchColumnsAction,
+  startImportAction,
+} from './actions';
 import { ImportDetail, statusTones } from './detail';
 
 export const metadata: Metadata = { title: labelOf('/staff/membership/imports') };
 
 const path = '/staff/membership/imports';
+const actions = {
+  match: matchColumnsAction,
+  decide: decideRowAction,
+  explain: explainDifferenceAction,
+  approve: approveImportAction,
+  cancel: cancelImportAction,
+};
 const link = 'text-indigo inline-block py-1 font-semibold underline';
 
 export default async function ImportsPage({
@@ -37,7 +53,7 @@ export default async function ImportsPage({
 }) {
   const actor = await requirePermission(...accessTo(path));
   const params = await searchParams;
-  const state = readQueueState(params, importFilters);
+  const state = readQueueState(params, importFilters.membership);
   const open = importsOpen();
 
   if (state.item) {
@@ -46,6 +62,10 @@ export default async function ImportsPage({
       reference: state.item,
       list: list satisfies RowList | '',
       page: state.page,
+    }).catch((error: unknown) => {
+      // One of the other workspace. It looks the same as one that does not exist.
+      if (error instanceof ImportError && error.code === 'not_allowed') return null;
+      throw error;
     });
     return (
       <>
@@ -55,11 +75,17 @@ export default async function ImportsPage({
           </Link>
         </p>
         <h1 className="text-title">Import {item?.reference}</h1>
-        {!open && (
+        {item && !item.open && (
           <Alert tone="warning" title="Imports are closed. You can look, but not change." />
         )}
         {item ? (
-          <ImportDetail key={item.reference} item={item} open={open} page={state.page} />
+          <ImportDetail
+            key={item.reference}
+            item={item}
+            page={state.page}
+            path={path}
+            actions={actions}
+          />
         ) : (
           <PageState kind="empty" title="This import does not exist" />
         )}
@@ -96,9 +122,9 @@ export default async function ImportsPage({
               <option value="" disabled>
                 Choose
               </option>
-              {Object.entries(importSourceNames).map(([value, label]) => (
+              {sourcesFor('membership').map((value) => (
                 <option key={value} value={value}>
-                  {label}
+                  {importSourceNames[value]}
                 </option>
               ))}
             </SelectField>
@@ -126,7 +152,7 @@ export default async function ImportsPage({
         path={path}
         title="Imports"
         state={state}
-        statuses={importFilters}
+        statuses={importFilters.membership}
         rows={rows}
         total={total}
         pageSize={importPageSize}

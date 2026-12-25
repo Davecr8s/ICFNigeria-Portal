@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ActionForm } from '@/app/action-form';
+import { ActionForm, type FormState } from '@/app/action-form';
 import { DownloadButton } from '@/app/files/download-button';
 import { formatDate, formatTime } from '@/app/format';
 import {
@@ -15,12 +15,6 @@ import { Card } from '@/ui/card';
 import { Field, SelectField, TextAreaField } from '@/ui/field';
 import { Alert, Chip, type Tone } from '@/ui/status';
 import {
-  approveImportAction,
-  cancelImportAction,
-  decideRowAction,
-  matchColumnsAction,
-} from './actions';
-import {
   agreementWords,
   confidenceNames,
   dateOrders,
@@ -29,7 +23,12 @@ import {
   resultNames,
   rowWords,
 } from './messages';
+import { MoneyCheck, StatedTotals } from './money';
 import { Refresh } from './refresh';
+
+type Action = (state: FormState, form: FormData) => Promise<FormState>;
+/** Each workspace has its own, because each one checks access to its own page. */
+export type ImportActions = Record<'match' | 'decide' | 'explain' | 'approve' | 'cancel', Action>;
 
 type Item = NonNullable<Awaited<ReturnType<typeof getImport>>>;
 type ImportedRow = Item['rows'][number];
@@ -86,7 +85,18 @@ function Reason({ id, hint }: { id: string; hint?: string }) {
 }
 
 /** Each form carries the version shown, so an old screen changes nothing. */
-export function ImportDetail({ item, open, page }: { item: Item; open: boolean; page: number }) {
+export function ImportDetail({
+  item,
+  page,
+  path,
+  actions,
+}: {
+  item: Item;
+  page: number;
+  path: '/staff/membership/imports' | '/staff/finance/history';
+  actions: ImportActions;
+}) {
+  const { open } = item;
   const hidden = (
     <>
       <input type="hidden" name="reference" value={item.reference} />
@@ -94,7 +104,7 @@ export function ImportDetail({ item, open, page }: { item: Item; open: boolean; 
     </>
   );
   const listHref = (list: string, number = 1) =>
-    `/staff/membership/imports?item=${item.reference}&list=${list}${number > 1 ? `&page=${number}` : ''}#rows`;
+    `${path}?item=${item.reference}&list=${list}${number > 1 ? `&page=${number}` : ''}#rows`;
   const { totals } = item;
   const labels = Object.fromEntries(
     (item.matching?.fields ?? []).map(({ name, label }) => [name, label]),
@@ -105,7 +115,7 @@ export function ImportDetail({ item, open, page }: { item: Item; open: boolean; 
   const columnsForm = item.matching && open && (
     <ActionForm
       key={item.version}
-      action={matchColumnsAction}
+      action={actions.match}
       submit={item.columns ? 'Check again' : 'Check the file'}
       variant={item.columns ? 'secondary' : 'primary'}
     >
@@ -127,7 +137,7 @@ export function ImportDetail({ item, open, page }: { item: Item; open: boolean; 
           ))}
         </SelectField>
       ))}
-      {item.source === 'global_report' && (
+      {item.needsDates && (
         <SelectField
           label="Order of day and month"
           hint="Look at a date in the file. The portal never guesses."
@@ -145,6 +155,31 @@ export function ImportDetail({ item, open, page }: { item: Item; open: boolean; 
           ))}
         </SelectField>
       )}
+      {item.source === 'opening_balance' && (
+        <SelectField
+          label="A balance without a minus sign means"
+          hint="Ask whoever made the list. The portal never guesses."
+          name="positiveMeans"
+          defaultValue={item.positiveMeans ?? ''}
+          required
+        >
+          <option value="" disabled>
+            Choose
+          </option>
+          <option value="owes">The member owes ICF Nigeria</option>
+          <option value="credit">ICF Nigeria holds money for the member</option>
+        </SelectField>
+      )}
+      {item.isMoney && !item.isInterim && (
+        <Field
+          label="Currency of every amount"
+          hint="Only when the file has no currency column. A three-letter code, such as NGN."
+          name="fileCurrency"
+          maxLength={3}
+          defaultValue={item.currency ?? ''}
+        />
+      )}
+      {item.isMoney && <StatedTotals item={item} />}
     </ActionForm>
   );
 
@@ -172,6 +207,18 @@ export function ImportDetail({ item, open, page }: { item: Item; open: boolean; 
             </Fact>
           )}
         </dl>
+        {item.report && (
+          <dl className="mt-4">
+            <Fact label="Result fingerprint (SHA-256)">
+              <span className="font-mono text-sm">{item.report.resultSha256}</span>
+              <span className="text-muted block text-sm">
+                The same file, checked again against the same records, gives the same fingerprint.
+                {item.report.emptyRows > 0 &&
+                  ` Rows with only a printed number, not counted: ${item.report.emptyRows}.`}
+              </span>
+            </Fact>
+          </dl>
+        )}
         {item.canApprove && item.file.status === 'clean' && !item.file.removedAt && (
           <div className="mt-5">
             <DownloadButton fileId={item.file.id} name={item.file.name} />
@@ -235,9 +282,7 @@ export function ImportDetail({ item, open, page }: { item: Item; open: boolean; 
                   <span className="tabular-nums">{totals.missingFromReport}</span>
                 </li>
               </ul>
-              <p className="text-muted mt-2">
-                Amounts owed are not shown, because invoices are not available in the portal yet.
-              </p>
+              <p className="text-muted mt-2">Amounts owed are in Finance.</p>
             </>
           )}
           {totals.outcomes && (
@@ -256,6 +301,15 @@ export function ImportDetail({ item, open, page }: { item: Item; open: boolean; 
         </Card>
       )}
 
+      {item.money && (
+        <MoneyCheck item={item} open={open} hidden={hidden} explain={actions.explain} />
+      )}
+      {!item.whole && (
+        <Alert tone="info" title="Amounts are for Finance only">
+          You can say who a person is. Finance checks the money and approves the file.
+        </Alert>
+      )}
+
       {totals && item.list && (
         <div id="rows" className="scroll-mt-4">
           <Card title={`${resultNames[item.list]}: ${item.listTotal}`}>
@@ -264,7 +318,7 @@ export function ImportDetail({ item, open, page }: { item: Item; open: boolean; 
               {item.rows.map((row) => (
                 <li key={row.id} className="grid gap-3 py-5 first:pt-0 last:pb-0">
                   <Row row={row} labels={labels} />
-                  {open && <Decide row={row} hidden={hidden} />}
+                  {open && <Decide row={row} hidden={hidden} action={actions.decide} />}
                 </li>
               ))}
             </ul>
@@ -308,17 +362,29 @@ export function ImportDetail({ item, open, page }: { item: Item; open: boolean; 
 
       {totals && item.status === 'review' && (
         <Card title="Approval">
-          {!item.canApprove ? (
-            <p>Only the Membership Director can approve.</p>
+          {item.isInterim ? (
+            <p>
+              The January register is only compared for now. Adding it to the portal is a later
+              step, so nothing here changes a member, an invoice or a receipt.
+            </p>
+          ) : !item.canApprove ? (
+            <p>Only the {item.isMoney ? 'Finance Director' : 'Membership Director'} can approve.</p>
           ) : item.ownFile ? (
-            <p>You uploaded this file, so another Membership Director must approve it.</p>
+            <p>
+              You uploaded this file, so another{' '}
+              {item.isMoney ? 'Finance Director' : 'Membership Director'} must approve it.
+            </p>
           ) : item.locked ? (
-            <p>Real members can be added only in the authorised migration.</p>
+            <p>Real records can be added only in the authorised migration.</p>
+          ) : item.money && !item.money.agrees && !item.money.explanation ? (
+            <p>The money does not agree yet. Explain the difference above first.</p>
           ) : (
             <div className="grid gap-4">
               <p>
                 This applies the rows that are Ready and the ones you decided. Everything else is
                 left out. It cannot be undone in the portal.
+                {item.isMoney &&
+                  ' Earlier records settle no invoice, start no membership and make no receipt.'}
               </p>
               {totals.undecided > 0 && (
                 <Alert
@@ -327,7 +393,7 @@ export function ImportDetail({ item, open, page }: { item: Item; open: boolean; 
                 />
               )}
               {open && (
-                <ActionForm action={approveImportAction} submit="Approve and commit">
+                <ActionForm action={actions.approve} submit="Approve and commit">
                   {hidden}
                   <Reason id="approve-reason" />
                 </ActionForm>
@@ -341,6 +407,7 @@ export function ImportDetail({ item, open, page }: { item: Item; open: boolean; 
         <Card title="Download the log">
           <form method="post" action="/api/imports" className="grid max-w-md gap-4">
             <input type="hidden" name="reference" value={item.reference} />
+            <input type="hidden" name="from" value={path} />
             <Field
               label="Reason for the download"
               hint="The file holds the columns used and what happened to each row. It has no names or emails."
@@ -358,10 +425,10 @@ export function ImportDetail({ item, open, page }: { item: Item; open: boolean; 
         </Card>
       )}
 
-      {['uploaded', 'failed', 'review'].includes(item.status) && (
+      {item.whole && ['uploaded', 'failed', 'review'].includes(item.status) && (
         <Card title="Cancel">
           <Reveal label="Cancel this import">
-            <ActionForm action={cancelImportAction} submit="Cancel import" variant="danger">
+            <ActionForm action={actions.cancel} submit="Cancel import" variant="danger">
               {hidden}
               <Reason
                 id="cancel-reason"
@@ -376,6 +443,8 @@ export function ImportDetail({ item, open, page }: { item: Item; open: boolean; 
 }
 
 const fallbackLabels: Record<string, string> = {
+  sourceReference: 'Reference',
+  renewalReference: 'Renewal reference',
   chapterId: 'Chapter ID',
   fullName: 'Full name',
   email: 'Email',
@@ -384,6 +453,25 @@ const fallbackLabels: Record<string, string> = {
   chapterStatus: 'Status in the list',
   expiresOn: 'Membership end date',
   globalStatus: 'Status in the report',
+  phone: 'Phone',
+  paidOn: 'Date',
+  amount: 'Amount',
+  currency: 'Currency',
+  received: 'Amount received, in the register',
+  receiptNumber: 'Receipt number',
+  payerName: 'Payer',
+  purpose: 'Purpose',
+  tier: 'Tier',
+  bankReference: 'Bank reference',
+  onStatement: 'Seen on the bank statement',
+  confirmedBy: 'Confirmed by',
+  checkedBy: 'Checked by',
+  fromUnmatched: 'Came from Unmatched',
+  financeApproval: 'Finance Director approval',
+  presidentApproval: 'President approval',
+  counted: 'Counted, in the register',
+  unmatchedStatus: 'Status',
+  movedTo: 'Moved to payment',
 };
 
 function Row({ row, labels }: { row: ImportedRow; labels: Record<string, string> }) {
@@ -394,7 +482,8 @@ function Row({ row, labels }: { row: ImportedRow; labels: Record<string, string>
     <>
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-ink font-bold wrap-anywhere">
-          Row {row.number}: {row.data.fullName || 'No name'}
+          Row {row.number}:{' '}
+          {row.data.fullName || row.data.sourceReference || row.data.renewalReference || 'No name'}
         </h3>
         <Chip tone={resultTones[row.result]}>{resultNames[row.result]}</Chip>
       </div>
@@ -469,7 +558,7 @@ const describe = (person: NonNullable<ImportedRow['matched']>) =>
       : 'no verified ICF Global ID',
   ].join(', ');
 
-function Decide({ row, hidden }: { row: ImportedRow; hidden: ReactNode }) {
+function Decide({ row, hidden, action }: { row: ImportedRow; hidden: ReactNode; action: Action }) {
   const { choices } = row;
   if (!choices || !(choices.leaveOut || choices.newPerson || choices.samePerson.length))
     return null;
@@ -479,7 +568,7 @@ function Decide({ row, hidden }: { row: ImportedRow; hidden: ReactNode }) {
   };
   return (
     <Reveal label={`Decide about row ${row.number}`}>
-      <ActionForm action={decideRowAction} submit="Record decision" about={`for row ${row.number}`}>
+      <ActionForm action={action} submit="Record decision" about={`for row ${row.number}`}>
         {hidden}
         <input type="hidden" name="row" value={row.id} />
         <SelectField

@@ -1,0 +1,10 @@
+Renewals: completed by Membership,,,,,,,,,,,,,,
+One row per member. Reference format is proposed and needs Board approval.,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,
+Renewal reference,Member full name (beneficiary),"Chapter or application ID, if known",Email,"ICF Global ID, if any",Global status checked,Approved tier,Purpose,Amount due (NGN),Confirmed by (Membership),Date confirmed,Amount received (NGN),Balance (NGN),Payment status,Notes
+REN27-0001,Ada Rehearsal,MIG-001,ada.mig@example.test,GMIG001,Valid,Invented tier,Annual dues,"10,000.00",Invented Checker,01/12/2026,"10,000.00",0.00,Paid in full,
+REN27-0002,Bayo Dryrun,MIG-002,,,Unknown,Invented tier,Annual dues,"10,000.00",Invented Checker,01/12/2026,"6,000.00","4,000.00",Part paid,
+REN27-0003,Chidi Throwaway,MIG-003,,,Unknown,Invented tier,Annual dues,"10,000.00",Invented Checker,02/12/2026,0.00,"10,000.00",Unpaid,
+REN27-0004,Gbenga Newcomer,,gbenga.mig@example.test,,Unknown,Invented tier,New member dues,"10,000.00",Invented Checker,02/12/2026,0.00,"10,000.00",Unpaid,
+REN27-0005,,,,,,,,,,,0.00,,,
+REN27-0006,,,,,,,,,,,0.00,,,

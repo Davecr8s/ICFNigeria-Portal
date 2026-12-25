@@ -144,6 +144,12 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/staff/finance/history',
+    label: 'Records from before the portal',
+    anyOf: ['history:prepare'],
+    inMenu: false,
+  },
+  {
     path: '/staff/finance/accounts',
     label: 'Member accounts',
     anyOf: ['ledger:view'],

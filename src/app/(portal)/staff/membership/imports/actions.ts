@@ -6,6 +6,7 @@ import {
   approveImport,
   cancelImport,
   decideRow,
+  explainDifference,
   ImportError,
   matchColumns,
   startImport,
@@ -49,6 +50,9 @@ export async function decideRowAction(_: FormState, form: FormData) {
 }
 export async function approveImportAction(_: FormState, form: FormData) {
   return run(approveImport, form, 'The import has been approved.', true);
+}
+export async function explainDifferenceAction(_: FormState, form: FormData) {
+  return run(explainDifference, form, 'The explanation has been recorded.');
 }
 export async function cancelImportAction(_: FormState, form: FormData) {
   return run(cancelImport, form, 'The import has been cancelled.');

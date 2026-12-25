@@ -75,7 +75,7 @@ export default async function MembershipWorkspacePage({
           {labelOf('/staff/membership/reviews')}
         </Link>
         <Link href="/staff/membership/imports" className={link}>
-          Imports: Master List and ICF Global reports
+          Imports: lists, reports and old forms
         </Link>
         <Link href="/staff/membership/privacy" className={link}>
           Privacy requests

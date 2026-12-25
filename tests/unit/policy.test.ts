@@ -87,6 +87,8 @@ const matrix: Record<Role, string[]> = {
     'payment_attempt:view',
     'payment_attempt:recheck',
     'ledger:view',
+    'history:prepare',
+    'history:approve',
     'correction:request',
     'exemption:request',
     'transfer:view',
@@ -103,6 +105,7 @@ const matrix: Record<Role, string[]> = {
   ],
   finance_support: [
     'finance_workspace:view',
+    'history:prepare',
     'transfer:view',
     'transfer:propose',
     'finance_file:upload',

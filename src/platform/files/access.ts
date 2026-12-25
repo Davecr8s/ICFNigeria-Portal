@@ -239,6 +239,18 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
         ).map(() => ({ ownerId: null })),
     },
   ],
+  history_source: [
+    {
+      staff: 'history:approve',
+      find: async (db, id) =>
+        (
+          await db
+            .select({ id: importBatch.id })
+            .from(importBatch)
+            .where(eq(importBatch.fileId, id))
+        ).map(() => ({ ownerId: null })),
+    },
+  ],
   bank_statement: [
     {
       staff: 'bank_file:view',

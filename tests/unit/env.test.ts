@@ -27,6 +27,7 @@ describe('parseEnv', () => {
         SCAN_MODE: 'disabled',
         APPLICATIONS_MODE: 'closed',
         IMPORTS_MODE: 'closed',
+        HISTORY_MODE: 'closed',
         STATUS_CHANGES_MODE: 'closed',
         DIRECTORY_MODE: 'closed',
         INVOICES_MODE: 'closed',
@@ -59,6 +60,13 @@ describe('parseEnv', () => {
       expect(() => parseEnv({ ...opening, [name]: undefined }), name).toThrow(
         `${name}: is required`,
       );
+  });
+
+  it('opens earlier records only with imports, and never in production', () => {
+    const open = { IMPORTS_MODE: 'open', HISTORY_MODE: 'open' };
+    expect(parseEnv({ ...base, ...open }).HISTORY_MODE).toBe('open');
+    expect(() => parseEnv({ ...base, HISTORY_MODE: 'open' })).toThrow('needs IMPORTS_MODE');
+    expect(() => parseEnv({ ...production, ...open })).toThrow('HISTORY_MODE: must stay closed');
   });
 
   it('opens imports outside this computer only with storage and scanning', () => {

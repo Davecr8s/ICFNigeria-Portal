@@ -6,16 +6,36 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { user } from './access';
-import { createdAt, instant, key, oneOf, updatedAt } from './columns';
+import {
+  createdAt,
+  currency,
+  currencyCheck,
+  instant,
+  key,
+  money,
+  oneOf,
+  updatedAt,
+} from './columns';
 import { member } from './people';
 import { storedFile } from './shared';
 
-export const importSources = ['master_list', 'global_report'] as const;
+/** The three `interim` sources are the sheets of the January register. They are checked and never committed (P24). */
+export const importSources = [
+  'master_list',
+  'global_report',
+  'historic_form',
+  'payment_history',
+  'opening_balance',
+  'interim_renewals',
+  'interim_payments',
+  'interim_unmatched',
+] as const;
 export const importStatuses = [
   'uploaded',
   'checking',
@@ -60,6 +80,8 @@ export const importBatch = pgTable(
 );
 
 export const importDateFormats = ['ymd', 'dmy', 'mdy'] as const;
+/** What a balance without a minus sign means in the file. A person says so; it is never guessed. */
+export const balanceSigns = ['owes', 'credit'] as const;
 
 /** Append-only. One dry run, with the column matching it used. The highest number counts. */
 export const importCheck = pgTable(
@@ -75,6 +97,10 @@ export const importCheck = pgTable(
     /** Headings nobody chose. Their contents are not copied. */
     ignored: jsonb('ignored').$type<string[]>().notNull(),
     dateFormat: text('date_format', { enum: importDateFormats }).notNull(),
+    /** Only for opening balances. */
+    positiveMeans: text('positive_means', { enum: balanceSigns }),
+    /** What every amount is in, as a person said, when the file has no column for it. */
+    currency: text('currency'),
     requestedBy: text('requested_by')
       .notNull()
       .references(() => user.id, { onDelete: 'restrict' }),
@@ -83,6 +109,8 @@ export const importCheck = pgTable(
   (t) => [
     unique('import_check_number').on(t.importId, t.number),
     oneOf('import_check_date_format', t.dateFormat, importDateFormats),
+    oneOf('import_check_positive_means', t.positiveMeans, balanceSigns),
+    currencyCheck('import_check_currency', t.currency),
   ],
 );
 
@@ -177,6 +205,9 @@ export const importOutcomes = [
   'chapter_id_added',
   'global_id_linked',
   'status_recorded',
+  'details_added',
+  'payment_recorded',
+  'balance_recorded',
   'no_change',
   'left_out',
 ] as const;
@@ -200,5 +231,142 @@ export const importRowOutcome = pgTable(
     oneOf('import_row_outcome_value', t.outcome, importOutcomes),
     check('import_row_outcome_why', sql`(${t.outcome} = 'left_out') = (${t.why} is not null)`),
     index('import_row_outcome_commit_idx').on(t.commitId, t.outcome),
+  ],
+);
+
+/** Append-only. What one dry run read, so that a second run of the same file can be compared with it. */
+export const importReport = pgTable(
+  'import_report',
+  {
+    checkId: uuid('check_id')
+      .primaryKey()
+      .references(() => importCheck.id, { onDelete: 'restrict' }),
+    /** As a spreadsheet numbers it. The January register has a title above its headings. */
+    headingRow: integer('heading_row').notNull(),
+    rows: integer('rows').notNull(),
+    /** Rows of the January register that hold only a number printed in advance. */
+    emptyRows: integer('empty_rows').notNull(),
+    /** A fingerprint of every row, its result and its reasons. */
+    resultSha256: text('result_sha256').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check('import_report_sha256', sql`${t.resultSha256} ~ '^[0-9a-f]{64}$'`),
+    check(
+      'import_report_rows',
+      sql`${t.rows} >= 0 and ${t.emptyRows} >= 0 and ${t.headingRow} > 0`,
+    ),
+  ],
+);
+
+/** Append-only. What the owner of the source says it holds, to compare with what was read. */
+export const importControl = pgTable(
+  'import_control',
+  {
+    checkId: uuid('check_id')
+      .notNull()
+      .references(() => importCheck.id, { onDelete: 'restrict' }),
+    currency: currency(),
+    rows: integer('rows').notNull(),
+    amountMinor: money('amount_minor').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.checkId, t.currency] }),
+    currencyCheck('import_control_currency', t.currency),
+    check('import_control_rows', sql`${t.rows} >= 0`),
+  ],
+);
+
+export const importTotalStages = ['file', 'before', 'added', 'after'] as const;
+
+/** Append-only. Money by calendar year: in the file, and in the portal before and after an approval. */
+export const importTotal = pgTable(
+  'import_total',
+  {
+    checkId: uuid('check_id')
+      .notNull()
+      .references(() => importCheck.id, { onDelete: 'restrict' }),
+    stage: text('stage', { enum: importTotalStages }).notNull(),
+    /** A year, or `unknown` when the row has no readable date. */
+    period: text('period').notNull(),
+    currency: currency(),
+    rows: integer('rows').notNull(),
+    amountMinor: money('amount_minor').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.checkId, t.stage, t.period, t.currency] }),
+    oneOf('import_total_stage', t.stage, importTotalStages),
+    currencyCheck('import_total_currency', t.currency),
+    check('import_total_period', sql`${t.period} ~ '^([0-9]{4}|unknown)$'`),
+  ],
+);
+
+/** Append-only. Why a file, its stated totals and what goes in do not agree. The newest counts. */
+export const importExplanation = pgTable(
+  'import_explanation',
+  {
+    id: key(),
+    checkId: uuid('check_id')
+      .notNull()
+      .references(() => importCheck.id, { onDelete: 'restrict' }),
+    /** A fingerprint of the difference it explains. Another difference needs another explanation. */
+    difference: text('difference').notNull(),
+    reason: text('reason').notNull(),
+    explainedBy: text('explained_by')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    explainedAt: instant('explained_at').notNull().defaultNow(),
+  },
+  (t) => [
+    check('import_explanation_difference', sql`${t.difference} ~ '^[0-9a-f]{64}$'`),
+    index('import_explanation_check_idx').on(t.checkId, t.explainedAt),
+  ],
+);
+
+const imported = () => ({
+  id: key(),
+  memberId: uuid('member_id')
+    .notNull()
+    .references(() => member.id, { onDelete: 'restrict' }),
+  amountMinor: money('amount_minor').notNull(),
+  currency: currency(),
+  /** The row it came from, and through it the file, the approval and the reason. */
+  rowId: uuid('row_id')
+    .notNull()
+    .unique()
+    .references(() => importRow.id, { onDelete: 'restrict' }),
+  createdAt: createdAt(),
+});
+
+/**
+ * Append-only. A payment from before the portal, as ICF Nigeria's own records give it. It is not a `payment`: no
+ * provider or bank line confirmed it here, so it settles no invoice, activates nobody and never gets a new receipt.
+ */
+export const earlierPayment = pgTable(
+  'earlier_payment',
+  {
+    ...imported(),
+    /** The reference in the source. It keeps the same payment from being added twice. */
+    sourceReference: text('source_reference').notNull().unique(),
+    paidOn: date('paid_on').notNull(),
+    /** The number of the receipt that was already issued, exactly as written. */
+    receiptNumber: text('receipt_number'),
+    payerName: text('payer_name'),
+    purpose: text('purpose'),
+  },
+  (t) => [
+    currencyCheck('earlier_payment_currency', t.currency),
+    check('earlier_payment_amount', sql`${t.amountMinor} > 0`),
+    index('earlier_payment_member_idx').on(t.memberId, t.paidOn),
+  ],
+);
+
+/** Append-only. What a member owed on one day, from before the portal. Never an invoice. Below zero is a credit. */
+export const openingBalance = pgTable(
+  'opening_balance',
+  { ...imported(), asAt: date('as_at').notNull() },
+  (t) => [
+    unique('opening_balance_once').on(t.memberId, t.currency, t.asAt),
+    currencyCheck('opening_balance_currency', t.currency),
   ],
 );

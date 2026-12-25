@@ -43,8 +43,10 @@ export async function receiveUpload(
   const refuse = (problem: UploadProblem): UploadResult => ({ ok: false, problem });
   const { kind, name, bytes } = input;
   if (!uploadKinds(actor).includes(kind)) return refuse('not_allowed');
-  if (!uploadsReady() || (kind === 'import_source' && getEnv().IMPORTS_MODE !== 'open'))
-    return refuse('unavailable');
+  const closed =
+    (kind === 'import_source' && getEnv().IMPORTS_MODE !== 'open') ||
+    (kind === 'history_source' && getEnv().HISTORY_MODE !== 'open');
+  if (!uploadsReady() || closed) return refuse('unavailable');
   if (!(await withinLimit(db, 'upload', actor.userId))) return refuse('too_many');
   const rule = kindRules[kind];
   if (bytes.byteLength === 0) return refuse('empty');

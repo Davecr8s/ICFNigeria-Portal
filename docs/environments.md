@@ -11,6 +11,7 @@
 | Scanning  | Finds the test virus only | Finds the test virus only  | Disabled, so uploads are refused   | Disabled, so uploads are refused    |
 
 | Applications | Open, placeholder notice | Open; closed on a second test server | Closed unless switched on | Closed until every service and the notice are ready |
+| Earlier records | Open, invented files only | Open | Closed unless switched on | Refuses to start if open, until P38 |
 
 Staging and production **do not exist yet**. Each needs its own database, storage, secrets and provider accounts.
 Nothing is copied from production to another environment.
@@ -34,6 +35,8 @@ Local files and emails are kept in `.data`, which Git ignores. Tests use `.data/
 4. Restart the app (`npm start`) and worker (`npm run worker`) under a process manager.
 5. Check that `/api/health` returns 200.
 6. On a new system only, set up the first two officers. See the [access runbook](runbooks/staff-access.md).
+
+Practise a move of existing records, its rollback and its recovery with `npm run rehearse:migration`. It works only on this computer's own databases: see [existing records](migration.md).
 
 To go back, redeploy the previous build. Migrations only move forward, so each must keep the previous version working.
 

@@ -15,7 +15,25 @@ export type ImportDecision = (typeof importDecisions)[number];
 export type DateFormat = (typeof importDateFormats)[number];
 type GlobalStatus = (typeof globalStatuses)[number];
 
-type FieldRule = { label: string; required?: boolean; guesses: readonly string[] };
+type FieldRule = {
+  label: string;
+  required?: boolean;
+  /** Needs the order of day and month. */
+  date?: boolean;
+  guesses: readonly string[];
+};
+/** Files about people, for Membership. The others hold money, for Finance. */
+const peopleSources: readonly ImportSource[] = ['master_list', 'global_report', 'historic_form'];
+export const isMoney = (source: ImportSource) => !peopleSources.includes(source);
+/** The sheets of the January register: compared now, posted in P24. */
+export const isInterim = (source: ImportSource) => source.startsWith('interim_');
+
+const person = {
+  chapterId: { label: 'Chapter ID', guesses: ['chapterid', 'chaptermemberid'] },
+  fullName: { label: 'Full name', guesses: ['fullname', 'name', 'membername'] },
+  email: { label: 'Email', guesses: ['email', 'emailaddress'] },
+  globalId: { label: 'ICF Global ID', guesses: ['globalid', 'icfglobalid', 'icfid'] },
+} satisfies Record<string, FieldRule>;
 /**
  * PROVISIONAL: nobody has seen ICF Nigeria's real files yet (D04). A person chooses the column for each
  * field; the guesses only save them time.
@@ -39,9 +57,102 @@ export const importFields: Readonly<Record<ImportSource, Readonly<Record<string,
     email: { label: 'Email', guesses: ['email', 'emailaddress'] },
     expiresOn: {
       label: 'Membership end date',
+      date: true,
       guesses: ['expirydate', 'expirationdate', 'enddate', 'expires', 'validuntil'],
     },
     globalStatus: { label: 'Status in the report', guesses: ['status', 'membershipstatus'] },
+  },
+  historic_form: {
+    ...person,
+    fullName: { ...person.fullName, required: true },
+    credential: { label: 'ICF credential', guesses: ['credential', 'icfcredential'] },
+    phone: { label: 'Phone', guesses: ['phone', 'phonenumber', 'mobile', 'telephone'] },
+  },
+  payment_history: {
+    sourceReference: {
+      label: 'Payment reference',
+      required: true,
+      guesses: ['reference', 'paymentreference', 'transactionreference', 'transactionid'],
+    },
+    paidOn: {
+      label: 'Date paid',
+      required: true,
+      date: true,
+      guesses: ['date', 'datepaid', 'paymentdate', 'paidon'],
+    },
+    amount: { label: 'Amount', required: true, guesses: ['amount', 'amountpaid', 'amountngn'] },
+    currency: { label: 'Currency', guesses: ['currency'] },
+    ...person,
+    receiptNumber: { label: 'Receipt number', guesses: ['receipt', 'receiptnumber', 'receiptno'] },
+    payerName: { label: 'Payer', guesses: ['payer', 'payername', 'paidby'] },
+    purpose: { label: 'Purpose', guesses: ['purpose', 'narration', 'description'] },
+  },
+  opening_balance: {
+    amount: { label: 'Balance', required: true, guesses: ['balance', 'openingbalance', 'amount'] },
+    currency: { label: 'Currency', guesses: ['currency'] },
+    ...person,
+  },
+  // The headings of docs/january-pack/Interim-Renewals-Register-2027.xlsx.
+  interim_renewals: {
+    renewalReference: {
+      label: 'Renewal reference',
+      required: true,
+      guesses: ['renewalreference'],
+    },
+    fullName: { label: 'Full name', required: true, guesses: ['memberfullnamebeneficiary'] },
+    chapterId: { label: 'Chapter ID', guesses: ['chapterorapplicationidifknown'] },
+    email: { label: 'Email', guesses: ['email'] },
+    globalId: { label: 'ICF Global ID', guesses: ['icfglobalidifany'] },
+    tier: { label: 'Tier', guesses: ['approvedtier'] },
+    purpose: { label: 'Purpose', guesses: ['purpose'] },
+    amount: { label: 'Amount due', required: true, guesses: ['amountduengn'] },
+    confirmedBy: { label: 'Confirmed by', required: true, guesses: ['confirmedbymembership'] },
+    paidOn: { label: 'Date confirmed', date: true, required: true, guesses: ['dateconfirmed'] },
+    received: { label: 'Amount received', guesses: ['amountreceivedngn'] },
+  },
+  interim_payments: {
+    sourceReference: { label: 'Payment number', required: true, guesses: ['paymentnumber'] },
+    paidOn: { label: 'Date received', required: true, date: true, guesses: ['datereceived'] },
+    renewalReference: {
+      label: 'Renewal reference',
+      required: true,
+      guesses: ['renewalreference'],
+    },
+    amount: { label: 'Amount', required: true, guesses: ['amountngn'] },
+    payerName: { label: 'Payer', guesses: ['payernameorcompany'] },
+    bankReference: { label: 'Bank reference', guesses: ['bankreference'] },
+    onStatement: {
+      label: 'Seen on bank statement',
+      required: true,
+      guesses: ['seenonbankstatement'],
+    },
+    checkedBy: { label: 'Checked by', required: true, guesses: ['checkedbyfinance'] },
+    fromUnmatched: {
+      label: 'Came from Unmatched',
+      required: true,
+      guesses: ['camefromunmatched'],
+    },
+    financeApproval: {
+      label: 'Finance Director approval',
+      required: true,
+      guesses: ['financedirectorapprovalnamedate'],
+    },
+    presidentApproval: {
+      label: 'President approval',
+      required: true,
+      guesses: ['presidentapprovalnamedate'],
+    },
+    receiptNumber: { label: 'Receipt number', required: true, guesses: ['receiptnumber'] },
+    counted: { label: 'Counted', guesses: ['counted'] },
+  },
+  interim_unmatched: {
+    sourceReference: { label: 'Item number', required: true, guesses: ['itemnumber'] },
+    paidOn: { label: 'Date received', required: true, date: true, guesses: ['datereceived'] },
+    amount: { label: 'Amount', required: true, guesses: ['amountngn'] },
+    payerName: { label: 'Payer', guesses: ['payerasshownbythebank'] },
+    bankReference: { label: 'Bank reference', guesses: ['bankreference'] },
+    unmatchedStatus: { label: 'Status', required: true, guesses: ['status'] },
+    movedTo: { label: 'Moved to payment', required: true, guesses: ['movedtopaymentnumber'] },
   },
 };
 
@@ -121,6 +232,11 @@ export type KnownMember = {
   claimedGlobalIds: readonly (string | null)[];
   /** The Chapter record says active and a term covers today. */
   currentMember: boolean;
+  phone?: string | null;
+  /** Something was said about a credential before. */
+  hasCredential?: boolean;
+  /** They sign in and keep their own details. */
+  hasAccount?: boolean;
   /** The newest finding about ICF Global status, and the date it describes. */
   latest: { status: GlobalStatus; validUntil: string | null; on: string } | null;
 };
@@ -134,10 +250,10 @@ export type Reading = {
   candidates: ImportCandidate[];
 };
 
-const emailKey = (value: string) => value.trim().toLowerCase();
+export const emailKey = (value: string) => value.trim().toLowerCase();
 export const globalKey = (value: string) => value.trim().toUpperCase();
 /** The same for "ICF-001", "icf 001" and "ICF1", which a spreadsheet may have changed. "20-1" is not "201". */
-const looseId = (value: string) =>
+export const looseId = (value: string) =>
   value
     .toUpperCase()
     .replace(/[^\p{L}\p{N}]+/gu, '-')
@@ -146,25 +262,26 @@ const looseId = (value: string) =>
 const validEmail = /^[^\s@<>"(),;:]+@[^\s@<>"(),;:]+\.[^\s@<>"(),;:.]{2,}$/;
 
 /** Same, close enough when an exact ID already agrees (one name has more parts), or different. */
-function compareNames(one: string, other: string): 'same' | 'close' | 'different' {
+export function compareNames(one: string, other: string): 'same' | 'close' | 'different' {
   const [a, b] = [nameKey(one), nameKey(other)];
   if (a === b) return 'same';
   const [short, long] = [a.split(' '), b.split(' ')].sort((x, y) => x.length - y.length);
   return short!.length > 1 && short!.every((part) => long!.includes(part)) ? 'close' : 'different';
 }
 
-function group<T>(items: readonly T[], keysOf: (item: T) => readonly (string | null)[]) {
+export function group<T>(items: readonly T[], keysOf: (item: T) => readonly (string | null)[]) {
   const map = new Map<string, T[]>();
   for (const item of items)
     for (const key of new Set(keysOf(item))) if (key) map.set(key, [...(map.get(key) ?? []), item]);
   return map;
 }
 
-function problemsOf(source: ImportSource, data: Record<string, string>): string[] {
+export function problemsOf(source: ImportSource, data: Record<string, string>): string[] {
   const { chapterId = '', globalId = '', fullName = '', email = '' } = data;
+  const text = Object.entries(data).flatMap(([field, value]) => (field === 'amount' ? [] : value));
   const problems: string[] = [];
-  if (Object.values(data).some((value) => /^[=+@|]|^-(?!$)/.test(value))) problems.push('formula');
-  if (!/\p{L}/u.test(fullName)) problems.push('no_name');
+  if (text.some((value) => /^[=+@|]|^-(?!$)/.test(value))) problems.push('formula');
+  if (importFields[source].fullName?.required && !/\p{L}/u.test(fullName)) problems.push('no_name');
   // A long number that a spreadsheet has shortened, such as 1.23E+11. The real one is lost.
   if ([chapterId, globalId].some((id) => /^\d+([.,]\d+)?E\+?\d+$/i.test(id)))
     problems.push('shortened_number');
@@ -197,36 +314,18 @@ export function readGlobalStatus(
 
 const order = { high: 0, medium: 1, low: 2 } as const;
 
-/**
- * Sorts every row of a file. Only an exact Chapter ID or a verified Global ID matches a person; a name,
- * an email or a claimed ID only suggests one. Reads nothing and changes nothing, so it can be run again
- * just before an approval to see whether the answer is still the same.
- */
-export function sortRows(
-  source: ImportSource,
-  rows: readonly FileRow[],
-  members: readonly KnownMember[],
-  { fileDate, format }: { fileDate: string; format: DateFormat },
-): Reading[] {
+/** Finds people by exact ID, and suggests people by anything weaker. */
+export function createFinder(members: readonly KnownMember[]) {
   const byChapterId = group(members, (one) => [one.chapterId]);
-  const byLooseId = group(members, (one) => [one.chapterId && looseId(one.chapterId)]);
   const byGlobalId = group(members, (one) => [one.verifiedGlobalId]);
   const byClaim = group(members, (one) => one.claimedGlobalIds.map((id) => id && globalKey(id)));
   const byEmail = group(members, (one) => one.emails.map((email) => email && emailKey(email)));
   const byName = group(members, (one) => [nameKey(one.name)]);
-  const inFile = {
-    chapterId: group(rows, ({ data }) => [looseId(data.chapterId ?? '')]),
-    globalId: group(rows, ({ data }) => [globalKey(data.globalId ?? '')]),
-    email: group(rows, ({ data }) => [emailKey(data.email ?? '')]),
-    name: group(rows, ({ data }) => [nameKey(data.fullName ?? '')]),
-  };
-  const repeated = (map: Map<string, FileRow[]>, key: string) => (map.get(key)?.length ?? 0) > 1;
 
-  function suggest(data: Record<string, string>, except?: string): ImportCandidate[] {
+  function suggest(data: Record<string, string>): ImportCandidate[] {
     const found = new Map<string, Set<string>>();
     const add = (reason: string, people: KnownMember[] = []) => {
-      for (const { id } of people)
-        if (id !== except) found.set(id, (found.get(id) ?? new Set()).add(reason));
+      for (const { id } of people) found.set(id, (found.get(id) ?? new Set()).add(reason));
     };
     if (data.globalId) {
       add('global_id', byGlobalId.get(globalKey(data.globalId)));
@@ -250,6 +349,29 @@ export function sortRows(
       )
       .slice(0, 10);
   }
+  return { byChapterId, byGlobalId, suggest };
+}
+
+/**
+ * Sorts every row of a file. Only an exact Chapter ID or a verified Global ID matches a person; a name,
+ * an email or a claimed ID only suggests one. Reads nothing and changes nothing, so it can be run again
+ * just before an approval to see whether the answer is still the same.
+ */
+export function sortRows(
+  source: ImportSource,
+  rows: readonly FileRow[],
+  members: readonly KnownMember[],
+  { fileDate, format }: { fileDate: string; format: DateFormat },
+): Reading[] {
+  const { byChapterId, byGlobalId, suggest } = createFinder(members);
+  const byLooseId = group(members, (one) => [one.chapterId && looseId(one.chapterId)]);
+  const inFile = {
+    chapterId: group(rows, ({ data }) => [looseId(data.chapterId ?? '')]),
+    globalId: group(rows, ({ data }) => [globalKey(data.globalId ?? '')]),
+    email: group(rows, ({ data }) => [emailKey(data.email ?? '')]),
+    name: group(rows, ({ data }) => [nameKey(data.fullName ?? '')]),
+  };
+  const repeated = (map: Map<string, FileRow[]>, key: string) => (map.get(key)?.length ?? 0) > 1;
 
   return rows.map(({ number, data, broken }) => {
     const reading = (result: ImportResult, more: Partial<Reading> = {}): Reading => ({
@@ -358,17 +480,23 @@ export function sortRows(
 export function choicesFor(
   source: ImportSource,
   row: Pick<Reading, 'result' | 'reasons' | 'memberId' | 'candidates'>,
-  members: ReadonlyMap<string, Pick<KnownMember, 'chapterId' | 'verifiedGlobalId'>>,
+  members: ReadonlyMap<string, Pick<KnownMember, 'chapterId' | 'verifiedGlobalId' | 'hasAccount'>>,
 ): { newPerson: boolean; samePerson: string[]; leaveOut: boolean } {
   const { result, reasons, memberId, candidates } = row;
   const none = { newPerson: false, samePerson: [], leaveOut: false };
   if (result === 'ready') return { ...none, leaveOut: true };
-  if (result === 'conflict' && source === 'global_report' && reasons.join() === 'name_differs')
+  if (
+    result === 'conflict' &&
+    (source === 'global_report' || isMoney(source)) &&
+    reasons.join() === 'name_differs'
+  )
     return { ...none, samePerson: [memberId!], leaveOut: true };
   if (result !== 'duplicate') return none;
   // A person keeps the ID they already have. Joining two records is a separate step (P13).
   const free = candidates.filter(({ memberId: id }) => {
     const known = members.get(id);
+    if (isMoney(source)) return Boolean(known);
+    if (source === 'historic_form') return known && !known.hasAccount;
     return known && (source === 'master_list' ? !known.chapterId : !known.verifiedGlobalId);
   });
   return {

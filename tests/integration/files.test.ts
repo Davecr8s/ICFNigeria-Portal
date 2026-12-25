@@ -70,6 +70,7 @@ describe('adding a file', () => {
       receipt: [],
       certificate: [],
       import_source: ['membership_director', 'membership_support'],
+      history_source: ['finance_director', 'finance_support'],
       bank_statement: ['finance_director', 'finance_support'],
       payout_report: ['finance_director'],
     };

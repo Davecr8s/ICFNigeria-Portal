@@ -7,22 +7,31 @@ import { getEnv } from '@/platform/config/env';
 import type { Database, Executor, Transaction } from '@/platform/database/client';
 import {
   affiliationClaim,
+  balanceSigns,
   chapterStatusChange,
+  earlierPayment,
   globalStatusCheck,
   importBatch,
   importCheck,
   importCommit,
+  importControl,
   importDateFormats,
   importDecisions,
+  importExplanation,
   importOutcomes,
+  importReport,
   importResults,
   importRow,
   importRowDecision,
   importRowOutcome,
   importSources,
+  importTotal,
   member,
   memberMerge,
+  memberProfile,
   membershipTerm,
+  openingBalance,
+  roleAssignment,
   storedFile,
   user,
   verifiedGlobalId,
@@ -46,50 +55,70 @@ import {
   globalKey,
   guessColumn,
   importFields,
+  isInterim,
+  isMoney,
   pickColumns,
+  readDate,
   readGlobalStatus,
-  sortRows,
   stillBroken,
   type KnownMember,
   type Reading,
 } from './import-rows';
 import { today } from './review';
+import {
+  asReading,
+  assertExact,
+  contextFor,
+  earlierTotals,
+  fingerprint,
+  latestCheck,
+  latestDecisions,
+  reconcile,
+  saveTotals,
+  sumUp,
+} from './earlier';
+import {
+  compareForm,
+  moneyOf,
+  planRow,
+  readMoney,
+  referenceKey,
+  sortFile,
+  splitEmpty,
+  type Plan,
+} from './earlier-rows';
+import { ImportError } from './import-errors';
+import { readPhone } from './fields';
 
-export type ImportProblem =
-  | 'not_allowed'
-  | 'closed'
-  | 'invalid_input'
-  | 'future_date'
-  | 'invalid_file'
-  | 'file_not_ready'
-  | 'unreadable_file'
-  | 'same_file'
-  | 'columns_needed'
-  | 'not_open'
-  | 'changed'
-  | 'own_file'
-  | 'not_possible'
-  | 'confirmation_needed'
-  | 'needs_migration'
-  | 'out_of_date'
-  | 'same_member_twice';
-/** A business refusal, named so that pages can explain it. */
-export class ImportError extends Error {
-  constructor(
-    readonly code: ImportProblem,
-    /** The other import, for `same_file`. */
-    readonly reference?: string,
-  ) {
-    super(code);
-  }
-}
+export { ImportError, type ImportProblem } from './import-errors';
 
 type Batch = typeof importBatch.$inferSelect;
 export type ImportOutcome = (typeof importOutcomes)[number];
 
 export const importsOpen = () => getEnv().IMPORTS_MODE === 'open';
-/** Real members enter the portal only in the authorised migration (P38). Until then this stays shut. */
-export const masterListLocked = () => getEnv().APP_ENV === 'production';
+export const historyOpen = () => importsOpen() && getEnv().HISTORY_MODE === 'open';
+/** Real members and payments enter the portal only in the authorised migration (P38). Until then this stays shut. */
+const migrationLocked = (source: Batch['source']) =>
+  source !== 'global_report' && getEnv().APP_ENV === 'production';
+/** Old forms, payments, balances and the January register have a setting of their own. */
+const isOpen = (source: Batch['source']) =>
+  source === 'master_list' || source === 'global_report' ? importsOpen() : historyOpen();
+
+const prepares = (source: Batch['source']): Permission =>
+  isMoney(source) ? 'history:prepare' : 'import:prepare';
+const approves = (source: Batch['source']): Permission =>
+  isMoney(source) ? 'history:approve' : 'import:approve';
+/** Money files with people in them. Membership sees who each row is about, and no amounts. */
+const namesPeople: readonly Batch['source'][] = [
+  'payment_history',
+  'opening_balance',
+  'interim_renewals',
+];
+const personFields = ['fullName', 'chapterId', 'email', 'globalId'];
+const holds = (actor: Actor, permission: Permission) => decide(actor, permission) === 'allowed';
+const maySee = (actor: Actor, source: Batch['source']) =>
+  holds(actor, prepares(source)) ||
+  (namesPeople.includes(source) && holds(actor, 'import:prepare'));
 
 /** Every command and query checks for itself, whatever the page has already checked. */
 function authorise(actor: Actor, permission: Permission) {
@@ -100,8 +129,12 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   if (!result.success) throw new ImportError('invalid_input');
   return result.data;
 }
-function mustBeOpen() {
-  if (!importsOpen()) throw new ImportError('closed');
+function mustBeOpen(source: Batch['source']) {
+  if (!isOpen(source)) throw new ImportError('closed');
+}
+/** Somebody who works with neither kind of file learns nothing, not even whether one exists. */
+function authoriseAny(actor: Actor) {
+  if (!holds(actor, 'import:prepare')) authorise(actor, 'history:prepare');
 }
 const words = (least: number, most: number) =>
   z.string().transform(tidy).pipe(z.string().min(least).max(most));
@@ -116,14 +149,21 @@ const audit = (
   more: { reason?: string; metadata?: Record<string, string | number | boolean | null> } = {},
 ) => recordAudit(tx, { actorId, action, targetType: 'import', targetId: importId, ...more });
 
-/** Locks an import at the version the person was looking at. */
-async function lock(tx: Transaction, input: z.infer<typeof target>, ...open: Batch['status'][]) {
+/** Locks an import at the version the person was looking at, for somebody who may take this step with it. */
+async function lock(
+  tx: Transaction,
+  actor: Actor,
+  needs: (source: Batch['source']) => Permission,
+  input: z.infer<typeof target>,
+  ...open: Batch['status'][]
+) {
   const [batch] = await tx
     .select()
     .from(importBatch)
     .where(eq(importBatch.reference, input.reference))
     .for('update');
   if (!batch) throw new ImportError('not_open');
+  authorise(actor, needs(batch.source));
   if (versionOf(batch) !== input.version) throw new ImportError('changed');
   if (!open.includes(batch.status)) throw new ImportError('not_open');
   return batch;
@@ -137,8 +177,8 @@ const move = (tx: Transaction, batch: Batch, change: Partial<Pick<Batch, 'status
 
 /** Starts an import from a file that this person has just uploaded. */
 export async function startImport(db: Database, actor: Actor, input: unknown): Promise<string> {
-  authorise(actor, 'import:prepare');
-  mustBeOpen();
+  const named = z.object({ source: z.enum(importSources) }).safeParse(input);
+  authorise(actor, prepares(named.data?.source ?? 'master_list'));
   const data = parse(
     z.object({
       file: z.uuid(),
@@ -148,6 +188,7 @@ export async function startImport(db: Database, actor: Actor, input: unknown): P
     }),
     input,
   );
+  mustBeOpen(data.source);
   if (data.fileDate > today() || data.fileDate < '2000-01-01') throw new ImportError('future_date');
   const result = await db.transaction(async (tx) => {
     // One at a time, so that the same file cannot start twice.
@@ -158,7 +199,7 @@ export async function startImport(db: Database, actor: Actor, input: unknown): P
       .where(
         and(
           eq(storedFile.id, data.file),
-          eq(storedFile.kind, 'import_source'),
+          eq(storedFile.kind, isMoney(data.source) ? 'history_source' : 'import_source'),
           eq(storedFile.uploadedBy, actor.userId),
           isNull(storedFile.removedAt),
         ),
@@ -201,6 +242,13 @@ export async function startImport(db: Database, actor: Actor, input: unknown): P
   return result.started!;
 }
 
+/** The sheets of the January register have a title above their headings. */
+const firstHeadings: Partial<Record<Batch['source'], string>> = {
+  interim_renewals: 'Renewal reference',
+  interim_payments: 'Payment number',
+  interim_unmatched: 'Item number',
+};
+
 async function readSource(
   db: Executor,
   batch: Batch,
@@ -211,7 +259,7 @@ async function readSource(
   const bytes = await storage.get(file.storageKey);
   const text = bytes && readText(bytes);
   if (text === null) throw new JobError('file_missing');
-  return readCsv(text);
+  return readCsv(text, firstHeadings[batch.source]);
 }
 
 /** Saves which column holds what, and queues a dry run. Can be repeated until the import is approved. */
@@ -221,14 +269,20 @@ export async function matchColumns(
   input: unknown,
   storage?: PrivateStorage,
 ) {
-  authorise(actor, 'import:prepare');
-  mustBeOpen();
+  authoriseAny(actor);
   const data = parse(
-    target.extend({ dateFormat: z.enum(importDateFormats).optional() }).loose(),
+    target
+      .extend({
+        dateFormat: z.enum(importDateFormats).optional(),
+        positiveMeans: z.enum(balanceSigns).optional(),
+        fileCurrency: z.string().max(10).optional(),
+      })
+      .loose(),
     input,
   );
   await db.transaction(async (tx) => {
-    const batch = await lock(tx, data, 'uploaded', 'failed', 'review');
+    const batch = await lock(tx, actor, prepares, data, 'uploaded', 'failed', 'review');
+    mustBeOpen(batch.source);
     const file = await readSource(tx, batch, storage);
     if (!file) throw new ImportError('file_not_ready');
     if (!file.ok) throw new ImportError('unreadable_file');
@@ -243,7 +297,20 @@ export async function matchColumns(
     const chosen = Object.values(columns);
     if (new Set(chosen).size !== chosen.length) throw new ImportError('columns_needed');
     // 03/04 means two different days, so a person says which.
-    if (columns.expiresOn && !data.dateFormat) throw new ImportError('columns_needed');
+    const dated = Object.entries(importFields[batch.source]).some(
+      ([field, rule]) => rule.date && columns[field],
+    );
+    if (dated && !data.dateFormat) throw new ImportError('columns_needed');
+    const balance = batch.source === 'opening_balance';
+    if (balance && !data.positiveMeans) throw new ImportError('columns_needed');
+    // Every amount in the register is in naira: its first page says so. Elsewhere a person says it.
+    const currency = isInterim(batch.source)
+      ? 'NGN'
+      : isMoney(batch.source) && !columns.currency
+        ? (data.fileCurrency ?? '').trim().toUpperCase()
+        : null;
+    if (currency !== null && !/^[A-Z]{3}$/.test(currency)) throw new ImportError('columns_needed');
+    const stated = isMoney(batch.source) ? readStated(data) : [];
     const number = 1 + (await tx.$count(importCheck, eq(importCheck.importId, batch.id)));
     const [check] = await tx
       .insert(importCheck)
@@ -253,24 +320,37 @@ export async function matchColumns(
         columns,
         ignored: file.headings.filter((heading) => !chosen.includes(heading)),
         dateFormat: data.dateFormat ?? 'ymd',
+        positiveMeans: balance ? data.positiveMeans : null,
+        currency,
         requestedBy: actor.userId,
       })
       .returning();
+    if (stated.length)
+      await tx.insert(importControl).values(stated.map((one) => ({ ...one, checkId: check!.id })));
     await move(tx, batch, { status: 'checking', problem: null });
     await enqueue(tx, 'import.run', { importId: batch.id }, check!.id);
     await audit(tx, actor.userId, batch.id, 'import.columns_matched', { metadata: { number } });
   });
 }
 
-const latestCheck = async (db: Executor, importId: string) =>
-  (
-    await db
-      .select()
-      .from(importCheck)
-      .where(eq(importCheck.importId, importId))
-      .orderBy(desc(importCheck.number))
-      .limit(1)
-  )[0];
+/** What the owner of the source says it holds: rows and money for each currency. At least one is needed. */
+function readStated(data: Record<string, unknown>) {
+  const said = (name: string) => {
+    const value = data[name];
+    return typeof value === 'string' ? value.trim() : '';
+  };
+  const stated = Object.keys(data).flatMap((name) => {
+    const currency = /^stated_rows_([A-Z]{3})$/.exec(name)?.[1];
+    if (!currency) return [];
+    const [rows, amount] = [said(name), said(`stated_amount_${currency}`)];
+    if (!rows && !amount) return [];
+    const amountMinor = readMoney(amount);
+    if (!/^\d{1,5}$/.test(rows) || amountMinor === null) throw new ImportError('totals_needed');
+    return [{ currency, rows: Number(rows), amountMinor }];
+  });
+  if (!stated.length) throw new ImportError('totals_needed');
+  return stated;
+}
 
 /** Everyone the chapter knows, with only what a comparison needs. */
 async function knownMembers(db: Executor): Promise<KnownMember[]> {
@@ -282,6 +362,10 @@ async function knownMembers(db: Executor): Promise<KnownMember[]> {
       accountEmail: user.email,
       chapterId: member.chapterId,
       chapterStatus: member.chapterStatus,
+      userId: member.userId,
+      phone: memberProfile.phone,
+      hasCredential: sql<boolean>`exists (select 1 from ${affiliationClaim} where ${affiliationClaim.memberId} = ${member.id}
+        and ${affiliationClaim.credential} is not null)`,
       verifiedGlobalId: verifiedGlobalId.globalId,
       claimed: sql<
         (string | null)[] | null
@@ -291,6 +375,7 @@ async function knownMembers(db: Executor): Promise<KnownMember[]> {
     })
     .from(member)
     .leftJoin(user, eq(user.id, member.userId))
+    .leftJoin(memberProfile, eq(memberProfile.memberId, member.id))
     .leftJoin(
       verifiedGlobalId,
       and(eq(verifiedGlobalId.memberId, member.id), isNull(verifiedGlobalId.endedAt)),
@@ -319,6 +404,9 @@ async function knownMembers(db: Executor): Promise<KnownMember[]> {
     claimedGlobalIds: row.claimed ?? [],
     currentMember: row.chapterStatus === 'active' && row.inTerm,
     latest: latest.get(row.id) ?? null,
+    phone: row.phone,
+    hasCredential: row.hasCredential,
+    hasAccount: row.userId !== null,
   }));
 }
 
@@ -340,11 +428,40 @@ export function createImportRun(db: Database, storage: PrivateStorage) {
         await audit(tx, null, batch.id, 'import.failed', { metadata: { problem: file.problem } });
         return 'unreadable';
       }
-      const readings = sortRows(
+      const { used, empty } = splitEmpty(
         batch.source,
         pickColumns(file.headings, file.rows, check.columns),
-        await knownMembers(tx),
-        { fileDate: batch.fileDate, format: check.dateFormat },
+      );
+      const context = await contextFor(tx, batch, check);
+      const members = await knownMembers(tx);
+      const readings = sortFile(batch.source, used, members, context);
+      // Our own keys are random, so a rehearsal elsewhere could never give the same fingerprint with them.
+      const names = new Map(members.map((one) => [one.id, one.chapterId ?? one.name]));
+      const nameOf = (id: string | null) => id && names.get(id);
+      await tx.insert(importReport).values({
+        checkId: check.id,
+        headingRow: file.headingRow,
+        rows: readings.length,
+        emptyRows: empty,
+        resultSha256: fingerprint(
+          readings.map((one) => [
+            one.number,
+            Object.entries(one.data).sort(),
+            one.result,
+            one.reasons,
+            one.notes,
+            nameOf(one.memberId),
+            one.candidates
+              .map((other) => [nameOf(other.memberId), [...other.reasons].sort()].flat().join(' '))
+              .sort(),
+          ]),
+        ),
+      });
+      await saveTotals(
+        tx,
+        check.id,
+        'file',
+        sumUp(readings.flatMap((one) => moneyOf(batch.source, one.data, context) ?? [])),
       );
       for (let at = 0; at < readings.length; at += 500)
         await tx
@@ -358,9 +475,14 @@ export function createImportRun(db: Database, storage: PrivateStorage) {
       await audit(tx, null, batch.id, 'import.checked', {
         metadata: { number: check.number, rows: readings.length },
       });
+      // Membership hears about a money file only when it has to say who somebody is.
+      const people = readings.some((one) => one.result === 'duplicate' || one.memberId);
       for (const to of new Set([
         batch.uploadedBy,
-        ...(await membershipTeam(tx, ['membership_director'])),
+        ...(isMoney(batch.source) ? await financeDirectors(tx) : []),
+        ...(!isMoney(batch.source) || (namesPeople.includes(batch.source) && people)
+          ? await membershipTeam(tx, ['membership_director'])
+          : []),
       ]))
         await queueMessage(tx, {
           kind: 'import.checked',
@@ -372,15 +494,20 @@ export function createImportRun(db: Database, storage: PrivateStorage) {
     });
 }
 
-const asReading = (row: typeof importRow.$inferSelect): Reading => ({
-  number: row.rowNumber,
-  data: row.data,
-  result: row.result,
-  reasons: row.reasons,
-  notes: row.notes,
-  memberId: row.memberId,
-  candidates: row.candidates,
-});
+async function financeDirectors(tx: Executor): Promise<string[]> {
+  const rows = await tx
+    .selectDistinct({ userId: roleAssignment.userId })
+    .from(roleAssignment)
+    .where(
+      and(
+        eq(roleAssignment.role, 'finance_director'),
+        isNull(roleAssignment.revokedAt),
+        sql`${roleAssignment.startsAt} <= now() and (${roleAssignment.endsAt} is null or ${roleAssignment.endsAt} > now())`,
+      ),
+    );
+  return rows.map((row) => row.userId);
+}
+
 /** The parts of a reading that an approval relies on. */
 const essence = ({ number, result, reasons, memberId, candidates }: Reading) =>
   JSON.stringify([
@@ -393,8 +520,7 @@ const essence = ({ number, result, reasons, memberId, candidates }: Reading) =>
 
 /** Records what a reviewer says about one row. Saying who a person is needs the Director. */
 export async function decideRow(db: Database, actor: Actor, input: unknown) {
-  authorise(actor, 'import:prepare');
-  mustBeOpen();
+  authoriseAny(actor);
   const data = parse(
     target.extend({
       row: z.uuid(),
@@ -412,9 +538,11 @@ export async function decideRow(db: Database, actor: Actor, input: unknown) {
     input,
   );
   const { decision, memberId } = data.choice;
-  if (decision !== 'leave_out') authorise(actor, 'import:approve');
   await db.transaction(async (tx) => {
-    const batch = await lock(tx, data, 'review');
+    // Who a person is, is for the Membership Director to say, in a file with money as well.
+    const needs = decision === 'leave_out' ? prepares : (): Permission => 'import:approve';
+    const batch = await lock(tx, actor, needs, data, 'review');
+    mustBeOpen(batch.source);
     if (decision !== 'leave_out' && batch.uploadedBy === actor.userId)
       throw new ImportError('own_file');
     const check = (await latestCheck(tx, batch.id))!;
@@ -461,6 +589,7 @@ async function idsOf(db: Executor, rows: readonly Pick<Reading, 'memberId' | 'ca
           email: member.contactEmail,
           chapterId: member.chapterId,
           chapterStatus: member.chapterStatus,
+          hasAccount: sql<boolean>`${member.userId} is not null`,
           verifiedGlobalId: verifiedGlobalId.globalId,
         })
         .from(member)
@@ -473,58 +602,48 @@ async function idsOf(db: Executor, rows: readonly Pick<Reading, 'memberId' | 'ca
   return new Map(people.map((person) => [person.id, person]));
 }
 
-const latestDecisions = (db: Executor, checkId: string) =>
-  db
-    .selectDistinctOn([importRowDecision.rowId], {
-      rowId: importRowDecision.rowId,
-      decision: importRowDecision.decision,
-      memberId: importRowDecision.memberId,
-      reason: importRowDecision.reason,
-      at: importRowDecision.decidedAt,
-      by: user.name,
-    })
-    .from(importRowDecision)
-    .innerJoin(importRow, eq(importRow.id, importRowDecision.rowId))
-    .innerJoin(user, eq(user.id, importRowDecision.decidedBy))
-    .where(eq(importRow.checkId, checkId))
-    .orderBy(importRowDecision.rowId, desc(importRowDecision.decidedAt));
-
-type Outcome = { outcome: ImportOutcome; why?: string; memberId?: string | null };
+type Outcome = Plan;
 
 /**
  * Approves an import and applies it, all or nothing. Every row is sorted again first: if anything about
  * the people concerned has changed since the check, nothing happens and a new check is needed.
  */
 export async function approveImport(db: Database, actor: Actor, input: unknown) {
-  authorise(actor, 'import:approve');
-  mustBeOpen();
+  if (!holds(actor, 'import:approve')) authorise(actor, 'history:approve');
   const data = parse(target.extend({ reason }), input);
   if (!recentlyConfirmed(actor)) throw new ImportError('confirmation_needed');
   await db.transaction(async (tx) => {
     // One import at a time.
     await tx.execute(sql`select pg_advisory_xact_lock(72419005)`);
-    const batch = await lock(tx, data, 'review');
+    const batch = await lock(tx, actor, approves, data, 'review');
+    mustBeOpen(batch.source);
     if (batch.uploadedBy === actor.userId) throw new ImportError('own_file');
-    if (batch.source === 'master_list' && masterListLocked())
-      throw new ImportError('needs_migration');
+    if (isInterim(batch.source)) throw new ImportError('later_step');
+    if (migrationLocked(batch.source)) throw new ImportError('needs_migration');
     const check = (await latestCheck(tx, batch.id))!;
     const rows = await tx
       .select()
       .from(importRow)
       .where(eq(importRow.checkId, check.id))
       .orderBy(asc(importRow.rowNumber));
-    const again = sortRows(
+    const members = await knownMembers(tx);
+    const context = await contextFor(tx, batch, check);
+    const again = sortFile(
       batch.source,
       rows.map((row) => ({
         number: row.rowNumber,
         data: row.data,
         broken: stillBroken(row.reasons),
       })),
-      await knownMembers(tx),
-      { fileDate: batch.fileDate, format: check.dateFormat },
+      members,
+      context,
     );
     if (again.some((reading, index) => essence(reading) !== essence(asReading(rows[index]!))))
       throw new ImportError('out_of_date');
+    const money = isMoney(batch.source) ? await reconcile(tx, batch, check) : null;
+    if (money && !money.agrees && !money.explanation)
+      throw new ImportError('difference_unexplained');
+    const before = await earlierTotals(tx, batch.source);
 
     const [commit] = await tx
       .insert(importCommit)
@@ -543,14 +662,29 @@ export async function approveImport(db: Database, actor: Actor, input: unknown) 
       .select({ id: member.id })
       .from(member)
       .where(eq(member.userId, actor.userId));
-    const touched = new Set<string>();
+    // What the portal already holds counts too: a person's decision may point at somebody with the same payment.
+    const touched = new Set<string>([
+      ...(context.earlier ?? []).map((one) =>
+        [one.memberId, one.paidOn, one.currency, one.amountMinor].join(' '),
+      ),
+      ...(context.balances ?? []).map((one) => [one.memberId, one.asAt, one.currency].join(' ')),
+    ]);
+    const markOf = (memberId: string, row: typeof importRow.$inferSelect) => {
+      const { currency, amountMinor } = moneyOf(batch.source, row.data, context)!;
+      return batch.source === 'opening_balance'
+        ? [memberId, batch.fileDate, currency].join(' ')
+        : [memberId, readDate(row.data.paidOn!, check.dateFormat), currency, amountMinor].join(' ');
+    };
+    const people = new Map(members.map((one) => [one.id, one]));
     const outcomes: (Outcome & { rowId: string })[] = [];
     for (const row of rows) {
       const said = decisions.get(row.id);
-      const outcome = plan(batch.source, row, said);
+      const outcome = planRow(batch.source, row, said);
       if (outcome.memberId && outcome.outcome !== 'left_out' && outcome.outcome !== 'no_change') {
         // Nobody confirms their own record, even inside a file.
         if (outcome.memberId === own?.id) {
+          // The totals were agreed with this row in them, so it cannot quietly stay behind.
+          if (money) throw new ImportError('own_record');
           outcomes.push({
             rowId: row.id,
             outcome: 'left_out',
@@ -559,8 +693,44 @@ export async function approveImport(db: Database, actor: Actor, input: unknown) 
           });
           continue;
         }
-        if (touched.has(outcome.memberId)) throw new ImportError('same_member_twice');
-        touched.add(outcome.memberId);
+        // One person may have many payments, but every other row changes a record once.
+        const mark = money ? markOf(outcome.memberId, row) : outcome.memberId;
+        if (touched.has(mark))
+          throw new ImportError(money ? 'same_payment_twice' : 'same_member_twice');
+        touched.add(mark);
+      }
+      if (outcome.outcome === 'payment_recorded' || outcome.outcome === 'balance_recorded') {
+        const { currency, amountMinor } = moneyOf(batch.source, row.data, context)!;
+        const record = { memberId: outcome.memberId!, amountMinor, currency, rowId: row.id };
+        if (outcome.outcome === 'balance_recorded')
+          await tx.insert(openingBalance).values({ ...record, asAt: batch.fileDate });
+        else
+          await tx.insert(earlierPayment).values({
+            ...record,
+            sourceReference: referenceKey(row.data.sourceReference!),
+            paidOn: readDate(row.data.paidOn!, check.dateFormat)!,
+            receiptNumber: row.data.receiptNumber || null,
+            payerName: row.data.payerName || null,
+            purpose: row.data.purpose || null,
+          });
+        outcomes.push({ ...outcome, rowId: row.id });
+        continue;
+      }
+      if (outcome.outcome === 'details_added') {
+        const known = people.get(outcome.memberId!)!;
+        const { fills } = compareForm(row.data, known);
+        // Somebody may have been chosen by hand who needs nothing, or who has signed in since.
+        if (!fills.length || known.hasAccount) {
+          outcomes.push(
+            known.hasAccount
+              ? { rowId: row.id, outcome: 'left_out', why: 'has_account', memberId: known.id }
+              : { rowId: row.id, outcome: 'no_change', memberId: known.id },
+          );
+          continue;
+        }
+        await fillDetails(tx, known.id, row.data, fills);
+        outcomes.push({ ...outcome, rowId: row.id });
+        continue;
       }
       const memberId = await apply(tx, actor, batch, check, row, outcome, said?.reason);
       outcomes.push({ ...outcome, memberId, rowId: row.id });
@@ -569,6 +739,13 @@ export async function approveImport(db: Database, actor: Actor, input: unknown) 
       await tx
         .insert(importRowOutcome)
         .values(outcomes.slice(at, at + 500).map((entry) => ({ ...entry, commitId: commit!.id })));
+    if (money) {
+      const after = await earlierTotals(tx, batch.source);
+      assertExact(before, money.addingByPeriod, after);
+      await saveTotals(tx, check.id, 'before', before);
+      await saveTotals(tx, check.id, 'added', money.addingByPeriod);
+      await saveTotals(tx, check.id, 'after', after);
+    }
     await move(tx, batch, { status: 'committed' });
     await audit(tx, actor.userId, batch.id, 'import.committed', {
       reason: data.reason,
@@ -580,33 +757,36 @@ export async function approveImport(db: Database, actor: Actor, input: unknown) 
       ),
     });
   });
+}
 
-  /** What will happen to one row. Anything that is not plain is left out. */
-  function plan(
-    source: Batch['source'],
-    row: typeof importRow.$inferSelect,
-    said: { decision: (typeof importDecisions)[number]; memberId: string | null } | undefined,
-  ): Outcome {
-    const leave = (why: string): Outcome => ({ outcome: 'left_out', why, memberId: row.memberId });
-    if (said?.decision === 'leave_out') return leave('decided');
-    if (row.result === 'no_change') return { outcome: 'no_change', memberId: row.memberId };
-    const report = source === 'global_report';
-    if (row.result === 'ready')
-      return report
-        ? { outcome: 'status_recorded', memberId: row.memberId }
-        : { outcome: 'member_created' };
-    if (said?.decision === 'new_person') return { outcome: 'member_created' };
-    if (said?.decision === 'same_person')
-      return {
-        outcome: !report
-          ? 'chapter_id_added'
-          : said.memberId === row.memberId
-            ? 'status_recorded'
-            : 'global_id_linked',
-        memberId: said.memberId,
-      };
-    return leave(row.result);
-  }
+/** Fills what is empty, and never replaces anything. A Global ID or credential on an old form is only a claim. */
+async function fillDetails(
+  tx: Transaction,
+  memberId: string,
+  data: Record<string, string>,
+  fills: readonly string[],
+) {
+  const has = (name: string) => fills.includes(name);
+  if (has('fills_email'))
+    await tx
+      .update(member)
+      .set({ contactEmail: data.email!.toLowerCase(), updatedAt: new Date() })
+      .where(and(eq(member.id, memberId), isNull(member.contactEmail)));
+  if (has('fills_phone'))
+    await tx
+      .insert(memberProfile)
+      .values({ memberId, phone: readPhone(data.phone!) })
+      .onConflictDoUpdate({
+        target: memberProfile.memberId,
+        set: { phone: readPhone(data.phone!), updatedAt: new Date() },
+        setWhere: isNull(memberProfile.phone),
+      });
+  if (has('fills_global_id') || has('fills_credential'))
+    await tx.insert(affiliationClaim).values({
+      memberId,
+      globalId: has('fills_global_id') ? globalKey(data.globalId!) : null,
+      credential: has('fills_credential') ? data.credential! : null,
+    });
 }
 
 /** Writes the change for one row and returns the member it concerns. */
@@ -695,20 +875,54 @@ async function apply(
 
 /** Closes an import before it is approved. Nothing in it was ever applied. */
 export async function cancelImport(db: Database, actor: Actor, input: unknown) {
-  authorise(actor, 'import:prepare');
+  authoriseAny(actor);
   const data = parse(target.extend({ reason }), input);
   await db.transaction(async (tx) => {
-    const batch = await lock(tx, data, 'uploaded', 'failed', 'review');
+    const batch = await lock(tx, actor, prepares, data, 'uploaded', 'failed', 'review');
     await move(tx, batch, { status: 'cancelled', problem: null });
     await removeFile(tx, actor.userId, batch.fileId, 'The import was cancelled');
     await audit(tx, actor.userId, batch.id, 'import.cancelled', { reason: data.reason });
   });
 }
 
+/** Records why the stated totals, the file and what goes in differ. It covers this difference and no other. */
+export async function explainDifference(db: Database, actor: Actor, input: unknown) {
+  authorise(actor, 'history:prepare');
+  const data = parse(target.extend({ reason: words(10, 1000) }), input);
+  await db.transaction(async (tx) => {
+    const batch = await lock(tx, actor, prepares, data, 'review');
+    mustBeOpen(batch.source);
+    if (!isMoney(batch.source)) throw new ImportError('nothing_to_explain');
+    const check = (await latestCheck(tx, batch.id))!;
+    const { agrees, difference } = await reconcile(tx, batch, check);
+    if (agrees) throw new ImportError('nothing_to_explain');
+    await tx.insert(importExplanation).values({
+      checkId: check.id,
+      difference,
+      reason: data.reason,
+      explainedBy: actor.userId,
+      explainedAt: new Date(),
+    });
+    await move(tx, batch, {});
+    await audit(tx, actor.userId, batch.id, 'import.difference_explained', {
+      reason: data.reason,
+    });
+  });
+}
+
 export const importSourceNames = {
   master_list: 'Chapter Master List',
   global_report: 'ICF Global report',
-} as const;
+  historic_form: 'Old membership forms',
+  payment_history: 'Earlier payments',
+  opening_balance: 'Opening balances',
+  interim_renewals: 'January register: Renewals',
+  interim_payments: 'January register: Payments',
+  interim_unmatched: 'January register: Unmatched',
+} as const satisfies Record<Batch['source'], string>;
+/** The files each workspace may add. */
+export const sourcesFor = (area: 'membership' | 'finance') =>
+  importSources.filter((source) => isMoney(source) === (area === 'finance') && isOpen(source));
 export const importStatusNames = {
   uploaded: 'Choose columns',
   checking: 'Being checked',
@@ -717,24 +931,32 @@ export const importStatusNames = {
   committed: 'Committed',
   cancelled: 'Cancelled',
 } as const satisfies Record<Batch['status'], string>;
-export const importFilters: readonly string[] = [
-  ...Object.values(importSourceNames),
+/** The files each workspace sees. Membership also sees money files with people to name. */
+const shownIn = (area: 'membership' | 'finance') =>
+  importSources.filter((one) =>
+    area === 'finance' ? isMoney(one) : !isMoney(one) || namesPeople.includes(one),
+  );
+const filtersOf = (area: 'membership' | 'finance'): readonly string[] => [
+  ...shownIn(area).map((one) => importSourceNames[one]),
   ...Object.values(importStatusNames),
 ];
+export const importFilters = { membership: filtersOf('membership'), finance: filtersOf('finance') };
 export const importPageSize = 25;
 
 export async function listImports(
   db: Database,
   actor: Actor,
   { q, status, page }: { q: string; status: string; page: number },
+  area: 'membership' | 'finance' = 'membership',
 ) {
-  authorise(actor, 'import:prepare');
+  authorise(actor, area === 'finance' ? 'history:prepare' : 'import:prepare');
   const keyOf = (names: Record<string, string>) =>
     Object.keys(names).find((key) => names[key] === status);
   const source = keyOf(importSourceNames) as Batch['source'] | undefined;
   const state = keyOf(importStatusNames) as Batch['status'] | undefined;
   const text = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
   const wanted = and(
+    inArray(importBatch.source, shownIn(area)),
     source && eq(importBatch.source, source),
     state && eq(importBatch.status, state),
     q
@@ -766,6 +988,8 @@ export async function listImports(
 /** Lists of rows a reviewer can open. The last one crosses the results. */
 export const rowLists = [...importResults, 'no_chapter_membership'] as const;
 export type RowList = (typeof rowLists)[number];
+const exports = (source: Batch['source']): Permission =>
+  isMoney(source) ? 'history:approve' : 'import:export';
 const inList = (list: RowList) =>
   list === 'no_chapter_membership'
     ? sql`${importRow.notes} ? 'no_chapter_membership'`
@@ -778,7 +1002,7 @@ export async function getImport(
   { reference, list, page }: { reference: string; list: RowList | ''; page: number },
   storage?: PrivateStorage,
 ) {
-  authorise(actor, 'import:prepare');
+  authoriseAny(actor);
   const [found] = await db
     .select({
       batch: importBatch,
@@ -796,8 +1020,11 @@ export async function getImport(
     .innerJoin(storedFile, eq(storedFile.id, importBatch.fileId))
     .where(eq(importBatch.reference, reference));
   if (!found) return null;
+  if (!maySee(actor, found.batch.source)) throw new ImportError('not_allowed');
   const { batch } = found;
-  const canMatch = ['uploaded', 'failed', 'review'].includes(batch.status);
+  /** False for Membership looking at a file with money: it sees the people and none of the amounts. */
+  const whole = holds(actor, prepares(batch.source));
+  const canMatch = whole && ['uploaded', 'failed', 'review'].includes(batch.status);
   const source = canMatch ? await readSource(db, batch, storage).catch(() => null) : null;
   const check = await latestCheck(db, batch.id);
   const checked = check && ['review', 'committed', 'cancelled'].includes(batch.status);
@@ -821,8 +1048,11 @@ export async function getImport(
     : [];
   const decisions = rows.length && check ? await latestDecisions(db, check.id) : [];
   const people = await idsOf(db, [...rows, ...decisions.map((d) => ({ ...d, candidates: [] }))]);
-  const mayDecide =
-    decide(actor, 'import:approve') === 'allowed' && batch.uploadedBy !== actor.userId;
+  const mayDecide = holds(actor, 'import:approve') && batch.uploadedBy !== actor.userId;
+  const [report] = checked
+    ? await db.select().from(importReport).where(eq(importReport.checkId, check.id))
+    : [];
+  const money = checked && whole && isMoney(batch.source) ? await moneyOfImport() : null;
   const fields = importFields[batch.source];
 
   return {
@@ -859,7 +1089,11 @@ export async function getImport(
       return {
         id: row.id,
         number: row.rowNumber,
-        data: row.data,
+        data: whole
+          ? row.data
+          : Object.fromEntries(
+              Object.entries(row.data).filter(([field]) => personFields.includes(field)),
+            ),
         result: row.result,
         reasons: row.reasons,
         notes: row.notes,
@@ -869,22 +1103,68 @@ export async function getImport(
         choices:
           batch.status !== 'review'
             ? null
-            : mayDecide
-              ? choices
-              : { ...choices, newPerson: false, samePerson: [] },
+            : {
+                newPerson: mayDecide && choices.newPerson,
+                samePerson: mayDecide ? choices.samePerson : [],
+                leaveOut: whole && choices.leaveOut,
+              },
       };
     }),
     ownFile: batch.uploadedBy === actor.userId,
-    canApprove: decide(actor, 'import:approve') === 'allowed',
-    canExport: decide(actor, 'import:export') === 'allowed' && Boolean(checked),
-    locked: batch.source === 'master_list' && masterListLocked(),
+    canApprove: holds(actor, approves(batch.source)),
+    canExport: holds(actor, exports(batch.source)) && Boolean(checked),
+    locked: migrationLocked(batch.source),
+    open: isOpen(batch.source),
+    whole,
+    isMoney: isMoney(batch.source),
+    isInterim: isInterim(batch.source),
+    needsDates: Object.values(fields).some((rule) => rule.date),
+    positiveMeans: check?.positiveMeans ?? null,
+    currency: check?.currency ?? null,
+    report: report ?? null,
+    money,
   };
+
+  async function moneyOfImport() {
+    const stages = await db
+      .select()
+      .from(importTotal)
+      .where(eq(importTotal.checkId, check!.id))
+      .orderBy(asc(importTotal.period), asc(importTotal.currency));
+    const at = (stage: (typeof stages)[number]['stage']) =>
+      stages.filter((row) => row.stage === stage);
+    const committed = batch.status === 'committed';
+    return {
+      ...(await reconcile(db, batch, check!)),
+      before: committed ? at('before') : await earlierTotals(db, batch.source),
+      added: committed ? at('added') : null,
+      after: committed ? at('after') : null,
+    };
+  }
 
   function withPerson(entry: (typeof decisions)[number] | undefined) {
     if (!entry) return null;
     return { ...entry, person: entry.memberId ? (people.get(entry.memberId)?.name ?? null) : null };
   }
 }
+
+/** What can happen to a row of each file. */
+const lists = [
+  'member_created',
+  'chapter_id_added',
+  'global_id_linked',
+  'status_recorded',
+] as const;
+const possible: Record<Batch['source'], readonly ImportOutcome[]> = {
+  master_list: lists,
+  global_report: lists,
+  historic_form: ['details_added'],
+  payment_history: ['payment_recorded'],
+  opening_balance: ['balance_recorded'],
+  interim_renewals: [],
+  interim_payments: [],
+  interim_unmatched: [],
+};
 
 /** Counts that must add up to the rows in the file. */
 async function totalsOf(db: Database, batch: Batch, checkId: string) {
@@ -933,7 +1213,9 @@ async function totalsOf(db: Database, batch: Batch, checkId: string) {
   return {
     rows: perResult.reduce((sum, { count: n }) => sum + n, 0),
     results: perResult,
-    outcomes: outcomes.length ? byName(importOutcomes, outcomes) : null,
+    outcomes: outcomes.length
+      ? byName([...possible[batch.source], 'no_change' as const, 'left_out' as const], outcomes)
+      : null,
     withoutChapterMembership: Number(unpaid!.n),
     undecided: Number(undecided!.n),
     /** Members with a verified Global ID who are not in this report. Nothing is changed for them. */
@@ -946,7 +1228,7 @@ async function totalsOf(db: Database, batch: Batch, checkId: string) {
  * and never names or email addresses.
  */
 export async function exportImport(db: Database, actor: Actor, input: unknown) {
-  authorise(actor, 'import:export');
+  if (!holds(actor, 'import:export')) authorise(actor, 'history:approve');
   const data = parse(z.object({ reference: z.string().max(40), reason }), input);
   if (!recentlyConfirmed(actor)) throw new ImportError('confirmation_needed');
   return db.transaction(async (tx) => {
@@ -954,6 +1236,7 @@ export async function exportImport(db: Database, actor: Actor, input: unknown) {
       .select()
       .from(importBatch)
       .where(eq(importBatch.reference, data.reference));
+    if (batch) authorise(actor, exports(batch.source));
     const check = batch && (await latestCheck(tx, batch.id));
     if (!check || !['review', 'committed', 'cancelled'].includes(batch.status))
       throw new ImportError('not_open');
@@ -971,7 +1254,7 @@ export async function exportImport(db: Database, actor: Actor, input: unknown) {
       actor,
       {
         name: 'import_log',
-        permission: 'import:export',
+        permission: exports(batch.source),
         reason: data.reason,
         filter: { import: batch.reference },
       },
@@ -994,6 +1277,13 @@ export async function exportImport(db: Database, actor: Actor, input: unknown) {
           .orderBy(asc(importRow.rowNumber)),
     );
     const fields = importFields[batch.source];
+    const [report] = await tx.select().from(importReport).where(eq(importReport.checkId, check.id));
+    const money = isMoney(batch.source) ? await reconcile(tx, batch, check) : null;
+    const stages = await tx
+      .select()
+      .from(importTotal)
+      .where(eq(importTotal.checkId, check.id))
+      .orderBy(asc(importTotal.stage), asc(importTotal.period), asc(importTotal.currency));
     return {
       name: `${batch.reference}.csv`,
       body: writeCsv([
@@ -1006,6 +1296,12 @@ export async function exportImport(db: Database, actor: Actor, input: unknown) {
         ['Check number', check.number],
         ['Date order', check.dateFormat],
         ['Rows', rows.length],
+        ...(report
+          ? [
+              ['Rows with only a printed number', report.emptyRows],
+              ['Result fingerprint (SHA-256)', report.resultSha256],
+            ]
+          : []),
         ...(approval
           ? [
               ['Approved by', approval.by],
@@ -1013,6 +1309,40 @@ export async function exportImport(db: Database, actor: Actor, input: unknown) {
               ['Approval reason', approval.reason],
             ]
           : [['Approved by', 'Not approved']]),
+        ...(money
+          ? [
+              [],
+              ['Money', 'Currency', 'Rows', 'Amount'],
+              ...(
+                [
+                  ['Stated by the owner of the file', money.stated],
+                  ['Read from the file', money.read],
+                  ['Added, or ready to be', money.adding],
+                  ['Already held', money.already],
+                  ['Waiting', money.waiting],
+                ] as const
+              ).flatMap(([name, sums]) =>
+                sums.map((sum) => [name, sum.currency, sum.rows, sum.amountMinor]),
+              ),
+              ['Rows without a plain amount', '', money.unreadable],
+              ['Agrees', money.agrees ? 'Yes' : 'No'],
+              ...(money.explanation
+                ? [
+                    ['Difference explained by', money.explanation.by],
+                    ['Explanation', money.explanation.reason],
+                  ]
+                : []),
+              [],
+              ['Totals by year', 'Year', 'Currency', 'Rows', 'Amount'],
+              ...stages.map((one) => [
+                one.stage,
+                one.period,
+                one.currency,
+                one.rows,
+                one.amountMinor,
+              ]),
+            ]
+          : []),
         [],
         ['Field', 'Column in the file'],
         ...Object.entries(fields).map(([name, rule]) => [

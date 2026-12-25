@@ -20,7 +20,10 @@ export async function POST(request: Request) {
   if (request.headers.get('origin') !== getEnv().APP_URL) return plain('Refused.', 403);
   const actor = await getActor();
   if (!actor) return goTo('/sign-in');
-  if (decide(actor, 'import:export') !== 'allowed') {
+  // The command decides again, for the file that is asked for.
+  if (
+    !(['import:export', 'history:approve'] as const).some((one) => decide(actor, one) === 'allowed')
+  ) {
     await auditRefusal(actor, 'permission', 'import:export');
     return goTo('/no-access');
   }
@@ -39,7 +42,11 @@ export async function POST(request: Request) {
   } catch (error) {
     if (!(error instanceof ImportError)) throw error;
     if (error.code === 'confirmation_needed') {
-      const next = `/staff/membership/imports?item=${String(form.get('reference'))}`;
+      const from =
+        form.get('from') === '/staff/finance/history'
+          ? '/staff/finance/history'
+          : '/staff/membership/imports';
+      const next = `${from}?item=${String(form.get('reference'))}`;
       return goTo(`/account/confirm?next=${encodeURIComponent(next)}`);
     }
     return plain('This log is not available. Go back, check the reason and try again.', 400);

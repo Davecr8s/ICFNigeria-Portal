@@ -19,6 +19,7 @@ export const keepDays: Readonly<Record<FileKind, number | null>> = {
   receipt: null,
   certificate: null,
   import_source: null,
+  history_source: null,
   bank_statement: null,
   payout_report: null,
 };

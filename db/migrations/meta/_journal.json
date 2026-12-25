@@ -127,6 +127,13 @@
       "when": 1798192474052,
       "tag": "0017_receipts_and_payouts",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798198411911,
+      "tag": "0018_history",
+      "breakpoints": true
     }
   ]
 }
