@@ -16,6 +16,8 @@ import {
   receipt,
   user,
 } from '@/platform/database/schema';
+import { exportRows } from '@/platform/audit/export';
+import { writeCsv } from '@/platform/files/csv';
 import { queueMessage } from '@/platform/messages/queue';
 import { decide, recentlyConfirmed, type Actor } from '@/platform/permissions/policy';
 import { getStanding, memberOwner, standingNeeded } from '@/platform/permissions/standing';
@@ -490,6 +492,8 @@ export async function voidInvoice(db: Database, actor: Actor, input: unknown) {
 }
 
 export const invoiceFilters = [
+  'To pay',
+  'Past the due date',
   'Payment due',
   'Part paid',
   'Paid',
@@ -534,6 +538,119 @@ const summary = {
   allocatedMinor: invoiceBalance.allocatedMinor,
 };
 
+const toPay = inArray(invoiceBalance.billingStatus, ['due', 'part_paid']);
+/** The list, its totals and the export share this, so they cannot disagree. */
+function withStatus(status: string): SQL | undefined {
+  switch (status) {
+    case 'To pay':
+      return toPay;
+    case 'Past the due date':
+      return and(toPay, sql`${invoice.dueOn} < (now() at time zone 'Africa/Lagos')::date`);
+    case 'Void':
+      return eq(invoice.status, 'void');
+    case 'Dues':
+      return isNotNull(invoice.renewalYear);
+    case 'Other purposes':
+      return sql`${invoice.renewalYear} is null`;
+    default:
+      return status in balanceFilter
+        ? eq(invoiceBalance.billingStatus, balanceFilter[status]!)
+        : undefined;
+  }
+}
+export type Money = { currency: string; minor: bigint };
+/** How many invoices, and what is still owed on them for each currency. Extra money on one never lowers another. */
+export async function invoiceTotals(db: Executor, wanted: SQL | undefined) {
+  const rows = await db
+    .select({
+      currency: invoice.currency,
+      n: sql<number>`count(*)::int`,
+      owed: sql<string>`coalesce(sum(greatest(${invoiceBalance.balanceMinor}, 0)), 0)`,
+    })
+    .from(invoice)
+    .innerJoin(member, eq(member.id, invoice.memberId))
+    .leftJoin(invoiceBalance, eq(invoiceBalance.invoiceId, invoice.id))
+    .where(and(ne(invoice.status, 'draft'), wanted))
+    .groupBy(invoice.currency)
+    .orderBy(asc(invoice.currency));
+  return {
+    total: rows.reduce((sum, row) => sum + row.n, 0),
+    owed: rows.map((row): Money => ({ currency: row.currency, minor: BigInt(row.owed) })),
+  };
+}
+export const invoicesToPay = (db: Executor, only?: 'dues') =>
+  invoiceTotals(db, and(toPay, only && withStatus('Dues')));
+
+/** Every invoice of one status as a file, with what was paid and what is owed. Recorded with its reason. */
+export async function exportInvoices(db: Database, actor: Actor, raw: unknown) {
+  authorise(actor, 'finance_report:export');
+  const data = parse(
+    z.object({
+      status: z.preprocess((value) => value || undefined, z.enum(invoiceFilters).optional()),
+      reason,
+    }),
+    raw,
+  );
+  if (!recentlyConfirmed(actor)) throw new FinanceError('confirmation_needed');
+  return db.transaction(async (tx) => {
+    const rows = await exportRows(
+      tx,
+      actor,
+      {
+        name: 'finance_invoices',
+        permission: 'finance_report:export',
+        reason: data.reason,
+        filter: { status: data.status ?? 'All' },
+      },
+      () =>
+        tx
+          .select({ ...summary, exemptedMinor: invoiceBalance.exemptedMinor })
+          .from(invoice)
+          .innerJoin(member, eq(member.id, invoice.memberId))
+          .leftJoin(invoiceBalance, eq(invoiceBalance.invoiceId, invoice.id))
+          .where(and(ne(invoice.status, 'draft'), withStatus(data.status ?? '')))
+          .orderBy(asc(invoice.issuedAt), asc(invoice.reference)),
+    );
+    return {
+      name: `invoices-${today()}.csv`,
+      body: writeCsv([
+        [
+          'Invoice',
+          'Beneficiary',
+          'Chapter ID',
+          'Payer',
+          'About',
+          'Issued on',
+          'Due on',
+          'Status',
+          'Currency',
+          'Total',
+          'Paid',
+          'Excused',
+          'Balance',
+        ],
+        ...rows.map((row) => [
+          row.reference,
+          row.beneficiary,
+          row.chapterId ?? '',
+          row.payer ?? '',
+          row.period ?? 'Other purpose',
+          row.issuedAt ? dayInLagos(row.issuedAt) : '',
+          row.dueOn ?? '',
+          Object.keys(balanceFilter).find((name) => balanceFilter[name] === row.billing) ?? 'Void',
+          row.currency,
+          row.totalMinor,
+          row.allocatedMinor ?? '',
+          row.exemptedMinor ?? '',
+          row.balanceMinor ?? '',
+        ]),
+      ]),
+    };
+  });
+}
+const dayInLagos = (at: Date) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(at);
+
 /** Issued and void invoices, newest first. */
 export async function listInvoices(
   db: Database,
@@ -541,19 +658,9 @@ export async function listInvoices(
   { q, status, page }: { q: string; status: string; page: number },
 ) {
   authorise(actor, 'invoice:view');
-  const filter: SQL | undefined =
-    status === 'Void'
-      ? eq(invoice.status, 'void')
-      : status === 'Dues'
-        ? isNotNull(invoice.renewalYear)
-        : status === 'Other purposes'
-          ? sql`${invoice.renewalYear} is null`
-          : status in balanceFilter
-            ? eq(invoiceBalance.billingStatus, balanceFilter[status]!)
-            : undefined;
   const wanted = and(
     ne(invoice.status, 'draft'),
-    filter,
+    withStatus(status),
     q
       ? or(
           sql`${invoice.reference} ilike ${like(q)}`,
@@ -563,7 +670,7 @@ export async function listInvoices(
         )
       : undefined,
   );
-  const [rows, [total]] = await Promise.all([
+  const [rows, totals] = await Promise.all([
     db
       .select(summary)
       .from(invoice)
@@ -573,14 +680,9 @@ export async function listInvoices(
       .orderBy(desc(invoice.issuedAt), desc(invoice.reference))
       .limit(invoicePageSize)
       .offset((page - 1) * invoicePageSize),
-    db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(invoice)
-      .innerJoin(member, eq(member.id, invoice.memberId))
-      .leftJoin(invoiceBalance, eq(invoiceBalance.invoiceId, invoice.id))
-      .where(wanted),
+    invoiceTotals(db, wanted),
   ]);
-  return { rows, total: total!.n };
+  return { rows, ...totals };
 }
 
 const linesOf = async (db: Executor, ids: string[]) =>

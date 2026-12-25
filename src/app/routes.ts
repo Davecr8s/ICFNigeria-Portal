@@ -243,6 +243,8 @@ export const protectedRoutes = [
   },
   { path: '/staff/jobs', label: 'Background jobs', anyOf: ['jobs:manage'], inMenu: true },
   { path: '/board', label: 'Board overview', anyOf: ['board_overview:view'], inMenu: true },
+  // Reached from each workspace and from the Board overview.
+  { path: '/measures', label: 'Measures', anyOf: ['measure:view'], inMenu: false },
 ] as const satisfies readonly Route[];
 
 export type ProtectedPath = (typeof protectedRoutes)[number]['path'];
@@ -272,6 +274,7 @@ export const openRoutes = [
   '/api/imports',
   '/api/renewals',
   '/api/finance-reports',
+  '/api/member-list',
   '/api/webhooks/payments',
   '/api/join',
   '/api/email-change',

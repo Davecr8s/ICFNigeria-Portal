@@ -178,10 +178,13 @@ const owed = sql<string>`coalesce((select sum(greatest(b.balance_minor, 0)) from
   where b.member_id = "member"."id"), 0)`;
 const credit = sql<string>`coalesce((select sum(b.credit_minor) from payment_balance b
   where b.member_id = "member"."id"), 0)`;
+// Read once for everyone. Asking for each member's sum in turn takes seconds with thousands of members.
+const owing = sql`(select b.member_id from invoice_balance b where b.balance_minor > 0 and b.member_id is not null)`;
+const inCredit = sql`(select b.member_id from payment_balance b where b.credit_minor > 0 and b.member_id is not null)`;
 const filters: Record<string, SQL> = {
-  'Owes money': sql`${owed} > 0`,
-  'Credit not applied': sql`${credit} > 0`,
-  Settled: sql`${owed} = 0 and ${credit} = 0`,
+  'Owes money': sql`"member"."id" in ${owing}`,
+  'Credit not applied': sql`"member"."id" in ${inCredit}`,
+  Settled: sql`"member"."id" not in ${owing} and "member"."id" not in ${inCredit}`,
 };
 export const accountPageSize = 25;
 

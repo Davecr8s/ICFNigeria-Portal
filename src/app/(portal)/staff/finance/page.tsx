@@ -2,39 +2,48 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatDate } from '@/app/format';
 import { accessTo, labelOf } from '@/app/routes';
-import {
-  countAttemptsToCheck,
-  countExceptions,
-  countNoticesToCheck,
-  countOpenDifferences,
-  countRefundsToMake,
-  countTransfersToAllocate,
-  countWaitingSchedules,
-  invoicesOpen,
-  listWaitingForInvoice,
-} from '@/modules/finance';
+import { countWaitingSchedules, invoicesOpen, listWaitingForInvoice } from '@/modules/finance';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { decide, type Actor, type Permission } from '@/platform/permissions/policy';
 import { Card } from '@/ui/card';
+import type { SearchParams } from '@/ui/queue-state';
 import { Alert } from '@/ui/status';
+import { Figures, PeriodForm, readChosenPeriod } from '../../figures';
 
 export const metadata: Metadata = { title: labelOf('/staff/finance') };
 const link = 'text-indigo inline-block py-1 font-semibold underline';
 
-export default async function FinanceWorkspacePage() {
+export default async function FinanceWorkspacePage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
   const actor = await requirePermission(...accessTo('/staff/finance'));
-  const db = getDatabase();
+  const { period, wrong } = readChosenPeriod(await searchParams);
   const may = (permission: Permission) => decide(actor, permission) === 'allowed';
-  const transfers = await countTransfersToAllocate(db, actor);
   return (
     <>
       <h1 className="text-title">{labelOf('/staff/finance')}</h1>
+      <Figures actor={actor} area="finance" group="todo" title="To do now" period={period} />
+      <Figures
+        actor={actor}
+        area="finance"
+        group="standing"
+        title="How things stand"
+        period={period}
+      />
+      {may('ledger:view') && (
+        <>
+          <p>Choose the days for the payments received. Everything else is as it stands now.</p>
+          <PeriodForm path="/staff/finance" period={period} wrong={wrong} />
+        </>
+      )}
+      <h2 className="text-heading">Everything in Finance</h2>
       {may('ledger:view') && <DirectorLinks actor={actor} />}
       <p className="flex flex-wrap gap-x-8">
         <Link href="/staff/finance/transfers" className={link}>
           {labelOf('/staff/finance/transfers')}
-          {transfers > 0 && `: ${transfers} to allocate`}
         </Link>
         <Link href="/staff/finance/evidence" className={link}>
           {labelOf('/staff/finance/evidence')}
@@ -59,13 +68,7 @@ export default async function FinanceWorkspacePage() {
 }
 
 async function DirectorLinks({ actor }: { actor: Actor }) {
-  const db = getDatabase();
-  const fees = await countWaitingSchedules(db, actor);
-  const toCheck = await countAttemptsToCheck(db, actor);
-  const notices = await countNoticesToCheck(db, actor);
-  const exceptions = await countExceptions(db, actor);
-  const refunds = await countRefundsToMake(db, actor);
-  const differences = await countOpenDifferences(db, actor);
+  const fees = await countWaitingSchedules(getDatabase(), actor);
   return (
     <p className="flex flex-wrap gap-x-8">
       <Link href="/staff/finance/invoices" className={link}>
@@ -79,19 +82,15 @@ async function DirectorLinks({ actor }: { actor: Actor }) {
       </Link>
       <Link href="/staff/finance/payments" className={link}>
         {labelOf('/staff/finance/payments')}
-        {toCheck > 0 && `: ${toCheck} to check`}
       </Link>
       <Link href="/staff/finance/notices" className={link}>
         {labelOf('/staff/finance/notices')}
-        {notices > 0 && `: ${notices} to check`}
       </Link>
       <Link href="/staff/finance/exceptions" className={link}>
         {labelOf('/staff/finance/exceptions')}
-        {exceptions > 0 && `: ${exceptions}`}
       </Link>
       <Link href="/staff/finance/corrections" className={link}>
         {labelOf('/staff/finance/corrections')}
-        {refunds > 0 && `: ${refunds} ${refunds === 1 ? 'refund' : 'refunds'} to make`}
       </Link>
       <Link href="/staff/finance/accounts" className={link}>
         {labelOf('/staff/finance/accounts')}
@@ -101,13 +100,15 @@ async function DirectorLinks({ actor }: { actor: Actor }) {
       </Link>
       <Link href="/staff/finance/differences" className={link}>
         {labelOf('/staff/finance/differences')}
-        {differences > 0 && `: ${differences}`}
       </Link>
       <Link href="/staff/finance/reports" className={link}>
         {labelOf('/staff/finance/reports')}
       </Link>
       <Link href="/staff/finance/fees" className={link}>
         Fees{fees > 0 && `: ${fees} waiting for approval`}
+      </Link>
+      <Link href="/measures" className={link}>
+        {labelOf('/measures')}
       </Link>
     </p>
   );

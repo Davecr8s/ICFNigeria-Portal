@@ -1,4 +1,4 @@
-import { exportReport, FinanceError } from '@/modules/finance';
+import { exportInvoices, exportReport, FinanceError } from '@/modules/finance';
 import { auditRefusal, getActor } from '@/platform/auth/access';
 import { getEnv } from '@/platform/config/env';
 import { getDatabase } from '@/platform/database/client';
@@ -26,8 +26,14 @@ export async function POST(request: Request) {
   }
   const form = await request.formData().catch(() => null);
   if (!form) return plain('Go back and try again.', 400);
+  const input = Object.fromEntries(form);
+  const invoices = input.report === 'invoices';
   try {
-    const { name, body } = await exportReport(getDatabase(), actor, Object.fromEntries(form));
+    const { name, body } = await (invoices ? exportInvoices : exportReport)(
+      getDatabase(),
+      actor,
+      input,
+    );
     return new Response(body, {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
@@ -39,7 +45,9 @@ export async function POST(request: Request) {
   } catch (error) {
     if (!(error instanceof FinanceError)) throw error;
     if (error.code === 'confirmation_needed')
-      return goTo(`/account/confirm?next=${encodeURIComponent('/staff/finance/reports')}`);
+      return goTo(
+        `/account/confirm?next=${encodeURIComponent(invoices ? '/staff/finance/invoices' : '/staff/finance/reports')}`,
+      );
     return plain('This report is not available. Go back, check the form and try again.', 400);
   }
 }

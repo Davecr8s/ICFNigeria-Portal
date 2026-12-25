@@ -23,6 +23,7 @@ import { getDatabase } from '@/platform/database/client';
 import { decide } from '@/platform/permissions/policy';
 import { buttonClass } from '@/ui/button';
 import { Card } from '@/ui/card';
+import { ExportCard } from '@/ui/export-card';
 import { TextAreaField } from '@/ui/field';
 import { PageState } from '@/ui/page-state';
 import { Queue } from '@/ui/queue';
@@ -92,7 +93,7 @@ export default async function InvoicesPage({
       </>
     );
   }
-  const { rows, total } = await listInvoices(getDatabase(), actor, state);
+  const { rows, total, owed } = await listInvoices(getDatabase(), actor, state);
   return (
     <>
       <p>
@@ -129,6 +130,27 @@ export default async function InvoicesPage({
         ]}
         nothingYet="No invoices have been issued yet"
       />
+      {owed.length > 0 && (
+        <Card title="Still owed on all of these">
+          <ul>
+            {owed.map((sum) => (
+              <li key={sum.currency} className="text-ink font-semibold tabular-nums">
+                {formatMoney(sum.minor, sum.currency)}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {decide(actor, 'finance_report:export') === 'allowed' && (
+        <ExportCard
+          title="Download these invoices"
+          action="/api/finance-reports"
+          state={state}
+          hidden={{ report: 'invoices' }}
+        >
+          The file holds names, Chapter IDs, amounts paid and balances. It holds no contact details.
+        </ExportCard>
+      )}
     </>
   );
 }

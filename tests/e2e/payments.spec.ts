@@ -94,7 +94,9 @@ test('a member pays online, and only the provider can confirm it', async ({ page
 
   // Finance sees all three, and what does not agree. There is nothing to press.
   await financePage.goto('/staff/finance');
-  await financePage.getByRole('link', { name: /^Online payments: \d+ to check$/ }).click();
+  await financePage.getByRole('link', { name: 'Online payments to check' }).click();
+  await expect(financePage.getByLabel('Status')).toHaveValue('Needs checking');
+  await financePage.getByLabel('Status').selectOption('');
   await financePage.getByLabel('Search').fill(name);
   await financePage.getByRole('button', { name: 'Search' }).click();
   await expect(financePage.getByText('Online payments: 3 results')).toBeVisible();

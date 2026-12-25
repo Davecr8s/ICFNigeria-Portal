@@ -34,7 +34,8 @@ export const privacyStatusNames: Record<PrivacyStatus, string> = {
   declined: 'Not done',
   withdrawn: 'Withdrawn',
 };
-export const privacyFilters = Object.values(privacyStatusNames);
+const stillOpen = 'Open';
+export const privacyFilters = [stillOpen, ...Object.values(privacyStatusNames)];
 export const privacyPageSize = 20;
 
 const audit = (
@@ -155,7 +156,8 @@ export async function listPrivacy(
   const text = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
   const wanted: SQL = and(
     ne(privacyRequest.userId, actor.userId),
-    status
+    status === stillOpen ? isNull(privacyRequest.settledAt) : undefined,
+    status && status !== stillOpen
       ? sql`${privacyRequest.status} = ${Object.entries(privacyStatusNames).find(([, name]) => name === status)?.[0] ?? ''}`
       : undefined,
     q ? or(sql`${user.name} ilike ${text}`, sql`${user.email} ilike ${text}`) : undefined,

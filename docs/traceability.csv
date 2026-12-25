@@ -14,8 +14,8 @@ MEM-12,Renewal reminders that stop after payment or approved exemption,Membershi
 MEM-13,"Self-service edits to contact details, photo, biography, niche, LinkedIn and location",Membership Director,1A,P14,UAT-MEM-13,Partial,tests/unit/profile.test.ts; tests/integration/directory.test.ts; tests/e2e/directory.spec.ts,Not run
 MEM-14,"Changes to credentials, Global affiliation, eligibility or tier need Membership approval",Membership Director,1A,"P13, P14",UAT-MEM-14,Partial,tests/integration/identity.test.ts; tests/e2e/identity.spec.ts; tests/integration/directory.test.ts; tests/e2e/directory.spec.ts,Not run
 MEM-15,Member-only directory of approved professional details with contact privacy,Membership Director,1A,P14,UAT-MEM-15,Partial,tests/integration/directory.test.ts; tests/e2e/directory.spec.ts,Not run
-MEM-16,"Membership dashboard: outstanding dues, status, renewals, applications, growth",Membership Director,1A,P22,UAT-MEM-16,Ready,,Not run
-MEM-17,"Targeted export of unpaid members for follow-up, including WhatsApp checks",Membership Director,1A,"P16, P22",UAT-MEM-17,Partial,tests/integration/renewals.test.ts; tests/e2e/renewals.spec.ts,Not run
+MEM-16,"Membership dashboard: outstanding dues, status, renewals, applications, growth",Membership Director,1A,P22,UAT-MEM-16,Partial,tests/integration/dashboards.test.ts; tests/e2e/dashboards.spec.ts,Not run
+MEM-17,"Targeted export of unpaid members for follow-up, including WhatsApp checks",Membership Director,1A,"P16, P22",UAT-MEM-17,Partial,tests/integration/dashboards.test.ts; tests/integration/renewals.test.ts; tests/e2e/renewals.spec.ts,Not run
 MEM-18,Progressive completion of incomplete legacy profiles,Membership Director,1A,"P14, P23",UAT-MEM-18,Partial,tests/unit/profile.test.ts; tests/integration/directory.test.ts; tests/e2e/directory.spec.ts,Not run
 MEM-19,Access to relevant member resources,Membership Director,1B,P33,UAT-MEM-19,Waiting,,Not run
 FIN-01,"Versioned, approved fee schedule",Finance Director,1A,P15,UAT-FIN-01,Partial,tests/unit/invoicing.test.ts; tests/integration/invoicing.test.ts; tests/e2e/invoicing.spec.ts,Not run
@@ -29,9 +29,9 @@ FIN-08,"Unidentified transfers queued, matched with evidence, then approved by t
 FIN-09,"Refunds, chargebacks and reversals as separate approved entries linked to the original",Finance Director,1A,P19,UAT-FIN-09,Partial,tests/integration/corrections.test.ts; tests/e2e/corrections.spec.ts; tests/integration/renewals.test.ts,Not run
 FIN-10,"Receipt for each verified payment, distinct from bank settlement",Finance Director,1A,P21,UAT-FIN-10,Partial,tests/integration/reconciliation.test.ts; tests/e2e/reconciliation.spec.ts; tests/integration/records.test.ts,Not run
 FIN-11,"Import settlements and bank statements; match gross, deductions, net, reference and date",Finance Director,1A,P21,UAT-FIN-11,Partial,tests/integration/reconciliation.test.ts; tests/e2e/reconciliation.spec.ts; tests/unit/payouts.test.ts; tests/unit/statements.test.ts,Not run
-FIN-12,Searchable payment list and export with every field in §5,Finance Director,1A,"P21, P22",UAT-FIN-12,Partial,tests/integration/reconciliation.test.ts; tests/e2e/reconciliation.spec.ts; tests/unit/imports.test.ts,Not run
+FIN-12,Searchable payment list and export with every field in §5,Finance Director,1A,"P21, P22",UAT-FIN-12,Partial,tests/integration/dashboards.test.ts; tests/integration/reconciliation.test.ts; tests/e2e/reconciliation.spec.ts; tests/unit/imports.test.ts,Not run
 FIN-13,"Bank entries enriched through a common reference; bank narration tested, not promised",Finance Director,1A,P21,UAT-FIN-13,Partial,tests/integration/reconciliation.test.ts; tests/e2e/reconciliation.spec.ts,Not run
-FIN-14,"Finance dashboard: dues, balances, failed payments and exceptions",Finance Director,1A,P22,UAT-FIN-14,Ready,,Not run
+FIN-14,"Finance dashboard: dues, balances, failed payments and exceptions",Finance Director,1A,P22,UAT-FIN-14,Partial,tests/integration/dashboards.test.ts; tests/e2e/dashboards.spec.ts,Not run
 EDU-01,"Draft events with host, times, registration, attendance rules and certificate template; publish after approval",Education Director,1B,P26,UAT-EDU-01,Waiting,,Not run
 EDU-02,Event calendar with visibility set by policy,Education Director,1B,P26,UAT-EDU-02,Waiting,,Not run
 EDU-03,Registration with Chapter ID and verified email; approved non-members; confirmation and joining details,Education Director,1B,P26,UAT-EDU-03,Waiting,,Not run
@@ -43,7 +43,7 @@ EDU-08,"Branded certificate with unique ID, delivered securely and kept in the m
 EDU-09,"Controlled certificate correction, reissue and revocation",Education Director,1B,P29,UAT-EDU-09,Waiting,,Not run
 EDU-10,"Reports for registration, attendance, eligibility and issued certificates",Education Director,1B,P30,UAT-EDU-10,Ready,,Not run
 EDU-11,Never infer or award continuing coach education (CCE) credit automatically,Education Director,1B,P29,UAT-EDU-11,Waiting,,Not run
-GOV-01,"Essential Board totals: growth, active and lapsed, backlog, dues, balances, exceptions",President,1A,P22,UAT-GOV-01,Ready,,Not run
+GOV-01,"Essential Board totals: growth, active and lapsed, backlog, dues, balances, exceptions",President,1A,P22,UAT-GOV-01,Partial,tests/integration/dashboards.test.ts; tests/e2e/dashboards.spec.ts,Not run
 GOV-02,Board totals for event participation and certificate completion,President,1B,P33,UAT-GOV-02,Ready,,Not run
 GOV-03,"Restricted minutes register with date, owner, status and version",Secretary,1B,P31,UAT-GOV-03,Waiting,,Not run
 GOV-04,Decision register for membership and other approvals,Secretary,1B,P31,UAT-GOV-04,Waiting,,Not run
@@ -53,7 +53,7 @@ SEC-01,"Individual accounts, verified email, strong reset, secure sessions, rate
 SEC-02,"Least privilege enforced on the server for pages, data, files, exports and approvals",IT reviewer,1A,P08,UAT-SEC-02,Partial,tests/unit/policy.test.ts; tests/e2e/access.spec.ts; tests/e2e/portal.spec.ts; tests/unit/routes.test.ts; tests/integration/security.test.ts; tests/integration/access.test.ts; tests/e2e/account.spec.ts; tests/integration/directory.test.ts,Not run
 SEC-03,"Protected audit of access, exports, roles, decisions, edits, payments and certificates",IT reviewer,1A,P08,UAT-SEC-03,Partial,tests/integration/database.test.ts; tests/integration/auth.test.ts; tests/integration/security.test.ts; tests/integration/access.test.ts,Not run
 SEC-04,"Encrypted transport, suitable encryption for stored sensitive data, protected secrets",IT reviewer,1A,"P34, P37",UAT-SEC-04,Waiting,,Not run
-SEC-05,Exports limited by role and recorded,IT reviewer,1A,P22,UAT-SEC-05,Partial,tests/integration/reconciliation.test.ts; tests/integration/renewals.test.ts,Not run
+SEC-05,Exports limited by role and recorded,IT reviewer,1A,P22,UAT-SEC-05,Partial,tests/integration/dashboards.test.ts; tests/integration/reconciliation.test.ts; tests/integration/renewals.test.ts,Not run
 SEC-06,No card details stored; gateway-hosted checkout; payment secrets never sent to the browser,Finance Director,1A,"P17, P34",UAT-SEC-06,Partial,tests/unit/services.test.ts; tests/integration/payments.test.ts; tests/e2e/payments.spec.ts,Not run
 SEC-07,"Private files restricted by role, type-checked and scanned before use",IT reviewer,1A,P09,UAT-SEC-07,Partial,tests/unit/files.test.ts; tests/integration/files.test.ts; tests/e2e/files.spec.ts,Not run
 SEC-08,"Privacy notice, purposes, access and retention rules, corrections and data rights",Privacy lead,1A,"P10, P34",UAT-SEC-08,Partial,tests/integration/directory.test.ts; tests/e2e/directory.spec.ts,Not run

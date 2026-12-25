@@ -27,6 +27,7 @@ const allowed: Record<Role, string[]> = {
     '/staff/membership/reviews',
     '/staff/membership/privacy',
     '/staff/finance/fees',
+    '/measures',
   ],
   membership_support: [
     '/staff',
@@ -58,6 +59,7 @@ const allowed: Record<Role, string[]> = {
     '/staff/finance/reports',
     '/staff/finance/renewals',
     '/staff/transfers',
+    '/measures',
     '/payment/receipts',
   ],
   finance_support: [
@@ -68,10 +70,11 @@ const allowed: Record<Role, string[]> = {
     '/staff/finance/statements',
     '/staff/finance/statements/columns',
   ],
-  education_director: ['/staff', '/staff/education'],
+  education_director: ['/staff', '/staff/education', '/measures'],
   education_team: ['/staff', '/staff/education'],
   president: [
     '/board',
+    '/measures',
     '/staff',
     '/staff/governance',
     '/staff/status',
@@ -82,8 +85,8 @@ const allowed: Record<Role, string[]> = {
     '/staff/access',
     '/staff/audit',
   ],
-  vice_president: ['/board'],
-  board_member: ['/board'],
+  vice_president: ['/board', '/measures'],
+  board_member: ['/board', '/measures'],
   secretary: ['/staff', '/staff/governance', '/staff/access'],
   it_admin: ['/staff', '/staff/access', '/staff/audit', '/staff/jobs'],
 };
@@ -142,12 +145,36 @@ test('the Board page holds totals and no names', async ({ page }) => {
   await signInAs(page.request, 'board_member');
   await page.goto('/board');
   await expect(page.getByRole('main')).toContainText('No data yet');
-  const totals = page.getByRole('definition');
-  await expect(totals).toHaveCount(5);
-  for (const total of await totals.allInnerTexts()) expect(total).toMatch(/^\d+$/);
+  for (const name of [
+    'Members now',
+    'Growth',
+    'Membership applications',
+    'Dues and balances',
+    'Money received',
+    'Open finance exceptions',
+  ])
+    await expect(page.getByRole('article').filter({ hasText: name }).first()).toBeVisible();
+  // Every visible value is a number, an amount or "None".
+  const totals = page.locator('article > dl > div > dd');
+  await expect(totals).toHaveCount(21);
+  for (const total of await totals.allInnerTexts())
+    expect(total).toMatch(/^(-?\d[\d,]*|None|([A-Z]{3} [\d,]+\.\d\d\s*)+)$/);
   // Nothing that points to one person: no name, address, reference or link.
   await expect(page.getByRole('main')).not.toContainText(/@|Synthetic|Example|APP-/);
-  await expect(page.getByRole('main').locator('a:not([href="/board"])')).toHaveCount(0);
+  await expect(
+    page.getByRole('main').locator('a:not([href="/board"], [href="/measures"])'),
+  ).toHaveCount(0);
+  // There is nothing to download, and asking for a file directly is refused.
+  await expect(page.getByRole('button', { name: /Download/ })).toHaveCount(0);
+  for (const path of ['/api/member-list', '/api/finance-reports', '/api/renewals']) {
+    const response = await page.request.post(path, {
+      headers: { origin: process.env.APP_URL! },
+      form: { report: 'invoices', reason: 'Browser test' },
+      maxRedirects: 0,
+    });
+    expect(response.status(), path).toBe(303);
+    expect(response.headers().location, path).toMatch(/\/no-access$/);
+  }
 });
 
 test('protected pages fit every screen size', async ({ page }) => {
@@ -156,6 +183,8 @@ test('protected pages fit every screen size', async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     for (const path of [
       '/board',
+      '/measures',
+      '/staff',
       '/staff/governance',
       '/staff/access',
       '/staff/status',

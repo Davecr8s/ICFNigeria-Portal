@@ -153,6 +153,10 @@ export async function listExceptions(
     total: rows[0]!.n,
   };
 }
+export async function exceptionCount(db: Database): Promise<number> {
+  const { rows } = await db.execute<{ n: number }>(sql`select count(*)::int as n from ${all}`);
+  return rows[0]!.n;
+}
 export async function countExceptions(db: Database, actor: Actor): Promise<number> {
   return (await listExceptions(db, actor, { q: '', status: '', page: 1 })).total;
 }

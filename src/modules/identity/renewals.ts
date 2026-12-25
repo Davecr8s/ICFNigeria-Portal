@@ -258,7 +258,11 @@ export const renewalStateNames = {
   settled: 'Settled, not renewed',
   renewed: 'Renewed',
 } as const;
-const extraFilters = { late: 'Unpaid after grace', affiliates: 'Unpaid ICF Global affiliates' };
+const extraFilters = {
+  unpaid: 'Unpaid',
+  late: 'Unpaid after grace',
+  affiliates: 'Unpaid ICF Global affiliates',
+};
 export const renewalFilters: readonly string[] = [
   ...Object.values(renewalStateNames),
   ...Object.values(extraFilters),
@@ -290,6 +294,7 @@ export async function listRenewals(
     open,
     status === extraFilters.affiliates ? affiliates : members,
     state && eq(renewalStatus.state, state),
+    status === extraFilters.unpaid ? inArray(renewalStatus.state, unpaid) : undefined,
     status === extraFilters.late
       ? and(
           inArray(renewalStatus.state, unpaid),
@@ -334,6 +339,21 @@ export async function listRenewals(
       count: counts.find((row) => row.state === key)?.count ?? 0,
     })),
   };
+}
+
+/** How many members of the open years have renewed. Totals only. */
+export async function getRenewalMeasure(db: Database, actor: Actor) {
+  authorise(actor, 'measure:view');
+  const cycles = (await openCycles(db)).map((cycle) => cycle.id);
+  if (!cycles.length) return { part: 0, whole: 0 };
+  const [row] = await db
+    .select({
+      part: sql<number>`count(*) filter (where ${renewalStatus.state} = 'renewed')::int`,
+      whole: sql<number>`count(*)::int`,
+    })
+    .from(renewalStatus)
+    .where(and(inArray(renewalStatus.cycleId, cycles), members));
+  return row!;
 }
 
 /**

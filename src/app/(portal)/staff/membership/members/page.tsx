@@ -14,6 +14,8 @@ import {
 } from '@/modules/identity';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
+import { decide } from '@/platform/permissions/policy';
+import { ExportCard } from '@/ui/export-card';
 import { PageState } from '@/ui/page-state';
 import { Queue } from '@/ui/queue';
 import { queueHref, readQueueState, type SearchParams } from '@/ui/queue-state';
@@ -95,6 +97,12 @@ export default async function MembersPage({
         ]}
         nothingYet="There are no member records yet"
       />
+      {decide(actor, 'member_list:export') === 'allowed' && (
+        <ExportCard title="Download the member list" action="/api/member-list" state={state}>
+          The file holds names, Chapter IDs, record numbers and statuses. It holds no contact
+          details.
+        </ExportCard>
+      )}
     </>
   );
 }

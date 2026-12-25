@@ -1,37 +1,35 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { accessTo, labelOf } from '@/app/routes';
-import { getApplicationTotals } from '@/modules/membership';
 import { requirePermission } from '@/platform/auth/access';
-import { getDatabase } from '@/platform/database/client';
 import { Card } from '@/ui/card';
+import type { SearchParams } from '@/ui/queue-state';
 import { StatusList } from '@/ui/status-list';
+import { Figures, PeriodForm, readChosenPeriod } from '../figures';
 
-export const metadata: Metadata = { title: labelOf('/board') };
+const path = '/board';
+export const metadata: Metadata = { title: labelOf(path) };
 
-/** Totals only. Never pass a personal record to this page. */
-export default async function BoardPage() {
-  const actor = await requirePermission(...accessTo('/board'));
-  const applications = await getApplicationTotals(getDatabase(), actor);
+/** Totals only. Never pass a personal record, or a link to one, to this page. */
+export default async function BoardPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const actor = await requirePermission(...accessTo(path));
+  const { period, wrong } = readChosenPeriod(await searchParams);
   return (
     <>
-      <h1 className="text-title">{labelOf('/board')}</h1>
-      <p className="max-w-prose">Only totals appear here, never individual records.</p>
-      <Card title="Membership applications">
-        <p>The Membership Director decides on applications. These are the results so far.</p>
-        <dl className="divide-line mt-3 divide-y">
-          {applications.map(({ label, count }) => (
-            <div key={label} className="flex justify-between gap-4 py-2">
-              <dt>{label}</dt>
-              <dd className="text-ink font-semibold tabular-nums">{count}</dd>
-            </div>
-          ))}
-        </dl>
-      </Card>
-      <Card title="Other totals">
-        <StatusList
-          items={['Membership', 'Renewals', 'Payments', 'Events and certificates']}
-          status="No data yet"
-        />
+      <h1 className="text-title">{labelOf(path)}</h1>
+      <p className="max-w-prose">
+        Only totals appear here, never individual records. Growth and money received are for the
+        days you choose. Everything else is as it stands now.
+      </p>
+      <PeriodForm path={path} period={period} wrong={wrong} />
+      <Figures actor={actor} area="board" group="standing" title="Totals" period={period} />
+      <p>
+        <Link href="/measures" className="text-indigo inline-block py-1 font-semibold underline">
+          {labelOf('/measures')}
+        </Link>
+      </p>
+      <Card title="Not in the portal yet">
+        <StatusList items={['Events and certificates']} status="No data yet" />
       </Card>
     </>
   );

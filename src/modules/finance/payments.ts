@@ -476,6 +476,7 @@ export const attemptFilters = [
   'In progress',
   'Confirmed',
   'Failed',
+  'Failed, still unpaid',
   'Expired',
 ] as const;
 /** Two people agreed on what became of money that did not agree. */
@@ -490,6 +491,8 @@ const filters: Record<string, SQL> = {
   'In progress': inArray(paymentAttempt.status, open),
   Confirmed: eq(paymentAttempt.status, 'verified'),
   Failed: eq(paymentAttempt.status, 'failed'),
+  'Failed, still unpaid': sql`${paymentAttempt.status} = 'failed' and exists (select 1 from invoice_balance b
+    where b.invoice_id = "payment_attempt"."invoice_id" and b.balance_minor > 0)`,
   Expired: eq(paymentAttempt.status, 'expired'),
 };
 export const attemptPageSize = 25;

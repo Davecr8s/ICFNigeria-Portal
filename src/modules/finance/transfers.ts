@@ -69,9 +69,14 @@ export async function listTransfers(
     total: await db.$count(bankEntry, wanted),
   };
 }
+export const transfersToAllocate = (db: Database, period?: SQL) =>
+  db.$count(bankEntry, and(sql`${bankEntry.amountMinor} > 0`, filters['To allocate'], period));
+/** Every transfer that came in, without the payouts of the payment provider. */
+export const transfersIn = (db: Database) =>
+  db.$count(bankEntry, sql`${bankEntry.amountMinor} > 0 and ${entryState} <> 'payout'`);
 export async function countTransfersToAllocate(db: Database, actor: Actor): Promise<number> {
   authorise(actor, 'transfer:view');
-  return db.$count(bankEntry, and(sql`${bankEntry.amountMinor} > 0`, filters['To allocate']));
+  return transfersToAllocate(db);
 }
 
 /** One transfer with everything that was proposed, decided and noted about it. */

@@ -9,6 +9,8 @@ export const permissions = [
   'governance_workspace:view',
   'system_workspace:view',
   'board_overview:view',
+  // How the portal does against what ICF Nigeria wants to reach. Totals only.
+  'measure:view',
   // A person's own records. Staff access to other people's arrives with each feature.
   'own_application:view',
   'own_application:edit',
@@ -32,6 +34,7 @@ export const permissions = [
   'identity:view',
   'identity:prepare',
   'identity:approve',
+  'member_list:export',
   'chapter_status:request',
   'chapter_status:approve',
   'privacy_request:handle',
@@ -138,6 +141,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
   ],
   membership_director: [
     'membership_workspace:view',
+    'measure:view',
     'application_queue:view',
     'application:prepare',
     'application:decide',
@@ -147,6 +151,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'identity:view',
     'identity:prepare',
     'identity:approve',
+    'member_list:export',
     'chapter_status:request',
     'privacy_request:handle',
     'privacy_request:close',
@@ -179,6 +184,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
   ],
   finance_director: [
     'finance_workspace:view',
+    'measure:view',
     'fee_schedule:view',
     'fee_schedule:draft',
     'invoice:view',
@@ -210,10 +216,11 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'bank_file:upload',
     'bank_file:view',
   ],
-  education_director: ['education_workspace:view', 'certificate_file:view'],
+  education_director: ['education_workspace:view', 'measure:view', 'certificate_file:view'],
   education_team: ['education_workspace:view', 'certificate_file:view'],
   president: [
     'board_overview:view',
+    'measure:view',
     'governance_workspace:view',
     'audit:view',
     'minutes_file:view',
@@ -229,8 +236,8 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'difference:approve',
     ...officer,
   ],
-  vice_president: ['board_overview:view'],
-  board_member: ['board_overview:view'],
+  vice_president: ['board_overview:view', 'measure:view'],
+  board_member: ['board_overview:view', 'measure:view'],
   secretary: ['governance_workspace:view', 'minutes_file:upload', 'minutes_file:view', ...officer],
   // Also the super admin: approves only what concerns the President or the Secretary.
   it_admin: [

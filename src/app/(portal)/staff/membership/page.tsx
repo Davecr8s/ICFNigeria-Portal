@@ -10,7 +10,6 @@ import {
   queuePageSize,
   statusName,
 } from '@/modules/membership';
-import { countOpenPrivacy, countReviews } from '@/modules/identity';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { decide } from '@/platform/permissions/policy';
@@ -19,6 +18,7 @@ import { PageState } from '@/ui/page-state';
 import { Queue } from '@/ui/queue';
 import { queueHref, readQueueState, type SearchParams } from '@/ui/queue-state';
 import { Chip } from '@/ui/status';
+import { Figures } from '../../figures';
 import { ApplicationReview, statusTones } from './review';
 
 export const metadata: Metadata = { title: labelOf('/staff/membership') };
@@ -53,12 +53,17 @@ export default async function MembershipWorkspacePage({
     );
   }
 
-  const privacy = await countOpenPrivacy(getDatabase(), actor);
-  const reviews = await countReviews(getDatabase(), actor);
   const { rows, total, needs, drafts } = await listApplications(getDatabase(), actor, state);
   return (
     <>
       <h1 className="text-title">{labelOf(path)}</h1>
+      {/* Somebody who searches the applications wants the list, not every figure again. */}
+      {!state.q && !state.status && state.page === 1 && (
+        <>
+          <Figures actor={actor} area="membership" group="todo" title="To do now" />
+          <Figures actor={actor} area="membership" group="standing" title="How things stand" />
+        </>
+      )}
       <p className="flex flex-wrap gap-x-8">
         <Link href="/staff/membership/members" className={link}>
           Members
@@ -68,14 +73,18 @@ export default async function MembershipWorkspacePage({
         </Link>
         <Link href="/staff/membership/reviews" className={link}>
           {labelOf('/staff/membership/reviews')}
-          {reviews > 0 && `: ${reviews} open`}
         </Link>
         <Link href="/staff/membership/imports" className={link}>
           Imports: Master List and ICF Global reports
         </Link>
         <Link href="/staff/membership/privacy" className={link}>
-          Privacy requests{privacy > 0 && `: ${privacy} open`}
+          Privacy requests
         </Link>
+        {decide(actor, 'measure:view') === 'allowed' && (
+          <Link href="/measures" className={link}>
+            {labelOf('/measures')}
+          </Link>
+        )}
         {decide(actor, 'fee_schedule:draft') === 'allowed' && (
           <Link href="/staff/finance/fees" className={link}>
             Fees
@@ -83,7 +92,7 @@ export default async function MembershipWorkspacePage({
         )}
       </p>
       {!applicationsOpen() && <p>New applications are closed at the moment.</p>}
-      <Card title="Needs attention">
+      <Card title="Applications that need attention">
         <ul className="grid gap-x-8 gap-y-1 sm:grid-cols-2">
           {needs.map(({ filter, count }) => (
             <li key={filter} className="flex items-center justify-between gap-4">

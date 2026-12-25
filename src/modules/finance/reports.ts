@@ -22,8 +22,11 @@ import {
 import { writeCsv, type CsvCell } from '@/platform/files/csv';
 import { recentlyConfirmed, type Actor } from '@/platform/permissions/policy';
 import type { BankState, DifferenceKind } from './differences';
-import { explained } from './differences';
+import { differenceCount, explained } from './differences';
 import { FinanceError } from './errors';
+import { exceptionCount } from './exceptions';
+import { invoicesToPay } from './invoices';
+import { transfersIn, transfersToAllocate } from './transfers';
 import { authorise, parse, reason, today } from './shared';
 import { beneficiaryName, payerName, purposeOf } from './receipts';
 
@@ -590,11 +593,19 @@ export const reportNames = ['payments', 'reconciliation'] as const;
 export async function exportReport(db: Database, actor: Actor, raw: unknown) {
   authorise(actor, 'finance_report:export');
   const data = parse(
-    z.object({ report: z.enum(reportNames), from: z.iso.date(), to: z.iso.date(), reason }),
+    z.object({
+      report: z.enum(reportNames),
+      from: z.iso.date(),
+      to: z.iso.date(),
+      reason,
+      status: z.preprocess((value) => value || undefined, z.enum(reportFilters).optional()),
+    }),
     raw,
   );
   const period = readPeriod(data.from, data.to);
   if (!period) throw new FinanceError('long_period');
+  // The bank report has no payment status. Leaving it out quietly would make the file look narrower than it is.
+  if (data.status && data.report !== 'payments') throw new FinanceError('invalid_input');
   if (!recentlyConfirmed(actor)) throw new FinanceError('confirmation_needed');
   return db.transaction(
     async (tx) => {
@@ -605,11 +616,13 @@ export async function exportReport(db: Database, actor: Actor, raw: unknown) {
           name: `finance_${data.report}`,
           permission: 'finance_report:export',
           reason: data.reason,
-          filter: period,
+          filter: { ...period, ...(data.status && { status: data.status }) },
         },
         async () =>
           data.report === 'payments'
-            ? paymentTable(await paymentsBetween(tx, period))
+            ? paymentTable(
+                (await paymentsBetween(tx, period)).filter(kept[data.status ?? ''] ?? (() => true)),
+              )
             : bankTable(await bankLinesBetween(tx, period)),
       );
       return {
@@ -620,4 +633,43 @@ export async function exportReport(db: Database, actor: Actor, raw: unknown) {
     // Every query of one report sees the same moment.
     { isolationLevel: 'repeatable read' },
   );
+}
+
+/** Money totals for the Board. No name, reference or reason, and nothing that leads to a record. */
+export async function getFinanceTotals(db: Database, actor: Actor, period: Period) {
+  authorise(actor, 'board_overview:view');
+  const [toPay, dues, received, transfers, money, differences] = await Promise.all([
+    invoicesToPay(db),
+    invoicesToPay(db, 'dues'),
+    paymentsBetween(db, period).then(totalsOf),
+    transfersToAllocate(db),
+    exceptionCount(db),
+    differenceCount(db),
+  ]);
+  return { toPay, dues, received, transfers, money, differences };
+}
+
+/** Totals for the measures of proposal section 11. A share is `part` of `whole`. */
+export async function getFinanceMeasures(db: Database, actor: Actor, period: Period) {
+  authorise(actor, 'measure:view');
+  const payments = await paymentsBetween(db, period);
+  const unknown = await transfersToAllocate(
+    db,
+    sql`${bankEntry.bookedOn} between ${period.from} and ${period.to}`,
+  );
+  const { rows } = await db.execute<{
+    n: number;
+    days: number | null;
+  }>(sql`select count(*)::int as n,
+    percentile_cont(0.5) within group (order by (p.created_at at time zone 'Africa/Lagos')::date - b.booked_on) as days
+    from payment p join bank_entry b on b.id = p.bank_entry_id
+    where (p.created_at at time zone 'Africa/Lagos')::date between ${period.from} and ${period.to}`);
+  return {
+    identified: {
+      part: payments.filter((row) => row.allocatedMinor > 0n).length,
+      whole: payments.length + unknown,
+    },
+    unmatched: { part: await transfersToAllocate(db), whole: await transfersIn(db) },
+    resolution: rows[0]!,
+  };
 }

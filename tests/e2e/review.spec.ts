@@ -153,7 +153,7 @@ test('Membership asks, the applicant replies, and only the Director approves', a
 
   await signInAs(boardPage.request, 'board_member');
   await boardPage.goto('/board');
-  await expect(boardPage.getByText('Membership applications')).toBeVisible();
+  await expect(boardPage.getByRole('heading', { name: 'Membership applications' })).toBeVisible();
   await expect(boardPage.getByRole('main')).not.toContainText(name);
   await boardPage.goto(`/staff/membership?item=${reference}`);
   await expect(boardPage).toHaveURL(/\/no-access$/);

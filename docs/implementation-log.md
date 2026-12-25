@@ -2,6 +2,42 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 25 December 2026: P22 dashboards, exports and measures
+
+**Done:** Membership, Finance, staff home and the Board overview open with figures, work to do first. Each staff figure opens the exact list behind it, and shows its meaning, period,
+source, owner and the time it was read. The Board sees totals only, with no name, link or download. New downloads: invoices of one status (Finance Director) and the member list of one status
+(Membership Director). The payment download now follows its status. A new page lists the measures of proposal section 11. Every signed-in page outside production says "Invented data".
+See [decision 24](decisions/0024-dashboards.md). New module `reporting`, new permissions `member_list:export` and `measure:view`. No migration, setting or package.
+
+**Verified on this computer (parts of UAT-MEM-16, UAT-MEM-17, UAT-FIN-12, UAT-FIN-14, UAT-GOV-01 and UAT-SEC-05, developer checks only, invented data):** format, lint, type check, 480 unit tests
+(3 new), 631 database tests (20 new), 117 browser tests (3 new) and build. The dependency audit found 0 vulnerabilities. Covered:
+
+- An invented ledger worked out by hand: full, part, refunded and mismatched payments, two currencies, and days that begin in Lagos.
+- Every staff figure against all pages of its list, and every invoice, member and payment download against its list for each status.
+- Every role against every figure and both new downloads, and a Board member asking for the files directly.
+- A missing reason, an old password check, an unknown status, and text that a spreadsheet would run.
+- Phone-sized tasks: from a figure to its invoices and their file, and from a figure to a member with an incomplete profile.
+
+An axe scan of 13 screens at 390, 768 and 1440 pixels found no violations. Screenshots are in `docs/evidence/p22`. With 10,000 invented members, all the figures of a page were read in 1 second or less.
+
+**Found and corrected while testing:** the figure for fees to approve was readable with a wider permission than its own, so each figure now asks for its own. A removed photo still
+counted as a photo. The filters of member accounts took 6 seconds with 10,000 members and now take a fraction of one.
+
+**Also corrected:** the rows for D30 and D31 in the Gate 0 list had their columns in the wrong places.
+
+**Tests changed on purpose:** the page and permission lists, the Board page, and two browser checks that used the old links with counts.
+
+**Not verified:** a figure that fails inside the running portal (only the card that reports it was tested), real data, any server, CI on GitHub, screen readers, a real phone, and browsers other than Chromium. Going back to P21 was not
+rehearsed; there is no database change to undo. No acceptance test has been run.
+
+**Limits:** the open membership reviews and the approval lists show at most 100 records each, though the count of reviews has no such limit. The share of payments with a known member counts payments of every kind, not amounts. Events and certificates
+have no figures until they are built.
+
+**Decisions needed:** **D01 before 1 January 2027.** D03 and D05: what unpaid, lapsed, mismatch and complete profile mean. D29: starting values and targets for the measures. D15: who may see
+totals and download lists.
+
+**Suggested next step:** P23, preparing the existing member data.
+
 ## 25 December 2026: P21 receipts and reconciliation
 
 **Done:** Every confirmed payment on an invoice has a private receipt that its beneficiary and the Finance Director can open and print. Finance adds the payment

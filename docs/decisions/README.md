@@ -25,8 +25,9 @@
 | [0021 Part payments and corrections](0021-part-payments-and-corrections.md)               | Policy       | Accepted for invented data; D07 and D28 open           |
 | [0022 Bank transfers and joint approval](0022-bank-transfers.md)                          | Policy       | Accepted for invented data; D07, D08 and D27 open      |
 | [0023 Receipts and reconciliation](0023-receipts-and-reconciliation.md)                   | Policy       | Accepted for invented data; D09, D25, D30 and D31 open |
+| [0024 Dashboards, exports and measures](0024-dashboards.md)                               | Policy       | Accepted for invented data; D03, D05, D07 and D29 open |
 
-D22 is partly answered by record 0008, and D10 by record 0013 until the Board confirms it. All other questions, D01 to D29, still wait for ICF Nigeria in the
+D22 is partly answered by record 0008, and D10 by record 0013 until the Board confirms it. All other questions, D01 to D31, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from
 that table, and update the affected statuses.
 

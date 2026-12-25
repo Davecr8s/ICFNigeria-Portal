@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { z } from 'zod';
 import { billingStatusOf } from '@/modules/finance';
 import { compareIdentities, type Known } from '@/modules/membership';
 import type { Database, Executor } from '@/platform/database/client';
@@ -23,8 +24,11 @@ import {
   verifiedCredential,
   verifiedGlobalId,
 } from '@/platform/database/schema';
-import { decide, type Actor } from '@/platform/permissions/policy';
+import { exportRows } from '@/platform/audit/export';
+import { writeCsv } from '@/platform/files/csv';
+import { decide, recentlyConfirmed, type Actor } from '@/platform/permissions/policy';
 import { decideOwnInStanding, inTermToday, standingFor } from '@/platform/permissions/standing';
+import { IdentityError } from './errors';
 import { holdsFor, ruleFor } from './requests';
 import { globalStatusNow, type ChapterStatus } from './rules';
 import {
@@ -34,6 +38,8 @@ import {
   mergesOf,
   openCredentials,
   openGlobalId,
+  parse,
+  reason,
   today,
 } from './shared';
 
@@ -48,6 +54,9 @@ const extraFilters = {
   waiting: 'Change waiting',
   noAccount: 'No account',
   joined: 'Joined to another record',
+  globalValid: 'ICF Global valid',
+  globalCheck: 'ICF Global to check',
+  profile: 'Profile not complete',
 } as const;
 export const memberFilters: readonly string[] = [
   ...Object.values(chapterStatusNames),
@@ -62,6 +71,36 @@ const isJoined = sql<boolean>`exists (select 1 from member_merge j where j.dupli
 const hasOpenRequest = sql<boolean>`exists (select 1 from member_request r
   where r.settled_at is null and (r.member_id = "member"."id" or r.other_member_id = "member"."id"))`;
 
+/** The newest finding about ICF Global membership, read today: expired after its last day, unclear without one. */
+const finding = sql`(select case when g.status <> 'valid' then g.status when g.valid_until is null then 'unclear'
+    when g.valid_until < (now() at time zone 'Africa/Lagos')::date then 'expired' else 'valid' end
+  from global_status_check g where g.member_id = "member"."id" order by g.recorded_at desc limit 1)`;
+const inUse = sql`"member"."chapter_status" in ('pending', 'active', 'lapsed') and not ${isJoined}`;
+/** The same things that the member is asked for on their own page (profileTasks), without their ICF Global ID. */
+const profileMissing = sql`not exists (select 1 from member_profile p join stored_file f on f.id = p.photo_file_id
+  where p.member_id = "member"."id" and f.scan_status <> 'rejected' and f.removed_at is null
+    and '' not in (coalesce(p.biography, ''), coalesce(p.coaching_niche, ''), coalesce(p.linkedin_url, ''),
+      coalesce(p.phone, ''), coalesce(p.city, ''), coalesce(p.region, ''), coalesce(p.country, '')))`;
+const isActive = sql`"member"."chapter_status" = 'active' and not ${isJoined}`;
+const extra: Record<string, SQL> = {
+  [extraFilters.waiting]: hasOpenRequest,
+  [extraFilters.noAccount]: sql`"member"."user_id" is null and not ${isJoined}`,
+  [extraFilters.joined]: isJoined,
+  [extraFilters.globalValid]: sql`${inUse} and ${finding} = 'valid'`,
+  // Expired, not known, or "not claimed" although a verified ICF Global ID is on the record.
+  [extraFilters.globalCheck]: sql`${inUse} and (coalesce(${finding}, 'unclear') in ('claimed', 'unclear', 'expired')
+    or (${finding} = 'not_claimed' and exists (select 1 from verified_global_id g
+      where g.member_id = "member"."id" and g.ended_at is null)))`,
+  [extraFilters.profile]: sql`${isActive} and ${profileMissing}`,
+};
+/** The list, its count and the export share this, so they cannot disagree. */
+function withStatus(status: string): SQL | undefined {
+  const chapter = (Object.keys(chapterStatusNames) as ChapterStatus[]).find(
+    (key) => chapterStatusNames[key] === status,
+  );
+  return chapter ? eq(member.chapterStatus, chapter) : extra[status];
+}
+
 /** One page of member records. Search covers the name, email, Chapter ID, record number and Global IDs. */
 export async function listMembers(
   db: Database,
@@ -70,17 +109,8 @@ export async function listMembers(
 ) {
   authorise(actor, 'identity:view');
   const text = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
-  const chapter = (Object.keys(chapterStatusNames) as ChapterStatus[]).find(
-    (key) => chapterStatusNames[key] === status,
-  );
-  const extra: Record<string, SQL> = {
-    [extraFilters.waiting]: hasOpenRequest,
-    [extraFilters.noAccount]: sql`"member"."user_id" is null and not ${isJoined}`,
-    [extraFilters.joined]: isJoined,
-  };
   const wanted = and(
-    chapter && eq(member.chapterStatus, chapter),
-    extra[status],
+    withStatus(status),
     q
       ? or(
           sql`"member"."full_name" ilike ${text}`,
@@ -109,6 +139,113 @@ export async function listMembers(
     .limit(memberPageSize)
     .offset((page - 1) * memberPageSize);
   return { rows, total: await db.$count(member, wanted) };
+}
+
+/**
+ * The member list as a file, for one status or everyone. DRAFT contents until D05: no contact details, because the
+ * unpaid list has them for its own purpose. It is recorded with its reason and never with what somebody searched for.
+ */
+export async function exportMembers(db: Database, actor: Actor, input: unknown) {
+  authorise(actor, 'member_list:export');
+  const data = parse(
+    z.object({
+      status: z
+        .string()
+        .refine((value) => !value || memberFilters.includes(value))
+        .default(''),
+      reason,
+    }),
+    input,
+  );
+  if (!recentlyConfirmed(actor)) throw new IdentityError('confirmation_needed');
+  return db.transaction(async (tx) => {
+    const rows = await exportRows(
+      tx,
+      actor,
+      {
+        name: 'members',
+        permission: 'member_list:export',
+        reason: data.reason,
+        filter: { status: data.status || 'All' },
+      },
+      () =>
+        tx
+          .select({
+            name: member.fullName,
+            chapterId: member.chapterId,
+            number: member.id,
+            status: member.chapterStatus,
+            global: sql<keyof typeof globalStatusNames | null>`${finding}`,
+            hasAccount: sql<boolean>`"member"."user_id" is not null`,
+          })
+          .from(member)
+          .where(withStatus(data.status))
+          .orderBy(asc(member.fullName), asc(member.id)),
+    );
+    return {
+      name: `members-${today()}.csv`,
+      body: writeCsv([
+        ['Name', 'Chapter ID', 'Record', 'Chapter status', 'ICF Global status', 'Has an account'],
+        ...rows.map((row) => [
+          row.name,
+          row.chapterId ?? '',
+          recordNumber(row.number),
+          chapterStatusNames[row.status],
+          row.global ? globalStatusNames[row.global] : 'Not recorded',
+          row.hasAccount ? 'Yes' : 'No',
+        ]),
+      ]),
+    };
+  });
+}
+
+/** Totals for the Board. No name, reference or reason, and nothing that leads to a record. */
+export async function getMembershipTotals(
+  db: Database,
+  actor: Actor,
+  { from, to }: { from: string; to: string },
+) {
+  authorise(actor, 'board_overview:view');
+  const { rows } = await db.execute<Record<'active' | 'lapsed' | 'pending', number>>(sql`select
+    count(*) filter (where chapter_status = 'active')::int as active,
+    count(*) filter (where chapter_status = 'lapsed')::int as lapsed,
+    count(*) filter (where chapter_status = 'pending')::int as pending from member`);
+  const { rows: moves } = await db.execute<
+    Record<'joined' | 'returned' | 'left', number>
+  >(sql`select
+    count(*) filter (where to_status = 'active' and coalesce(from_status, 'pending') = 'pending')::int as joined,
+    count(*) filter (where to_status = 'active' and from_status in ('lapsed', 'suspended', 'closed'))::int as returned,
+    count(*) filter (where from_status = 'active')::int as "left"
+    from chapter_status_change where (changed_at at time zone 'Africa/Lagos')::date between ${from} and ${to}`);
+  return { ...rows[0]!, ...moves[0]! };
+}
+
+/** The day of the newest ICF Global report that any finding came from. Null when no report was used. */
+export async function lastGlobalReport(db: Database, actor: Actor): Promise<string | null> {
+  authorise(actor, 'identity:view');
+  const { rows } = await db.execute<{ day: string | null }>(
+    sql`select max(report_date)::text as day from global_status_check`,
+  );
+  return rows[0]!.day;
+}
+
+/** Totals for the measures of proposal section 11. A share is `part` of `whole`. */
+export async function getMembershipMeasures(
+  db: Database,
+  actor: Actor,
+  { from, to }: { from: string; to: string },
+) {
+  authorise(actor, 'measure:view');
+  const active = await db.$count(member, isActive);
+  const unfinished = await db.$count(member, extra[extraFilters.profile]);
+  const { rows } = await db.execute<{
+    n: number;
+    days: number | null;
+  }>(sql`select count(*)::int as n,
+    percentile_cont(0.5) within group (order by extract(epoch from a.activated_at - v.sent_at) / 86400) as days
+    from membership_activation a join application_version v on v.application_id = a.application_id and v.version = 1
+    where (a.activated_at at time zone 'Africa/Lagos')::date between ${from} and ${to}`);
+  return { profiles: { part: active - unfinished, whole: active }, onboarding: rows[0]! };
 }
 
 const asker = alias(user, 'asker');

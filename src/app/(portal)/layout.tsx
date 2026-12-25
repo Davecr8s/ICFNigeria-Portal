@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { getActor } from '@/platform/auth/access';
+import { getEnv } from '@/platform/config/env';
 import { Navigation } from '@/ui/navigation';
 import { PageShell } from '../page-shell';
 import { menuFor } from '../routes';
@@ -11,6 +12,11 @@ export default async function PortalLayout({ children }: { children: ReactNode }
   const items = actor ? menuFor(actor) : [];
   return (
     <PageShell actions={<AccountActions />}>
+      {getEnv().APP_ENV !== 'production' && (
+        <p className="border-warning bg-warning-soft text-warning rounded-control mb-6 border px-4 py-2 font-semibold print:mb-2">
+          Invented data. This is not the live portal.
+        </p>
+      )}
       <div className="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14 print:block">
         <div className="print:hidden">
           {items.length > 0 && <Navigation label="Your areas" items={items} />}

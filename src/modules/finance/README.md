@@ -14,9 +14,9 @@ practice provider, instalments, corrections and bank transfers exist. Receipts, 
 - `statements.ts` reads bank statements, `transfers.ts` lists incoming lines, evidence and who works on them, and `matches.ts` holds proposals and
   both approvals. It is the only way a bank transfer reaches an invoice. `bank-lines.ts` says where a line stands.
 - `receipts.ts` shows receipts. `payouts.ts` reads payout reports and agrees them with a bank line, `differences.ts` finds what does not agree and
-  holds the explanations, and `reports.ts` holds the payment list, the bank totals and both exports. None of them records a payment.
+  holds the explanations, and `reports.ts` holds the payment list, the bank totals and its exports and totals. None of them records a payment.
 - Activation, renewing and lapsing are in the identity module, because they change the Chapter status.
 
-**Playbook steps:** P15–P21
+**Playbook steps:** P15–P22
 
 Other code imports this module only through `index.ts`.

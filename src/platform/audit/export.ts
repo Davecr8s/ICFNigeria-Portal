@@ -3,7 +3,7 @@ import { decide, recentlyConfirmed, type Actor, type Permission } from '../permi
 import { recordAudit } from './record';
 
 /**
- * The only way to produce an export (used from P22). It checks the person, a recent confirmation and a
+ * The only way to produce an export. It checks the person, a recent confirmation and a
  * reason, and records the export in the transaction that reads the rows.
  */
 export async function exportRows<Row>(

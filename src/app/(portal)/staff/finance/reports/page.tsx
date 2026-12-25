@@ -177,7 +177,9 @@ async function Results({
         </nav>
       )}
       {decide(actor, 'settlement:view') === 'allowed' && <Bank actor={actor} period={period} />}
-      {decide(actor, 'finance_report:export') === 'allowed' && <Download period={period} />}
+      {decide(actor, 'finance_report:export') === 'allowed' && (
+        <Download period={period} status={state.status} />
+      )}
     </>
   );
 }
@@ -223,17 +225,30 @@ async function Bank({ actor, period }: { actor: Actor; period: Period }) {
   );
 }
 
-const Download = ({ period }: { period: Period }) => (
+const Download = ({ period, status }: { period: Period; status: string }) => (
   <Card title="Download a report">
     <p className="mb-4 max-w-prose">
       The file holds names, purposes, amounts and references. It never holds email addresses or
       phone numbers. Bank descriptions are copied as the bank wrote them, so keep the file private.
-      The download is recorded with your reason.
+      The download is recorded with your reason. Words you searched for do not make the file
+      smaller.
     </p>
     <form method="post" action="/api/finance-reports" className="grid max-w-md gap-4">
       <SelectField label="Report" name="report" defaultValue="payments">
         <option value="payments">Payments, with receipts and approvals</option>
         <option value="reconciliation">Bank lines, with member and purpose</option>
+      </SelectField>
+      <SelectField
+        key={status}
+        label="Status of the payments"
+        hint="Leave this on All for bank lines."
+        name="status"
+        defaultValue={status}
+      >
+        <option value="">All</option>
+        {reportFilters.map((name) => (
+          <option key={name}>{name}</option>
+        ))}
       </SelectField>
       <Field
         label="First day of the report"

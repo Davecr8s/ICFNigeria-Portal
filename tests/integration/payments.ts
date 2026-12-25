@@ -36,7 +36,12 @@ const day = (offset: number) =>
   );
 
 /** An invented bank transfer that Finance confirmed. The portal itself needs a proposal and two approvals. */
-export async function payInvoice(confirmedBy: string, invoiceId: string, amountMinor: bigint) {
+export async function payInvoice(
+  confirmedBy: string,
+  invoiceId: string,
+  amountMinor: bigint,
+  paidOn = day(0),
+) {
   const name = randomUUID();
   const [statement] = await db
     .insert(bankStatement)
@@ -44,8 +49,8 @@ export async function payInvoice(confirmedBy: string, invoiceId: string, amountM
       fileSha256: name.replaceAll('-', '').repeat(2),
       accountLabel: 'Invented',
       currency: 'NGN',
-      startsOn: day(0),
-      endsOn: day(0),
+      startsOn: paidOn,
+      endsOn: paidOn,
       openingMinor: 0n,
       closingMinor: amountMinor,
       importedBy: confirmedBy,
@@ -57,7 +62,7 @@ export async function payInvoice(confirmedBy: string, invoiceId: string, amountM
       statementId: statement!.id,
       lineNumber: 1,
       externalKey: name,
-      bookedOn: day(0),
+      bookedOn: paidOn,
       amountMinor,
       currency: 'NGN',
       narration: 'Invented',
@@ -73,7 +78,7 @@ export async function payInvoice(confirmedBy: string, invoiceId: string, amountM
       bankEntryId: entry!.id,
       amountMinor,
       currency: 'NGN',
-      paidAt: new Date(),
+      paidAt: paidOn === day(0) ? new Date() : new Date(`${paidOn}T10:00:00+01:00`),
       verifiedAt: new Date(),
     })
     .returning();

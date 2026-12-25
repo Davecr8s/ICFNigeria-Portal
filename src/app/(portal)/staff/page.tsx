@@ -5,6 +5,7 @@ import { accessTo, labelOf, staffWorkspaces } from '@/app/routes';
 import { requirePermission } from '@/platform/auth/access';
 import { buttonClass } from '@/ui/button';
 import { PageState } from '@/ui/page-state';
+import { Figures } from '../figures';
 
 export const metadata: Metadata = { title: labelOf('/staff') };
 
@@ -15,6 +16,8 @@ export default async function StaffPage() {
   return (
     <>
       <h1 className="text-title">{labelOf('/staff')}</h1>
+      <Figures actor={actor} area="approvals" group="todo" title="Waiting for a decision" />
+      {workspaces.length > 0 && <h2 className="text-heading">Your workspaces</h2>}
       {workspaces.length > 0 ? (
         <ul className="flex flex-wrap gap-4">
           {workspaces.map(({ path, label }) => (

@@ -581,8 +581,3 @@ export const correctionsOn = async (db: Database, actor: Actor, paymentId: strin
   (await correctionRows(db, eq(adjustment.paymentId, paymentId)).orderBy(adjustment.createdAt)).map(
     (row) => view(actor, row),
   );
-
-export async function countRefundsToMake(db: Database, actor: Actor): Promise<number> {
-  authorise(actor, 'ledger:view');
-  return db.$count(adjustment, and(eq(adjustment.kind, 'refund'), filters['Refund to make']));
-}

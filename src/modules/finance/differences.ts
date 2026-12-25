@@ -173,6 +173,9 @@ export async function listDifferences(
 /** Differences that nobody has explained yet, or whose explanation still waits. */
 export async function countOpenDifferences(db: Database, actor: Actor): Promise<number> {
   authorise(actor, 'settlement:view');
+  return differenceCount(db);
+}
+export async function differenceCount(db: Database): Promise<number> {
   const { rows } = await db.execute<{ n: number }>(
     sql`select count(*)::int as n from ${all} where x.state <> 'explained'`,
   );

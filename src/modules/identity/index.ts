@@ -1,6 +1,7 @@
 export { IdentityError, type IdentityProblem } from './errors';
 export {
   exportUnpaid,
+  getRenewalMeasure,
   getRenewalHolds,
   lapseOverdue,
   listRenewals,
@@ -15,9 +16,13 @@ export {
 export { answerInvite, cancelInvite, getOwnInvite, inviteMember } from './invites';
 export {
   chapterStatusNames,
+  exportMembers,
   getMember,
+  getMembershipMeasures,
+  getMembershipTotals,
   getOwnRecord,
   globalStatusNames,
+  lastGlobalReport,
   listMembers,
   listStatusRequests,
   memberFilters,

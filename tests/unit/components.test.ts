@@ -2,6 +2,7 @@ import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import PortalError from '@/app/(portal)/error';
+import { FigureCard } from '@/ui/figure-card';
 import { PageState } from '@/ui/page-state';
 import { Queue } from '@/ui/queue';
 import { queueHref, readQueueState, type QueueState } from '@/ui/queue-state';
@@ -29,6 +30,30 @@ describe('page states', () => {
     const output = html(createElement(PortalError, { error, retry: vi.fn() }));
     expect(output).toContain('ref-1');
     expect(output).not.toContain('secret');
+  });
+});
+
+describe('a figure', () => {
+  const about = [{ label: 'Meaning', value: 'What it counts' }];
+  const render = (more: object) =>
+    html(createElement(FigureCard, { label: 'Open things', href: '/list', about, ...more }));
+
+  it('says that it failed, and never shows a zero instead', () => {
+    const failed = render({});
+    expect(failed).toContain('could not be read');
+    expect(failed).not.toContain('data-figure');
+    // The way to the list and the meaning stay.
+    expect(failed).toContain('href="/list"');
+    expect(failed).toContain('What it counts');
+  });
+
+  it('shows a real zero as a zero', () => {
+    const none = render({ value: '0' });
+    expect(none).toMatch(/data-figure="Open things"[^>]*>0</);
+    expect(none).not.toContain('could not be read');
+    expect(render({ facts: [{ label: 'Owed', value: 'None' }] })).not.toContain(
+      'could not be read',
+    );
   });
 });
 
