@@ -116,7 +116,7 @@ Owner: Education Director. Requirements EDU-01 to EDU-11. Proposal §6.
 
 ```mermaid
 flowchart TD
-  A[Education drafts event, attendance rule and template] --> B{Approved to publish? D12}
+  A[Education drafts event and attendance rule] --> B{Membership Director approves?}
   B -->|No| A
   B -->|Yes| C[Event shown to the approved audience]
   C --> D[Member or approved non-member registers once]
@@ -138,6 +138,11 @@ flowchart TD
   P -->|Error found| Q[Approved correction or withdrawal, linked to the original]
 ```
 
+- Built in P26, closed outside development and test until D12 is confirmed in writing: everything up to "Confirmation and joining details sent". See
+  [decision 28](decisions/0028-events.md).
+- While the Membership Director is away, another director or the super admin may stand in with a reason. Nobody decides about an event they helped to prepare.
+- A change after publishing waits hidden for its own approval. A new time, new joining details or a cancellation goes to everyone with a place.
+- Joining details are on a private page, never in an email.
 - Registration alone never makes someone eligible.
 - Credit wording appears only if Education has authorisation. The portal never awards it.
 

@@ -16,7 +16,8 @@ export async function queueMessage(
   tx: Transaction,
   message: {
     kind: MessageKindName;
-    to: string | { mailbox: Mailbox };
+    /** A guest asked for a place on an event and has no account, so only an email can reach them. */
+    to: string | { mailbox: Mailbox } | { guest: string };
     about: readonly [type: string, id: string];
     key: string;
   },
@@ -24,21 +25,23 @@ export async function queueMessage(
   const kind = messageKind(message.kind);
   const { to } = message;
   const person = typeof to === 'string' ? to : null;
-  const mailbox = typeof to === 'string' ? null : to.mailbox;
+  const mailbox = typeof to === 'object' && 'mailbox' in to ? to.mailbox : null;
+  const guest = typeof to === 'object' && 'guest' in to ? to.guest : null;
   if (person && !(await mayReceive(tx, kind.stream, person))) return false;
   const id = randomUUID();
   const rows = await tx
     .insert(notification)
     .values({
       id,
-      dedupeKey: `${message.kind}:${person ?? mailbox}:${message.key}`,
+      dedupeKey: `${message.kind}:${person ?? mailbox ?? guest}:${message.key}`,
       kind: message.kind,
       recipientUserId: person,
       recipientMailbox: mailbox,
+      recipientGuestId: guest,
       targetType: message.about[0],
       targetId: message.about[1],
       byEmail: kind.byEmail,
-      inPortal: kind.inPortal,
+      inPortal: kind.inPortal && !guest,
       ...(!kind.byEmail && { status: 'sent' as const, settledAt: new Date() }),
     })
     .onConflictDoNothing()

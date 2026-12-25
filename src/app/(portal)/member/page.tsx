@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { accessTo, labelOf } from '@/app/routes';
+import { eventsOpen, listMemberEvents } from '@/modules/education';
 import {
   chapterStatusNames,
   getOwnProfile,
@@ -10,6 +11,7 @@ import {
 import { getOwnRenewal, listOwnInvoices, listOwnReceipts, paymentsOpen } from '@/modules/finance';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
+import { getStanding } from '@/platform/permissions/standing';
 import { buttonClass } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { PageState } from '@/ui/page-state';
@@ -27,13 +29,18 @@ export default async function MemberPage() {
   const invoices = (await listOwnInvoices(db, actor)) ?? [];
   const receipts = (await listOwnReceipts(db, actor)).length;
   const renewal = await getOwnRenewal(db, actor);
+  const events =
+    eventsOpen() && (await getStanding(db, actor.userId)) === 'current'
+      ? await listMemberEvents(db, actor)
+      : null;
+  const booked = events?.some((event) => event.hasPlace && event.state !== 'cancelled');
   const unpaid = invoices.filter(
     ({ billing }) => billing === 'due' || billing === 'part_paid',
   ).length;
   const closed = [
     ...(renewal.step === 'closed' ? ['Renewals'] : []),
     ...(paymentsOpen() ? [] : ['Payments']),
-    'Events',
+    eventsOpen() ? 'Certificates' : 'Events',
   ];
   return (
     <>
@@ -75,6 +82,24 @@ export default async function MemberPage() {
           }
         >
           <p>Find other current members who chose to appear.</p>
+        </Card>
+      )}
+      {events && (
+        <Card
+          title={labelOf('/member/events')}
+          action={
+            <Link href="/member/events" className={buttonClass('secondary')}>
+              See the events
+            </Link>
+          }
+        >
+          <p>
+            {booked
+              ? 'You have a place on an event that is coming up.'
+              : events.length > 0
+                ? 'Events are coming up that you can join.'
+                : 'No events are planned at the moment.'}
+          </p>
         </Card>
       )}
       {invoices.length > 0 && (
@@ -131,7 +156,7 @@ export default async function MemberPage() {
             'Next action',
             'Amount due and date',
             'Application progress',
-            'Upcoming learning',
+            ...(eventsOpen() ? [] : ['Upcoming learning']),
           ]}
           status="Not open yet"
         />

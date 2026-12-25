@@ -1,3 +1,4 @@
+import { listWaitingEvents } from '@/modules/education';
 import {
   countWaitingSchedules,
   getFinanceTotals,
@@ -583,6 +584,16 @@ const register: readonly Figure[] = [
       draft: 'D03 and D07',
     },
   ),
+  waiting('/staff/events', async (db, actor) => (await listWaitingEvents(db, actor)).length, {
+    key: 'approve_events',
+    label: 'Events to approve',
+    means: 'New events, and changes to published ones, that nobody has decided.',
+    source: 'Event approvals',
+    owner: membership,
+    next: 'Read the event as people will see it, then decide.',
+    permission: 'event:approve',
+    draft: 'D12',
+  }),
   waiting('/staff/fees', countWaitingSchedules, {
     key: 'approve_fees',
     label: 'Fees to approve',

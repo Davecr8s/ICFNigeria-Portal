@@ -1,4 +1,6 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { generateRandomString } from 'better-auth/crypto';
+import { z } from 'zod';
 import { getEnv } from '../config/env';
 import type { Executor } from '../database/client';
 import { verification } from '../database/schema';
@@ -17,3 +19,23 @@ export async function createPasswordLink(executor: Executor, userId: string, hou
   });
   return `${getEnv().APP_URL}/reset-password?token=${token}`;
 }
+
+const guestSignature = (guestId: string) =>
+  createHmac('sha256', getEnv().AUTH_SECRET).update(`event-guest:${guestId}`).digest('base64url');
+
+/**
+ * Opens one guest's own place on one event, and nothing else. Never stored: it is made again for each message, so a
+ * copy of the database does not hold working links.
+ */
+export const createGuestToken = (guestId: string) => `${guestId}.${guestSignature(guestId)}`;
+/** The guest that a link belongs to, or null when it was not made here. */
+export function readGuestToken(token: unknown): string | null {
+  if (typeof token !== 'string' || token.length > 100) return null;
+  const [id = '', given = ''] = token.split('.');
+  if (!z.uuid().safeParse(id).success) return null;
+  const expected = Buffer.from(guestSignature(id));
+  const actual = Buffer.from(given);
+  return actual.length === expected.length && timingSafeEqual(actual, expected) ? id : null;
+}
+export const createGuestLink = (guestId: string) =>
+  `${getEnv().APP_URL}/events/place?token=${createGuestToken(guestId)}`;

@@ -161,30 +161,30 @@ Unsent jobs are kept for 14 days and finished ones for a day. After the last att
 
 Details of a private file. The file itself lives in private storage. A file is checked once, and the row is never deleted. Serves SEC-07.
 
-| Column                                              | Meaning                                                                     |
-| --------------------------------------------------- | --------------------------------------------------------------------------- |
-| `id`, `storage_key`                                 | Key, and the unique place in storage                                        |
-| `kind`                                              | One of the ten kinds. Empty for rows made before P09, which nobody can open |
-| `original_name`                                     | **P** Name when uploaded                                                    |
-| `content_type`, `byte_size`, `sha256`               | Type, size and fingerprint                                                  |
-| `scan_status`                                       | pending, clean or rejected                                                  |
-| `uploaded_by`, `created_at`                         | Who and when                                                                |
-| `checked_at`, `refusal`                             | When it was checked, and why it was refused                                 |
-| `released_type`, `released_size`, `released_sha256` | The file people can open. A redrawn headshot differs from the upload        |
-| `removed_at`, `remove_reason`                       | The file was refused, or removed for a reason given. This row stays         |
+| Column                                              | Meaning                                                                        |
+| --------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `id`, `storage_key`                                 | Key, and the unique place in storage                                           |
+| `kind`                                              | One of the eleven kinds. Empty for rows made before P09, which nobody can open |
+| `original_name`                                     | **P** Name when uploaded                                                       |
+| `content_type`, `byte_size`, `sha256`               | Type, size and fingerprint                                                     |
+| `scan_status`                                       | pending, clean or rejected                                                     |
+| `uploaded_by`, `created_at`                         | Who and when                                                                   |
+| `checked_at`, `refusal`                             | When it was checked, and why it was refused                                    |
+| `released_type`, `released_size`, `released_sha256` | The file people can open. A redrawn headshot differs from the upload           |
+| `removed_at`, `remove_reason`                       | The file was refused, or removed for a reason given. This row stays            |
 
 ### `notification`
 
 One row per intended message, so none is sent twice. The job queue delivers it. Serves OPS-05, MEM-12.
 
-| Column                                   | Meaning                                                                                                       |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `id`, `dedupe_key`                       | Key, and a unique name for the message, such as one reminder for one person and day                           |
-| `kind`, `target_type`, `target_id`       | What it is about                                                                                              |
-| `recipient_user_id`, `recipient_mailbox` | Who receives it: one person, or a shared mailbox such as `membership`. The address is looked up when sending  |
-| `status`, `created_at`, `settled_at`     | queued, sending, held (no email service), sent, failed or cancelled, with times. Sent and cancelled are final |
-| `by_email`, `in_portal`, `read_at`       | Where it appears, and when the person read it                                                                 |
-| `attempts`, `claimed_at`, `last_error`   | Number of tries, when the last began, and a short code. Never an address                                      |
+| Column                                                         | Meaning                                                                                                                                          |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`, `dedupe_key`                                             | Key, and a unique name for the message, such as one reminder for one person and day                                                              |
+| `kind`, `target_type`, `target_id`                             | What it is about                                                                                                                                 |
+| `recipient_user_id`, `recipient_mailbox`, `recipient_guest_id` | Who receives it: one person, a shared mailbox such as `membership`, or a guest of an event, by email only. The address is looked up when sending |
+| `status`, `created_at`, `settled_at`                           | queued, sending, held (no email service), sent, failed or cancelled, with times. Sent and cancelled are final                                    |
+| `by_email`, `in_portal`, `read_at`                             | Where it appears, and when the person read it                                                                                                    |
+| `attempts`, `claimed_at`, `last_error`                         | Number of tries, when the last began, and a short code. Never an address                                                                         |
 
 ### `optional_message_choice`
 
@@ -1047,29 +1047,72 @@ A part payment settles nothing else: activation and renewal wait for the whole a
 
 Serves EDU-01, EDU-02, EDU-11.
 
-| Column                                          | Meaning                                                                     |
-| ----------------------------------------------- | --------------------------------------------------------------------------- |
-| `id`, `title`, `description`, `host_name`       | The event                                                                   |
-| `starts_at`, `ends_at`, `time_zone`, `capacity` | When and how many. No capacity means no limit                               |
-| `visibility`                                    | public, members or invited. Empty until chosen (D12), and needed to publish |
-| `status`                                        | draft, published, cancelled or completed                                    |
-| `attendance_minimum_minutes`                    | Empty until decided (D11). Without it nobody can be judged eligible         |
-| `credit_statement`, `credit_authorised_by`      | Credit wording and who authorised it. Always together                       |
-| `zoom_meeting_id`                               | Unique. Joining links and passwords are not stored                          |
-| `approval_request_id`, `published_at`           | The approval                                                                |
-| `created_by`, `created_at`, `updated_at`        | Who and when                                                                |
-| `cancelled_at`, `cancel_reason`                 | When and why                                                                |
+| Column                                             | Meaning                                                                                                         |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `id`, `title`, `description`, `host_name`          | The event                                                                                                       |
+| `starts_at`, `ends_at`, `time_zone`, `capacity`    | When, in UTC, and how many. Needed to publish                                                                   |
+| `visibility`                                       | public, members or invited. Empty until chosen, and needed to publish. "Invited" is not used                    |
+| `guests_allowed`                                   | People without a membership may register. Only for a public event                                               |
+| `image_file_id`, `image_alt`                       | The picture and what it shows, always together                                                                  |
+| `status`                                           | draft, published, cancelled or completed                                                                        |
+| `attendance_rule_id`, `attendance_minimum_minutes` | The rule chosen, and a copy of its minutes. Empty until decided (D11). Without it nobody can be judged eligible |
+| `credit_statement`, `credit_authorised_by`         | Credit wording and who authorised it. Always together. No page fills them in                                    |
+| `zoom_meeting_id`                                  | Unique. Zoom account details are never stored                                                                   |
+| `approval_request_id`, `published_at`              | The approval                                                                                                    |
+| `created_by`, `created_at`, `updated_at`           | Who and when                                                                                                    |
+| `cancelled_at`, `cancel_reason`                    | When and why                                                                                                    |
+
+### `attendance_rule`
+
+A rule for certificates that events can share. Empty until ICF Nigeria decides (D11), and no page adds one. A rule never changes. Serves EDU-01.
+
+| Column                     | Meaning                      |
+| -------------------------- | ---------------------------- |
+| `id`, `name`               | Key and a unique name        |
+| `minimum_minutes`          | How long someone must attend |
+| `created_by`, `created_at` | Who and when                 |
+
+### `event_change`
+
+New details for a published event. Hidden until approved; then the event takes them over. One waits at a time. Serves EDU-01.
+
+| Column                                                                                       | Meaning                                                        |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `id`, `event_id`, `approval_request_id`                                                      | Keys and the approval                                          |
+| `starts_at`, `ends_at`, `description`, `host_name`, `capacity`, `image_file_id`, `image_alt` | The details as they would be. Title and audience cannot change |
+| `status`, `created_at`, `settled_at`                                                         | waiting, then applied, returned or withdrawn, with times       |
+
+### `event_joining`
+
+How to join. Apart from the event, so that a query about events never carries it. Only people with a place, and Education, see it. Serves EDU-03.
+
+| Column                     | Meaning                                                            |
+| -------------------------- | ------------------------------------------------------------------ |
+| `event_id`                 | Key                                                                |
+| `link`, `note`             | **S** The link for participants. Never the link or key of the host |
+| `updated_by`, `updated_at` | Who and when                                                       |
+
+### `event_guest`
+
+Someone without a membership who asked for a place. Never a member record. It holds no place until the emailed link is used. Serves EDU-03.
+
+| Column                     | Meaning                                                |
+| -------------------------- | ------------------------------------------------------ |
+| `id`, `event_id`           | Keys                                                   |
+| `full_name`, `email`       | **P** Contact                                          |
+| `privacy_version`          | The privacy notice shown. Empty while none is approved |
+| `asked_at`, `confirmed_at` | The link works for 24 hours after asking               |
 
 ### `registration`
 
 One per event for each email address and each member. Serves EDU-03.
 
-| Column                                 | Meaning                             |
-| -------------------------------------- | ----------------------------------- |
-| `id`, `event_id`, `member_id`          | Keys. No member for a guest         |
-| `full_name`, `email`                   | **P** Contact                       |
-| `status`, `created_at`, `cancelled_at` | registered or cancelled, with times |
-| `provider_registrant_id`               | Zoom's identifier                   |
+| Column                                    | Meaning                                         |
+| ----------------------------------------- | ----------------------------------------------- |
+| `id`, `event_id`, `member_id`, `guest_id` | Keys. A member or a confirmed guest, never both |
+| `full_name`, `email`                      | **P** Contact                                   |
+| `status`, `created_at`, `cancelled_at`    | registered or cancelled, with times             |
+| `provider_registrant_id`                  | Zoom's identifier                               |
 
 ### `attendance_import`
 
@@ -1187,7 +1230,8 @@ These hold even if a screen or job has a mistake. The app cannot delete anything
 | Instalments    | asked, approved, ended. An attempt to pay a part needs one in force                                                                                             |
 | Held notice    | held to resolved only through an approved correction or closure                                                                                                 |
 | Activation     | pending to active only together with an activation: approved application, evidence that still fits the tier, dues fully settled                                 |
-| Event          | draft to published to completed; draft or published to cancelled                                                                                                |
+| Event          | draft to published to completed; draft or published to cancelled. Never published without a number of places, or approved by its drafter                        |
+| Event change   | waiting to applied, returned or withdrawn. Published details change only through an approved change                                                             |
 | Registration   | registered to cancelled. Registering again is a new row                                                                                                         |
 | Certificate    | valid to revoked                                                                                                                                                |
 

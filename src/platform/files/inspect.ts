@@ -87,6 +87,13 @@ export async function rebuildImage(
   return { type: 'image/jpeg', body };
 }
 
+/** For a wide place on a page. */
+export const wideCopy = (bytes: Uint8Array) =>
+  open(bytes)
+    .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 80 })
+    .toBuffer();
+
 /** A small square copy for lists and pages, so the full picture never leaves for another member. */
 export const smallCopy = (bytes: Uint8Array) =>
   open(bytes).resize({ width: 400, height: 400, fit: 'cover' }).webp({ quality: 80 }).toBuffer();

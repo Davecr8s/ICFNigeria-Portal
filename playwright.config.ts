@@ -35,7 +35,7 @@ export default defineConfig({
       env: { ...(process.env as Record<string, string>), ...publicLinks('') },
     },
     {
-      // The same build with every public link confirmed, and applications and payments closed. See entry.spec.ts
+      // The same build with every public link confirmed, and applications, events and payments closed. See entry.spec.ts
       // and payments.spec.ts.
       command: 'npx next start --port 3211',
       url: 'http://localhost:3211/api/health',
@@ -45,6 +45,7 @@ export default defineConfig({
         ...publicLinks('https://www.example.test'),
         APP_URL: 'http://localhost:3211',
         APPLICATIONS_MODE: 'closed',
+        EVENTS_MODE: 'closed',
         PAYMENTS_MODE: 'disabled',
       },
     },

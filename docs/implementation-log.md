@@ -2,6 +2,32 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 25 December 2026: P26 event calendar and publishing
+
+**Done:** Education prepares an event with times, host, places, audience, picture and joining details. The Membership Director approves, returns or cancels it, and approves every later change. Another director or the super admin may stand in with a reason, and the Membership Director is told.
+Nobody decides about an event they helped to prepare. Members register and cancel. Where an event allows it, people without a membership register by name and email, confirm through an emailed link, and get no Chapter record. Times show in Lagos time and in the reader's own.
+A new time, new joining details or a cancellation goes to everyone with a place. See [decision 28](decisions/0028-events.md). Added migration `0020` with four tables, the setting `EVENTS_MODE`, five permissions, ten messages and one file kind. No new package or service.
+
+**Closed until ICF Nigeria answers:** staging and production refuse `EVENTS_MODE=open`. The Board's decision was reported by the product lead and has not been received in writing.
+
+**No learning credit:** no page has a field for it, and an event that mentions CCE or credit cannot be sent for approval. The list of attendance rules is empty until D11.
+
+**Verified on this computer (developer checks only, invented data):** format, lint, type check, 607 unit tests (59 new), 713 database tests (44 new), 147 browser tests (5 new) and build. The dependency audit found 0 vulnerabilities. The Release 1A acceptance suite again: 23 cases passed, 4 blocked, none failed. An axe scan of every page of eight roles and the event pages at four sizes: 368 scans, no violation. Screenshots are in `docs/evidence/p26`.
+
+**Upgrade from P25, rehearsed:** no existing record changed. Of P25's 669 database tests, 667 passed on the new tables. One expects the older table count, and one needs a setup step that the rehearsal leaves out. For four of the test files, the sample event of P25 first needed a number of places, which the database now asks for.
+
+**Found and corrected while testing:** when an event was full, the answer to a guest differed for an address that already had a place, so a stranger could have learnt who comes.
+
+**Tests changed on purpose:** the count of protected tables (48 to 49), the page and permission lists, the closed settings of the staging check, and the home page test, which now expects Events to lead to the portal's own calendar while events are open.
+
+**Not verified:** acceptance by anyone at ICF Nigeria (EDU-01 to EDU-03 stay "Waiting"), real email, Zoom, any server, CI on GitHub, screen readers, a real phone, and browsers other than Chromium. The recovery and migration rehearsals of P25 were not repeated.
+
+**Limits:** the word check finds common phrases about credit, not every one. Someone with a place can pass the joining link on. Details of people without a membership are kept until a period is agreed.
+
+**Decisions needed:** **D01 before 1 January 2027.** D12: the decision in writing, a waiting list, priority for members, and how long to keep details of people without a membership. The President and Secretary: the stand-in power of the super admin. An approved privacy notice (D21).
+
+**Suggested next step:** P27, Zoom and attendance. It waits for D13.
+
 ## 25 December 2026: P25 Release 1A readiness decision
 
 **Answer: no-go.** The portal stays on the development computer with invented data. Of 18 items, none is met, 7 are partly met, 6 are not met and 5 are not started. The [checklist](release-1a-readiness.md) says who can clear each one. Nobody at ICF Nigeria has signed anything.

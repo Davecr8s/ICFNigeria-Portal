@@ -93,6 +93,7 @@ describe('menus', () => {
     expect(staffWorkspaces(both).map(({ path }) => path)).toEqual([
       '/staff/finance',
       '/staff/transfers',
+      '/staff/events',
       '/staff/governance',
       '/staff/access',
     ]);

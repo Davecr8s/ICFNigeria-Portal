@@ -47,6 +47,7 @@ export const standingNeeded: Partial<Record<Permission, readonly Standing[]>> = 
   'own_payment:start': ['current', 'waiting'],
   'own_renewal:confirm': ['current', 'waiting'],
   'own_registration:view': ['current'],
+  'own_registration:change': ['current'],
   'own_certificate:view': ['current'],
   'directory:view': ['current'],
 };

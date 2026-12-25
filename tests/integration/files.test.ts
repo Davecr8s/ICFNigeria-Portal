@@ -72,6 +72,7 @@ describe('adding a file', () => {
       import_source: ['membership_director', 'membership_support'],
       history_source: ['finance_director', 'finance_support'],
       bank_statement: ['finance_director', 'finance_support'],
+      event_image: ['education_director', 'education_team'],
       payout_report: ['finance_director'],
     };
     for (const kind of fileKinds)

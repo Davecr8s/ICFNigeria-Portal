@@ -1,11 +1,11 @@
 import { createEmailVerificationToken } from 'better-auth/api';
 import { and, eq, inArray, lt, or, sql } from 'drizzle-orm';
 import { createEmailChangeLink } from '../auth/email-change';
-import { createPasswordLink } from '../auth/links';
+import { createGuestLink, createPasswordLink } from '../auth/links';
 import { isDeployed, isTestIdentity } from '../auth/test-identity';
 import { getEnv } from '../config/env';
 import type { Database } from '../database/client';
-import { emailChange, notification, user } from '../database/schema';
+import { emailChange, eventGuest, notification, user } from '../database/schema';
 import type { EmailSender } from '../email/email';
 import { JobError } from '../jobs/run';
 import { isMessageKind, messageKind, type MessageKind } from './kinds';
@@ -26,6 +26,7 @@ async function linkFor(
   kind: MessageKind,
   person: Person | undefined,
   changeId: string | undefined,
+  guestId: string | null,
 ): Promise<string | null> {
   const { APP_URL, AUTH_SECRET } = getEnv();
   const hours = kind.linkHours ?? 1;
@@ -48,6 +49,9 @@ async function linkFor(
     case 'change_email':
       if (!changeId) throw new Error('This link needs a change of address');
       return createEmailChangeLink(db, changeId);
+    // A member signs in. A guest has no account, so the link itself opens the place.
+    case 'event_place':
+      return guestId ? createGuestLink(guestId) : `${APP_URL}/sign-in`;
     case 'sign_in':
       return `${APP_URL}/sign-in`;
     default:
@@ -119,7 +123,13 @@ export function createDelivery(
           .where(eq(user.id, message.recipientUserId))
       : [];
     const mailbox = message.recipientMailbox;
-    if (!person && !mailbox) return settle('cancelled', 'no_recipient');
+    const [guest] = message.recipientGuestId
+      ? await db
+          .select({ email: eventGuest.email })
+          .from(eventGuest)
+          .where(eq(eventGuest.id, message.recipientGuestId))
+      : [];
+    if (!person && !mailbox && !guest) return settle('cancelled', 'no_recipient');
     // A message about a change of address goes to one of its two addresses, whichever is in use by now.
     const [change] = kind.sentTo
       ? await db.select().from(emailChange).where(eq(emailChange.id, message.targetId))
@@ -129,7 +139,7 @@ export function createDelivery(
       return settle('cancelled', 'not_needed');
     const address = change
       ? change[kind.sentTo === 'new_address' ? 'newEmail' : 'oldEmail']
-      : (person?.email ?? mailboxAddress(mailbox!));
+      : (person?.email ?? guest?.email ?? mailboxAddress(mailbox!));
     if (!address) return settle('held', 'no_mailbox');
     if (isDeployed(getEnv().APP_ENV) && isTestIdentity(address))
       return settle('cancelled', 'test_address');
@@ -150,12 +160,12 @@ export function createDelivery(
       return settle('cancelled', 'not_needed');
 
     try {
-      const link = await linkFor(db, kind, person, change?.id);
+      const link = await linkFor(db, kind, person, change?.id, message.recipientGuestId);
       await sender.send({
         key: `${message.kind}-${message.id}`,
         stream: kind.stream,
         to: address,
-        ...renderMessage(kind, link),
+        ...renderMessage(kind, link, Boolean(guest)),
       });
     } catch {
       await settle('queued', 'not_sent');

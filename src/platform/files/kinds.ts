@@ -12,6 +12,7 @@ export const fileKinds = [
   'history_source',
   'bank_statement',
   'payout_report',
+  'event_image',
 ] as const;
 export type FileKind = (typeof fileKinds)[number];
 
@@ -104,6 +105,13 @@ export const kindRules: Readonly<Record<FileKind, KindRule>> = {
     types: ['text/csv'],
     hint: 'With the headings Reference, Paid on, Kind, Currency, Gross, Fees and Net.',
     upload: 'settlement:manage',
+  },
+  event_image: {
+    label: 'Picture',
+    maxBytes: 5 * megabyte,
+    types: ['image/jpeg', 'image/png'],
+    upload: 'event:draft',
+    rebuild: true,
   },
 };
 export const largestFile = Math.max(...fileKinds.map((kind) => kindRules[kind].maxBytes));

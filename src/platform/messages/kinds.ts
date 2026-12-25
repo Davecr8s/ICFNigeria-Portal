@@ -13,7 +13,10 @@ export interface MessageKind {
   heading: string;
   paragraphs: readonly string[];
   /** The link is made when the message is sent, and is never stored with it. */
-  action?: { label: string; link: 'password' | 'confirm_email' | 'change_email' | 'sign_in' };
+  action?: {
+    label: string;
+    link: 'password' | 'confirm_email' | 'change_email' | 'sign_in' | 'event_place';
+  };
   /** For a change of address: which of the two gets it. Otherwise the person's current one. */
   sentTo?: 'new_address' | 'old_address';
   /** How long a one-time link works, in hours. */
@@ -441,6 +444,116 @@ export const messageKinds = {
       'If you did not change it, tell ICF Nigeria at once.',
     ],
     sentTo: 'old_address',
+  },
+  'event.approval_waiting': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'An event is waiting for your approval',
+    heading: 'An event is waiting for your approval',
+    paragraphs: ['An event, or a change to one, was sent for approval. Sign in to read it.'],
+    action: { label: 'Sign in', link: 'sign_in' },
+  },
+  'event.approval_decided': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'There is a decision about an event',
+    heading: 'There is a decision about an event',
+    paragraphs: ['Someone decided about an event that you prepared. Sign in to see it.'],
+    action: { label: 'Sign in', link: 'sign_in' },
+  },
+  'event.stand_in': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'Someone stood in for you',
+    heading: 'Someone stood in for you',
+    paragraphs: ['While you were away, someone else decided about an event. Sign in to see it.'],
+    action: { label: 'Sign in', link: 'sign_in' },
+  },
+  'event.guest_confirm': {
+    stream: 'transactional',
+    inPortal: false,
+    byEmail: true,
+    staleAfterHours: 24,
+    subject: 'Confirm your place on an ICF Nigeria event',
+    heading: 'Confirm your place',
+    paragraphs: [
+      'Use this link within 24 hours to confirm your place. You do not have a place until then.',
+      'Keep this email. The same link later shows how to join, and lets you cancel.',
+      ignore,
+    ],
+    action: { label: 'Confirm your place', link: 'event_place' },
+  },
+  'event.registered': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'You have a place on an ICF Nigeria event',
+    heading: 'You have a place on an event',
+    paragraphs: [
+      'Your place is confirmed. Use the link to see the details, how to join, and how to cancel.',
+      'Please do not pass on the details. They are for you only.',
+    ],
+    action: { label: 'See your place', link: 'event_place' },
+  },
+  'event.place_reminder': {
+    stream: 'transactional',
+    inPortal: false,
+    byEmail: true,
+    staleAfterHours: 24,
+    subject: 'Your place on an ICF Nigeria event',
+    heading: 'You already have a place',
+    paragraphs: [
+      'Someone asked for a place with this address, which already has one. Use the link to see it.',
+      ignore,
+    ],
+    action: { label: 'See your place', link: 'event_place' },
+  },
+  'event.place_cancelled': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'Your place on an ICF Nigeria event is cancelled',
+    heading: 'You gave up your place on an event',
+    paragraphs: [
+      'Your place is cancelled, as you asked. You can register again while places last.',
+    ],
+  },
+  'event.rescheduled': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'An ICF Nigeria event has a new time',
+    heading: 'An event has a new time',
+    paragraphs: [
+      'The time of an event that you have a place on has changed. Use the link to see the new time.',
+      'You keep your place. If you cannot come, please cancel it.',
+    ],
+    action: { label: 'See the new time', link: 'event_place' },
+  },
+  'event.joining_changed': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'New joining details for an ICF Nigeria event',
+    heading: 'New joining details for an event',
+    paragraphs: [
+      'How to join an event that you have a place on has changed. Use the link to see the new details.',
+    ],
+    action: { label: 'See the details', link: 'event_place' },
+  },
+  'event.cancelled': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'An ICF Nigeria event is cancelled',
+    heading: 'An event is cancelled',
+    paragraphs: [
+      'An event that you have a place on will not take place. Use the link to see which.',
+    ],
+    action: { label: 'See the event', link: 'event_place' },
   },
   'access.invited': {
     stream: 'transactional',

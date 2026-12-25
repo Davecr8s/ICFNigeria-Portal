@@ -15,6 +15,7 @@ const roles = <Role[]>[
   'member',
   'membership_director',
   'finance_director',
+  'education_director',
   'president',
 ];
 

@@ -43,6 +43,7 @@ import {
   updateOwnProfile,
 } from '@/modules/identity';
 import { getRegisterDesk, listApplications } from '@/modules/membership';
+import { saveEvent, submitEvent } from '@/modules/education';
 import { figures, figuresFor, readMeasures, type Reading } from '@/modules/reporting';
 import type { Env } from '@/platform/config/env';
 import { getDatabase } from '@/platform/database/client';
@@ -457,6 +458,24 @@ describe('membership figures (MEM-16)', () => {
     });
     expect(await inList(id, 'ICF Global to check')).toBe(false);
     expect((await read(director, 'global_check')).since!.day! >= '2026-12-20').toBe(true);
+  });
+
+  it('counts an event that waits for approval, for those who may decide', async () => {
+    const team = await as('education_team');
+    const before = await count(director, 'approve_events');
+    const event = await saveEvent(db, team, {
+      title: 'Invented event',
+      description: 'An invented event.',
+      hostName: 'Host Example',
+      startsAt: `${dayIn(5)}T10:00`,
+      endsAt: `${dayIn(5)}T11:00`,
+      capacity: 5,
+      audience: 'members',
+    });
+    expect(await count(director, 'approve_events')).toBe(before);
+    await submitEvent(db, team, { event, reason });
+    expect(await count(director, 'approve_events')).toBe(before + 1);
+    expect(await refusal(count(board, 'approve_events'))).toBe('not_allowed');
   });
 
   it('calls a profile complete exactly when the member is asked for nothing more', async () => {

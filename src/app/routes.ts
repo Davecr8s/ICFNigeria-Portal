@@ -242,6 +242,18 @@ export const protectedRoutes = [
     inMenu: true,
   },
   {
+    path: '/staff/education/events',
+    label: 'Events',
+    anyOf: ['event:draft'],
+    inMenu: false,
+  },
+  {
+    path: '/staff/events',
+    label: 'Event approvals',
+    anyOf: ['event:approve'],
+    inMenu: true,
+  },
+  {
     path: '/staff/governance',
     label: 'Governance',
     anyOf: ['governance_workspace:view'],
@@ -266,6 +278,9 @@ export type ProtectedPath = (typeof protectedRoutes)[number]['path'];
 export const openRoutes = [
   '/',
   '/join',
+  '/events',
+  '/events/[id]',
+  '/events/place',
   '/sign-in',
   '/forgot-password',
   '/reset-password',
@@ -291,6 +306,8 @@ export const openRoutes = [
   '/api/webhooks/payments',
   '/api/join',
   '/api/email-change',
+  '/api/events',
+  '/api/event-picture/[id]',
   '/api/photo/[id]',
   '/api/files/[id]',
   '/api/auth/[...all]',

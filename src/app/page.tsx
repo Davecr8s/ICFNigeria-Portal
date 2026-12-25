@@ -3,6 +3,7 @@ import { connection } from 'next/server';
 import { getEnv } from '@/platform/config/env';
 import { buttonClass } from '@/ui/button';
 import { Icon } from '@/ui/icons';
+import { eventsLink } from './events/events-link';
 import { HeroPhotos } from './hero-photos';
 import { joinLink } from './join/join-link';
 import { JoiningSteps } from './joining-steps';
@@ -14,7 +15,7 @@ export default async function HomePage() {
   const actions = [
     ['Join', joinLink(env)],
     ['Renew', env.RENEW_URL],
-    ['Events', env.EVENTS_URL],
+    ['Events', eventsLink(env)],
   ] as const;
   return (
     <PageShell>

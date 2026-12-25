@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { getEnv } from '@/platform/config/env';
 import { Shell } from '@/ui/shell';
 import type { MenuItem } from '@/ui/site-menu';
+import { eventsLink } from './events/events-link';
 
 /** The standard page frame. Links appear once ICF Nigeria's address for them is configured. */
 export async function PageShell({
@@ -17,9 +18,10 @@ export async function PageShell({
   const website: MenuItem[] = env.WEBSITE_URL
     ? [{ label: 'ICF Nigeria website', href: env.WEBSITE_URL }]
     : [];
+  const events = eventsLink(env);
   const visitor: MenuItem[] = [
     { label: 'How to join', href: '/#how-to-join' },
-    ...(env.EVENTS_URL ? [{ label: 'Events', href: env.EVENTS_URL }] : []),
+    ...(events ? [{ label: 'Events', href: events }] : []),
     ...website,
     { label: 'Sign in', href: '/sign-in' },
   ];

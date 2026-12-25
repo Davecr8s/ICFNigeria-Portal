@@ -179,7 +179,7 @@ describe('structure', () => {
         'approval_decision',
       ]),
     );
-    expect(fixed.length).toBe(48);
+    expect(fixed.length).toBe(49);
   });
 
   it('protects history from the owner role too', async () => {
@@ -753,6 +753,11 @@ describe('events and certificates', () => {
   const judge = (name: string, minutes: number, minimum: number, outcome: string) =>
     `insert into eligibility_decision (registration_id, minutes_attended, minimum_minutes, outcome, decided_by)
      values (${registration(name)}, ${minutes}, ${minimum}, '${outcome}', ${person('education-team')})`;
+  const waiting = `event_id = ${event('open event')} and status = 'waiting'`;
+  const approveChange = `insert into approval_decision (request_id, decided_by, acting_role, decision, reason)
+    select approval_request_id, ${person('membership-director')}, 'membership_director', 'approved', 'test' from event_change where ${waiting}`;
+  const takeOver = `update event e set starts_at = c.starts_at, ends_at = c.ends_at from event_change c where c.event_id = e.id and c.status = 'waiting' and e.id = ${event('open event')}`;
+  const settleChange = `update event_change set status = 'applied', settled_at = now() where ${waiting}`;
   const batch = `insert into certificate_batch (id, event_id, approval_request_id) values ('${other}', ${event('finished event')}, '${id}')`;
   const list = (name: string) =>
     `insert into certificate_batch_item (batch_id, registration_id, decision_id) select '${other}', registration_id, id from eligibility_decision where registration_id = ${registration(name)}`;
@@ -776,6 +781,72 @@ describe('events and certificates', () => {
       'an attendance rule changed after approval',
       'approved event details',
       `update event set attendance_minimum_minutes = 1 where id = ${event('finished event')}`,
+    ],
+    [
+      'an event approved by the person who drafted it',
+      'approve an event they drafted',
+      visible,
+      request(id, 'event_publication', 'education-director'),
+      attach,
+      decide(id, 'education-team'),
+      publish,
+    ],
+    [
+      'an event without a number of places',
+      'number of places',
+      visible,
+      `update event set capacity = null where id = ${event('draft event')}`,
+      ask,
+      attach,
+      approved,
+      publish,
+    ],
+    [
+      'guests at an event for members',
+      'event_guests',
+      `update event set visibility = 'members', guests_allowed = true where id = ${event('draft event')}`,
+    ],
+    ['a new time without approval', 'approval is not complete', takeOver],
+    [
+      'a new time that nobody approved',
+      'approved change',
+      `${takeOver.replace('starts_at = c.starts_at', "starts_at = c.starts_at - interval '1 hour'")}`,
+    ],
+    ['an approved new time', 'accepted', approveChange, takeOver, settleChange],
+    [
+      'an approved change left out of the event',
+      'does not hold this change',
+      approveChange,
+      settleChange,
+    ],
+    [
+      'two changes at once',
+      'event_change_one_waiting',
+      request(id, 'event_change'),
+      `insert into event_change (event_id, starts_at, ends_at, description, host_name, capacity, approval_request_id)
+       select id, starts_at, ends_at, description, host_name, capacity, '${id}' from event where id = ${event('open event')}`,
+    ],
+    [
+      'a change to a draft',
+      'only a published event',
+      request(id, 'event_change'),
+      `insert into event_change (event_id, starts_at, ends_at, description, host_name, capacity, approval_request_id)
+       select id, starts_at, ends_at, 'x', 'x', 1, '${id}' from event where id = ${event('draft event')}`,
+    ],
+    [
+      'a guest who did not confirm',
+      'confirmed address',
+      `insert into registration (event_id, guest_id, full_name, email) select event_id, id, full_name, email from event_guest where event_id = ${event('open event')} and confirmed_at is null`,
+    ],
+    [
+      'a message to a guest inside the portal',
+      'notification_guest_email',
+      `insert into notification (kind, recipient_guest_id, dedupe_key, target_type, target_id, in_portal) select 'event.registered', id, 'T', 'event', event_id, true from event_guest limit 1`,
+    ],
+    [
+      'an attendance rule changed after someone chose it',
+      'permission denied',
+      `update attendance_rule set minimum_minutes = 1`,
     ],
     ['registering for a draft', 'published event', register('draft event', 'x@example.test')],
     ['registering twice', 'one_per_email', register('finished event', 'ADA@example.test')],

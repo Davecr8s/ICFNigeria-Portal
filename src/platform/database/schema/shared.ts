@@ -10,11 +10,13 @@ import {
   text,
   unique,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { fileKinds, refusals } from '../../files/kinds';
 import { roles } from '../../permissions/roles';
 import { user } from './access';
 import { createdAt, instant, key, oneOf } from './columns';
+import { eventGuest } from './education';
 
 /**
  * Details of a private file. The file itself lives in private storage. It opens only when it is clean,
@@ -77,6 +79,10 @@ export const notification = pgTable(
     recipientUserId: text('recipient_user_id').references(() => user.id, { onDelete: 'restrict' }),
     /** A shared mailbox instead of a person. Its address is a setting, never stored here. */
     recipientMailbox: text('recipient_mailbox', { enum: mailboxes }),
+    /** Someone without an account who asked for a place on an event. */
+    recipientGuestId: uuid('recipient_guest_id').references((): AnyPgColumn => eventGuest.id, {
+      onDelete: 'restrict',
+    }),
     targetType: text('target_type').notNull(),
     targetId: text('target_id').notNull(),
     status: text('status', { enum: notificationStatuses }).notNull().default('queued'),
@@ -94,10 +100,11 @@ export const notification = pgTable(
     oneOf('notification_mailbox', t.recipientMailbox, mailboxes),
     check(
       'notification_one_recipient',
-      sql`num_nonnulls(${t.recipientUserId}, ${t.recipientMailbox}) <= 1`,
+      sql`num_nonnulls(${t.recipientUserId}, ${t.recipientMailbox}, ${t.recipientGuestId}) <= 1`,
     ),
     index('notification_target_idx').on(t.targetType, t.targetId),
     index('notification_recipient_idx').on(t.recipientUserId, t.createdAt),
+    check('notification_guest_email', sql`${t.recipientGuestId} is null or not ${t.inPortal}`),
     index('notification_waiting_idx')
       .on(t.createdAt)
       .where(sql`${t.status} in ('queued', 'sending', 'held')`),
@@ -138,6 +145,7 @@ export const approvalKinds = [
   'finance_exception',
   'finance_difference',
   'interim_register',
+  'event_change',
 ] as const;
 
 /** Asks for approval of one exact version. Changed evidence needs a new request. */

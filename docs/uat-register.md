@@ -13,8 +13,8 @@ approved. How owners accept a case is in [uat.md](uat.md).
 | Blocked       | 4     |
 | Not run       | 0     |
 
-- Run on: 2026-12-25T14:54:14.320Z
-- Build: commit `4fca751` with changes that were not committed yet, source fingerprint `1cb17ad0cb6c9d87`
+- Run on: 2026-12-25T16:23:47.340Z
+- Build: commit `da31f05` with changes that were not committed yet, source fingerprint `3621986dcc5c78fe`
 - Cases with an open blocking defect: 0
 - Evidence: [each test with its result](evidence/p24/results.json)
 
@@ -334,8 +334,8 @@ The proposed owners are not confirmed yet (D16).
 
 | Test                                                        | File                          | Result          |
 | ----------------------------------------------------------- | ----------------------------- | --------------- |
-| every page of * fits five sizes, and has a title of its own | `tests/e2e/usability.spec.ts` | Passed (5 of 5) |
-| the pages of * work by keyboard, with a visible focus       | `tests/e2e/usability.spec.ts` | Passed (5 of 5) |
+| every page of * fits five sizes, and has a title of its own | `tests/e2e/usability.spec.ts` | Passed (6 of 6) |
+| the pages of * work by keyboard, with a visible focus       | `tests/e2e/usability.spec.ts` | Passed (6 of 6) |
 | a member can use the portal on a slow connection            | `tests/e2e/usability.spec.ts` | Passed          |
 
 ## Defects

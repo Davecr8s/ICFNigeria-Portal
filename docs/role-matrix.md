@@ -8,20 +8,20 @@ each feature after approval. Anything not listed is refused.
 
 ## Roles
 
-| Role                         | Purpose                                                          | Two-step verification |
-| ---------------------------- | ---------------------------------------------------------------- | --------------------- |
-| Applicant                    | Own application only                                             | Optional              |
-| Member                       | Own records and the member directory                             | Optional              |
-| Membership Director          | Owns eligibility, identity, tiers and member records             | Required              |
-| Membership support           | Prepares routine work                                            | Required              |
-| Finance Director             | Owns invoices, ledger, receipts and reconciliation               | Required              |
-| Finance support              | Prepares bank transfers and evidence. Proposed in P20 (D15, D27) | Required              |
-| Education Director           | Owns events, attendance and certificate preparation              | Required              |
-| Education team               | Prepares events and attendance                                   | Required              |
-| President                    | Oversight, joint approval of payment exceptions, access changes  | Required              |
-| Vice President, Board member | Read-only oversight                                              | Required              |
-| Secretary                    | Minutes, decisions and handover                                  | Required              |
-| Super admin (IT)             | Configuration, security and support, with no business approval   | Required              |
+| Role                         | Purpose                                                                                      | Two-step verification |
+| ---------------------------- | -------------------------------------------------------------------------------------------- | --------------------- |
+| Applicant                    | Own application only                                                                         | Optional              |
+| Member                       | Own records and the member directory                                                         | Optional              |
+| Membership Director          | Owns eligibility, identity, tiers and member records                                         | Required              |
+| Membership support           | Prepares routine work                                                                        | Required              |
+| Finance Director             | Owns invoices, ledger, receipts and reconciliation                                           | Required              |
+| Finance support              | Prepares bank transfers and evidence. Proposed in P20 (D15, D27)                             | Required              |
+| Education Director           | Owns events, attendance and certificate preparation                                          | Required              |
+| Education team               | Prepares events and attendance                                                               | Required              |
+| President                    | Oversight, joint approval of payment exceptions, access changes                              | Required              |
+| Vice President, Board member | Read-only oversight                                                                          | Required              |
+| Secretary                    | Minutes, decisions and handover                                                              | Required              |
+| Super admin (IT)             | Configuration, security and support, with no business approval except standing in for events | Required              |
 
 A person may hold more than one role, such as member and Finance Director. Roles never cancel the rules below.
 
@@ -135,17 +135,24 @@ Draft until D03 and D28 are answered. Read on every request.
 
 ### Events and certificates
 
-| Resource          | Action                     | Who                                                                                  | Condition                             | Reason              |
-| ----------------- | -------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------- | ------------------- |
-| Event             | Draft, edit                | Education Director, Education team                                                   | Not yet published                     | No                  |
-| Event             | Approve to publish, cancel | Not decided (D12)                                                                    | Not the drafter                       | Yes, to cancel      |
-| Registration      | Create, cancel, view       | Member                                                                               | Own; approved event rules             | No                  |
-| Attendance        | Import, match, resolve     | Education Director, Education team                                                   |                                       | Yes, for exceptions |
-| Certificate list  | Submit                     | Education Director                                                                   | No unresolved row                     | No                  |
-| Certificate list  | Approve release            | Named approver: President, Vice President or Membership Director were proposed (D11) | Not the submitter; not including self | Yes, to return      |
-| Certificate       | View, download             | Member                                                                               | Own                                   | No                  |
-| Certificate       | Correct or withdraw        | Education Director requests; named approver approves (D11)                           | Linked to the original                | Yes                 |
-| Education reports | Export                     | Education Director                                                                   |                                       | Yes                 |
+| Resource                           | Action                                                     | Who                                                                                         | Condition                                                                                                                       | Reason                                   |
+| ---------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Event                              | Draft, edit, throw away; add a picture and joining details | Education Director, Education team                                                          | Not yet published. Joining details also later                                                                                   | Yes, to throw away                       |
+| Event                              | View every draft and request                               | Education Director, Education team, Membership Director, Finance Director, Super admin (IT) | Joining details and names for Education only                                                                                    | No                                       |
+| Event, change to a published event | Send for approval, withdraw                                | Education Director, Education team                                                          | No words about CCE or credit; a number of places; starts later                                                                  | Yes, to send                             |
+| Event, change to a published event | Approve, return                                            | Membership Director                                                                         | Nobody who helped to prepare it. Password and code in the last 10 minutes. Reported Board decision, to confirm in writing (D12) | Yes                                      |
+| Published event                    | Cancel                                                     | Membership Director                                                                         | As above                                                                                                                        | Yes                                      |
+| Event approval, cancellation       | Stand in                                                   | Finance Director, Education Director, Super admin (IT)                                      | As above, only while the Membership Director is away. They are told. Set by the product lead; to ratify (D12, D15)              | Yes, twice: the decision and the absence |
+| Public event                       | View                                                       | Anyone                                                                                      | Approved, public, and events open. Never the joining details                                                                    | No                                       |
+| Registration                       | Create, cancel, view                                       | Member                                                                                      | Own; membership valid now; places left; before the start                                                                        | No                                       |
+| Registration                       | Create, cancel, view                                       | Person without an account, by private link                                                  | Own place; event open to them; email confirmed within 24 hours                                                                  | No                                       |
+| People with a place                | View                                                       | Education Director, Education team                                                          | Name, Chapter ID, email                                                                                                         | No                                       |
+| Attendance                         | Import, match, resolve                                     | Education Director, Education team                                                          |                                                                                                                                 | Yes, for exceptions                      |
+| Certificate list                   | Submit                                                     | Education Director                                                                          | No unresolved row                                                                                                               | No                                       |
+| Certificate list                   | Approve release                                            | Named approver: President, Vice President or Membership Director were proposed (D11)        | Not the submitter; not including self                                                                                           | Yes, to return                           |
+| Certificate                        | View, download                                             | Member                                                                                      | Own                                                                                                                             | No                                       |
+| Certificate                        | Correct or withdraw                                        | Education Director requests; named approver approves (D11)                                  | Linked to the original                                                                                                          | Yes                                      |
+| Education reports                  | Export                                                     | Education Director                                                                          |                                                                                                                                 | Yes                                      |
 
 ### Oversight, records and access
 

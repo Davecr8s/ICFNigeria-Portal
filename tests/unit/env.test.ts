@@ -133,6 +133,13 @@ describe('parseEnv', () => {
       );
   });
 
+  it('keeps events closed outside this computer until the rules are confirmed in writing', () => {
+    expect(parseEnv(base).EVENTS_MODE).toBe('closed');
+    expect(parseEnv({ ...base, EVENTS_MODE: 'open' }).EVENTS_MODE).toBe('open');
+    for (const settings of [staging, production])
+      expect(() => parseEnv({ ...settings, EVENTS_MODE: 'open' })).toThrow('D12');
+  });
+
   it('treats an empty public link as not confirmed', () => {
     const env = parseEnv({ ...base, JOIN_URL: '', EVENTS_URL: 'https://www.example.test/events' });
     expect(env.JOIN_URL).toBeUndefined();

@@ -15,11 +15,12 @@ const paragraph = (text: string) =>
 export function renderMessage(
   kind: Pick<MessageKind, 'subject' | 'heading' | 'paragraphs' | 'action'>,
   link: string | null,
+  /** For someone without an account. */
+  guest = false,
 ): { subject: string; text: string; html: string } {
   const label = kind.action?.label;
   const [first = '', ...rest] = kind.paragraphs;
-  const footer =
-    'Sent by the ICF Nigeria Portal about your account. The portal never asks for your password or a code by email.';
+  const footer = `Sent by the ICF Nigeria Portal about ${guest ? 'a place on an event that was asked for with this address' : 'your account'}. The portal never asks for your password or a code by email.`;
   const text = [
     kind.heading,
     first,

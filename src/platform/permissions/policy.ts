@@ -21,6 +21,7 @@ export const permissions = [
   'own_payment:start',
   'own_receipt:view',
   'own_registration:view',
+  'own_registration:change',
   'own_certificate:view',
   // Other members, but only what each of them chose to show
   'directory:view',
@@ -80,6 +81,11 @@ export const permissions = [
   'renewal_cycle:approve',
   'exemption:request',
   'exemption:approve',
+  // Events. The Membership Director approves; the others step in when they are away (D12).
+  'event:view',
+  'event:draft',
+  'event:approve',
+  'event_attendee:view',
   // Staff and Board access
   'access:view',
   'access:request',
@@ -113,6 +119,8 @@ const officer = [
   'access:remove',
 ] as const satisfies Permission[];
 
+const eventApprover = ['event:view', 'event:approve'] as const satisfies Permission[];
+
 /**
  * PROVISIONAL: drafted from proposal section 7. ICF Nigeria must ratify the matrix
  * at Gate 0. A role holds only what is listed here; everything else is denied.
@@ -140,12 +148,14 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'own_renewal:confirm',
     'own_receipt:view',
     'own_registration:view',
+    'own_registration:change',
     'own_certificate:view',
     'directory:view',
     'credential_file:upload',
     'headshot_file:upload',
   ],
   membership_director: [
+    ...eventApprover,
     'membership_workspace:view',
     'measure:view',
     'application_queue:view',
@@ -190,6 +200,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'headshot_file:view',
   ],
   finance_director: [
+    ...eventApprover,
     'finance_workspace:view',
     'measure:view',
     'fee_schedule:view',
@@ -229,8 +240,21 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'bank_file:upload',
     'bank_file:view',
   ],
-  education_director: ['education_workspace:view', 'measure:view', 'certificate_file:view'],
-  education_team: ['education_workspace:view', 'certificate_file:view'],
+  education_director: [
+    'education_workspace:view',
+    'measure:view',
+    'certificate_file:view',
+    'event:draft',
+    'event_attendee:view',
+    ...eventApprover,
+  ],
+  education_team: [
+    'education_workspace:view',
+    'certificate_file:view',
+    'event:view',
+    'event:draft',
+    'event_attendee:view',
+  ],
   president: [
     'board_overview:view',
     'measure:view',
@@ -259,6 +283,8 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'access:view',
     'access:authorise_officer',
     'jobs:manage',
+    // Steps in for events only, as the product lead asked. To ratify (D12, D15).
+    ...eventApprover,
   ],
 };
 

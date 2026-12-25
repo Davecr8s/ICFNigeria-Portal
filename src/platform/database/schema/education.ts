@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   foreignKey,
   index,
@@ -18,10 +19,26 @@ import { approvalRequest, storedFile } from './shared';
 
 const by = (name: string) => text(name).references(() => user.id, { onDelete: 'restrict' });
 
+/**
+ * A reusable rule for who may get a certificate. Empty until ICF Nigeria decides its threshold and wording (D11),
+ * and no page adds one yet.
+ */
+export const attendanceRule = pgTable(
+  'attendance_rule',
+  {
+    id: key(),
+    name: text('name').notNull().unique(),
+    minimumMinutes: integer('minimum_minutes').notNull(),
+    createdBy: by('created_by').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [check('attendance_rule_minimum', sql`${t.minimumMinutes} > 0`)],
+);
+
 export const eventVisibilities = ['public', 'members', 'invited'] as const;
 const eventStatuses = ['draft', 'published', 'cancelled', 'completed'] as const;
 
-/** Undecided rules stay empty: visibility (D12) and minimum attendance (D11). */
+/** An undecided rule stays empty, such as minimum attendance (D11). The joining link is in its own table. */
 export const event = pgTable(
   'event',
   {
@@ -34,6 +51,14 @@ export const event = pgTable(
     timeZone: text('time_zone').notNull(),
     capacity: integer('capacity'),
     visibility: text('visibility', { enum: eventVisibilities }),
+    /** People without a membership may register too. Only for a public event. */
+    guestsAllowed: boolean('guests_allowed').notNull().default(false),
+    imageFileId: uuid('image_file_id').references(() => storedFile.id, { onDelete: 'restrict' }),
+    /** What the picture shows, for people who cannot see it. */
+    imageAlt: text('image_alt'),
+    attendanceRuleId: uuid('attendance_rule_id').references(() => attendanceRule.id, {
+      onDelete: 'restrict',
+    }),
     status: text('status', { enum: eventStatuses }).notNull().default('draft'),
     attendanceMinimumMinutes: integer('attendance_minimum_minutes'),
     creditStatement: text('credit_statement'),
@@ -54,6 +79,8 @@ export const event = pgTable(
     oneOf('event_status', t.status, eventStatuses),
     check('event_period', sql`${t.endsAt} > ${t.startsAt}`),
     check('event_capacity', sql`${t.capacity} > 0`),
+    check('event_guests', sql`not ${t.guestsAllowed} or ${t.visibility} = 'public'`),
+    check('event_image', sql`(${t.imageFileId} is null) = (${t.imageAlt} is null)`),
     check('event_minimum', sql`${t.attendanceMinimumMinutes} > 0`),
     check(
       'event_credit_authorised',
@@ -70,6 +97,80 @@ export const event = pgTable(
   ],
 );
 
+const changeStatuses = ['waiting', 'applied', 'returned', 'withdrawn'] as const;
+
+/** New details for a published event. Nobody sees them until they are approved, and then the event takes them over. */
+export const eventChange = pgTable(
+  'event_change',
+  {
+    id: key(),
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => event.id, { onDelete: 'restrict' }),
+    startsAt: instant('starts_at').notNull(),
+    endsAt: instant('ends_at').notNull(),
+    description: text('description').notNull(),
+    hostName: text('host_name').notNull(),
+    capacity: integer('capacity').notNull(),
+    imageFileId: uuid('image_file_id').references(() => storedFile.id, { onDelete: 'restrict' }),
+    imageAlt: text('image_alt'),
+    status: text('status', { enum: changeStatuses }).notNull().default('waiting'),
+    approvalRequestId: uuid('approval_request_id')
+      .notNull()
+      .unique()
+      .references(() => approvalRequest.id, { onDelete: 'restrict' }),
+    createdAt: createdAt(),
+    settledAt: instant('settled_at'),
+  },
+  (t) => [
+    uniqueIndex('event_change_one_waiting')
+      .on(t.eventId)
+      .where(sql`${t.status} = 'waiting'`),
+    oneOf('event_change_status', t.status, changeStatuses),
+    check('event_change_period', sql`${t.endsAt} > ${t.startsAt}`),
+    check('event_change_capacity', sql`${t.capacity} > 0`),
+    check('event_change_image', sql`(${t.imageFileId} is null) = (${t.imageAlt} is null)`),
+    check('event_change_settled', sql`(${t.status} = 'waiting') = (${t.settledAt} is null)`),
+  ],
+);
+
+/** How to join. Kept apart, so that a query about events never carries it. Only people with a place see it. */
+export const eventJoining = pgTable('event_joining', {
+  eventId: uuid('event_id')
+    .primaryKey()
+    .references(() => event.id, { onDelete: 'restrict' }),
+  link: text('link').notNull(),
+  note: text('note'),
+  updatedBy: by('updated_by').notNull(),
+  updatedAt: updatedAt(),
+});
+
+/**
+ * Someone without a membership who asked for a place. It holds no place until the link sent to the address is used.
+ * It is never a member record.
+ */
+export const eventGuest = pgTable(
+  'event_guest',
+  {
+    id: key(),
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => event.id, { onDelete: 'restrict' }),
+    fullName: text('full_name').notNull(),
+    email: text('email').notNull(),
+    /** The privacy notice shown. Empty while ICF Nigeria has not approved one. */
+    privacyVersion: text('privacy_version'),
+    askedAt: instant('asked_at').notNull().defaultNow(),
+    confirmedAt: instant('confirmed_at'),
+  },
+  (t) => [
+    unique('event_guest_id_event').on(t.id, t.eventId),
+    uniqueIndex('event_guest_one_open')
+      .on(t.eventId, sql`lower(${t.email})`)
+      .where(sql`${t.confirmedAt} is null`),
+  ],
+);
+
 export const registration = pgTable(
   'registration',
   {
@@ -78,6 +179,7 @@ export const registration = pgTable(
       .notNull()
       .references(() => event.id, { onDelete: 'restrict' }),
     memberId: uuid('member_id').references(() => member.id, { onDelete: 'restrict' }),
+    guestId: uuid('guest_id').unique(),
     fullName: text('full_name').notNull(),
     email: text('email').notNull(),
     status: text('status', { enum: ['registered', 'cancelled'] })
@@ -96,6 +198,12 @@ export const registration = pgTable(
       .on(t.eventId, t.memberId)
       .where(sql`${t.status} = 'registered'`),
     unique('registration_provider').on(t.eventId, t.providerRegistrantId),
+    foreignKey({
+      name: 'registration_guest_fk',
+      columns: [t.guestId, t.eventId],
+      foreignColumns: [eventGuest.id, eventGuest.eventId],
+    }).onDelete('restrict'),
+    check('registration_one_person', sql`num_nonnulls(${t.memberId}, ${t.guestId}) <= 1`),
     oneOf('registration_status', t.status, ['registered', 'cancelled']),
     check(
       'registration_cancelled',

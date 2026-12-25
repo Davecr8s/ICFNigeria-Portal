@@ -45,6 +45,7 @@ const schema = z
     CORRECTIONS_MODE: z.enum(['closed', 'open']).default('closed'),
     TRANSFERS_MODE: z.enum(['closed', 'open']).default('closed'),
     RECONCILIATION_MODE: z.enum(['closed', 'open']).default('closed'),
+    EVENTS_MODE: z.enum(['closed', 'open']).default('closed'),
     WEBSITE_URL: publicLink,
     JOIN_URL: publicLink,
     RENEW_URL: publicLink,
@@ -120,6 +121,10 @@ const schema = z
       reject('RECONCILIATION_MODE', 'must stay closed until its approvers are named (D30)');
     if (env.RECONCILIATION_MODE === 'open' && env.INVOICES_MODE === 'closed')
       reject('RECONCILIATION_MODE', 'needs INVOICES_MODE to be open');
+
+    // The Board's rules for events were reported, not received in writing, and guests need an approved privacy notice.
+    if (deployed && env.EVENTS_MODE === 'open')
+      reject('EVENTS_MODE', 'must stay closed until its rules are confirmed in writing (D12)');
 
     // An imported file holds many people's details, so it needs real storage and a real scanner.
     if (deployed && env.IMPORTS_MODE === 'open') {

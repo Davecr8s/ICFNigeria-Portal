@@ -40,12 +40,12 @@ test('Join leads to the open application, and stays closed where it is switched 
 test('unconfirmed links are labelled and cannot be followed', async ({ page }) => {
   await page.goto('/');
   const panel = page.getByRole('region', { name: 'Your membership' });
-  for (const label of ['Renew', 'Events']) {
-    await expect(panel.getByRole('listitem').filter({ hasText: label })).toContainText(
-      'Not open yet',
-    );
-    await expect(page.getByRole('link', { name: label, exact: true })).toHaveCount(0);
-  }
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Renew' })).toContainText(
+    'Not open yet',
+  );
+  await expect(page.getByRole('link', { name: 'Renew', exact: true })).toHaveCount(0);
+  // Events are open on this server, so they lead to the portal's own calendar and never to another site.
+  await expect(panel.getByRole('link', { name: 'Events' })).toHaveAttribute('href', '/events');
   const footer = page.getByRole('contentinfo');
   await expect(footer).toContainText('Support: not available yet');
   await expect(footer).toContainText('Privacy: not available yet');

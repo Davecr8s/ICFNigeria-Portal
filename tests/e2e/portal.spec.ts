@@ -28,6 +28,7 @@ const allowed: Record<Role, string[]> = {
     '/staff/membership/privacy',
     '/staff/register',
     '/staff/finance/fees',
+    '/staff/events',
     '/measures',
   ],
   membership_support: [
@@ -62,6 +63,7 @@ const allowed: Record<Role, string[]> = {
     '/staff/finance/renewals',
     '/staff/transfers',
     '/staff/register',
+    '/staff/events',
     '/measures',
     '/payment/receipts',
   ],
@@ -75,8 +77,14 @@ const allowed: Record<Role, string[]> = {
     '/staff/finance/statements/columns',
     '/staff/register',
   ],
-  education_director: ['/staff', '/staff/education', '/measures'],
-  education_team: ['/staff', '/staff/education'],
+  education_director: [
+    '/staff',
+    '/staff/education',
+    '/staff/education/events',
+    '/staff/events',
+    '/measures',
+  ],
+  education_team: ['/staff', '/staff/education', '/staff/education/events'],
   president: [
     '/board',
     '/measures',
@@ -93,7 +101,7 @@ const allowed: Record<Role, string[]> = {
   vice_president: ['/board', '/measures'],
   board_member: ['/board', '/measures'],
   secretary: ['/staff', '/staff/governance', '/staff/access'],
-  it_admin: ['/staff', '/staff/access', '/staff/audit', '/staff/jobs'],
+  it_admin: ['/staff', '/staff/access', '/staff/audit', '/staff/jobs', '/staff/events'],
 };
 
 test('visitors are refused every protected page', async ({ request }) => {

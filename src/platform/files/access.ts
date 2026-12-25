@@ -13,6 +13,8 @@ import {
   bankStatement,
   certificate,
   differenceExplanation,
+  event,
+  eventChange,
   exceptionClosure,
   importBatch,
   invoice,
@@ -261,6 +263,20 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
             .from(bankStatement)
             .where(eq(bankStatement.fileId, id))
         ).map(() => ({ ownerId: null })),
+    },
+  ],
+  // Everyone who may see the event gets a smaller copy from the event itself, not this file.
+  event_image: [
+    {
+      staff: 'event:view',
+      find: async (db, id) => {
+        const used = await db
+          .select({ id: event.id })
+          .from(event)
+          .leftJoin(eventChange, eq(eventChange.eventId, event.id))
+          .where(or(eq(event.imageFileId, id), eq(eventChange.imageFileId, id)));
+        return used.map(() => ({ ownerId: null }));
+      },
     },
   ],
   payout_report: [

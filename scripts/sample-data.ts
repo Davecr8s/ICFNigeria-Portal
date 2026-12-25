@@ -1503,6 +1503,7 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
           endsAt: new Date('2025-05-10T10:00:00Z'),
           timeZone: 'Africa/Lagos',
           visibility: 'members',
+          capacity: 100,
           attendanceMinimumMinutes: 45, // An invented rule. The real one is undecided (D11).
           createdBy: staff.education_team,
           ...more,
@@ -1521,7 +1522,15 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
     return id;
   };
 
-  // Rules still empty, as they are for ICF Nigeria today.
+  const [rule] = await tx
+    .insert(s.attendanceRule)
+    .values({
+      name: `${label} rule, invented`,
+      minimumMinutes: 45,
+      createdBy: staff.education_director,
+    })
+    .returning();
+  // Rules still empty, as before anyone has decided them.
   await draft('draft event', { visibility: null, attendanceMinimumMinutes: null });
   const cancelled = await publish(await draft('cancelled event'));
   await update(cancelled, {
@@ -1534,7 +1543,7 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
     .insert(s.registration)
     .values({ eventId: full, fullName: 'Ada Example', email: 'ada@example.test' });
 
-  const eventId = await publish(await draft('finished event'));
+  const eventId = await publish(await draft('finished event', { attendanceRuleId: rule!.id }));
   const register = async (name: string, memberId?: string) =>
     one(
       await tx
@@ -1547,6 +1556,54 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
         })
         .returning(),
     ).id;
+  // A public event a year from now: a guest with a place, one who never confirmed, and a new time that waits.
+  const nextYear = new Date().getUTCFullYear() + 1;
+  const hours = (from: string, to: string) => ({
+    startsAt: new Date(`${nextYear}-11-04T${from}:00Z`),
+    endsAt: new Date(`${nextYear}-11-04T${to}:00Z`),
+  });
+  const details = {
+    ...hours('17:00', '18:00'),
+    description: `${label} description of an invented event.`,
+    hostName: 'Host Example',
+    capacity: 20,
+  };
+  const open = await publish(
+    await draft('open event', { ...details, visibility: 'public', guestsAllowed: true }),
+  );
+  await tx.insert(s.eventJoining).values({
+    eventId: open,
+    link: 'https://meeting.example.test/j/sample',
+    updatedBy: staff.education_team,
+  });
+  const askPlace = async (name: string, confirmedAt?: Date) =>
+    one(
+      await tx
+        .insert(s.eventGuest)
+        .values({
+          eventId: open,
+          fullName: `${name} Example`,
+          email: `${name.toLowerCase()}@example.test`,
+          confirmedAt,
+        })
+        .returning(),
+    );
+  await askPlace('Undecided');
+  const visitor = await askPlace('Visitor', new Date());
+  await tx.insert(s.registration).values({
+    eventId: open,
+    guestId: visitor.id,
+    fullName: visitor.fullName,
+    email: visitor.email,
+  });
+  const { id: changeRequest } = await approve(tx, 'event_change', staff.education_team, []);
+  await tx.insert(s.eventChange).values({
+    eventId: open,
+    ...details,
+    ...hours('18:00', '19:00'),
+    approvalRequestId: changeRequest,
+  });
+
   const ada = await register('Ada', members.ada);
   const bayo = await register('Bayo', members.bayo);
   const guest = await register('Guest');

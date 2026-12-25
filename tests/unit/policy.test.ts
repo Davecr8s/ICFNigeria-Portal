@@ -33,6 +33,8 @@ const membership = [
   'credential_file:view',
   'headshot_file:view',
 ];
+// The Membership Director approves events. The other directors and the super admin step in (D12).
+const eventApprover = ['event:view', 'event:approve'];
 const matrix: Record<Role, string[]> = {
   applicant: [
     'application_area:view',
@@ -55,6 +57,7 @@ const matrix: Record<Role, string[]> = {
     'own_renewal:confirm',
     'own_receipt:view',
     'own_registration:view',
+    'own_registration:change',
     'own_certificate:view',
     'directory:view',
     ...ownFiles,
@@ -75,6 +78,7 @@ const matrix: Record<Role, string[]> = {
     'fee_schedule:view',
     'fee_schedule:draft',
     'register:approve',
+    ...eventApprover,
   ],
   membership_support: membership,
   finance_director: [
@@ -105,6 +109,7 @@ const matrix: Record<Role, string[]> = {
     'bank_file:view',
     'match_evidence:view',
     'receipt_file:view',
+    ...eventApprover,
   ],
   finance_support: [
     'finance_workspace:view',
@@ -116,8 +121,21 @@ const matrix: Record<Role, string[]> = {
     'bank_file:upload',
     'bank_file:view',
   ],
-  education_director: ['education_workspace:view', 'measure:view', 'certificate_file:view'],
-  education_team: ['education_workspace:view', 'certificate_file:view'],
+  education_director: [
+    'education_workspace:view',
+    'measure:view',
+    'certificate_file:view',
+    'event:draft',
+    'event_attendee:view',
+    ...eventApprover,
+  ],
+  education_team: [
+    'education_workspace:view',
+    'certificate_file:view',
+    'event:view',
+    'event:draft',
+    'event_attendee:view',
+  ],
   president: [
     'board_overview:view',
     'measure:view',
@@ -144,6 +162,7 @@ const matrix: Record<Role, string[]> = {
     'access:view',
     'access:authorise_officer',
     'jobs:manage',
+    ...eventApprover,
   ],
 };
 
