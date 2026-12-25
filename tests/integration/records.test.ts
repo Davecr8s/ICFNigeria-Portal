@@ -73,6 +73,7 @@ const bankPayment = (name: string, amount: number, match = 'null', reference = n
      ${amount}, 'NGN', now(), now())`;
 const id = randomUUID();
 const other = randomUUID();
+const third = randomUUID();
 
 /** Each row: what is tried, what the database must answer, and the statements. */
 function cases(rows: [string, string, ...string[]][]) {
@@ -179,7 +180,7 @@ describe('structure', () => {
         'approval_decision',
       ]),
     );
-    expect(fixed.length).toBe(49);
+    expect(fixed.length).toBe(50);
   });
 
   it('protects history from the owner role too', async () => {
@@ -758,7 +759,23 @@ describe('events and certificates', () => {
     select approval_request_id, ${person('membership-director')}, 'membership_director', 'approved', 'test' from event_change where ${waiting}`;
   const takeOver = `update event e set starts_at = c.starts_at, ends_at = c.ends_at from event_change c where c.event_id = e.id and c.status = 'waiting' and e.id = ${event('open event')}`;
   const settleChange = `update event_change set status = 'applied', settled_at = now() where ${waiting}`;
-  const batch = `insert into certificate_batch (id, event_id, approval_request_id) values ('${other}', ${event('finished event')}, '${id}')`;
+  const listFor = (title: string, rule = 'e.attendance_rule_id') =>
+    `insert into certificate_batch (id, event_id, import_id, rule_id, approval_request_id)
+     select '${other}', e.id, i.id, ${rule}, '${id}' from event e join attendance_import i on i.event_id = e.id where e.id = ${event(title)}`;
+  const batch = listFor('finished event');
+  // A second event with attendance, where no list was sent yet: three rows, and Visitor has a place.
+  const attended = `with report as (
+      insert into attendance_import (event_id, source, content_sha256) values (${event('open event')}, 'csv', repeat('c', 64)) returning id, event_id)
+    insert into attendance_entry (import_id, event_id, row_number, joined_at, left_at)
+      select id, event_id, n, now() - interval '1 hour', now() from report, generate_series(1, 3) n`;
+  const visitor = `(select id from registration where event_id = ${event('open event')})`;
+  const answer = (outcome: string, place = 'null', where = 'true') =>
+    `insert into attendance_review (entry_id, event_id, outcome, registration_id, basis, reason, decided_by)
+     select id, event_id, '${outcome}', ${place}, 'person', 'x', ${person('education-team')} from attendance_entry where event_id = ${event('open event')} and ${where}`;
+  const except = `insert into eligibility_exception (registration_id, event_id, import_id, reason, asked_by)
+     select ${visitor}, event_id, id, 'x', ${person('education-team')} from attendance_import where event_id = ${event('open event')}`;
+  const newRule = `insert into attendance_rule (id, name, minimum_minutes, approval_request_id, created_by) values ('${other}', 'T', 30, '${id}', ${person('education-team')})`;
+  const giveRule = `update event set attendance_rule_id = '${other}', attendance_minimum_minutes = 30 where id = ${event('open event')}`;
   const list = (name: string) =>
     `insert into certificate_batch_item (batch_id, registration_id, decision_id) select '${other}', registration_id, id from eligibility_decision where registration_id = ${registration(name)}`;
   const certify = (number: string) =>
@@ -893,10 +910,110 @@ describe('events and certificates', () => {
       'cannot be changed',
       `update attendance_entry set left_at = now()`,
     ],
+    ['a match', 'accepted', attended, answer('matched', visitor)],
     [
       'a corrected match',
       'accepted',
-      `update attendance_entry set registration_id = ${registration('Bayo')}, match_reason = 'x' where registration_id is null`,
+      attended,
+      answer('matched', visitor),
+      answer('not_registered'),
+      // The row follows the newest answer.
+      `select 1 from attendance_entry where event_id = ${event('open event')} and set_aside = 'not_registered' and registration_id is null having count(*) = 3`,
+    ],
+    [
+      'a match without a recorded answer',
+      'only through attendance_review',
+      attended,
+      `update attendance_entry set registration_id = ${visitor}, match_reason = 'x' where event_id = ${event('open event')}`,
+    ],
+    [
+      'a match with someone of another event',
+      'attendance_review_registration_fk',
+      attended,
+      answer('matched', registration('Bayo')),
+    ],
+    ['a changed answer', 'permission denied', `update attendance_review set reason = 'x'`],
+    [
+      'an answer after the list was sent',
+      'already sent',
+      `insert into attendance_review (entry_id, event_id, outcome, basis, reason, decided_by)
+       select id, event_id, 'repeat', 'person', 'x', ${person('education-team')} from attendance_entry where event_id = ${event('finished event')}`,
+    ],
+    [
+      'an exception for someone who attended',
+      'accepted',
+      attended,
+      answer('matched', visitor),
+      except,
+    ],
+    ['an exception without attendance', 'needs attendance', attended, except],
+    [
+      'an exception with another reason afterwards',
+      'cannot be changed',
+      attended,
+      answer('matched', visitor),
+      except,
+      `update eligibility_exception set reason = 'y' where event_id = ${event('open event')}`,
+    ],
+    ['a rule without a request', 'approval request', newRule.replace(`'${id}'`, 'null')],
+    [
+      'an event with a rule that waits',
+      'approved attendance rule',
+      request(id, 'attendance_rule'),
+      newRule,
+      giveRule,
+    ],
+    [
+      'an event with other minutes than its rule',
+      'approved attendance rule',
+      request(id, 'attendance_rule'),
+      newRule,
+      decide(id, 'membership-director'),
+      giveRule.replace('minutes = 30', 'minutes = 10'),
+    ],
+    [
+      'an event that takes an approved rule after publication',
+      'accepted',
+      request(id, 'attendance_rule'),
+      newRule,
+      decide(id, 'membership-director'),
+      giveRule,
+    ],
+    [
+      'a list while a row waits for an answer',
+      'still wait',
+      request(id, 'attendance_rule'),
+      newRule,
+      decide(id, 'membership-director'),
+      giveRule,
+      attended,
+      answer('matched', visitor, 'row_number < 3'),
+      release.replace(id, other),
+      listFor('open event').replace(`'${id}'`, `'${other}'`),
+    ],
+    [
+      'a list by another rule',
+      'rule of its event',
+      release,
+      listFor(
+        'finished event',
+        `(select id from attendance_rule where version = 2 and name like 'SAMPLE%')`,
+      ),
+    ],
+    [
+      'two lists that wait',
+      'already waits',
+      release,
+      batch,
+      request(third, 'certificate_release'),
+      batch.replace(other, third).replace(id, third),
+    ],
+    [
+      'an exception without any time',
+      'eligibility_decision_seconds',
+      judge('Bayo', 0, 45, 'exception')
+        .replace('outcome,', 'seconds_attended, outcome, reason,')
+        .replace(`'exception',`, `0, 'exception', 'x',`),
     ],
     [
       'too few minutes called eligible',

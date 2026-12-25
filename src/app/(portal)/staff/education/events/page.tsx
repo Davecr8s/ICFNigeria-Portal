@@ -151,7 +151,7 @@ async function OneEvent({ actor, id }: { actor: Actor; id: string }) {
         <PageState kind="error" title="This event was not found" />
       </>
     );
-  const rules = event.state === 'draft' ? await listRules(db, actor) : [];
+  const rules = event.state === 'draft' ? await listRules(db, actor, event.attendanceRuleId) : [];
   const attendees = event.publishedAt ? await listAttendees(db, actor, event.id) : [];
   const session = await getSession(db, actor, event.id);
   const hidden = <input type="hidden" name="event" value={event.id} />;

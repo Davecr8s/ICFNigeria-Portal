@@ -144,6 +144,15 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...base, ZOOM_MODE: 'live' })).toThrow('ZOOM_MODE');
   });
 
+  it('keeps deciding who qualifies closed until ICF Nigeria has made the rules', () => {
+    const open = { ATTENDANCE_MODE: 'open', ELIGIBILITY_MODE: 'open' };
+    expect(parseEnv(base).ELIGIBILITY_MODE).toBe('closed');
+    expect(parseEnv({ ...base, ...open }).ELIGIBILITY_MODE).toBe('open');
+    expect(() => parseEnv({ ...base, ELIGIBILITY_MODE: 'open' })).toThrow('ATTENDANCE_MODE');
+    for (const settings of [staging, production])
+      expect(() => parseEnv({ ...settings, ...open })).toThrow('D11');
+  });
+
   it('keeps events closed outside this computer until the rules are confirmed in writing', () => {
     expect(parseEnv(base).EVENTS_MODE).toBe('closed');
     expect(parseEnv({ ...base, EVENTS_MODE: 'open' }).EVENTS_MODE).toBe('open');

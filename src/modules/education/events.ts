@@ -18,6 +18,7 @@ import { queueMessage } from '@/platform/messages/queue';
 import { decide, type Actor } from '@/platform/permissions/policy';
 import { EventError } from './errors';
 import { askApproval, editorsOf } from './requests';
+import { approvedRule } from './rules';
 import {
   audit,
   authorise,
@@ -71,14 +72,12 @@ export async function saveEvent(db: Database, actor: Actor, input: unknown): Pro
     guestsAllowed: audience === 'public_and_guests',
   };
   return db.transaction(async (tx) => {
-    const [chosen] = rule
-      ? await tx.select().from(attendanceRule).where(eq(attendanceRule.id, rule))
-      : [];
+    const chosen = rule ? await approvedRule(tx, rule) : null;
     if (rule && !chosen) throw new EventError('invalid_input');
     const details = {
       ...values,
       attendanceRuleId: chosen?.id ?? null,
-      attendanceMinimumMinutes: chosen?.minimumMinutes ?? null,
+      attendanceMinimumMinutes: chosen?.minutes ?? null,
     };
     if (id) {
       requireDraft(await lockEvent(tx, id));
@@ -350,18 +349,6 @@ export async function endWaitingChange(tx: Transaction, eventId: string): Promis
   return true;
 }
 
-export const listRules = async (db: Database, actor: Actor) => {
-  authorise(actor, 'event:draft');
-  return db
-    .select({
-      id: attendanceRule.id,
-      name: attendanceRule.name,
-      minutes: attendanceRule.minimumMinutes,
-    })
-    .from(attendanceRule)
-    .orderBy(asc(attendanceRule.name));
-};
-
 export type EventState = 'draft' | 'waiting' | 'published' | 'ended' | 'cancelled';
 export const stateOf = (row: EventRow, now = new Date()): EventState =>
   row.status === 'completed' || (row.status === 'published' && row.endsAt <= now)
@@ -416,7 +403,7 @@ export async function getEvent(db: Database, actor: Actor, id: string) {
     state: stateOf(row),
     taken: await placesTaken(db, id),
     pictureReady: await pictureReady(db, row.imageFileId),
-    rule: rule ? { name: rule.name, minutes: rule.minimumMinutes } : null,
+    rule: rule ? { name: rule.name, minutes: rule.minimumMinutes, version: rule.version } : null,
     request: row.approvalRequestId ? await requester(db, row.approvalRequestId) : null,
     change: waiting && {
       ...waiting,

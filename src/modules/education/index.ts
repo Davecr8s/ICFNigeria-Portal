@@ -1,7 +1,6 @@
 export type { AttendanceRecord, AttendanceSource } from './attendance-source';
 export { cancelEvent, decideEvent } from './approvals';
 export {
-  attendanceOpen,
   attendanceTemplate,
   discardReport,
   getAttendance,
@@ -10,6 +9,31 @@ export {
   previewReport,
   type ReportPreview,
 } from './attendance';
+export type { MatchProblem, Result } from './attendance-count';
+export { getMatching, matchReport, placesOf, reviewRows, type RowGroup } from './matching';
+export { eligibilityOpen, type RequestState } from './qualify-approval';
+export {
+  decideRule,
+  listAllRules,
+  listRules,
+  listWaitingRules,
+  proposeRule,
+  setEventRule,
+  withdrawRule,
+  type RuleRow,
+} from './rules';
+export {
+  askException,
+  countWaitingApprovals,
+  decideList,
+  getEligibility,
+  listWaitingLists,
+  sendList,
+  withdrawException,
+  withdrawList,
+  type Eligibility,
+  type WaitingList,
+} from './eligibility';
 export { templateHeadings, timeZones, type RowProblem } from './attendance-rows';
 export { createZoom, zoomReady, type PracticeAnswer } from './zoom';
 export {
@@ -30,7 +54,6 @@ export {
   getEvent,
   listAttendees,
   listEvents,
-  listRules,
   listWaitingEvents,
   proposeChange,
   removePicture,
@@ -59,4 +82,4 @@ export {
   registerMember,
   type PublicEvent,
 } from './places';
-export { eventsOpen, mostPlaces, toLagosInput } from './shared';
+export { attendanceOpen, eventsOpen, mostPlaces, toLagosInput } from './shared';

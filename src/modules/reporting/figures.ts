@@ -1,4 +1,4 @@
-import { listWaitingEvents } from '@/modules/education';
+import { countWaitingApprovals, listWaitingEvents } from '@/modules/education';
 import {
   countWaitingSchedules,
   getFinanceTotals,
@@ -593,6 +593,16 @@ const register: readonly Figure[] = [
     next: 'Read the event as people will see it, then decide.',
     permission: 'event:approve',
     draft: 'D12',
+  }),
+  waiting('/staff/attendance', countWaitingApprovals, {
+    key: 'approve_attendance',
+    label: 'Attendance to approve',
+    means: 'Attendance rules, and lists of people who qualify, that nobody has decided.',
+    source: 'Attendance approvals',
+    owner: membership,
+    next: 'Read the times and the exceptions, then decide.',
+    permission: 'eligibility:approve',
+    draft: 'D11',
   }),
   waiting('/staff/fees', countWaitingSchedules, {
     key: 'approve_fees',

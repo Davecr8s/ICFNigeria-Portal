@@ -1064,13 +1064,15 @@ Serves EDU-01, EDU-02, EDU-11.
 
 ### `attendance_rule`
 
-A rule for certificates that events can share. Empty until ICF Nigeria decides (D11), and no page adds one. A rule never changes. Serves EDU-01.
+A rule for certificates that events can share. Empty until ICF Nigeria decides (D11). It never changes: another number is a new version. An event takes it only once a second person approved it. Serves EDU-01, EDU-07.
 
-| Column                     | Meaning                      |
-| -------------------------- | ---------------------------- |
-| `id`, `name`               | Key and a unique name        |
-| `minimum_minutes`          | How long someone must attend |
-| `created_by`, `created_at` | Who and when                 |
+| Column                     | Meaning                                                                  |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `id`, `name`, `version`    | Key, and a name with its version                                         |
+| `minimum_minutes`          | How long someone must attend                                             |
+| `scheduled_only`           | Yes: only time between the planned start and end counts                  |
+| `approval_request_id`      | The approval. Empty only for rules from before P28, which cannot be used |
+| `created_by`, `created_at` | Who and when                                                             |
 
 ### `event_change`
 
@@ -1153,33 +1155,56 @@ One attendance report. The one that no other replaces is in use. The columns abo
 
 ### `attendance_entry`
 
-One join as reported. Only its match can change. Serves EDU-06.
+One join as reported. Only who it belongs to can change, and only through `attendance_review`. Serves EDU-06.
 
-| Column                                                      | Meaning                                     |
-| ----------------------------------------------------------- | ------------------------------------------- |
-| `id`, `import_id`, `event_id`, `row_number`                 | Keys. The row number is the one in the file |
-| `reported_name`, `reported_email`, `reported_registrant_id` | **P** As reported                           |
-| `joined_at`, `left_at`                                      | One join. Repeat joins are separate rows    |
-| `registration_id`, `matched_by`, `match_reason`             | Empty while unmatched                       |
+| Column                                                       | Meaning                                                                                         |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `id`, `import_id`, `event_id`, `row_number`                  | Keys. The row number is the one in the file                                                     |
+| `reported_name`, `reported_email`, `reported_registrant_id`  | **P** As reported                                                                               |
+| `joined_at`, `left_at`                                       | One join. Repeat joins are separate rows                                                        |
+| `registration_id`, `set_aside`, `matched_by`, `match_reason` | A copy of the newest answer: a registration, or why there is none. Empty while it waits for one |
+
+### `attendance_review`
+
+Every answer to "who does this row belong to?". Append-only, the newest counts. Serves EDU-06.
+
+| Column                               | Meaning                                                                             |
+| ------------------------------------ | ----------------------------------------------------------------------------------- |
+| `id`, `entry_id`, `event_id`         | Keys                                                                                |
+| `outcome`, `registration_id`         | matched, with the registration, or not_registered, not_a_person or repeat           |
+| `basis`                              | registrant or email when the portal found an exact match, else person               |
+| `reason`, `decided_by`, `decided_at` | Why, who and when. For an exact match: who added the report or asked for the search |
+
+### `eligibility_exception`
+
+A request to let someone qualify who attended too short. The approver of the list decides. It belongs to one report. Never deleted. Serves EDU-07.
+
+| Column                                           | Meaning                                    |
+| ------------------------------------------------ | ------------------------------------------ |
+| `id`, `registration_id`, `event_id`, `import_id` | Keys, and the report it was about          |
+| `reason`, `asked_by`, `asked_at`                 | Why, who and when                          |
+| `withdrawn_at`                                   | When it was taken back. One open at a time |
 
 ### `eligibility_decision`
 
 Append-only. The newest counts. Serves EDU-07.
 
-| Column                                | Meaning                                                   |
-| ------------------------------------- | --------------------------------------------------------- |
-| `id`, `registration_id`               | Keys                                                      |
-| `minutes_attended`, `minimum_minutes` | The facts and the event's rule                            |
-| `outcome`, `reason`                   | eligible, not_eligible or exception, which needs a reason |
-| `decided_by`, `decided_at`            | Who and when                                              |
+| Column                                | Meaning                                                      |
+| ------------------------------------- | ------------------------------------------------------------ |
+| `id`, `registration_id`, `batch_id`   | Keys. The list it was made for. Empty only before P28        |
+| `seconds_attended`                    | The time that counts. The minutes are this, never rounded up |
+| `minutes_attended`, `minimum_minutes` | The facts and the event's rule                               |
+| `outcome`, `reason`                   | eligible, not_eligible or exception, which needs a reason    |
+| `decided_by`, `decided_at`            | Who and when                                                 |
 
 ### `certificate_batch`
 
-The reviewed list sent for approval. Append-only.
+The reviewed list sent for approval. Append-only. While it waits or is approved, nothing that it rests on can change.
 
-| Column                                                | Meaning       |
-| ----------------------------------------------------- | ------------- |
-| `id`, `event_id`, `approval_request_id`, `created_at` | Keys and time |
+| Column                                                | Meaning                                                              |
+| ----------------------------------------------------- | -------------------------------------------------------------------- |
+| `id`, `event_id`, `approval_request_id`, `created_at` | Keys and time                                                        |
+| `import_id`, `rule_id`                                | The report and the rule that it was made with. Empty only before P28 |
 
 ### `certificate_batch_item`
 

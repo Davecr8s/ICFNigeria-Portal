@@ -100,7 +100,7 @@ export const measures: readonly Measure[] = [
     label: 'Attendance exceptions',
     means: 'Attendance records that need a person to look at them.',
     owner: education,
-    missing: 'Attendance is not in the portal yet.',
+    missing: 'Attendance is only tried with invented data so far.',
   },
   {
     key: 'errors',

@@ -88,6 +88,9 @@ export const permissions = [
   'event_attendee:view',
   'attendance:manage',
   'zoom:manage',
+  // Who qualifies. The approver is a default until ICF Nigeria names one (D11).
+  'eligibility:prepare',
+  'eligibility:approve',
   // Staff and Board access
   'access:view',
   'access:request',
@@ -158,6 +161,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
   ],
   membership_director: [
     ...eventApprover,
+    'eligibility:approve',
     'membership_workspace:view',
     'measure:view',
     'application_queue:view',
@@ -250,6 +254,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'event_attendee:view',
     'attendance:manage',
     'zoom:manage',
+    'eligibility:prepare',
     ...eventApprover,
   ],
   education_team: [
@@ -260,6 +265,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'event_attendee:view',
     'attendance:manage',
     'zoom:manage',
+    'eligibility:prepare',
   ],
   president: [
     'board_overview:view',
@@ -277,6 +283,8 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'correction:approve',
     'transfer:approve',
     'difference:approve',
+    // Stands in for the Membership Director, by default (D11).
+    'eligibility:approve',
     ...officer,
   ],
   vice_president: ['board_overview:view', 'measure:view'],

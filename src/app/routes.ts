@@ -254,10 +254,28 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/staff/education/results',
+    label: 'Attendance results',
+    anyOf: ['eligibility:prepare'],
+    inMenu: false,
+  },
+  {
+    path: '/staff/education/rules',
+    label: 'Attendance rules',
+    anyOf: ['eligibility:prepare'],
+    inMenu: false,
+  },
+  {
     path: '/staff/education/zoom',
     label: 'Zoom',
     anyOf: ['zoom:manage'],
     inMenu: false,
+  },
+  {
+    path: '/staff/attendance',
+    label: 'Attendance approvals',
+    anyOf: ['eligibility:approve'],
+    inMenu: true,
   },
   {
     path: '/staff/events',

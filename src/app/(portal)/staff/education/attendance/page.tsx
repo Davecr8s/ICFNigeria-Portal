@@ -222,8 +222,10 @@ async function OneEvent({ actor, id }: { actor: Actor; id: string }) {
             ]}
           />
           <p>
-            Someone who joined again has more than one row. Nobody has been matched to a member and
-            nobody has been judged yet.
+            Someone who joined again has more than one row.{' '}
+            <Link href={`/staff/education/results?event=${event.id}`} className={link}>
+              See who is who, and who qualifies
+            </Link>
           </p>
         </>
       )}

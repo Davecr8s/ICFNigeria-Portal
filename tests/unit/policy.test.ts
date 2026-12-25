@@ -78,6 +78,7 @@ const matrix: Record<Role, string[]> = {
     'fee_schedule:view',
     'fee_schedule:draft',
     'register:approve',
+    'eligibility:approve',
     ...eventApprover,
   ],
   membership_support: membership,
@@ -129,6 +130,7 @@ const matrix: Record<Role, string[]> = {
     'event_attendee:view',
     'attendance:manage',
     'zoom:manage',
+    'eligibility:prepare',
     ...eventApprover,
   ],
   education_team: [
@@ -139,6 +141,7 @@ const matrix: Record<Role, string[]> = {
     'event_attendee:view',
     'attendance:manage',
     'zoom:manage',
+    'eligibility:prepare',
   ],
   president: [
     'board_overview:view',
@@ -155,6 +158,7 @@ const matrix: Record<Role, string[]> = {
     'correction:approve',
     'transfer:approve',
     'difference:approve',
+    'eligibility:approve',
     ...officer,
   ],
   vice_president: ['board_overview:view', 'measure:view'],

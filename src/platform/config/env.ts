@@ -47,6 +47,7 @@ const schema = z
     RECONCILIATION_MODE: z.enum(['closed', 'open']).default('closed'),
     EVENTS_MODE: z.enum(['closed', 'open']).default('closed'),
     ATTENDANCE_MODE: z.enum(['closed', 'open']).default('closed'),
+    ELIGIBILITY_MODE: z.enum(['closed', 'open']).default('closed'),
     ZOOM_MODE: z.enum(['disabled', 'mock']).default('disabled'),
     WEBSITE_URL: publicLink,
     JOIN_URL: publicLink,
@@ -131,6 +132,12 @@ const schema = z
     // Reports name everyone who came. No real one was seen yet, and nobody has decided how long to keep them.
     if (deployed && env.ATTENDANCE_MODE === 'open')
       reject('ATTENDANCE_MODE', 'must stay closed until its rules are approved (D13, D21)');
+
+    // The minimum attendance, how it is measured and who approves are not decided.
+    if (deployed && env.ELIGIBILITY_MODE === 'open')
+      reject('ELIGIBILITY_MODE', 'must stay closed until its rules are approved (D11)');
+    if (env.ELIGIBILITY_MODE === 'open' && env.ATTENDANCE_MODE === 'closed')
+      reject('ELIGIBILITY_MODE', 'needs ATTENDANCE_MODE to be open');
     if (deployed && env.ZOOM_MODE === 'mock')
       reject('ZOOM_MODE', 'mock is only for development and test');
 

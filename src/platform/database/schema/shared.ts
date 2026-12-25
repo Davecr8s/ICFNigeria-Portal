@@ -146,6 +146,7 @@ export const approvalKinds = [
   'finance_difference',
   'interim_register',
   'event_change',
+  'attendance_rule',
 ] as const;
 
 /** Asks for approval of one exact version. Changed evidence needs a new request. */

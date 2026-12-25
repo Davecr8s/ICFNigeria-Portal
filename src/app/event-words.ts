@@ -1,8 +1,11 @@
 import type {
   EventProblem,
   EventState,
+  MatchProblem,
   PracticeAnswer,
   PublicEvent,
+  RequestState,
+  Result,
   RowProblem,
   ZoomTask,
 } from '@/modules/education';
@@ -24,7 +27,7 @@ export const eventProblems: Record<EventProblem, string> = {
   credit_words:
     'Take out the words about CCE or credit. The portal may not promise learning credit until ICF Nigeria authorises the wording.',
   file_not_ready: 'The file is still being checked, or was refused.',
-  own_request: 'You helped to prepare this event, so someone else must decide.',
+  own_request: 'You had a part in this, so someone else must decide.',
   reason_away: 'Say why you stand in for the Membership Director.',
   nothing_new: 'Nothing is different from what is there now.',
   change_open: 'Another change is waiting for approval. Withdraw it first.',
@@ -50,7 +53,15 @@ export const eventProblems: Record<EventProblem, string> = {
   times_unsure:
     'Most of these times are not at the time of the event. Check the time zone and the order of day and month, or confirm that they are right.',
   already_judged:
-    'People were already judged by the attendance of this event, so its report cannot be replaced.',
+    'A list of results was already sent for this event. Withdraw it first. Once it is approved, nothing under it can change.',
+  eligibility_closed: 'Deciding who qualifies is closed.',
+  no_report: 'This event has no attendance report yet.',
+  no_rule: 'This event has no approved attendance rule.',
+  no_attendance: 'No attendance was found for this person, so there can be no exception.',
+  own_attendance: 'This is your own attendance, so a colleague must do it.',
+  rows_open: 'Some rows still wait for an answer. Settle them first.',
+  not_over: 'The event is not over yet.',
+  nobody: 'Nobody qualifies, so there is nothing to send.',
 };
 
 export const eventStateNames: Record<EventState, string> = {
@@ -122,3 +133,52 @@ export const practiceNames: Record<PracticeAnswer, string> = {
   refused: 'Refuses everything',
   lost: 'Does the work, but the answer is lost',
 };
+
+export const matchProblems: Record<MatchProblem, string> = {
+  no_email: 'No email address',
+  other_email: 'Nobody registered with this address',
+  disagree: 'The registration number and the address point at different people',
+  cancelled_place: 'This person gave up their place',
+  repeat: 'The same as an earlier row',
+};
+export const setAsideNames = {
+  not_registered: 'Came without registering',
+  not_a_person: 'Not a person, such as a recorder',
+  repeat: 'The same row twice',
+} as const;
+export const resultNames: Record<Result, string> = {
+  no_rule: 'No rule yet',
+  no_report: 'No report yet',
+  unknown: 'Not known yet',
+  eligible: 'Qualifies',
+  too_short: 'Too short',
+  exception: 'Exception asked',
+  absent: 'No attendance found',
+};
+export const resultTones: Record<Result, Tone> = {
+  no_rule: 'neutral',
+  no_report: 'neutral',
+  unknown: 'warning',
+  eligible: 'success',
+  too_short: 'neutral',
+  exception: 'info',
+  absent: 'neutral',
+};
+export const requestNames: Record<RequestState, string> = {
+  waiting: 'Waiting for approval',
+  approved: 'Approved',
+  returned: 'Returned',
+  withdrawn: 'Withdrawn',
+};
+export const requestTones: Record<RequestState, Tone> = {
+  waiting: 'warning',
+  approved: 'success',
+  returned: 'danger',
+  withdrawn: 'neutral',
+};
+/** Whole minutes and seconds, so that nobody has to guess about the last minute. */
+export const lengthOf = (seconds: number) => `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+export const countsWords = (rule: { scheduledOnly: boolean }) =>
+  rule.scheduledOnly
+    ? 'Only time between the planned start and end counts'
+    : 'All time in the session counts';

@@ -25,10 +25,16 @@ import {
   type Report,
 } from './attendance-rows';
 import { EventError } from './errors';
-import { audit, authorise, lockEvent, parse, reason, type EventRow } from './shared';
-
-/** Closed: nobody can add a report. What was added stays. */
-export const attendanceOpen = () => getEnv().ATTENDANCE_MODE === 'open';
+import { hasLiveList, matchCertain, requireNoList } from './matching';
+import {
+  attendanceOpen,
+  audit,
+  authorise,
+  lockEvent,
+  parse,
+  reason,
+  type EventRow,
+} from './shared';
 
 /** Only an approved event that has begun can have attendance. */
 const tookPlace = (row: EventRow, now = new Date()) =>
@@ -115,18 +121,10 @@ export async function getAttendance(db: Database, actor: Actor, id: string) {
     .orderBy(desc(storedFile.createdAt))
     .limit(20);
   const { title, startsAt, endsAt } = row;
-  const judged = await isJudged(db, id);
+  const judged = await hasLiveList(db, id);
   return { id, title, startsAt, endsAt, judged, versions, entries, files };
 }
 const unused = sql`not exists (select 1 from attendance_import i where i.file_id = "stored_file"."id")`;
-
-/** People were already judged by the current report, so a new one would leave those decisions without their proof. */
-async function isJudged(db: Executor, eventId: string): Promise<boolean> {
-  const { rows } = await db.execute<{ judged: boolean }>(
-    sql`select exists (select 1 from eligibility_decision d join registration r on r.id = d.registration_id where r.event_id = ${eventId}) judged`,
-  );
-  return rows[0]!.judged;
-}
 
 async function ownReport(db: Executor, actor: Actor, id: string, storage: PrivateStorage) {
   const read = await readOwnText(db, actor, id, 'attendance_report', storage);
@@ -215,7 +213,7 @@ const acceptance = z.object({
 
 /**
  * Adds the rows of a checked file to an event, all together or not at all. It reads the file again, so what counts is
- * the file and the choices, not what the browser sent. Nobody is matched or judged here (P28).
+ * the file and the choices, not what the browser sent. Rows that are certain get their owner at once.
  */
 export async function importReport(
   db: Database,
@@ -234,7 +232,7 @@ export async function importReport(
     await tx.execute(sql`select pg_advisory_xact_lock(72419021)`);
     const row = await lockEvent(tx, eventId);
     if (!tookPlace(row)) throw new EventError('not_started');
-    if (await isJudged(tx, eventId)) throw new EventError('already_judged');
+    await requireNoList(tx, eventId);
     const { file, text } = await ownReport(tx, actor, fileId, storage);
     if (await tx.$count(attendanceImport, eq(attendanceImport.contentSha256, file.sha256)))
       throw new EventError('same_file');
@@ -293,6 +291,7 @@ export async function importReport(
         replaces: old?.id ?? null,
       },
     });
+    await matchCertain(tx, actor, eventId, added!.id);
     return { rows: rows.length, leftOut: broken.length };
   });
 }

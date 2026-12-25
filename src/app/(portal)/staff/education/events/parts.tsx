@@ -1,7 +1,7 @@
 import { EventPicture, EventTime } from '@/app/event-parts';
 import { audienceNames, audienceOf, audienceWords } from '@/app/event-words';
 import { formatDate } from '@/app/format';
-import { mostPlaces, toLagosInput, type EventView } from '@/modules/education';
+import { eligibilityOpen, mostPlaces, toLagosInput, type EventView } from '@/modules/education';
 import { Field, SelectField, TextAreaField } from '@/ui/field';
 import { Alert } from '@/ui/status';
 import { Fact } from '../../membership/members/request-card';
@@ -65,7 +65,7 @@ export function EventFacts({ event }: { event: EventView }) {
       <Fact label="Who can see it">{audienceWords(event)}</Fact>
       <Fact label="Attendance rule">
         {event.rule
-          ? `${event.rule.name}: at least ${event.rule.minutes} minutes`
+          ? `${event.rule.name}, version ${event.rule.version}: at least ${event.rule.minutes} minutes`
           : 'None. ICF Nigeria has not decided one (D11), so this event promises no certificate.'}
       </Fact>
       <Fact label="Joining details">{event.joiningReady ? 'Added' : 'Not added yet'}</Fact>
@@ -136,7 +136,7 @@ export function DraftFields({
   rules,
 }: {
   event?: EventView;
-  rules: { id: string; name: string; minutes: number }[];
+  rules: { id: string; name: string; version: number; minutes: number }[];
 }) {
   const audience = event ? (audienceOf(event) ?? '') : '';
   return (
@@ -176,7 +176,7 @@ export function DraftFields({
           <option value="">None</option>
           {rules.map((rule) => (
             <option key={rule.id} value={rule.id}>
-              {rule.name}: at least {rule.minutes} minutes
+              {rule.name}, version {rule.version}: at least {rule.minutes} minutes
             </option>
           ))}
         </SelectField>
@@ -189,8 +189,26 @@ export function DraftFields({
   );
 }
 
+export const Away = () => (
+  <TextAreaField
+    label="Why you stand in for the Membership Director"
+    name="away"
+    minLength={5}
+    maxLength={1000}
+    rows={2}
+    required
+  />
+);
+
 export const PracticeNote = () => (
   <Alert tone="warning" title="This is a practice Zoom">
     It is part of this test copy of the portal. Nothing reaches the real Zoom.
   </Alert>
 );
+
+export const EligibilityClosed = () =>
+  !eligibilityOpen() && (
+    <Alert tone="info" title="Deciding who qualifies is closed">
+      It opens once ICF Nigeria has decided how long someone must attend, and who approves (D11).
+    </Alert>
+  );

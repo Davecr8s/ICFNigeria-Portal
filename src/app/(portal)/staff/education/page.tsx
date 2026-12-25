@@ -42,6 +42,16 @@ export default async function EducationWorkspacePage() {
         </p>
       </Card>
       <Card
+        title={labelOf('/staff/education/rules')}
+        action={
+          <Link href="/staff/education/rules" className={buttonClass()}>
+            Open the rules
+          </Link>
+        }
+      >
+        <p>How long someone must attend to qualify. Each rule needs approval first.</p>
+      </Card>
+      <Card
         title={labelOf('/staff/education/zoom')}
         action={
           <Link href="/staff/education/zoom" className={buttonClass()}>
@@ -56,7 +66,7 @@ export default async function EducationWorkspacePage() {
         </p>
       </Card>
       <PageState kind="notOpen" title="Certificates are not open yet">
-        Attendance is not judged in the portal yet, and no certificate is made.
+        Lists of people who qualify can be approved, but no certificate is made yet.
       </PageState>
       {decide(actor, 'measure:view') === 'allowed' && (
         <p>

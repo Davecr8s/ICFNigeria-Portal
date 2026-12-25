@@ -144,6 +144,8 @@ flowchart TD
 - A change after publishing waits hidden for its own approval. A new time, new joining details or a cancellation goes to everyone with a place.
 - Joining details are on a private page, never in an email.
 - Built in P27, closed outside development and test until D13 and D21: attendance from a file. A connection to Zoom exists only as a practice version. See [decision 29](decisions/0029-zoom-and-attendance.md).
+- Built in P28, closed outside development and test until D11: from "Matched to one registration?" to "Named approver approves?". An approval issues nothing yet. See [decision 30](decisions/0030-who-qualifies.md).
+- Only an exact registration number or email address matches by itself. While a row waits for an answer, nobody is called absent.
 - A failure of Zoom never takes away a place. It stands in a list until someone tries again.
 - Registration alone never makes someone eligible.
 - Credit wording appears only if Education has authorisation. The portal never awards it.

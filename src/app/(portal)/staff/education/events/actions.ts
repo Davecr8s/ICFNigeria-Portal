@@ -5,24 +5,35 @@ import type { FormState } from '@/app/action-form';
 import { eventProblems } from '@/app/event-words';
 import { accessTo, type ProtectedPath } from '@/app/routes';
 import {
+  askException,
   cancelEvent,
   decideEvent,
+  decideList,
+  decideRule,
   discardEvent,
   discardReport,
   EventError,
   importReport,
+  matchReport,
   proposeChange,
+  proposeRule,
   removePicture,
   requestSession,
   retryZoomTask,
+  reviewRows,
   saveEvent,
   saveJoining,
+  sendList,
+  setEventRule,
   setPicture,
   setPracticeAnswer,
   setSession,
   submitEvent,
   withdrawChange,
   withdrawEvent,
+  withdrawException,
+  withdrawList,
+  withdrawRule,
 } from '@/modules/education';
 import { requireConfirmation, requirePermission } from '@/platform/auth/access';
 import { getDatabase, type Database } from '@/platform/database/client';
@@ -31,7 +42,10 @@ import type { Actor } from '@/platform/permissions/policy';
 const drafts = '/staff/education/events';
 const attendance = '/staff/education/attendance';
 const zoom = '/staff/education/zoom';
+const results = '/staff/education/results';
+const rules = '/staff/education/rules';
 const approvals = '/staff/events';
+const attendanceApprovals = '/staff/attendance';
 
 async function run<T>(
   path: ProtectedPath,
@@ -40,7 +54,7 @@ async function run<T>(
   done: string | ((result: T) => string),
 ): Promise<FormState> {
   const actor = await requirePermission(...accessTo(path));
-  if (path === approvals) requireConfirmation(actor, approvals);
+  if (path === approvals || path === attendanceApprovals) requireConfirmation(actor, path);
   try {
     const result = await command(getDatabase(), actor, Object.fromEntries(form));
     return { done: typeof done === 'string' ? done : done(result) };
@@ -112,4 +126,37 @@ export async function importReportAction(_: FormState, form: FormData) {
   // The trial run has nothing more to show once its file was used.
   if (state.done) redirect(`${attendance}?event=${String(form.get('event'))}`);
   return state;
+}
+export async function reviewRowsAction(_: FormState, form: FormData) {
+  return run(results, reviewRows, form, 'Recorded.');
+}
+export async function matchReportAction(_: FormState, form: FormData) {
+  return run(results, matchReport, form, (rows) => `Matched: ${rows}.`);
+}
+export async function setEventRuleAction(_: FormState, form: FormData) {
+  return run(results, setEventRule, form, 'The event has its rule.');
+}
+export async function askExceptionAction(_: FormState, form: FormData) {
+  return run(results, askException, form, 'Asked. The approver sees it with the list.');
+}
+export async function withdrawExceptionAction(_: FormState, form: FormData) {
+  return run(results, withdrawException, form, 'Taken back.');
+}
+export async function sendListAction(_: FormState, form: FormData) {
+  return run(results, sendList, form, (people) => `Sent for approval, with ${people} on the list.`);
+}
+export async function withdrawListAction(_: FormState, form: FormData) {
+  return run(results, withdrawList, form, 'Withdrawn. You can change it again.');
+}
+export async function proposeRuleAction(_: FormState, form: FormData) {
+  return run(rules, proposeRule, form, 'Sent for approval.');
+}
+export async function withdrawRuleAction(_: FormState, form: FormData) {
+  return run(rules, withdrawRule, form, 'Withdrawn.');
+}
+export async function decideRuleAction(_: FormState, form: FormData) {
+  return run(attendanceApprovals, decideRule, form, 'Your decision has been recorded.');
+}
+export async function decideListAction(_: FormState, form: FormData) {
+  return run(attendanceApprovals, decideList, form, 'Your decision has been recorded.');
 }

@@ -472,6 +472,37 @@ export const messageKinds = {
     paragraphs: ['While you were away, someone else decided about an event. Sign in to see it.'],
     action: { label: 'Sign in', link: 'sign_in' },
   },
+  'eligibility.approval_waiting': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'Attendance is waiting for your approval',
+    heading: 'Attendance is waiting for your approval',
+    paragraphs: [
+      'An attendance rule, or a list of people who qualify, was sent for approval. Sign in to read it.',
+    ],
+    action: { label: 'Sign in', link: 'sign_in' },
+  },
+  'eligibility.approval_decided': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'There is a decision about attendance',
+    heading: 'There is a decision about attendance',
+    paragraphs: [
+      'Someone decided about an attendance rule or a list that you sent. Sign in to see it.',
+    ],
+    action: { label: 'Sign in', link: 'sign_in' },
+  },
+  'eligibility.stand_in': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'Someone stood in for you',
+    heading: 'Someone stood in for you',
+    paragraphs: ['While you were away, someone else decided about attendance. Sign in to see it.'],
+    action: { label: 'Sign in', link: 'sign_in' },
+  },
   'event.guest_confirm': {
     stream: 'transactional',
     inPortal: false,

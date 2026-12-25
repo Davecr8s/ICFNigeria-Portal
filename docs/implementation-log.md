@@ -2,6 +2,35 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 25 December 2026: P28 matching attendance and who qualifies
+
+**Done, matching:** the portal matches a row of a report by itself only when the Zoom registration number or the email address is exactly the same. Everything else waits for Education, who say who it is, that the person never registered, that it is not a person, or that it is a repeat. Each answer needs a reason and stays in the history. The report never changes, and nobody becomes a member by attending.
+
+**Done, counting:** overlapping joins count once, breaks do not count and nothing is rounded up. Each person shows the time, how late they came, the result and the reason. While a row is unclear, nobody is called absent.
+
+**Done, rules and lists:** a rule has versions and needs a second person's approval. Education sends the whole list of an event, with any exceptions, and the Membership Director approves or returns it. The President may stand in with a reason. Nobody approves a list they had a hand in or are on. An approval issues nothing. See [decision 30](decisions/0030-who-qualifies.md).
+
+**Changed from P27:** a report can be replaced until a list was sent, and again after that list is withdrawn or returned.
+
+**Added:** migration `0022` with two tables and eight columns, applied to the local development and test databases; the setting `ELIGIBILITY_MODE`; two permissions, three messages and three staff pages. No new package or service. Staging and production refuse to start with the setting on.
+
+**Verified on this computer (developer checks only, invented data):** format, lint, type check, 652 unit tests (29 new), 779 database tests (33 new), 152 browser tests (2 new) and build. The dependency audit found 0 vulnerabilities. The Release 1A acceptance suite again: 23 cases passed, 4 blocked, none failed.
+One invented webinar covers a repeated and overlapping join, a late join, another email address, no attendance, someone who never registered, a recorder, one second below the minimum and exactly on it, and an exception. An axe scan of every page of eight roles and the new pages at four sizes: 456 scans, no violation. Screenshots are in `docs/evidence/p28`.
+
+**Upgrade from P27, rehearsed:** no existing record changed. Of P27's 746 database tests, 735 passed on the new tables, with its sample data adjusted to the new rules. Of the other 11, nine make a match, a judgement or a list in a way that the new rules refuse, or count the protected tables. One needs a setup step that the rehearsal leaves out. One ran out of time and passed when its file was run alone.
+
+**Found and corrected while testing:** two people deciding about one rule at the same moment could both have been accepted, and so could two answers about one row. An approver who registered as a guest was not recognised as being on the list.
+
+**Tests changed on purpose:** the count of protected tables (49 to 50); a corrected match now goes through a recorded answer; lists name their report and rule; the test that a judged report is locked now sends a real list. Also the page and permission lists, and the closed settings of the staging check.
+
+**Not verified:** a real Zoom report, acceptance by anyone at ICF Nigeria (EDU-06 and EDU-07 stay "Waiting"), any server, CI on GitHub, screen readers, a real phone, and browsers other than Chromium. The recovery and migration rehearsals of P25 were not repeated.
+
+**Limits:** an approved list cannot be corrected before P29. The portal cannot know whether someone who was connected also paid attention.
+
+**Decisions needed:** **D01 before 1 January 2027.** D11: how many minutes, whether time outside the planned hours counts, who approves rules and lists and who stands in, and whether someone who attended without registering may qualify. D13 and D21 as before.
+
+**Suggested next step:** P29, certificates. It waits for D11 and D22: the template, the wording and who may correct or withdraw one.
+
 ## 25 December 2026: P27 Zoom and attendance files
 
 **Done, attendance:** Education adds the attendance report of an event that has begun, as a CSV file. They say which row holds the headings, what each column holds, how dates are written and the time zone. A trial run shows good rows, rows with a problem and the reason, and warns when the times do not fit the event.

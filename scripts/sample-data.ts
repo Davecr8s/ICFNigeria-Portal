@@ -1522,14 +1522,28 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
     return id;
   };
 
-  const [rule] = await tx
-    .insert(s.attendanceRule)
-    .values({
-      name: `${label} rule, invented`,
-      minimumMinutes: 45,
-      createdBy: staff.education_director,
-    })
-    .returning();
+  // The first version is approved. The second one waits.
+  const askRule = async (version: number, minimumMinutes: number) => {
+    const request = await approve(tx, 'attendance_rule', staff.education_director, [
+      [staff.membership_director, 'membership_director'],
+    ]);
+    const { id } = one(
+      await tx
+        .insert(s.attendanceRule)
+        .values({
+          name: `${label} rule, invented`,
+          version,
+          minimumMinutes,
+          approvalRequestId: request.id,
+          createdBy: staff.education_director,
+        })
+        .returning(),
+    );
+    return { id, decide: request.decide };
+  };
+  const rule = await askRule(1, 45);
+  await rule.decide();
+  await askRule(2, 60);
   // Rules still empty, as before anyone has decided them.
   await draft('draft event', { visibility: null, attendanceMinimumMinutes: null });
   const cancelled = await publish(await draft('cancelled event'));
@@ -1543,7 +1557,7 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
     .insert(s.registration)
     .values({ eventId: full, fullName: 'Ada Example', email: 'ada@example.test' });
 
-  const eventId = await publish(await draft('finished event', { attendanceRuleId: rule!.id }));
+  const eventId = await publish(await draft('finished event', { attendanceRuleId: rule.id }));
   const register = async (name: string, memberId?: string) =>
     one(
       await tx
@@ -1569,7 +1583,12 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
     capacity: 20,
   };
   const open = await publish(
-    await draft('open event', { ...details, visibility: 'public', guestsAllowed: true }),
+    await draft('open event', {
+      ...details,
+      visibility: 'public',
+      guestsAllowed: true,
+      attendanceMinimumMinutes: null, // Not chosen yet.
+    }),
   );
   await tx.insert(s.eventJoining).values({
     eventId: open,
@@ -1634,7 +1653,7 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
       })
       .returning(),
   );
-  // Ada joins twice with an overlap, Bayo leaves early, the guest was cut off and one join is unknown.
+  // Ada joins twice with an overlap, Bayo leaves early, the guest was cut off and one join was nobody's.
   const joins: [string | null, string, string][] = [
     [ada, '09:00', '09:30'],
     [ada, '09:25', '10:00'],
@@ -1642,19 +1661,42 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
     [guest, '09:00', '09:40'],
     [null, '09:05', '09:50'],
   ];
-  await tx.insert(s.attendanceEntry).values(
-    joins.map(([registrationId, from, to], index) => ({
-      importId,
-      eventId,
-      rowNumber: index + 1,
-      reportedName: registrationId ? null : 'Unknown Example',
-      joinedAt: new Date(`2025-05-10T${from}:00Z`),
-      leftAt: new Date(`2025-05-10T${to}:00Z`),
-      registrationId,
-      matchReason: registrationId ? `${label} match` : null,
-    })),
+  const entries = await tx
+    .insert(s.attendanceEntry)
+    .values(
+      joins.map(([registrationId, from, to], index) => ({
+        importId,
+        eventId,
+        rowNumber: index + 1,
+        reportedName: registrationId ? null : 'Unknown Example',
+        joinedAt: new Date(`2025-05-10T${from}:00Z`),
+        leftAt: new Date(`2025-05-10T${to}:00Z`),
+      })),
+    )
+    .returning({ id: s.attendanceEntry.id });
+  await tx.insert(s.attendanceReview).values(
+    entries.map(({ id }, index) => {
+      const registrationId = joins[index]![0];
+      return {
+        entryId: id,
+        eventId,
+        outcome: registrationId ? ('matched' as const) : ('not_registered' as const),
+        registrationId,
+        basis: 'person' as const,
+        reason: `${label} answer`,
+        decidedBy: staff.education_team,
+      };
+    }),
   );
+  await tx.insert(s.eligibilityException).values({
+    registrationId: guest,
+    eventId,
+    importId,
+    reason: `${label} reason: cut off`,
+    askedBy: staff.education_team,
+  });
   const decide = async (
+    batchId: string,
     registrationId: string,
     minutesAttended: number,
     outcome: 'eligible' | 'not_eligible' | 'exception',
@@ -1665,6 +1707,8 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
         .insert(s.eligibilityDecision)
         .values({
           registrationId,
+          batchId,
+          secondsAttended: minutesAttended * 60,
           minutesAttended,
           minimumMinutes: 45,
           outcome,
@@ -1674,20 +1718,19 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
         .returning(),
     ).id,
   });
-  const eligible = await decide(ada, 60, 'eligible');
-  await decide(bayo, 20, 'not_eligible');
-  const exception = await decide(guest, 40, 'exception');
 
-  const release = async (people: { registrationId: string; decisionId: string }[]) => {
+  type Listed = { registrationId: string; decisionId: string };
+  const release = async (judge: (batchId: string) => Promise<Listed[]>) => {
     const request = await approve(tx, 'certificate_release', staff.education_team, [
-      [staff.education_director, 'education_director'],
+      [staff.membership_director, 'membership_director'],
     ]);
     const batch = one(
       await tx
         .insert(s.certificateBatch)
-        .values({ eventId, approvalRequestId: request.id })
+        .values({ eventId, importId, ruleId: rule.id, approvalRequestId: request.id })
         .returning(),
     );
+    const people = await judge(batch.id);
     const items = await tx
       .insert(s.certificateBatchItem)
       .values(people.map((person) => ({ batchId: batch.id, ...person })))
@@ -1713,7 +1756,13 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
         })
         .returning(),
     ).id;
-  const items = await release([eligible, exception]);
+  const items = await release(async (batchId) => {
+    await decide(batchId, bayo, 20, 'not_eligible');
+    return [
+      await decide(batchId, ada, 60, 'eligible'),
+      await decide(batchId, guest, 40, 'exception'),
+    ];
+  });
   await certify(1, items[0]!, 'Ada Example');
   const misspelt = await certify(2, items[1]!, 'Gest Example');
   await tx
@@ -1724,7 +1773,10 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
       revokeReason: `${label} typo`,
     })
     .where(eq(s.certificate.id, misspelt));
-  await certify(3, (await release([exception]))[0]!, 'Guest Example', misspelt);
+  const [again] = await release(async () => [
+    { registrationId: guest, decisionId: items[1]!.decisionId },
+  ]);
+  await certify(3, again!, 'Guest Example', misspelt);
 }
 
 async function sampleGovernance(tx: Transaction, staff: Staff) {

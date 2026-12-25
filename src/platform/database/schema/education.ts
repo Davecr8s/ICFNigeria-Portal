@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
   foreignKey,
@@ -20,19 +21,29 @@ import { approvalRequest, storedFile } from './shared';
 const by = (name: string) => text(name).references(() => user.id, { onDelete: 'restrict' });
 
 /**
- * A reusable rule for who may get a certificate. Empty until ICF Nigeria decides its threshold and wording (D11),
- * and no page adds one yet.
+ * One version of a rule for who may get a certificate. It never changes, and counts only once its request is approved.
+ * Empty until ICF Nigeria decides its threshold (D11).
  */
 export const attendanceRule = pgTable(
   'attendance_rule',
   {
     id: key(),
-    name: text('name').notNull().unique(),
+    name: text('name').notNull(),
+    version: integer('version').notNull().default(1),
     minimumMinutes: integer('minimum_minutes').notNull(),
+    /** Only time between the planned start and end counts. Otherwise all time in the session does. */
+    scheduledOnly: boolean('scheduled_only').notNull().default(true),
+    /** Empty only for rules from before P28, which can no longer be used. */
+    approvalRequestId: uuid('approval_request_id')
+      .unique()
+      .references(() => approvalRequest.id, { onDelete: 'restrict' }),
     createdBy: by('created_by').notNull(),
     createdAt: createdAt(),
   },
-  (t) => [check('attendance_rule_minimum', sql`${t.minimumMinutes} > 0`)],
+  (t) => [
+    unique('attendance_rule_version').on(t.name, t.version),
+    check('attendance_rule_minimum', sql`${t.minimumMinutes} > 0 and ${t.version} > 0`),
+  ],
 );
 
 export const eventVisibilities = ['public', 'members', 'invited'] as const;
@@ -312,7 +323,13 @@ export const attendanceImport = pgTable(
   ],
 );
 
-/** One join as reported. The report never changes; only its match to a registration does. */
+const reviewOutcomes = ['matched', 'not_registered', 'not_a_person', 'repeat'] as const;
+const setAside = ['not_registered', 'not_a_person', 'repeat'] as const;
+
+/**
+ * One join as reported. The report never changes. Who it belongs to is a copy of the newest review, which the
+ * database keeps in step. With neither a registration nor a reason to set it aside, the row waits for a person.
+ */
 export const attendanceEntry = pgTable(
   'attendance_entry',
   {
@@ -327,6 +344,7 @@ export const attendanceEntry = pgTable(
     joinedAt: instant('joined_at').notNull(),
     leftAt: instant('left_at').notNull(),
     registrationId: uuid('registration_id'),
+    setAside: text('set_aside', { enum: setAside }),
     matchedBy: by('matched_by'),
     matchReason: text('match_reason'),
   },
@@ -345,9 +363,79 @@ export const attendanceEntry = pgTable(
     check('attendance_entry_period', sql`${t.leftAt} >= ${t.joinedAt}`),
     check(
       'attendance_entry_match_reason',
-      sql`(${t.registrationId} is null) = (${t.matchReason} is null)`,
+      sql`(num_nonnulls(${t.registrationId}, ${t.setAside}) = 0) = (${t.matchReason} is null) and num_nonnulls(${t.registrationId}, ${t.setAside}) <= 1`,
     ),
+    oneOf('attendance_entry_set_aside', t.setAside, setAside),
+    unique('attendance_entry_id_event').on(t.id, t.eventId),
     index('attendance_entry_registration_idx').on(t.registrationId),
+  ],
+);
+
+/** Append-only. Who a row belongs to, by whom and why. The newest one counts, and the earlier ones stay. */
+export const attendanceReview = pgTable(
+  'attendance_review',
+  {
+    id: bigint('id', { mode: 'bigint' }).primaryKey().generatedAlwaysAsIdentity(),
+    entryId: uuid('entry_id').notNull(),
+    eventId: uuid('event_id').notNull(),
+    outcome: text('outcome', { enum: reviewOutcomes }).notNull(),
+    registrationId: uuid('registration_id'),
+    /** What it rests on: the number of Zoom, the exact address, or a person who looked. */
+    basis: text('basis', { enum: ['registrant', 'email', 'person'] }).notNull(),
+    reason: text('reason').notNull(),
+    /** Whoever added the report, for a match by number or address. */
+    decidedBy: by('decided_by').notNull(),
+    decidedAt: instant('decided_at').notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'attendance_review_entry_fk',
+      columns: [t.entryId, t.eventId],
+      foreignColumns: [attendanceEntry.id, attendanceEntry.eventId],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'attendance_review_registration_fk',
+      columns: [t.registrationId, t.eventId],
+      foreignColumns: [registration.id, registration.eventId],
+    }).onDelete('restrict'),
+    oneOf('attendance_review_outcome', t.outcome, reviewOutcomes),
+    oneOf('attendance_review_basis', t.basis, ['registrant', 'email', 'person']),
+    check(
+      'attendance_review_match',
+      sql`(${t.outcome} = 'matched') = (${t.registrationId} is not null) and (${t.basis} = 'person' or ${t.outcome} = 'matched')`,
+    ),
+    index('attendance_review_entry_idx').on(t.entryId, t.id),
+  ],
+);
+
+/** Asks that someone below the minimum still gets a certificate. The approver of the list decides. */
+export const eligibilityException = pgTable(
+  'eligibility_exception',
+  {
+    id: key(),
+    registrationId: uuid('registration_id').notNull(),
+    eventId: uuid('event_id').notNull(),
+    /** The report that it was asked for. It lapses when another report replaces that one. */
+    importId: uuid('import_id').notNull(),
+    reason: text('reason').notNull(),
+    askedBy: by('asked_by').notNull(),
+    askedAt: instant('asked_at').notNull().defaultNow(),
+    withdrawnAt: instant('withdrawn_at'),
+  },
+  (t) => [
+    uniqueIndex('eligibility_exception_one_open')
+      .on(t.registrationId, t.importId)
+      .where(sql`${t.withdrawnAt} is null`),
+    foreignKey({
+      name: 'eligibility_exception_registration_fk',
+      columns: [t.registrationId, t.eventId],
+      foreignColumns: [registration.id, registration.eventId],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'eligibility_exception_import_fk',
+      columns: [t.importId, t.eventId],
+      foreignColumns: [attendanceImport.id, attendanceImport.eventId],
+    }).onDelete('restrict'),
   ],
 );
 
@@ -361,6 +449,12 @@ export const eligibilityDecision = pgTable(
     registrationId: uuid('registration_id')
       .notNull()
       .references(() => registration.id, { onDelete: 'restrict' }),
+    /** The list that it was made for. Empty before P28. */
+    batchId: uuid('batch_id').references((): AnyPgColumn => certificateBatch.id, {
+      onDelete: 'restrict',
+    }),
+    /** Exact time, with overlaps counted once. The minutes are its whole minutes, never rounded up. */
+    secondsAttended: integer('seconds_attended'),
     minutesAttended: integer('minutes_attended').notNull(),
     minimumMinutes: integer('minimum_minutes').notNull(),
     outcome: text('outcome', { enum: outcomes }).notNull(),
@@ -376,6 +470,11 @@ export const eligibilityDecision = pgTable(
       sql`${t.minutesAttended} >= 0 and ${t.minimumMinutes} > 0`,
     ),
     check(
+      'eligibility_decision_seconds',
+      sql`${t.secondsAttended} is null or (${t.secondsAttended} >= 0 and ${t.minutesAttended} = ${t.secondsAttended} / 60 and (${t.outcome} <> 'exception' or ${t.secondsAttended} > 0))`,
+    ),
+    unique('eligibility_decision_once').on(t.batchId, t.registrationId),
+    check(
       'eligibility_decision_rule',
       sql`(${t.outcome} = 'eligible') = (${t.minutesAttended} >= ${t.minimumMinutes})`,
     ),
@@ -388,17 +487,30 @@ export const eligibilityDecision = pgTable(
 );
 
 /** The reviewed list sent for approval. */
-export const certificateBatch = pgTable('certificate_batch', {
-  id: key(),
-  eventId: uuid('event_id')
-    .notNull()
-    .references(() => event.id, { onDelete: 'restrict' }),
-  approvalRequestId: uuid('approval_request_id')
-    .notNull()
-    .unique()
-    .references(() => approvalRequest.id, { onDelete: 'restrict' }),
-  createdAt: createdAt(),
-});
+export const certificateBatch = pgTable(
+  'certificate_batch',
+  {
+    id: key(),
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => event.id, { onDelete: 'restrict' }),
+    /** The report and the rule that the list was made with. Empty only before P28. */
+    importId: uuid('import_id'),
+    ruleId: uuid('rule_id').references(() => attendanceRule.id, { onDelete: 'restrict' }),
+    approvalRequestId: uuid('approval_request_id')
+      .notNull()
+      .unique()
+      .references(() => approvalRequest.id, { onDelete: 'restrict' }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'certificate_batch_import_fk',
+      columns: [t.importId, t.eventId],
+      foreignColumns: [attendanceImport.id, attendanceImport.eventId],
+    }).onDelete('restrict'),
+  ],
+);
 
 export const certificateBatchItem = pgTable(
   'certificate_batch_item',

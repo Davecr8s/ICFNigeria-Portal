@@ -47,6 +47,7 @@ export default defineConfig({
         APPLICATIONS_MODE: 'closed',
         EVENTS_MODE: 'closed',
         ATTENDANCE_MODE: 'closed',
+        ELIGIBILITY_MODE: 'closed',
         ZOOM_MODE: 'disabled',
         PAYMENTS_MODE: 'disabled',
       },

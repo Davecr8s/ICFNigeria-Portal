@@ -34,7 +34,15 @@ export type EventProblem =
   | 'reason_left_out'
   | 'reason_replace'
   | 'times_unsure'
-  | 'already_judged';
+  | 'already_judged'
+  | 'eligibility_closed'
+  | 'no_report'
+  | 'no_rule'
+  | 'no_attendance'
+  | 'own_attendance'
+  | 'rows_open'
+  | 'not_over'
+  | 'nobody';
 
 /** A refusal with a stable name, so that screens and tests do not depend on wording. */
 export class EventError extends Error {

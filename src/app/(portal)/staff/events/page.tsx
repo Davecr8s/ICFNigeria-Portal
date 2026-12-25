@@ -13,11 +13,11 @@ import {
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { Card } from '@/ui/card';
-import { SelectField, TextAreaField } from '@/ui/field';
+import { SelectField } from '@/ui/field';
 import { PageState } from '@/ui/page-state';
 import { Alert, Chip } from '@/ui/status';
 import { cancelEventAction, decideEventAction } from '../education/events/actions';
-import { EventFacts, Practical, Reason } from '../education/events/parts';
+import { Away, EventFacts, Practical, Reason } from '../education/events/parts';
 
 const path = '/staff/events';
 export const metadata: Metadata = { title: labelOf(path) };
@@ -113,17 +113,6 @@ export default async function EventApprovalsPage() {
     </>
   );
 }
-
-const Away = () => (
-  <TextAreaField
-    label="Why you stand in for the Membership Director"
-    name="away"
-    minLength={5}
-    maxLength={1000}
-    rows={2}
-    required
-  />
-);
 
 function Decide({ event, standIn }: { event: EventView; standIn: boolean }) {
   const { request, pictureReady } = event.change ?? event;

@@ -8,10 +8,13 @@ import {
   attendanceTemplate,
   discardReport,
   getAttendance,
+  getEligibility,
   importReport,
   listPastEvents,
   previewReport,
   saveEvent,
+  sendList,
+  setEventRule,
 } from '@/modules/education';
 import type { Env } from '@/platform/config/env';
 import { getDatabase } from '@/platform/database/client';
@@ -19,7 +22,6 @@ import {
   attendanceEntry,
   attendanceImport,
   auditEvent,
-  eligibilityDecision,
   event,
   registration,
   storedFile,
@@ -34,6 +36,7 @@ import { roles, type Role } from '@/platform/permissions/roles';
 import { createStorage } from '@/platform/storage/storage';
 import { actorWith } from '../actor';
 import { approvedEvent } from '../approved-event';
+import { approvedRule } from '../approved-rule';
 import { createPerson } from './people';
 
 // Every event, name and address here is invented.
@@ -61,7 +64,11 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   // Everything here must work with Zoom switched off.
-  settings.current = { ATTENDANCE_MODE: 'open', ZOOM_MODE: 'disabled' };
+  settings.current = {
+    ATTENDANCE_MODE: 'open',
+    ELIGIBILITY_MODE: 'open',
+    ZOOM_MODE: 'disabled',
+  };
 });
 afterAll(async () => {
   await rm(folder, { recursive: true, force: true });
@@ -294,23 +301,15 @@ describe('attendance from a file', () => {
 
   it('cannot be replaced once people were judged by it', async () => {
     const id = await past();
-    await add(id, await send([rowOf()]));
-    const [place] = await db
-      .insert(registration)
-      .values({ eventId: id, fullName: 'Attendee Example', email: 'attendee@example.test' })
-      .returning();
     await db
-      .update(event)
-      .set({ attendanceMinimumMinutes: 45 }) // An invented rule.
-      .where(eq(event.id, id));
-    await db.insert(eligibilityDecision).values({
-      registrationId: place!.id,
-      minutesAttended: 60,
-      minimumMinutes: 45,
-      outcome: 'eligible',
-      reason: why,
-      decidedBy: team.userId,
-    });
+      .insert(registration)
+      .values({ eventId: id, fullName: 'Attendee Example', email: 'attendee@example.test' });
+    await add(id, await send([rowOf('attendee')]));
+    const rule = await approvedRule(db, team, director);
+    await setEventRule(db, team, { event: id, rule, reason: why });
+    const { seen } = (await getEligibility(db, team, id))!;
+    expect((await getAttendance(db, team, id))!.judged).toBe(false);
+    expect(await sendList(db, team, { event: id, seen, reason: why })).toBe(1);
     expect((await getAttendance(db, team, id))!.judged).toBe(true);
     const file = await send([rowOf()]);
     expect(await refusal(add(id, file, { replaceReason: why }))).toBe('already_judged');

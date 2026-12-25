@@ -22,6 +22,8 @@ export const reason = z.string().trim().min(5).max(1000);
 
 /** Closed: Education can prepare events, but nobody else sees one and nobody can register. */
 export const eventsOpen = () => getEnv().EVENTS_MODE === 'open';
+/** Closed: nobody can add or review a report. What was added stays. */
+export const attendanceOpen = () => getEnv().ATTENDANCE_MODE === 'open';
 export function requireOpen() {
   if (!eventsOpen()) throw new EventError('closed');
 }
