@@ -1719,6 +1719,29 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
     ).id,
   });
 
+  const designed = await approve(tx, 'certificate_template', staff.education_team, [
+    [staff.membership_director, 'membership_director'],
+  ]);
+  const design = one(
+    await tx
+      .insert(s.certificateTemplate)
+      .values({
+        name: `${label} design`,
+        version: 1,
+        title: `${label} certificate`,
+        lead: 'This invented certificate names',
+        statement: 'for the invented event',
+        signatoryName: 'Bola Example',
+        signatoryRole: 'Education Director',
+        showMinutes: false,
+        approvalRequestId: designed.id,
+        createdBy: staff.education_team,
+      })
+      .returning(),
+  );
+  await designed.decide();
+  const held = one(await tx.select().from(s.event).where(eq(s.event.id, eventId)));
+
   type Listed = { registrationId: string; decisionId: string };
   const release = async (judge: (batchId: string) => Promise<Listed[]>) => {
     const request = await approve(tx, 'certificate_release', staff.education_team, [
@@ -1727,7 +1750,13 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
     const batch = one(
       await tx
         .insert(s.certificateBatch)
-        .values({ eventId, importId, ruleId: rule.id, approvalRequestId: request.id })
+        .values({
+          eventId,
+          importId,
+          ruleId: rule.id,
+          templateId: design.id,
+          approvalRequestId: request.id,
+        })
         .returning(),
     );
     const people = await judge(batch.id);
@@ -1752,6 +1781,11 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
           registrationId: item.registrationId,
           batchItemId: item.id,
           recipientName,
+          templateId: design.id,
+          eventTitle: held.title,
+          startsAt: held.startsAt,
+          endsAt: held.endsAt,
+          issuedAt: new Date('2025-05-12T09:00:00Z'),
           replacesCertificateId,
         })
         .returning(),
@@ -1764,19 +1798,28 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
     ];
   });
   await certify(1, items[0]!, 'Ada Example');
-  const misspelt = await certify(2, items[1]!, 'Gest Example');
+  const misspelt = await certify(2, items[1]!, 'Guest Example');
+  const change = await approve(tx, 'certificate_change', staff.education_team, [
+    [staff.membership_director, 'membership_director'],
+  ]);
+  await tx.insert(s.certificateChange).values({
+    certificateId: misspelt,
+    kind: 'correct',
+    recipientName: 'Guest T. Example',
+    templateId: design.id,
+    approvalRequestId: change.id,
+    createdBy: staff.education_team,
+  });
+  await change.decide();
   await tx
     .update(s.certificate)
     .set({
       revokedAt: new Date(),
-      revokedBy: staff.education_director,
+      revokedBy: staff.membership_director,
       revokeReason: `${label} typo`,
     })
     .where(eq(s.certificate.id, misspelt));
-  const [again] = await release(async () => [
-    { registrationId: guest, decisionId: items[1]!.decisionId },
-  ]);
-  await certify(3, again!, 'Guest Example', misspelt);
+  await certify(3, items[1]!, 'Guest T. Example', misspelt);
 }
 
 async function sampleGovernance(tx: Transaction, staff: Staff) {

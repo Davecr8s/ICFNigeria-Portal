@@ -85,6 +85,8 @@ const allowed: Record<Role, string[]> = {
     '/staff/education/attendance',
     '/staff/education/results',
     '/staff/education/rules',
+    '/staff/education/designs',
+    '/staff/education/certificates',
     '/staff/education/zoom',
     '/staff/events',
     '/measures',
@@ -96,6 +98,8 @@ const allowed: Record<Role, string[]> = {
     '/staff/education/attendance',
     '/staff/education/results',
     '/staff/education/rules',
+    '/staff/education/designs',
+    '/staff/education/certificates',
     '/staff/education/zoom',
   ],
   president: [

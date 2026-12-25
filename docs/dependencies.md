@@ -5,34 +5,35 @@ here. Exact versions are in `package-lock.json`.
 
 ## Used by the running portal
 
-| Package                                                            | Version | Licence    | Why it is needed                                                      |
-| ------------------------------------------------------------------ | ------- | ---------- | --------------------------------------------------------------------- |
-| `next`                                                             | 16.5    | MIT        | Web framework                                                         |
-| `react`, `react-dom`                                               | 19.3    | MIT        | User interface                                                        |
-| `better-auth`                                                      | 1.7     | MIT        | Sign-in, sessions, two-step verification                              |
-| `drizzle-orm`                                                      | 0.45    | Apache-2.0 | Typed SQL                                                             |
-| `pg`                                                               | 8.23    | MIT        | PostgreSQL connection                                                 |
-| `pg-boss`                                                          | 12.43   | MIT        | Background jobs in PostgreSQL                                         |
-| `zod`                                                              | 4.6     | MIT        | Input and settings validation                                         |
-| `pino`                                                             | 10.4    | MIT        | Structured logs with redaction                                        |
-| `sharp`                                                            | 0.35    | Apache-2.0 | Checks pictures and draws headshots again. Next.js already brought it |
-| `server-only`                                                      | 0.0.1   | MIT        | Stops server code reaching the browser                                |
-| `uqr`                                                              | 0.1     | MIT        | Draws the two-step QR code in the browser. No dependencies            |
-| `@fontsource-variable/inter`, `@fontsource-variable/space-grotesk` | 5.3     | OFL-1.1    | Fonts served by us                                                    |
+| Package                                                            | Version | Licence    | Why it is needed                                                             |
+| ------------------------------------------------------------------ | ------- | ---------- | ---------------------------------------------------------------------------- |
+| `next`                                                             | 16.5    | MIT        | Web framework                                                                |
+| `react`, `react-dom`                                               | 19.3    | MIT        | User interface                                                               |
+| `better-auth`                                                      | 1.7     | MIT        | Sign-in, sessions, two-step verification                                     |
+| `drizzle-orm`                                                      | 0.45    | Apache-2.0 | Typed SQL                                                                    |
+| `pg`                                                               | 8.23    | MIT        | PostgreSQL connection                                                        |
+| `pg-boss`                                                          | 12.43   | MIT        | Background jobs in PostgreSQL                                                |
+| `zod`                                                              | 4.6     | MIT        | Input and settings validation                                                |
+| `pino`                                                             | 10.4    | MIT        | Structured logs with redaction                                               |
+| `sharp`                                                            | 0.35    | Apache-2.0 | Checks pictures and draws headshots again. Next.js already brought it        |
+| `server-only`                                                      | 0.0.1   | MIT        | Stops server code reaching the browser                                       |
+| `pdfkit`                                                           | 0.21.0  | MIT        | Draws the certificates as PDF, with our own font files. Fixed to one version |
+| `uqr`                                                              | 0.1     | MIT        | Draws the two-step QR code in the browser. No dependencies                   |
+| `@fontsource-variable/inter`, `@fontsource-variable/space-grotesk` | 5.3     | OFL-1.1    | Fonts served by us                                                           |
 
 ## Used to build and test
 
-| Package                                                        | Version          | Licence    | Why it is needed                     |
-| -------------------------------------------------------------- | ---------------- | ---------- | ------------------------------------ |
-| `typescript`                                                   | 6.0              | Apache-2.0 | Type checking                        |
-| `@types/node`, `@types/pg`, `@types/react`, `@types/react-dom` | Match runtime    | MIT        | Types                                |
-| `eslint`, `eslint-config-next`, `eslint-config-prettier`       | 9.39, 16.5, 10.2 | MIT        | Lint and module boundaries           |
-| `prettier`                                                     | 3.10             | MIT        | Formatting                           |
-| `tailwindcss`, `@tailwindcss/postcss`                          | 4.3              | MIT        | Styles                               |
-| `drizzle-kit`                                                  | 0.31             | MIT        | Generates migration SQL              |
-| `esbuild`, `tsx`                                               | 0.28, 4.23       | MIT        | Build and run scripts and the worker |
-| `vitest`                                                       | 5.1              | MIT        | Unit and database tests              |
-| `@playwright/test`                                             | 1.66             | Apache-2.0 | Browser tests                        |
+| Package                                                                         | Version          | Licence    | Why it is needed                     |
+| ------------------------------------------------------------------------------- | ---------------- | ---------- | ------------------------------------ |
+| `typescript`                                                                    | 6.0              | Apache-2.0 | Type checking                        |
+| `@types/node`, `@types/pg`, `@types/react`, `@types/react-dom`, `@types/pdfkit` | Match runtime    | MIT        | Types                                |
+| `eslint`, `eslint-config-next`, `eslint-config-prettier`                        | 9.39, 16.5, 10.2 | MIT        | Lint and module boundaries           |
+| `prettier`                                                                      | 3.10             | MIT        | Formatting                           |
+| `tailwindcss`, `@tailwindcss/postcss`                                           | 4.3              | MIT        | Styles                               |
+| `drizzle-kit`                                                                   | 0.31             | MIT        | Generates migration SQL              |
+| `esbuild`, `tsx`                                                                | 0.28, 4.23       | MIT        | Build and run scripts and the worker |
+| `vitest`                                                                        | 5.1              | MIT        | Unit and database tests              |
+| `@playwright/test`                                                              | 1.66             | Apache-2.0 | Browser tests                        |
 
 ## Held back on purpose
 
@@ -45,6 +46,7 @@ here. Exact versions are in `package-lock.json`.
 ## Licences to know about
 
 The image library inside `sharp` is LGPL-3.0 and `lightningcss` is MPL-2.0. Both are used unmodified as separate files.
+The Inter font files in `assets/fonts` are the same font as the website's, unpacked for `pdfkit`, under OFL-1.1.
 Browser data is under CC-BY-4.0. If the software is ever distributed rather than hosted, have the notices reviewed.
 
 ## Rules

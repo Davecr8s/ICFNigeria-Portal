@@ -48,6 +48,8 @@ const schema = z
     EVENTS_MODE: z.enum(['closed', 'open']).default('closed'),
     ATTENDANCE_MODE: z.enum(['closed', 'open']).default('closed'),
     ELIGIBILITY_MODE: z.enum(['closed', 'open']).default('closed'),
+    /** with_credit also lets the Education Director enter credit wording that someone authorised. */
+    CERTIFICATES_MODE: z.enum(['closed', 'open', 'with_credit']).default('closed'),
     ZOOM_MODE: z.enum(['disabled', 'mock']).default('disabled'),
     WEBSITE_URL: publicLink,
     JOIN_URL: publicLink,
@@ -138,6 +140,12 @@ const schema = z
       reject('ELIGIBILITY_MODE', 'must stay closed until its rules are approved (D11)');
     if (env.ELIGIBILITY_MODE === 'open' && env.ATTENDANCE_MODE === 'closed')
       reject('ELIGIBILITY_MODE', 'needs ATTENDANCE_MODE to be open');
+
+    // The wording, the signature, the approver and any credit are not decided.
+    if (deployed && env.CERTIFICATES_MODE !== 'closed')
+      reject('CERTIFICATES_MODE', 'must stay closed until its rules are approved (D11, D22)');
+    if (env.CERTIFICATES_MODE !== 'closed' && env.ELIGIBILITY_MODE === 'closed')
+      reject('CERTIFICATES_MODE', 'needs ELIGIBILITY_MODE to be open');
     if (deployed && env.ZOOM_MODE === 'mock')
       reject('ZOOM_MODE', 'mock is only for development and test');
 

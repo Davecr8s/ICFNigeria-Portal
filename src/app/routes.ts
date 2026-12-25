@@ -266,6 +266,18 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/staff/education/designs',
+    label: 'Certificate designs',
+    anyOf: ['certificate:prepare'],
+    inMenu: false,
+  },
+  {
+    path: '/staff/education/certificates',
+    label: 'Certificates',
+    anyOf: ['certificate:prepare'],
+    inMenu: false,
+  },
+  {
     path: '/staff/education/zoom',
     label: 'Zoom',
     anyOf: ['zoom:manage'],
@@ -273,7 +285,7 @@ export const protectedRoutes = [
   },
   {
     path: '/staff/attendance',
-    label: 'Attendance approvals',
+    label: 'Attendance and certificates',
     anyOf: ['eligibility:approve'],
     inMenu: true,
   },
@@ -339,6 +351,8 @@ export const openRoutes = [
   '/api/events',
   '/api/event-picture/[id]',
   '/api/attendance-template',
+  '/api/certificate-sample',
+  '/api/guest-certificate',
   '/api/photo/[id]',
   '/api/files/[id]',
   '/api/auth/[...all]',

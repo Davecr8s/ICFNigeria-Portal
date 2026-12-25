@@ -67,6 +67,7 @@ beforeEach(() => {
   settings.current = {
     ATTENDANCE_MODE: 'open',
     ELIGIBILITY_MODE: 'open',
+    CERTIFICATES_MODE: 'closed',
     ZOOM_MODE: 'disabled',
   };
 });

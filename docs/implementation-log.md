@@ -2,6 +2,42 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 25 December 2026: P29 certificates
+
+**Done, designs:** a design holds the words of a certificate, who signs, a picture of the signature and whether minutes are printed. The approved logo is always on it. A second person approves each version, after reading a sample that is marked "Sample".
+
+**Done, issuing:** Education chooses a design when it sends the list. Approving the list issues one certificate for each person on it, with a number that nobody can guess. A background job makes one private PDF each. A repeat, two workers or a stop halfway still leave one certificate, one PDF and one message. Failures stand in a list with "Try again".
+
+**Done, delivery:** the email holds a link, never the PDF. Members sign in and see all their certificates. Someone without an account uses their private link, which opens only their own.
+
+**Done, corrections and withdrawals:** Education asks with a reason, and someone else decides. A correction ends the old certificate and makes a new one with a new number; each names the other. The owner can open only the valid one. Education keeps every version.
+
+**Done, credit:** certificates say nothing about it, unless the Education Director enters the type, the exact words, who authorised it and a proof. The approver sees these apart from the list. See [decision 31](decisions/0031-certificates.md).
+
+**Changed from P28:** approving a list that names a design now issues certificates. The role matrix said that only the Education Director asks for a correction; the Education team can too.
+
+**Added:** the package `pdfkit` 0.21.0; Inter font files with their licence in `assets/fonts`, unpacked from the website's own font with a tool that is not part of the project; migration `0023` with two tables and 15 columns, applied to the local development and test databases; the setting `CERTIFICATES_MODE`; two permissions, two file kinds, three messages, two staff pages and two download addresses. The job queue for documents is open. No new service. Staging and production refuse to start with the setting on.
+
+**Not built on purpose:** a public page to check a certificate. It is the new question D33.
+
+**Verified on this computer (developer checks only, invented data):** format, lint, type check, 667 unit tests (15 new), 822 database tests (43 new), 154 browser tests (2 new) and build. The dependency audit found 0 vulnerabilities. The Release 1A acceptance suite again: 23 cases passed, 4 blocked, none failed.
+The words of the PDF are compared with the person, the event and the number. The PDF was also looked at, with Yoruba and Igbo letters and with the longest words. An axe scan of every page of eight roles and the new pages at four sizes: 508 scans, no violation. Screenshots are in `docs/evidence/p29`.
+
+**Upgrade from P28, rehearsed:** no existing record changed. Of P28's 779 database tests, 772 passed on the new tables, with its sample data adjusted to the new rules. Of the other seven, six issue, revoke or fill in a certificate in a way that the new rules refuse, or count the protected tables. One needs a setup step that the rehearsal leaves out.
+
+**Found and corrected while testing:** the download for people without an account answered requests that came from other websites. It gave nothing away without the private link, but it broke our own rule, and acceptance case UAT-1A-26 failed on it. The failure stays in the acceptance register.
+One dashboard test ran out of time in one of three full database runs. It passed in the other two and alone, but it is close to its limit of 30 seconds.
+
+**Tests changed on purpose:** the test that documents are closed is gone, because the queue is open now; the count of protected tables (50 to 52); the certificate cases of the database now go through an approved design and an approved change; the text on the member's page while certificates are closed. Also the page, permission and file lists, and the closed settings of the staging check.
+
+**Not verified:** acceptance by anyone at ICF Nigeria (EDU-07, EDU-08, EDU-09 and EDU-11 stay "Waiting"), real words or a real signature, a printed copy, the PDF with a screen reader, any server, CI on GitHub, a real phone, and browsers other than Chromium. The recovery and migration rehearsals of P25 were not repeated.
+
+**Limits:** a PDF that someone downloaded cannot be called back. A name in another script, such as Chinese or Arabic, cannot be printed and must be corrected first. Someone whose membership ended cannot open earlier certificates.
+
+**Decisions needed:** **D01 before 1 January 2027.** D11: the words, who approves, whether one approval is enough, minutes, credit, and whether former members may open earlier certificates. D22: who signs, with their written agreement. D33: a public check.
+
+**Suggested next step:** P30, Education reports.
+
 ## 25 December 2026: P28 matching attendance and who qualifies
 
 **Done, matching:** the portal matches a row of a report by itself only when the Zoom registration number or the email address is exactly the same. Everything else waits for Education, who say who it is, that the person never registered, that it is not a person, or that it is a repeat. Each answer needs a reason and stays in the history. The report never changes, and nobody becomes a member by attending.

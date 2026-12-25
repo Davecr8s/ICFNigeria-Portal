@@ -91,6 +91,8 @@ export const permissions = [
   // Who qualifies. The approver is a default until ICF Nigeria names one (D11).
   'eligibility:prepare',
   'eligibility:approve',
+  'certificate:prepare',
+  'certificate:credit',
   // Staff and Board access
   'access:view',
   'access:request',
@@ -255,6 +257,8 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'attendance:manage',
     'zoom:manage',
     'eligibility:prepare',
+    'certificate:prepare',
+    'certificate:credit',
     ...eventApprover,
   ],
   education_team: [
@@ -266,6 +270,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'attendance:manage',
     'zoom:manage',
     'eligibility:prepare',
+    'certificate:prepare',
   ],
   president: [
     'board_overview:view',

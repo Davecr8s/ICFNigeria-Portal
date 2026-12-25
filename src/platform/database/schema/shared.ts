@@ -147,6 +147,8 @@ export const approvalKinds = [
   'interim_register',
   'event_change',
   'attendance_rule',
+  'certificate_template',
+  'certificate_change',
 ] as const;
 
 /** Asks for approval of one exact version. Changed evidence needs a new request. */

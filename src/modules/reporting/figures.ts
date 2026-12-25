@@ -597,10 +597,11 @@ const register: readonly Figure[] = [
   waiting('/staff/attendance', countWaitingApprovals, {
     key: 'approve_attendance',
     label: 'Attendance to approve',
-    means: 'Attendance rules, and lists of people who qualify, that nobody has decided.',
-    source: 'Attendance approvals',
+    means:
+      'Attendance rules, lists of people who qualify, certificate designs and corrections that nobody has decided.',
+    source: 'Attendance and certificates',
     owner: membership,
-    next: 'Read the times and the exceptions, then decide.',
+    next: 'Read what was sent, then decide.',
     permission: 'eligibility:approve',
     draft: 'D11',
   }),

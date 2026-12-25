@@ -222,6 +222,7 @@ answer once given.
 | D30 | Who may accept that a payout, payment or bank line does not agree. Built as a draft: Finance explains, the President accepts                                                                                                                              | Finance, President             | P21                |
 | D31 | What a receipt must say: legal name, address, registration or tax details, and wording                                                                                                                                                                    | Finance                        | First real receipt |
 | D32 | Who approves the January register when the Finance or Membership Director is in it, or added a sheet. Built as a draft: another person in the same role                                                                                                   | Finance, Membership, Board     | Cutover (P38)      |
+| D33 | Whether anyone may check a certificate on a public page, and what it shows. Beyond the proposal, so it also needs a change decision                                                                                                                       | Board, Education               | Before it is built |
 
 ## 6. Vendor and account dependencies
 
@@ -243,7 +244,7 @@ The organisation, not the developer or one officer, should own each account (§3
 - **Not assumed (§3):** a direct ICF Global connection, or a public website redesign.
 - **Excluded by the invoice:** extensive legacy data repair, extra gateways, an independent security audit, third-party fees.
 - **Playbook items beyond the proposal, held out:** general member announcements (P33), public certificate verification
-  (P29), event waitlists (P26). Each needs a change decision.
+  (P29, D33), event waitlists (P26). Each needs a change decision.
 
 ## 8. January continuity
 

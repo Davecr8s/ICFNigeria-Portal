@@ -28,6 +28,17 @@ export function requireOpen() {
   if (!eventsOpen()) throw new EventError('closed');
 }
 
+/** Closed: lists can still be approved, but nothing is made from them. */
+export const certificatesOpen = () => getEnv().CERTIFICATES_MODE !== 'closed';
+export const creditOpen = () => getEnv().CERTIFICATES_MODE === 'with_credit';
+export function requireCertificates() {
+  if (!certificatesOpen()) throw new EventError('certificates_closed');
+}
+
+/** An empty field of a form counts as left out. */
+export const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === '' || value === undefined ? null : value), schema.nullable());
+
 export const audit = (
   db: Executor,
   actorId: string | null,

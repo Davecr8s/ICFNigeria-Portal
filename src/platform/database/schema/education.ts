@@ -497,6 +497,17 @@ export const certificateBatch = pgTable(
     /** The report and the rule that the list was made with. Empty only before P28. */
     importId: uuid('import_id'),
     ruleId: uuid('rule_id').references(() => attendanceRule.id, { onDelete: 'restrict' }),
+    /** Empty for a list that makes no certificates. */
+    templateId: uuid('template_id').references((): AnyPgColumn => certificateTemplate.id, {
+      onDelete: 'restrict',
+    }),
+    // What someone with the authority said about credit. All or nothing, and never worked out by the portal.
+    creditType: text('credit_type'),
+    creditWording: text('credit_wording'),
+    creditAuthority: text('credit_authority'),
+    creditEvidenceId: uuid('credit_evidence_id').references(() => storedFile.id, {
+      onDelete: 'restrict',
+    }),
     approvalRequestId: uuid('approval_request_id')
       .notNull()
       .unique()
@@ -504,6 +515,10 @@ export const certificateBatch = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    check(
+      'certificate_batch_credit',
+      sql`num_nonnulls(${t.creditType}, ${t.creditWording}, ${t.creditAuthority}, ${t.creditEvidenceId}) in (0, 4) and (${t.creditType} is null or ${t.templateId} is not null)`,
+    ),
     foreignKey({
       name: 'certificate_batch_import_fk',
       columns: [t.importId, t.eventId],
@@ -533,6 +548,40 @@ export const certificateBatchItem = pgTable(
   ],
 );
 
+/** One version of how a certificate looks and what it says. It never changes, and counts only once its request is approved. */
+export const certificateTemplate = pgTable(
+  'certificate_template',
+  {
+    id: key(),
+    name: text('name').notNull(),
+    version: integer('version').notNull(),
+    title: text('title').notNull(),
+    /** The words above and below the name of the person. */
+    lead: text('lead').notNull(),
+    statement: text('statement').notNull(),
+    signatoryName: text('signatory_name'),
+    signatoryRole: text('signatory_role'),
+    signatureFileId: uuid('signature_file_id').references(() => storedFile.id, {
+      onDelete: 'restrict',
+    }),
+    showMinutes: boolean('show_minutes').notNull(),
+    approvalRequestId: uuid('approval_request_id')
+      .notNull()
+      .unique()
+      .references(() => approvalRequest.id, { onDelete: 'restrict' }),
+    createdBy: by('created_by').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('certificate_template_version').on(t.name, t.version),
+    check('certificate_template_number', sql`${t.version} > 0`),
+    check(
+      'certificate_template_signatory',
+      sql`(${t.signatoryName} is null) = (${t.signatoryRole} is null) and (${t.signatureFileId} is null or ${t.signatoryName} is not null)`,
+    ),
+  ],
+);
+
 /** Never deleted. A wrong certificate is revoked, and its replacement points back to it. */
 export const certificate = pgTable(
   'certificate',
@@ -540,9 +589,25 @@ export const certificate = pgTable(
     id: key(),
     number: text('number').notNull().unique(),
     registrationId: uuid('registration_id').notNull(),
-    batchItemId: uuid('batch_item_id').notNull().unique(),
+    batchItemId: uuid('batch_item_id').notNull(),
     recipientName: text('recipient_name').notNull(),
     issuedAt: instant('issued_at').notNull().defaultNow(),
+    // What it says, kept with it. Empty only for rows from before P29.
+    templateId: uuid('template_id').references(() => certificateTemplate.id, {
+      onDelete: 'restrict',
+    }),
+    eventTitle: text('event_title'),
+    startsAt: instant('starts_at'),
+    endsAt: instant('ends_at'),
+    minutesAttended: integer('minutes_attended'),
+    creditType: text('credit_type'),
+    creditWording: text('credit_wording'),
+    /** Whether the PDF was made. */
+    status: text('status', { enum: ['waiting', 'ready', 'failed'] })
+      .notNull()
+      .default('waiting'),
+    attempts: integer('attempts').notNull().default(0),
+    lastError: text('last_error'),
     fileId: uuid('file_id').references(() => storedFile.id, { onDelete: 'restrict' }),
     replacesCertificateId: uuid('replaces_certificate_id')
       .unique()
@@ -552,6 +617,16 @@ export const certificate = pgTable(
     revokeReason: text('revoke_reason'),
   },
   (t) => [
+    // A correction uses the same place on the approved list.
+    uniqueIndex('certificate_first')
+      .on(t.batchItemId)
+      .where(sql`${t.replacesCertificateId} is null`),
+    oneOf('certificate_status', t.status, ['waiting', 'ready', 'failed']),
+    check('certificate_document', sql`(${t.status} = 'ready') = (${t.fileId} is not null)`),
+    check(
+      'certificate_content',
+      sql`num_nonnulls(${t.templateId}, ${t.eventTitle}, ${t.startsAt}, ${t.endsAt}) in (0, 4) and (${t.creditType} is null) = (${t.creditWording} is null)`,
+    ),
     uniqueIndex('certificate_one_valid')
       .on(t.registrationId)
       .where(sql`${t.revokedAt} is null`),
@@ -563,6 +638,36 @@ export const certificate = pgTable(
     check(
       'certificate_revoked',
       sql`num_nonnulls(${t.revokedAt}, ${t.revokedBy}, ${t.revokeReason}) in (0, 3)`,
+    ),
+  ],
+);
+
+/** Asks to correct or withdraw a certificate. An approved correction makes a new one that points back to the old. */
+export const certificateChange = pgTable(
+  'certificate_change',
+  {
+    id: key(),
+    certificateId: uuid('certificate_id')
+      .notNull()
+      .references(() => certificate.id, { onDelete: 'restrict' }),
+    kind: text('kind', { enum: ['correct', 'withdraw'] }).notNull(),
+    recipientName: text('recipient_name'),
+    templateId: uuid('template_id').references(() => certificateTemplate.id, {
+      onDelete: 'restrict',
+    }),
+    approvalRequestId: uuid('approval_request_id')
+      .notNull()
+      .unique()
+      .references(() => approvalRequest.id, { onDelete: 'restrict' }),
+    createdBy: by('created_by').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('certificate_change_certificate_idx').on(t.certificateId),
+    oneOf('certificate_change_kind', t.kind, ['correct', 'withdraw']),
+    check(
+      'certificate_change_content',
+      sql`num_nonnulls(${t.recipientName}, ${t.templateId}) = case ${t.kind} when 'correct' then 2 else 0 end`,
     ),
   ],
 );

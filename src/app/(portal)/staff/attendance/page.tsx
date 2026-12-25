@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
 import { ActionForm } from '@/app/action-form';
-import { countsWords, eventProblems, lengthOf } from '@/app/event-words';
+import { changeNames, countsWords, eventProblems, lengthOf } from '@/app/event-words';
+import { DownloadButton } from '@/app/files/download-button';
 import { formatDate, timeRange } from '@/app/format';
 import { accessTo, labelOf } from '@/app/routes';
 import {
+  certificatesOpen,
   eligibilityOpen,
+  listWaitingChanges,
+  listWaitingDesigns,
   listWaitingLists,
   listWaitingRules,
   type WaitingList,
@@ -16,8 +20,19 @@ import { SelectField } from '@/ui/field';
 import { PageState } from '@/ui/page-state';
 import { Alert } from '@/ui/status';
 import { Table } from '@/ui/table';
-import { decideListAction, decideRuleAction } from '../education/events/actions';
-import { Away, EligibilityClosed, Reason } from '../education/events/parts';
+import {
+  decideCertificateChangeAction,
+  decideDesignAction,
+  decideListAction,
+  decideRuleAction,
+} from '../education/events/actions';
+import {
+  Away,
+  CertificatesClosed,
+  EligibilityClosed,
+  Reason,
+  Sample,
+} from '../education/events/parts';
 
 const path = '/staff/attendance';
 export const metadata: Metadata = { title: labelOf(path) };
@@ -28,20 +43,23 @@ export default async function AttendanceApprovalsPage() {
   const standIn = !actor.roles.includes('membership_director');
   const rules = await listWaitingRules(db, actor);
   const lists = await listWaitingLists(db, actor);
+  const designs = await listWaitingDesigns(db, actor);
+  const changes = await listWaitingChanges(db, actor);
   return (
     <>
       <h1 className="text-title">{labelOf(path)}</h1>
       <p className="max-w-prose">
-        Education prepares the rules and the lists. Nobody gets a certificate without an approved
-        list, and an approval makes none by itself.
+        Education prepares everything here. Nobody gets a certificate without an approved list.
+        Approving a list that names a design issues its certificates at once.
       </p>
       <EligibilityClosed />
+      <CertificatesClosed />
       {standIn && (
         <Alert tone="info" title="You can step in while the Membership Director is away">
           Say why each time. The Membership Director gets a message.
         </Alert>
       )}
-      {rules.length + lists.length === 0 && (
+      {rules.length + lists.length + designs.length + changes.length === 0 && (
         <PageState kind="empty" title="Nothing is waiting for a decision" />
       )}
       {rules.map((rule) => (
@@ -59,6 +77,68 @@ export default async function AttendanceApprovalsPage() {
               about={`the rule ${rule.name}`}
               involved={rule.createdBy === actor.userId}
               standIn={standIn}
+            />
+          </div>
+        </Card>
+      ))}
+      {designs.map((design) => (
+        <Card key={design.id} title={`Design: ${design.name}, version ${design.version}`}>
+          <div className="grid gap-5">
+            <p>
+              {design.signatoryName
+                ? `Signed by ${design.signatoryName}, ${design.signatoryRole}${design.hasSignature ? ', with a signature picture' : ''}. Approve it only if that person has agreed.`
+                : 'Nobody signs it.'}{' '}
+              Minutes attended are {design.showMinutes ? 'printed' : 'left out'}.
+            </p>
+            <p>
+              Sent by {design.by} on {formatDate(design.at)}: {design.reason}
+            </p>
+            <Sample of="design" id={design.id} name={design.name} />
+            <Decide
+              action={decideDesignAction}
+              request={design.request}
+              about={`the design ${design.name}`}
+              involved={design.createdBy === actor.userId}
+              standIn={standIn}
+              open={certificatesOpen()}
+            />
+          </div>
+        </Card>
+      ))}
+      {changes.map((change) => (
+        <Card key={change.id} title={`${changeNames[change.kind]}: certificate ${change.number}`}>
+          <div className="grid gap-5">
+            <p>
+              {change.oldName}, {change.eventTitle}.
+            </p>
+            {change.kind === 'correct' ? (
+              <ul className="grid gap-1">
+                <li>
+                  Name:{' '}
+                  {change.name === change.oldName
+                    ? 'the same'
+                    : `${change.name} instead of ${change.oldName}`}
+                </li>
+                <li>
+                  Design:{' '}
+                  {change.design === change.oldDesign
+                    ? 'the same'
+                    : `${change.design} instead of ${change.oldDesign}`}
+                </li>
+              </ul>
+            ) : (
+              <p>The certificate ends, and nothing takes its place.</p>
+            )}
+            <p>
+              Sent by {change.by} on {formatDate(change.at)}: {change.reason}
+            </p>
+            <Decide
+              action={decideCertificateChangeAction}
+              request={change.request}
+              about={`certificate ${change.number}`}
+              involved={change.involved}
+              standIn={standIn}
+              open={certificatesOpen()}
             />
           </div>
         </Card>
@@ -87,6 +167,23 @@ function OneList({ list, standIn }: { list: WaitingList; standIn: boolean }) {
         <p>
           Sent by {request.by} on {formatDate(request.askedAt)}: {request.reason}
         </p>
+        {list.design ? (
+          <p>
+            Design: {list.design.name}, version {list.design.version}.{' '}
+            <Sample of="list" id={list.id} name={list.title} />
+          </p>
+        ) : (
+          <p>No design was chosen, so an approval makes no certificate.</p>
+        )}
+        {list.credit && (
+          <Alert tone="warning" title={`Credit will be printed: ${list.credit.type}`}>
+            <span className="grid justify-items-start gap-3">
+              <span>Words: {list.credit.wording}</span>
+              <span>Authorised by: {list.credit.authority}</span>
+              <DownloadButton fileId={list.credit.evidenceId} name="the proof for credit" />
+            </span>
+          </Alert>
+        )}
         {groups.map(([caption, outcome]) => {
           const rows = people.filter((one) => one.outcome === outcome);
           return (
@@ -123,15 +220,17 @@ function Decide({
   about,
   involved,
   standIn,
+  open = true,
 }: {
   action: typeof decideListAction;
   request: string;
   about: string;
   involved: boolean;
   standIn: boolean;
+  open?: boolean;
 }) {
   if (involved) return <p>{eventProblems.own_request}</p>;
-  if (!eligibilityOpen()) return null;
+  if (!eligibilityOpen() || !open) return null;
   return (
     <ActionForm action={action} submit="Record the decision" about={`on ${about}`}>
       <input type="hidden" name="request" value={request} />

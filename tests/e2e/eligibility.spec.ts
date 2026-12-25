@@ -6,6 +6,8 @@ import {
   attendanceImport,
   registration,
 } from '../../src/platform/database/schema';
+import { actorWith } from '../actor';
+import { approvedDesign } from '../approved-design';
 import { approvedEvent } from '../approved-event';
 import { createAccount, letters, signInAs } from './accounts';
 import { card } from './invoices';
@@ -75,6 +77,11 @@ test('attendance becomes an approved list, and registration alone does not quali
   await signInAs(director.request, 'membership_director');
   const title = `Invented webinar ${letters()}`;
   const id = await attended(title);
+  const design = await approvedDesign(
+    getDatabase(),
+    actorWith(['education_team'], { userId: (await createAccount('education_team')).id }),
+    actorWith(['membership_director'], { userId: (await createAccount('membership_director')).id }),
+  );
 
   // A rule counts only after someone else approved it.
   const rule = `Rule ${letters()}`;
@@ -134,6 +141,7 @@ test('attendance becomes an approved list, and registration alone does not quali
 
   const send = card(team, 'Send the list for approval');
   await expect(send).toContainText('People who qualify or have an exception: 3');
+  await send.getByLabel('Certificate design').selectOption(design);
   await send.getByLabel('Reason').fill('Ready');
   await send.getByRole('button', { name: 'Send for approval' }).click();
   await expect(team.getByText('A list was sent, so nothing here can change')).toBeVisible();

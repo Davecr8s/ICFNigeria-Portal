@@ -151,7 +151,9 @@ test('nothing can be paid where online payment is switched off', async ({ browse
   const page = await browser.newPage();
   await signInAs(page.request, 'member');
   await page.goto(`${closed}/member`);
-  await expect(page.getByText('payments and events are not open here yet')).toBeVisible();
+  await expect(
+    page.getByText('payments, events and certificates are not open here yet'),
+  ).toBeVisible();
   expect((await page.request.post(`${closed}/api/webhooks/payments`)).status()).toBe(503);
   expect((await page.goto(`${closed}/payment/practice?attempt=PAY-TEST-TEST`))!.status()).toBe(404);
 });

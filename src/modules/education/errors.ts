@@ -42,7 +42,12 @@ export type EventProblem =
   | 'own_attendance'
   | 'rows_open'
   | 'not_over'
-  | 'nobody';
+  | 'nobody'
+  | 'certificates_closed'
+  | 'credit_closed'
+  | 'no_design'
+  | 'letters'
+  | 'own_certificate';
 
 /** A refusal with a stable name, so that screens and tests do not depend on wording. */
 export class EventError extends Error {

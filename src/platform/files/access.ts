@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { and, eq, or } from 'drizzle-orm';
+import { and, eq, isNull, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordAudit } from '../audit/record';
 import { getEnv } from '../config/env';
@@ -13,6 +13,8 @@ import {
   applicationEvidence,
   bankStatement,
   certificate,
+  certificateBatch,
+  certificateTemplate,
   differenceExplanation,
   event,
   eventChange,
@@ -219,6 +221,7 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
   ],
   certificate: [
     {
+      // The owner opens a valid one. A corrected or withdrawn one is only named in their list.
       own: 'own_certificate:view',
       staff: 'certificate_file:view',
       find: (db, id) =>
@@ -227,9 +230,42 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
           .from(certificate)
           .innerJoin(registration, eq(registration.id, certificate.registrationId))
           .innerJoin(member, eq(member.id, registration.memberId))
-          .where(eq(certificate.fileId, id)),
+          .where(and(eq(certificate.fileId, id), isNull(certificate.revokedAt))),
+    },
+    {
+      staff: 'certificate_file:view',
+      find: async (db, id) =>
+        (
+          await db
+            .select({ id: certificate.id })
+            .from(certificate)
+            .where(eq(certificate.fileId, id))
+        ).map(() => ({ ownerId: null })),
     },
   ],
+  certificate_signature: [
+    {
+      staff: 'certificate:prepare',
+      find: async (db, id) =>
+        (
+          await db
+            .select({ id: certificateTemplate.id })
+            .from(certificateTemplate)
+            .where(eq(certificateTemplate.signatureFileId, id))
+        ).map(() => ({ ownerId: null })),
+    },
+  ],
+  // Education, and whoever decides about the list.
+  credit_evidence: (['certificate:prepare', 'eligibility:approve'] as const).map((staff) => ({
+    staff,
+    find: async (db, id) =>
+      (
+        await db
+          .select({ id: certificateBatch.id })
+          .from(certificateBatch)
+          .where(eq(certificateBatch.creditEvidenceId, id))
+      ).map(() => ({ ownerId: null })),
+  })),
   import_source: [
     {
       staff: 'import:approve',

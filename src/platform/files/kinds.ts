@@ -14,6 +14,8 @@ export const fileKinds = [
   'payout_report',
   'event_image',
   'attendance_report',
+  'certificate_signature',
+  'credit_evidence',
 ] as const;
 export type FileKind = (typeof fileKinds)[number];
 
@@ -78,6 +80,20 @@ export const kindRules: Readonly<Record<FileKind, KindRule>> = {
     maxBytes: 10 * megabyte,
     types: ['application/pdf'],
     upload: null,
+  },
+  certificate_signature: {
+    label: 'Signature',
+    maxBytes: 2 * megabyte,
+    types: ['image/jpeg', 'image/png'],
+    hint: 'Dark ink on a white background.',
+    upload: 'certificate:prepare',
+    rebuild: true,
+  },
+  credit_evidence: {
+    label: 'Proof of the authority for credit',
+    maxBytes: 10 * megabyte,
+    types: documents,
+    upload: 'certificate:credit',
   },
   import_source: {
     label: 'File to import',

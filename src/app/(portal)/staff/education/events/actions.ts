@@ -5,8 +5,11 @@ import type { FormState } from '@/app/action-form';
 import { eventProblems } from '@/app/event-words';
 import { accessTo, type ProtectedPath } from '@/app/routes';
 import {
+  askChange,
   askException,
   cancelEvent,
+  decideCertificateChange,
+  decideDesign,
   decideEvent,
   decideList,
   decideRule,
@@ -16,9 +19,11 @@ import {
   importReport,
   matchReport,
   proposeChange,
+  proposeDesign,
   proposeRule,
   removePicture,
   requestSession,
+  retryCertificate,
   retryZoomTask,
   reviewRows,
   saveEvent,
@@ -29,7 +34,9 @@ import {
   setPracticeAnswer,
   setSession,
   submitEvent,
+  withdrawCertificateChange,
   withdrawChange,
+  withdrawDesign,
   withdrawEvent,
   withdrawException,
   withdrawList,
@@ -44,6 +51,8 @@ const attendance = '/staff/education/attendance';
 const zoom = '/staff/education/zoom';
 const results = '/staff/education/results';
 const rules = '/staff/education/rules';
+const designs = '/staff/education/designs';
+const certificates = '/staff/education/certificates';
 const approvals = '/staff/events';
 const attendanceApprovals = '/staff/attendance';
 
@@ -158,5 +167,35 @@ export async function decideRuleAction(_: FormState, form: FormData) {
   return run(attendanceApprovals, decideRule, form, 'Your decision has been recorded.');
 }
 export async function decideListAction(_: FormState, form: FormData) {
-  return run(attendanceApprovals, decideList, form, 'Your decision has been recorded.');
+  return run(attendanceApprovals, decideList, form, ({ issued }) =>
+    issued
+      ? `Your decision has been recorded. Certificates being made: ${issued}.`
+      : 'Your decision has been recorded.',
+  );
+}
+export async function proposeDesignAction(_: FormState, form: FormData) {
+  return run(designs, proposeDesign, form, 'Sent for approval.');
+}
+export async function withdrawDesignAction(_: FormState, form: FormData) {
+  return run(designs, withdrawDesign, form, 'Withdrawn.');
+}
+export async function decideDesignAction(_: FormState, form: FormData) {
+  return run(attendanceApprovals, decideDesign, form, 'Your decision has been recorded.');
+}
+export async function askCertificateChangeAction(_: FormState, form: FormData) {
+  return run(certificates, askChange, form, 'Sent for approval. Nothing has changed yet.');
+}
+export async function withdrawCertificateChangeAction(_: FormState, form: FormData) {
+  return run(certificates, withdrawCertificateChange, form, 'Taken back.');
+}
+export async function decideCertificateChangeAction(_: FormState, form: FormData) {
+  return run(
+    attendanceApprovals,
+    decideCertificateChange,
+    form,
+    'Your decision has been recorded.',
+  );
+}
+export async function retryCertificateAction(_: FormState, form: FormData) {
+  return run(certificates, retryCertificate, form, 'Trying again. Load the page in a minute.');
 }

@@ -10,7 +10,7 @@ import { getActiveRoles, holdersOf } from '@/platform/permissions/active-roles';
 import { recentlyConfirmed, type Actor } from '@/platform/permissions/policy';
 import type { Role } from '@/platform/permissions/roles';
 import { EventError } from './errors';
-import { authorise, parse, reason } from './shared';
+import { authorise, optional, parse, reason } from './shared';
 
 /** Closed: nobody can make a rule, or judge who qualifies. */
 export const eligibilityOpen = () => getEnv().ELIGIBILITY_MODE === 'open';
@@ -28,12 +28,22 @@ export const requestState = (id: AnyPgColumn | SQL) => sql<RequestState>`(
     else coalesce((select d.decision from approval_decision d where d.request_id = r.id), 'waiting') end
   from approval_request r where r.id = ${id})`;
 
-type About = readonly ['event' | 'attendance_rule', string];
+type About = readonly [
+  'event' | 'attendance_rule' | 'certificate_template' | 'certificate',
+  string,
+];
+/** Everything that the same approvers decide. */
+export const requestKinds = [
+  'attendance_rule',
+  'certificate_release',
+  'certificate_template',
+  'certificate_change',
+] as const;
 
 export async function openRequest(
   tx: Transaction,
   actor: Actor,
-  kind: 'attendance_rule' | 'certificate_release',
+  kind: (typeof requestKinds)[number],
   why: string,
 ): Promise<string> {
   const [request] = await tx
@@ -64,10 +74,7 @@ const decision = z.object({
   request: z.uuid(),
   decision: z.enum(['approved', 'returned']),
   reason,
-  away: z.preprocess(
-    (value) => (value === '' || value === undefined ? null : value),
-    reason.nullable(),
-  ),
+  away: optional(reason),
 });
 /** Checked before the transaction. */
 export function readDecision(actor: Actor, input: unknown) {

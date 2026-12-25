@@ -153,6 +153,19 @@ describe('parseEnv', () => {
       expect(() => parseEnv({ ...settings, ...open })).toThrow('D11');
   });
 
+  it('keeps certificates closed until ICF Nigeria has decided what they say', () => {
+    const eligible = { ATTENDANCE_MODE: 'open', ELIGIBILITY_MODE: 'open' };
+    expect(parseEnv(base).CERTIFICATES_MODE).toBe('closed');
+    expect(() => parseEnv({ ...base, CERTIFICATES_MODE: 'open' })).toThrow('ELIGIBILITY_MODE');
+    for (const mode of ['open', 'with_credit']) {
+      expect(parseEnv({ ...base, ...eligible, CERTIFICATES_MODE: mode }).CERTIFICATES_MODE).toBe(
+        mode,
+      );
+      for (const settings of [staging, production])
+        expect(() => parseEnv({ ...settings, CERTIFICATES_MODE: mode })).toThrow('D22');
+    }
+  });
+
   it('keeps events closed outside this computer until the rules are confirmed in writing', () => {
     expect(parseEnv(base).EVENTS_MODE).toBe('closed');
     expect(parseEnv({ ...base, EVENTS_MODE: 'open' }).EVENTS_MODE).toBe('open');

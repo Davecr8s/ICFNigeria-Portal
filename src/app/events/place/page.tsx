@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
-import { openGuestPlace } from '@/modules/education';
+import { listGuestCertificates, openGuestPlace } from '@/modules/education';
 import { getDatabase } from '@/platform/database/client';
 import { Card } from '@/ui/card';
 import { PageState } from '@/ui/page-state';
 import { Chip } from '@/ui/status';
+import { CertificateCard } from '../../certificate-card';
 import { EventDetails, Joining } from '../../event-parts';
 import { PageShell } from '../../page-shell';
+import { CertificateButton } from './certificate-button';
 import { PlaceForm } from './place-form';
 
 // The address holds a private link, so it must not travel to other sites or into a search engine.
@@ -24,6 +26,7 @@ export default async function PlacePage({
   await connection();
   const token = (await searchParams)?.token;
   const place = await openGuestPlace(getDatabase(), token);
+  const certificates = place ? await listGuestCertificates(getDatabase(), token) : [];
   const stopped = place && ['cancelled', 'ended'].includes(place.event.state);
   const mayCancel = place?.event.state === 'open' || place?.event.state === 'full';
   return (
@@ -76,6 +79,16 @@ export default async function PlacePage({
               <Card title="How to join">
                 <Joining joining={place.joining} />
               </Card>
+            )}
+            {certificates.length > 0 && (
+              <section aria-label="Your certificate" className="grid gap-4">
+                <h2 className="text-heading">Your certificate</h2>
+                {certificates.map((one) => (
+                  <CertificateCard key={one.id} certificate={one}>
+                    {one.canOpen && <CertificateButton token={token} number={one.number} />}
+                  </CertificateCard>
+                ))}
+              </section>
             )}
             <EventDetails event={place.event} />
             {place.step === 'registered' && mayCancel && (

@@ -12,21 +12,27 @@ import {
   resultTones,
   setAsideNames,
 } from '@/app/event-words';
+import { UploadForm } from '@/app/files/upload-form';
 import { formatTime, timeRange } from '@/app/format';
 import { accessTo, labelOf } from '@/app/routes';
 import {
   attendanceOpen,
+  certificatesOpen,
+  creditOpen,
   eligibilityOpen,
   getEligibility,
   getMatching,
+  listDesigns,
+  listOwnFiles,
   listRules,
   type Eligibility,
   type RowGroup,
 } from '@/modules/education';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
+import { decide } from '@/platform/permissions/policy';
 import { Card } from '@/ui/card';
-import { SelectField } from '@/ui/field';
+import { Field, SelectField, TextAreaField } from '@/ui/field';
 import { PageState } from '@/ui/page-state';
 import type { SearchParams } from '@/ui/queue-state';
 import { Alert, Chip } from '@/ui/status';
@@ -40,7 +46,7 @@ import {
   withdrawExceptionAction,
   withdrawListAction,
 } from '../events/actions';
-import { EligibilityClosed, Reason } from '../events/parts';
+import { CertificatesClosed, EligibilityClosed, Reason } from '../events/parts';
 
 const path = '/staff/education/results';
 export const metadata: Metadata = { title: labelOf(path) };
@@ -78,6 +84,7 @@ export default async function ResultsPage({
   const excepting = people.find((one) => one.id === person && one.result === 'too_short');
   const here = `${path}?event=${event.id}`;
   const hidden = <input type="hidden" name="event" value={event.id} />;
+  const mayCredit = creditOpen() && decide(actor, 'certificate:credit') === 'allowed';
   const listed = people.filter((one) => ['eligible', 'exception'].includes(one.result)).length;
   return (
     <>
@@ -296,9 +303,24 @@ export default async function ResultsPage({
 
       <h2 className="text-heading">3. Approval</h2>
       {rule && found.report && !found.live && eligibilityOpen() && (
-        <Send event={event} openRows={found.openRows} listed={listed} seen={found.seen} />
+        <Send
+          event={event}
+          openRows={found.openRows}
+          listed={listed}
+          seen={found.seen}
+          designs={certificatesOpen() ? await listDesigns(db, actor) : null}
+          proofs={mayCredit ? await listOwnFiles(db, actor, 'credit_evidence') : null}
+        />
       )}
+      <CertificatesClosed />
       <Lists lists={lists} />
+      {lists.some((list) => list.state === 'approved') && (
+        <p>
+          <Link href={`/staff/education/certificates?event=${event.id}`} className={link}>
+            Certificates of this event
+          </Link>
+        </p>
+      )}
     </>
   );
 }
@@ -410,12 +432,19 @@ function Send({
   openRows,
   listed,
   seen,
+  designs,
+  proofs,
 }: {
   event: Eligibility['event'];
   openRows: number;
   listed: number;
   seen: string;
+  /** Null while certificates are closed. */
+  designs: Awaited<ReturnType<typeof listDesigns>> | null;
+  /** Null for whoever may not enter credit. */
+  proofs: Awaited<ReturnType<typeof listOwnFiles>> | null;
 }) {
+  const ready = proofs?.filter((file) => file.status === 'clean') ?? [];
   const problem = openRows
     ? eventProblems.rows_open
     : event.endsAt > new Date()
@@ -427,20 +456,91 @@ function Send({
     <Card title="Send the list for approval">
       {problem ? (
         <p>{problem}</p>
+      ) : designs?.length === 0 ? (
+        <p>
+          There is no approved certificate design.{' '}
+          <Link href="/staff/education/designs" className={link}>
+            Ask for one
+          </Link>
+        </p>
       ) : (
-        <ActionForm action={sendListAction} submit="Send for approval">
-          <input type="hidden" name="event" value={event.id} />
-          <input type="hidden" name="seen" value={seen} />
-          <p>
-            People who qualify or have an exception: {listed}. The approver sees everyone, with
-            their times. An approval makes no certificate yet.
-          </p>
-          <Reason hint="What the approver should know." />
-        </ActionForm>
+        <div className="grid gap-6">
+          <ActionForm action={sendListAction} submit="Send for approval">
+            <input type="hidden" name="event" value={event.id} />
+            <input type="hidden" name="seen" value={seen} />
+            <p>
+              People who qualify or have an exception: {listed}. The approver sees everyone, with
+              their times.{' '}
+              {designs
+                ? 'An approval issues their certificates at once.'
+                : 'An approval makes no certificate while certificates are closed.'}
+            </p>
+            {designs && (
+              <SelectField label="Certificate design" name="design" defaultValue="" required>
+                <option value="" disabled>
+                  Choose
+                </option>
+                {designs.map((design) => (
+                  <option key={design.id} value={design.id}>
+                    {design.name}, version {design.version}
+                  </option>
+                ))}
+              </SelectField>
+            )}
+            {designs && proofs && <Credit proofs={ready} />}
+            <Reason hint="What the approver should know." />
+          </ActionForm>
+          {designs && proofs && (
+            <details>
+              <summary className="text-indigo min-h-11 cursor-pointer py-2 font-semibold underline">
+                Add a proof for credit
+              </summary>
+              <p className="mb-4">Checked and ready: {ready.length}.</p>
+              <UploadForm kind="credit_evidence" submit="Send the proof" />
+            </details>
+          )}
+        </div>
       )}
     </Card>
   );
 }
+
+/** Everything empty means that the certificates say nothing about credit. */
+const Credit = ({ proofs }: { proofs: Awaited<ReturnType<typeof listOwnFiles>> }) => (
+  <details>
+    <summary className="text-indigo min-h-11 cursor-pointer py-2 font-semibold underline">
+      Credit, only if someone authorised it
+    </summary>
+    <div className="grid gap-4">
+      <p>
+        Fill in all four, or none. Left empty, the certificates say nothing about credit. The
+        approver sees this apart from the list.
+      </p>
+      <Field label="Type of credit" name="creditType" maxLength={80} autoComplete="off" />
+      <TextAreaField
+        label="Exact words to print"
+        hint="As they were authorised."
+        name="creditWording"
+        maxLength={300}
+        rows={2}
+      />
+      <TextAreaField
+        label="Who authorised it, and when"
+        name="creditAuthority"
+        maxLength={300}
+        rows={2}
+      />
+      <SelectField label="Proof" hint="Add it below first." name="creditEvidence" defaultValue="">
+        <option value="">None</option>
+        {proofs.map((file) => (
+          <option key={file.id} value={file.id}>
+            {file.name}, added {formatTime(file.at)}
+          </option>
+        ))}
+      </SelectField>
+    </div>
+  </details>
+);
 
 const Lists = ({ lists }: { lists: Eligibility['lists'] }) => (
   <Table

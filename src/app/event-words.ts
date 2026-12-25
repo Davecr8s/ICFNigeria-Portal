@@ -2,6 +2,7 @@ import type {
   EventProblem,
   EventState,
   MatchProblem,
+  OwnCertificate,
   PracticeAnswer,
   PublicEvent,
   RequestState,
@@ -62,6 +63,12 @@ export const eventProblems: Record<EventProblem, string> = {
   rows_open: 'Some rows still wait for an answer. Settle them first.',
   not_over: 'The event is not over yet.',
   nobody: 'Nobody qualifies, so there is nothing to send.',
+  certificates_closed: 'Certificates are closed.',
+  credit_closed: 'Certificates cannot name credit at the moment.',
+  no_design: 'Choose an approved certificate design.',
+  letters:
+    'This has a letter that the certificate cannot print. Use letters as in English, Yoruba, Igbo, Hausa or another European language.',
+  own_certificate: 'This is your own certificate, so a colleague must do it.',
 };
 
 export const eventStateNames: Record<EventState, string> = {
@@ -163,6 +170,23 @@ export const resultTones: Record<Result, Tone> = {
   too_short: 'neutral',
   exception: 'info',
   absent: 'neutral',
+};
+export const certificateErrors: Record<string, string> = {
+  letters: 'The name has a letter that cannot be printed. Correct the name.',
+  not_made: 'It could not be made after three tries. Try again, or ask IT.',
+};
+export const changeNames = { correct: 'Correction', withdraw: 'Withdrawal' } as const;
+export const ownCertificateNames: Record<OwnCertificate['state'], string> = {
+  valid: 'Valid',
+  waiting: 'Being made',
+  replaced: 'Replaced',
+  withdrawn: 'Withdrawn',
+};
+export const ownCertificateTones: Record<OwnCertificate['state'], Tone> = {
+  valid: 'success',
+  waiting: 'info',
+  replaced: 'neutral',
+  withdrawn: 'danger',
 };
 export const requestNames: Record<RequestState, string> = {
   waiting: 'Waiting for approval',

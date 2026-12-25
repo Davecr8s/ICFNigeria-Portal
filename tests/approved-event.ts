@@ -11,6 +11,7 @@ export async function approvedEvent(
   drafterId: string,
   approverId: string,
   startsAt = eventStart,
+  guestsAllowed = false,
 ): Promise<string> {
   return db.transaction(async (tx) => {
     const [row] = await tx
@@ -22,7 +23,8 @@ export async function approvedEvent(
         startsAt,
         endsAt: new Date(startsAt.getTime() + 90 * 60_000),
         timeZone: 'Africa/Lagos',
-        visibility: 'members',
+        visibility: guestsAllowed ? 'public' : 'members',
+        guestsAllowed,
         capacity: 50,
         createdBy: drafterId,
       })

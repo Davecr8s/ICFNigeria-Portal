@@ -8,13 +8,17 @@ import {
   attendanceRule,
   certificateBatch,
   certificateBatchItem,
+  certificateTemplate,
   eligibilityDecision,
   eligibilityException,
   event,
   registration,
 } from '@/platform/database/schema';
-import type { Actor } from '@/platform/permissions/policy';
+import { decide, type Actor } from '@/platform/permissions/policy';
 import { countSeconds, judge, type Result } from './attendance-count';
+import { isPrintable } from './certificate-document';
+import { issueList } from './certificates';
+import { listDesigns, requireOwnFile } from './designs';
 import { EventError } from './errors';
 import { currentImport, entriesOf, isOpen, placesOf, requireNoList } from './matching';
 import {
@@ -22,12 +26,24 @@ import {
   readDecision,
   recordDecision,
   requestDetails,
+  requestKinds,
   requestState,
   requireEligibility,
   tellApprovers,
   withdrawRequest,
 } from './qualify-approval';
-import { audit, authorise, lockEvent, parse, reason, type EventRow } from './shared';
+import {
+  audit,
+  authorise,
+  certificatesOpen,
+  creditOpen,
+  lockEvent,
+  optional,
+  parse,
+  reason,
+  requireCertificates,
+  type EventRow,
+} from './shared';
 
 const minutesOf = (seconds: number) => Math.floor(seconds / 60);
 /** The reason that is kept with a decision, in words that name nobody. */
@@ -216,11 +232,48 @@ const outcomes = {
   absent: 'not_eligible',
 } as const;
 
-/** Records where everyone stands and sends it for approval. Nothing is issued here or by the approval. */
+const words = (min: number, max: number) => optional(z.string().trim().min(min).max(max));
+const list = z.object({
+  event: z.uuid(),
+  seen: z.string(),
+  reason,
+  design: optional(z.uuid()),
+  creditType: words(3, 80),
+  creditWording: words(10, 300),
+  creditAuthority: words(5, 300),
+  creditEvidence: optional(z.uuid()),
+});
+
+/** The design, and credit only as someone with authority worded it. Without all four parts there is no credit. */
+async function readContent(tx: Transaction, actor: Actor, data: z.output<typeof list>) {
+  const { creditType, creditWording, creditAuthority, creditEvidence } = data;
+  const parts = [creditType, creditWording, creditAuthority, creditEvidence];
+  const given = parts.filter((part) => part !== null).length;
+  if (data.design) requireCertificates();
+  else if (certificatesOpen()) throw new EventError('no_design');
+  if (data.design && !(await listDesigns(tx, actor)).some((one) => one.id === data.design))
+    throw new EventError('no_design');
+  if (given) {
+    if (!creditOpen()) throw new EventError('credit_closed');
+    if (decide(actor, 'certificate:credit') !== 'allowed') throw new EventError('not_allowed');
+    if (given < parts.length || !data.design) throw new EventError('invalid_input');
+    if (!(await isPrintable(creditType!, creditWording!))) throw new EventError('letters');
+    await requireOwnFile(tx, actor, creditEvidence!, 'credit_evidence');
+  }
+  return {
+    templateId: data.design,
+    creditType,
+    creditWording,
+    creditAuthority,
+    creditEvidenceId: creditEvidence,
+  };
+}
+
+/** Records where everyone stands and sends it for approval. Nothing is issued here. */
 export async function sendList(db: Database, actor: Actor, input: unknown) {
   authorise(actor, 'eligibility:prepare');
   requireEligibility();
-  const data = parse(z.object({ event: z.uuid(), seen: z.string(), reason }), input);
+  const data = parse(list, input);
   return db.transaction(async (tx) => {
     const row = await lockEvent(tx, data.event);
     if (row.endsAt > new Date()) throw new EventError('not_over');
@@ -232,6 +285,7 @@ export async function sendList(db: Database, actor: Actor, input: unknown) {
     if (seen !== data.seen) throw new EventError('changed');
     const listed = people.filter((one) => one.result === 'eligible' || one.result === 'exception');
     if (!listed.length) throw new EventError('nobody');
+    const content = await readContent(tx, actor, data);
     const request = await openRequest(tx, actor, 'certificate_release', data.reason);
     const [batch] = await tx
       .insert(certificateBatch)
@@ -239,6 +293,7 @@ export async function sendList(db: Database, actor: Actor, input: unknown) {
         eventId: row.id,
         importId: report.id,
         ruleId: rule.id,
+        ...content,
         approvalRequestId: request,
       })
       .returning({ id: certificateBatch.id });
@@ -277,6 +332,8 @@ export async function sendList(db: Database, actor: Actor, input: unknown) {
         list: batch!.id,
         report: report.id,
         rule: rule.id,
+        design: content.templateId,
+        hasCredit: content.creditType !== null,
         people: people.length,
         listed: listed.length,
         exceptions: listed.filter((one) => one.result === 'exception').length,
@@ -320,7 +377,7 @@ async function involvedIn(db: Executor, batch: typeof certificateBatch.$inferSel
   );
 }
 
-/** The whole list is approved or returned. An approval is needed for certificates, but makes none. */
+/** The whole list is approved or returned. An approval issues its certificates in the same step. */
 export async function decideList(db: Database, actor: Actor, input: unknown) {
   const data = readDecision(actor, input);
   return db.transaction(async (tx) => {
@@ -336,7 +393,8 @@ export async function decideList(db: Database, actor: Actor, input: unknown) {
       reason: words,
       metadata: { list: batch.id, ...metadata },
     });
-    return data.decision;
+    const issued = data.decision === 'approved' ? await issueList(tx, actor, batch.id) : 0;
+    return { decision: data.decision, issued };
   });
 }
 
@@ -350,10 +408,12 @@ export async function listWaitingLists(db: Database, actor: Actor) {
       startsAt: event.startsAt,
       endsAt: event.endsAt,
       rule: attendanceRule,
+      design: certificateTemplate,
     })
     .from(certificateBatch)
     .innerJoin(event, eq(event.id, certificateBatch.eventId))
     .innerJoin(attendanceRule, eq(attendanceRule.id, certificateBatch.ruleId))
+    .leftJoin(certificateTemplate, eq(certificateTemplate.id, certificateBatch.templateId))
     .where(eq(requestState(certificateBatch.approvalRequestId), 'waiting'))
     .orderBy(asc(certificateBatch.createdAt));
   if (!batches.length) return [];
@@ -377,7 +437,7 @@ export async function listWaitingLists(db: Database, actor: Actor) {
     )
     .orderBy(asc(registration.fullName));
   return Promise.all(
-    batches.map(async ({ batch, rule, ...about }) => {
+    batches.map(async ({ batch, rule, design, ...about }) => {
       const request = await requestDetails(db, batch.approvalRequestId);
       return {
         ...about,
@@ -390,6 +450,15 @@ export async function listWaitingLists(db: Database, actor: Actor) {
           scheduledOnly: rule.scheduledOnly,
         },
         request,
+        design: design && { name: design.name, version: design.version },
+        credit: batch.creditType
+          ? {
+              type: batch.creditType,
+              wording: batch.creditWording!,
+              authority: batch.creditAuthority!,
+              evidenceId: batch.creditEvidenceId!,
+            }
+          : null,
         people: people.filter((one) => one.batchId === batch.id),
         involved: request.byId === actor.userId || (await involvedIn(db, batch)).has(actor.userId),
       };
@@ -403,7 +472,10 @@ export async function countWaitingApprovals(db: Database, actor: Actor): Promise
   const [row] = (
     await db.execute<{ waiting: number }>(sql`
       select count(*)::int waiting from approval_request r
-      where r.kind in ('attendance_rule', 'certificate_release') and r.withdrawn_at is null
+      where r.kind in (${sql.join(
+        requestKinds.map((kind) => sql`${kind}`),
+        sql`, `,
+      )}) and r.withdrawn_at is null
         and not exists (select 1 from approval_decision d where d.request_id = r.id)`)
   ).rows;
   return row!.waiting;

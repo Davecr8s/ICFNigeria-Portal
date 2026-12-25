@@ -34,6 +34,35 @@ export {
   type Eligibility,
   type WaitingList,
 } from './eligibility';
+export {
+  decideDesign,
+  listAllDesigns,
+  listDesigns,
+  listOwnFiles,
+  listWaitingDesigns,
+  proposeDesign,
+  withdrawDesign,
+  type DesignRow,
+} from './designs';
+export {
+  askChange,
+  canRetry,
+  countFailedCertificates,
+  createCertificateMaker,
+  decideCertificateChange,
+  drawSample,
+  getCertificate,
+  listCertificates,
+  listGuestCertificates,
+  listOwnCertificates,
+  listWaitingChanges,
+  readGuestCertificate,
+  retryCertificate,
+  withdrawCertificateChange,
+  type CertificateRow,
+  type ChangeRow,
+  type OwnCertificate,
+} from './certificates';
 export { templateHeadings, timeZones, type RowProblem } from './attendance-rows';
 export { createZoom, zoomReady, type PracticeAnswer } from './zoom';
 export {
@@ -82,4 +111,11 @@ export {
   registerMember,
   type PublicEvent,
 } from './places';
-export { attendanceOpen, eventsOpen, mostPlaces, toLagosInput } from './shared';
+export {
+  attendanceOpen,
+  certificatesOpen,
+  creditOpen,
+  eventsOpen,
+  mostPlaces,
+  toLagosInput,
+} from './shared';

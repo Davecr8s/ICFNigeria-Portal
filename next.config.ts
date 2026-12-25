@@ -3,6 +3,8 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // It reads its own files from its folder.
+  serverExternalPackages: ['pdfkit'],
   // AGENTS.md is maintained by hand. By default `next dev` writes its own instructions into it.
   agentRules: false,
   experimental: { agentUpgrade: false },

@@ -1,7 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { accessTo, labelOf } from '@/app/routes';
-import { eventsOpen, listMemberEvents } from '@/modules/education';
+import {
+  certificatesOpen,
+  eventsOpen,
+  listMemberEvents,
+  listOwnCertificates,
+} from '@/modules/education';
 import {
   chapterStatusNames,
   getOwnProfile,
@@ -29,10 +34,11 @@ export default async function MemberPage() {
   const invoices = (await listOwnInvoices(db, actor)) ?? [];
   const receipts = (await listOwnReceipts(db, actor)).length;
   const renewal = await getOwnRenewal(db, actor);
-  const events =
-    eventsOpen() && (await getStanding(db, actor.userId)) === 'current'
-      ? await listMemberEvents(db, actor)
-      : null;
+  const isCurrent = (await getStanding(db, actor.userId)) === 'current';
+  const events = eventsOpen() && isCurrent ? await listMemberEvents(db, actor) : null;
+  const certificates = isCurrent
+    ? (await listOwnCertificates(db, actor)).filter((one) => one.state === 'valid').length
+    : 0;
   const booked = events?.some((event) => event.hasPlace && event.state !== 'cancelled');
   const unpaid = invoices.filter(
     ({ billing }) => billing === 'due' || billing === 'part_paid',
@@ -40,7 +46,8 @@ export default async function MemberPage() {
   const closed = [
     ...(renewal.step === 'closed' ? ['Renewals'] : []),
     ...(paymentsOpen() ? [] : ['Payments']),
-    eventsOpen() ? 'Certificates' : 'Events',
+    ...(eventsOpen() ? [] : ['Events']),
+    ...(certificatesOpen() ? [] : ['Certificates']),
   ];
   return (
     <>
@@ -102,6 +109,22 @@ export default async function MemberPage() {
           </p>
         </Card>
       )}
+      {certificates > 0 && (
+        <Card
+          title={labelOf('/member/certificates')}
+          action={
+            <Link href="/member/certificates" className={buttonClass('secondary')}>
+              See your certificates
+            </Link>
+          }
+        >
+          <p>
+            {certificates === 1
+              ? 'You have one certificate.'
+              : `You have ${certificates} certificates.`}
+          </p>
+        </Card>
+      )}
       {invoices.length > 0 && (
         <Card
           title={labelOf('/member/billing')}
@@ -135,21 +158,23 @@ export default async function MemberPage() {
           </p>
         </Card>
       )}
-      <PageState
-        kind="notOpen"
-        title={`${closed
-          .join(', ')
-          .replace(/, (\w+)$/, ' and $1')
-          .toLowerCase()
-          .replace(/^./, (first) => first.toUpperCase())} are not open here yet`}
-        action={
-          <Link href="/member/profile" className={buttonClass('secondary')}>
-            View your profile
-          </Link>
-        }
-      >
-        Keep following ICF Nigeria&apos;s usual instructions for these.
-      </PageState>
+      {closed.length > 0 && (
+        <PageState
+          kind="notOpen"
+          title={`${closed
+            .join(', ')
+            .replace(/, (\w+)$/, ' and $1')
+            .toLowerCase()
+            .replace(/^./, (first) => first.toUpperCase())} are not open here yet`}
+          action={
+            <Link href="/member/profile" className={buttonClass('secondary')}>
+              View your profile
+            </Link>
+          }
+        >
+          Keep following ICF Nigeria&apos;s usual instructions for these.
+        </PageState>
+      )}
       <Card title="At a glance">
         <StatusList
           items={[

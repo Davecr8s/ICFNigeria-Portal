@@ -149,7 +149,7 @@ Tables in the `pgboss` schema belong to the job library and are not described he
 | `message.send`             | `notificationId`  | Send one message by email                                                      |
 | `file.check`, `file.erase` | `fileId`          | Check a quarantined file. Erase a removed one                                  |
 | `import.run`               | An ID             | Checks an import. Safe to repeat                                               |
-| `document.create`          | An ID             | Reserved. Refused until P21 and P29                                            |
+| `document.create`          | A certificate ID  | Makes its PDF (P29)                                                            |
 | `email.send`               | **P**, **S** text | Emails queued before P09. Finished by the worker, never added to. Remove later |
 
 Unsent jobs are kept for 14 days and finished ones for a day. After the last attempt a job moves to `<queue>.failed` and stays 90 days
@@ -1074,6 +1074,19 @@ A rule for certificates that events can share. Empty until ICF Nigeria decides (
 | `approval_request_id`      | The approval. Empty only for rules from before P28, which cannot be used |
 | `created_by`, `created_at` | Who and when                                                             |
 
+### `certificate_template`
+
+The words and signature of a certificate. It never changes: other words are a new version. A list takes it only once a second person approved it. Serves EDU-08.
+
+| Column                                                  | Meaning                                                                |
+| ------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `id`, `name`, `version`                                 | Key, and a name with its version                                       |
+| `title`, `lead`, `statement`                            | The title, and the words before and after the name. Never about credit |
+| `signatory_name`, `signatory_role`, `signature_file_id` | **P** Who signs, and a picture of the signature. May be empty          |
+| `show_minutes`                                          | Whether the minutes attended are printed                               |
+| `approval_request_id`                                   | The approval                                                           |
+| `created_by`, `created_at`                              | Who and when                                                           |
+
 ### `event_change`
 
 New details for a published event. Hidden until approved; then the event takes them over. One waits at a time. Serves EDU-01.
@@ -1205,6 +1218,9 @@ The reviewed list sent for approval. Append-only. While it waits or is approved,
 | ----------------------------------------------------- | -------------------------------------------------------------------- |
 | `id`, `event_id`, `approval_request_id`, `created_at` | Keys and time                                                        |
 | `import_id`, `rule_id`                                | The report and the rule that it was made with. Empty only before P28 |
+| `template_id`                                         | The design of its certificates. Empty for a list that makes none     |
+| `credit_type`, `credit_wording`                       | Credit exactly as authorised. Empty: certificates do not mention it  |
+| `credit_authority`, `credit_evidence_id`              | Who authorised it, and the proof. All four or none                   |
 
 ### `certificate_batch_item`
 
@@ -1214,16 +1230,31 @@ The reviewed list sent for approval. Append-only. While it waits or is approved,
 
 ### `certificate`
 
-One valid certificate per registration. Serves EDU-08, EDU-09.
+One valid certificate per registration. It says exactly what was approved: the database compares every part. Rows from before P29 have no design and no PDF. Serves EDU-08, EDU-09, EDU-11.
 
-| Column                                      | Meaning                                   |
-| ------------------------------------------- | ----------------------------------------- |
-| `id`, `number`                              | Key and unique number                     |
-| `registration_id`, `batch_item_id`          | Who, and the approved list                |
-| `recipient_name`                            | **P** Name printed                        |
-| `issued_at`, `file_id`                      | When, and the PDF once made               |
-| `replaces_certificate_id`                   | The revoked certificate this one replaces |
-| `revoked_at`, `revoked_by`, `revoke_reason` | When, who and why                         |
+| Column                                               | Meaning                                                                        |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `id`, `number`                                       | Key and unique number                                                          |
+| `registration_id`, `batch_item_id`                   | Who, and the approved list                                                     |
+| `recipient_name`                                     | **P** Name printed                                                             |
+| `template_id`, `event_title`, `starts_at`, `ends_at` | The design, and the event as printed                                           |
+| `minutes_attended`                                   | Only if the design prints it                                                   |
+| `credit_type`, `credit_wording`                      | Copied from the approved list. Empty without credit                            |
+| `status`, `attempts`, `last_error`                   | waiting, ready or failed; how often it was tried; a code without personal data |
+| `issued_at`, `file_id`                               | When, and the PDF once made                                                    |
+| `replaces_certificate_id`                            | The revoked certificate this one replaces                                      |
+| `revoked_at`, `revoked_by`, `revoke_reason`          | When, who and why. Only through an approved change                             |
+
+### `certificate_change`
+
+A correction or withdrawal that waits for a second person. Append-only. One waits at a time. Serves EDU-09.
+
+| Column                                        | Meaning                                                                  |
+| --------------------------------------------- | ------------------------------------------------------------------------ |
+| `id`, `certificate_id`, `approval_request_id` | Keys and the approval                                                    |
+| `kind`                                        | correct or withdraw                                                      |
+| `recipient_name`, `template_id`               | **P** The name and design of the new certificate. Empty for a withdrawal |
+| `created_by`, `created_at`                    | Who and when                                                             |
 
 ## Governance
 

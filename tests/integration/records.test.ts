@@ -180,7 +180,7 @@ describe('structure', () => {
         'approval_decision',
       ]),
     );
-    expect(fixed.length).toBe(50);
+    expect(fixed.length).toBe(52);
   });
 
   it('protects history from the owner role too', async () => {
@@ -759,9 +759,10 @@ describe('events and certificates', () => {
     select approval_request_id, ${person('membership-director')}, 'membership_director', 'approved', 'test' from event_change where ${waiting}`;
   const takeOver = `update event e set starts_at = c.starts_at, ends_at = c.ends_at from event_change c where c.event_id = e.id and c.status = 'waiting' and e.id = ${event('open event')}`;
   const settleChange = `update event_change set status = 'applied', settled_at = now() where ${waiting}`;
-  const listFor = (title: string, rule = 'e.attendance_rule_id') =>
-    `insert into certificate_batch (id, event_id, import_id, rule_id, approval_request_id)
-     select '${other}', e.id, i.id, ${rule}, '${id}' from event e join attendance_import i on i.event_id = e.id where e.id = ${event(title)}`;
+  const design = `(select id from certificate_template where name like 'SAMPLE%')`;
+  const listFor = (title: string, rule = 'e.attendance_rule_id', template = design) =>
+    `insert into certificate_batch (id, event_id, import_id, rule_id, template_id, approval_request_id)
+     select '${other}', e.id, i.id, ${rule}, ${template}, '${id}' from event e join attendance_import i on i.event_id = e.id where e.id = ${event(title)}`;
   const batch = listFor('finished event');
   // A second event with attendance, where no list was sent yet: three rows, and Visitor has a place.
   const attended = `with report as (
@@ -778,9 +779,34 @@ describe('events and certificates', () => {
   const giveRule = `update event set attendance_rule_id = '${other}', attendance_minimum_minutes = 30 where id = ${event('open event')}`;
   const list = (name: string) =>
     `insert into certificate_batch_item (batch_id, registration_id, decision_id) select '${other}', registration_id, id from eligibility_decision where registration_id = ${registration(name)}`;
-  const certify = (number: string) =>
-    `insert into certificate (number, registration_id, batch_item_id, recipient_name) select '${number}', registration_id, id, 'X' from certificate_batch_item where batch_id = '${other}'`;
-  const revoke = `update certificate set revoked_at = now(), revoked_by = ${person('education-director')}, revoke_reason = 'x' where registration_id = ${registration('Ada')}`;
+  /** Says what was approved, unless a column is given another value. */
+  const certify = (number: string, more: Record<string, string> = {}) => {
+    const values = {
+      number: `'${number}'`,
+      registration_id: 'r.id',
+      batch_item_id: 'i.id',
+      recipient_name: 'r.full_name',
+      template_id: 'b.template_id',
+      event_title: 'e.title',
+      starts_at: 'e.starts_at',
+      ends_at: 'e.ends_at',
+      ...more,
+    };
+    return `insert into certificate (${Object.keys(values).join(', ')}) select ${Object.values(values).join(', ')}
+      from certificate_batch_item i join certificate_batch b on b.id = i.batch_id join event e on e.id = b.event_id
+      join registration r on r.id = i.registration_id where b.id = '${other}'`;
+  };
+  const ofAda = `(select id from certificate where registration_id = ${registration('Ada')} and revoked_at is null)`;
+  const askEnd = `insert into certificate_change (certificate_id, kind, approval_request_id, created_by) values (${ofAda}, 'withdraw', '${third}', ${person('education-team')})`;
+  const askName = `insert into certificate_change (certificate_id, kind, recipient_name, template_id, approval_request_id, created_by) values (${ofAda}, 'correct', 'Ada T. Example', ${design}, '${third}', ${person('education-team')})`;
+  const end = `update certificate set revoked_at = now(), revoked_by = ${person('membership-director')}, revoke_reason = 'x' where id = ${ofAda}`;
+  const change = request(third, 'certificate_change');
+  const agreed = decide(third, 'membership-director');
+  const revoke = [change, askEnd, agreed, end];
+  /** The new certificate for the one that Ada just lost. */
+  const replace = (name: string, revoked = 'is not null') =>
+    `insert into certificate (number, registration_id, batch_item_id, recipient_name, template_id, event_title, starts_at, ends_at, replaces_certificate_id)
+     select 'T', registration_id, batch_item_id, '${name}', template_id, event_title, starts_at, ends_at, id from certificate where registration_id = ${registration('Ada')} and revoked_at ${revoked}`;
   const release = request(id, 'certificate_release');
   cases([
     ['publication with approval', 'accepted', visible, ask, attach, approved, publish],
@@ -1043,7 +1069,7 @@ describe('events and certificates', () => {
     [
       'a repeated certificate number',
       'certificate_number',
-      revoke,
+      ...revoke,
       release,
       batch,
       list('Ada'),
@@ -1053,17 +1079,112 @@ describe('events and certificates', () => {
     [
       'a new certificate after revocation',
       'accepted',
-      revoke,
+      ...revoke,
       release,
       batch,
       list('Ada'),
       approved,
       certify('T'),
     ],
+    ...(
+      [
+        ['another name', { recipient_name: `'Someone Else'` }],
+        ['credit that nobody approved', { credit_type: `'CCE'`, credit_wording: `'One hour'` }],
+        ['minutes that the design leaves out', { minutes_attended: '60' }],
+        ['another event title', { event_title: `'Something else'` }],
+      ] as const
+    ).map(([name, more]): [string, string, ...string[]] => [
+      `a certificate with ${name}`,
+      'exactly what was approved',
+      ...revoke,
+      release,
+      batch,
+      list('Ada'),
+      approved,
+      certify('T', more),
+    ]),
+    [
+      'a certificate for a list without a design',
+      'needs the design',
+      ...revoke,
+      release,
+      listFor('finished event', 'e.attendance_rule_id', 'null'),
+      list('Ada'),
+      approved,
+      certify('T', { template_id: design }),
+    ],
+    [
+      'a list with a design that nobody approved',
+      'approved certificate design',
+      request(third, 'certificate_template'),
+      `insert into certificate_template (name, version, title, lead, statement, show_minutes, approval_request_id, created_by) values ('T', 1, 'x', 'x', 'x', false, '${third}', ${person('education-team')})`,
+      release,
+      listFor(
+        'finished event',
+        'e.attendance_rule_id',
+        `(select id from certificate_template where name = 'T')`,
+      ),
+    ],
+    [
+      'credit without its authority',
+      'certificate_batch_credit',
+      release,
+      batch
+        .replace('template_id, approval', 'template_id, credit_type, approval')
+        .replace(`'SAMPLE%')`, `'SAMPLE%'), 'CCE'`),
+    ],
+    ['a certificate revoked without approval', 'only by an approved change', end],
+    [
+      'a certificate revoked before the approval',
+      'only by an approved change',
+      change,
+      askEnd,
+      end,
+    ],
+    ['a correction', 'accepted', change, askName, agreed, end, replace('Ada T. Example')],
+    [
+      'a correction with another name than approved',
+      'exactly what was approved',
+      change,
+      askName,
+      agreed,
+      end,
+      replace('Ada U. Example'),
+    ],
+    [
+      'a second replacement',
+      'certificate_',
+      change,
+      askName,
+      agreed,
+      end,
+      replace('Ada T. Example'),
+      replace('Ada T. Example').replace(`'T'`, `'U'`),
+    ],
+    ['a replacement after a withdrawal', 'approved correction', ...revoke, replace('Ada Example')],
+    [
+      'a second change while one waits',
+      'already waits',
+      change,
+      askEnd,
+      request(id, 'certificate_change'),
+      askEnd.replace(third, id),
+    ],
+    ['a changed design', 'permission denied', `update certificate_template set title = 'x'`],
+    [
+      'a certificate with another kind of file',
+      'needs a certificate file',
+      `update certificate set status = 'ready', file_id = (select id from stored_file where kind <> 'certificate' limit 1) where id = ${ofAda}`,
+    ],
+    [
+      'a certificate called ready without a file',
+      'certificate_document',
+      `update certificate set status = 'ready' where id = ${ofAda}`,
+    ],
     [
       'eligibility changed after listing',
       'decided again',
-      revoke,
+      ...revoke,
       release,
       batch,
       list('Ada'),

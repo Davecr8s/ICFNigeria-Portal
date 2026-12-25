@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { attendanceOpen, countZoomFailures } from '@/modules/education';
+import { attendanceOpen, countFailedCertificates, countZoomFailures } from '@/modules/education';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { decide } from '@/platform/permissions/policy';
 import { buttonClass } from '@/ui/button';
 import { Card } from '@/ui/card';
-import { PageState } from '@/ui/page-state';
 import { accessTo, labelOf } from '@/app/routes';
 
 export const metadata: Metadata = { title: labelOf('/staff/education') };
@@ -14,6 +13,7 @@ export const metadata: Metadata = { title: labelOf('/staff/education') };
 export default async function EducationWorkspacePage() {
   const actor = await requirePermission(...accessTo('/staff/education'));
   const failures = await countZoomFailures(getDatabase(), actor);
+  const unmade = await countFailedCertificates(getDatabase(), actor);
   return (
     <>
       <h1 className="text-title">{labelOf('/staff/education')}</h1>
@@ -65,9 +65,28 @@ export default async function EducationWorkspacePage() {
             : 'Nothing has failed. See what the connection can do.'}
         </p>
       </Card>
-      <PageState kind="notOpen" title="Certificates are not open yet">
-        Lists of people who qualify can be approved, but no certificate is made yet.
-      </PageState>
+      <Card
+        title={labelOf('/staff/education/certificates')}
+        action={
+          <Link href="/staff/education/certificates" className={buttonClass()}>
+            Open certificates
+          </Link>
+        }
+      >
+        <div className="grid justify-items-start gap-2">
+          <p>
+            {unmade
+              ? `Could not be made: ${unmade}. Someone needs to look.`
+              : 'See, correct or withdraw what was issued.'}
+          </p>
+          <Link
+            href="/staff/education/designs"
+            className="text-indigo inline-block py-1 font-semibold underline"
+          >
+            {labelOf('/staff/education/designs')}
+          </Link>
+        </div>
+      </Card>
       {decide(actor, 'measure:view') === 'allowed' && (
         <p>
           <Link href="/measures" className="text-indigo inline-block py-1 font-semibold underline">

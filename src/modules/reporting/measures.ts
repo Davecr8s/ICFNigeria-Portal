@@ -93,7 +93,7 @@ export const measures: readonly Measure[] = [
     label: 'Time to issue a certificate',
     means: 'Days from the event to the certificate.',
     owner: education,
-    missing: 'Events and certificates are not in the portal yet.',
+    missing: 'Certificates are only tried with invented data so far.',
   },
   {
     key: 'attendance',

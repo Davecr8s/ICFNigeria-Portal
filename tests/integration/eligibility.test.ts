@@ -66,7 +66,12 @@ let colleague: Actor;
 let director: Actor;
 let president: Actor;
 let rule: string;
-const open = { ATTENDANCE_MODE: 'open', ELIGIBILITY_MODE: 'open', ZOOM_MODE: 'disabled' } as const;
+const open = {
+  ATTENDANCE_MODE: 'open',
+  ELIGIBILITY_MODE: 'open',
+  CERTIFICATES_MODE: 'closed',
+  ZOOM_MODE: 'disabled',
+} as const;
 beforeAll(async () => {
   settings.current = open;
   folder = await mkdtemp(path.join(tmpdir(), 'icf-eligibility-'));
@@ -268,7 +273,7 @@ describe('a realistic webinar', () => {
       Halima: ['not_eligible', 'Attended 40 min 0 s of the 45 min needed.'],
       Kemi: ['eligible', 'Attended 60 min 0 s of the 45 min needed.'],
     });
-    expect(await decide(id)).toBe('approved');
+    expect(await decide(id)).toEqual({ decision: 'approved', issued: 0 });
     const listed = await db
       .select({ name: registration.fullName })
       .from(certificateBatchItem)
@@ -281,7 +286,7 @@ describe('a realistic webinar', () => {
       'Gozi',
       'Kemi',
     ]);
-    // An approval issues nothing.
+    // Without a design, an approval issues nothing.
     expect(
       await db
         .select()
@@ -495,7 +500,10 @@ describe('a list', () => {
     ).toBe('not_open');
 
     await send(id);
-    expect(await decide(id, director, { decision: 'returned' })).toBe('returned');
+    expect(await decide(id, director, { decision: 'returned' })).toEqual({
+      decision: 'returned',
+      issued: 0,
+    });
     // A corrected report takes over, and what was judged by the first one stays readable.
     await add(id, file, why);
     expect((await results(id)).Ada).toMatchObject({ result: 'too_short', seconds: 600 });
@@ -557,7 +565,7 @@ describe('a list', () => {
     // Someone in both roles who added the report cannot approve it either.
     const both = { ...director, userId: team.userId };
     expect(await refusal(decide(id, both))).toBe('own_request');
-    expect(await decide(id)).toBe('approved');
+    expect(await decide(id)).toEqual({ decision: 'approved', issued: 0 });
   });
 
   it('is decided once when two people decide at the same moment', async () => {

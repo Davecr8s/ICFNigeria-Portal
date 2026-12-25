@@ -16,7 +16,7 @@ export const queues = {
   'membership.update': z.object({ memberId: id }),
   /** Makes Zoom agree with the portal for one session or registration. */
   'zoom.sync': z.object({ syncId: id }),
-  /** Reserved, so that it follows the same rules. Opened by the steps that build it (P21, P29). */
+  /** Makes the PDF of one certificate. */
   'document.create': z.object({ documentId: id }),
   /** Emails queued before P09. The worker finishes them; nothing new is added. Remove after release 1A. */
   'email.send': z.object({
@@ -32,7 +32,7 @@ export type JobData<Q extends QueueName> = z.infer<(typeof queues)[Q]>;
 export const queueNames = Object.keys(queues) as QueueName[];
 export const failedQueue = (name: QueueName) => `${name}.failed`;
 
-const notOpen: ReadonlySet<QueueName> = new Set<QueueName>(['document.create', 'email.send']);
+const notOpen: ReadonlySet<QueueName> = new Set<QueueName>(['email.send']);
 export const acceptsJobs = (name: QueueName) => !notOpen.has(name);
 
 const day = 24 * 60 * 60;

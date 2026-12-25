@@ -75,6 +75,8 @@ describe('adding a file', () => {
       event_image: ['education_director', 'education_team'],
       payout_report: ['finance_director'],
       attendance_report: ['education_director', 'education_team'],
+      certificate_signature: ['education_director', 'education_team'],
+      credit_evidence: ['education_director'],
     };
     for (const kind of fileKinds)
       for (const role of roles) {
@@ -322,7 +324,7 @@ describe('opening a file', () => {
     [
       'a certificate',
       'certificate',
-      `update certificate set file_id = '$file' where id = (select c.id from certificate c join registration r on r.id = c.registration_id where r.member_id = ${ada} and c.file_id is null and c.revoked_at is null limit 1)`,
+      `update certificate set file_id = '$file', status = 'ready' where id = (select c.id from certificate c join registration r on r.id = c.registration_id where r.member_id = ${ada} and c.file_id is null and c.revoked_at is null limit 1)`,
       ['member', 'education_director', 'education_team'],
     ],
   ];

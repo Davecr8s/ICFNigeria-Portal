@@ -12,7 +12,7 @@ import {
   renewIfReady,
   renewWaiting,
 } from '@/modules/identity';
-import { createZoom, createZoomSync, zoomReady } from '@/modules/education';
+import { createCertificateMaker, createZoom, createZoomSync, zoomReady } from '@/modules/education';
 import { createImportRun } from '@/modules/membership';
 import { queueReminders, reminderStillNeeded } from '@/modules/notifications';
 import { getEnv } from '@/platform/config/env';
@@ -79,6 +79,11 @@ await runQueue(boss, 'membership.update', async ({ memberId }) => {
   // Someone who is not pending may have paid renewal dues.
   return outcome === 'not_pending' ? renewIfReady(db, memberId) : outcome;
 });
+await runQueue(
+  boss,
+  'document.create',
+  storageReady(env) ? createCertificateMaker(db, createStorage(env)) : notConfigured,
+);
 await runQueue(boss, 'zoom.sync', ready.zoom ? createZoomSync(db, createZoom(env)) : notConfigured);
 // Emails queued by the version before P09.
 await runQueue(boss, 'email.send', async ({ to, subject, text }, jobId) => {

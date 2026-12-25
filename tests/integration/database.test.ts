@@ -135,10 +135,7 @@ describe('job queue', () => {
     expect(await enqueue(db, 'file.erase', job, key)).toBe(false);
   });
 
-  it('keeps documents closed, and adds nothing to the old email queue', async () => {
-    await expect(enqueue(db, 'document.create', { documentId: randomUUID() })).rejects.toThrow(
-      'not open',
-    );
+  it('adds nothing to the old email queue', async () => {
     const old = { to: 'a@example.test', subject: 'Hello', text: 'Hi' };
     await expect(enqueue(db, 'email.send', old)).rejects.toThrow('not open');
   });

@@ -1,7 +1,13 @@
 import { EventPicture, EventTime } from '@/app/event-parts';
 import { audienceNames, audienceOf, audienceWords } from '@/app/event-words';
 import { formatDate } from '@/app/format';
-import { eligibilityOpen, mostPlaces, toLagosInput, type EventView } from '@/modules/education';
+import {
+  certificatesOpen,
+  eligibilityOpen,
+  mostPlaces,
+  toLagosInput,
+  type EventView,
+} from '@/modules/education';
 import { Field, SelectField, TextAreaField } from '@/ui/field';
 import { Alert } from '@/ui/status';
 import { Fact } from '../../membership/members/request-card';
@@ -212,3 +218,21 @@ export const EligibilityClosed = () =>
       It opens once ICF Nigeria has decided how long someone must attend, and who approves (D11).
     </Alert>
   );
+
+export const CertificatesClosed = () =>
+  !certificatesOpen() && (
+    <Alert tone="info" title="Certificates are closed">
+      They open once ICF Nigeria has decided the wording, the signature and who approves (D11, D22).
+    </Alert>
+  );
+
+/** An ordinary link: the answer is a download that names an invented person. */
+export const Sample = ({ of, id, name }: { of: 'design' | 'list'; id: string; name: string }) => (
+  <a
+    href={`/api/certificate-sample?${of}=${id}`}
+    className="text-indigo inline-block py-1 font-semibold underline underline-offset-4"
+  >
+    Download a sample
+    <span className="sr-only"> of {name}</span>
+  </a>
+);

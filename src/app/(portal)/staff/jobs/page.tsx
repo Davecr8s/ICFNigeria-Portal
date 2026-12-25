@@ -22,7 +22,7 @@ const jobNames: Record<QueueName, string> = {
   'payment.notice': 'Check a payment notice',
   'zoom.sync': 'Bring Zoom up to date',
   'membership.update': 'Update a membership after a payment',
-  'document.create': 'Create a document (not open yet)',
+  'document.create': 'Make a certificate',
   'email.send': 'Email from the previous version',
 };
 const reasons: Record<string, string> = {
