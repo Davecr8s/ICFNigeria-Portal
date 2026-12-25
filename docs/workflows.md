@@ -53,16 +53,19 @@ flowchart TD
   J --> K
   I -->|Yes| K[Global status recorded with report date]
   K --> L[Tier proposed from approved rules, D02]
-  L --> M[Renewal invoice for the approved term, D03]
+  L --> M[Member confirms dues, or Finance issues. One invoice for the approved term, D03]
   M --> N[Reminders, rule D24]
   N --> O{Verified payment or approved exemption?}
   O -->|No, before the deadline| N
-  O -->|No, after the deadline| P[Lapsed under rule D03. ID and history kept]
+  O -->|Part paid or on hold| R[A person decides]
+  O -->|Nothing paid after the deadline| P[Lapsed under rule D03. ID and history kept]
   O -->|Yes| Q[Term renewed and reminders stopped]
 ```
 
 - Names and emails suggest a match; they never decide one.
 - Members without a Global ID stay in the same record if they gain one later.
+- The last part, from the dates to renewing, reminders and lapsing, was built in P16 as a draft and is closed outside development and test. See
+  [decision 18](decisions/0018-renewals.md). January 2027 uses the [interim runbook](runbooks/interim-renewals.md).
 
 ## 3. Payment to settlement
 

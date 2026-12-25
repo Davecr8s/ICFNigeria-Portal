@@ -8,14 +8,14 @@ MEM-06,"Optional Global ID, unique once verified; eligible members without one k
 MEM-07,"Import dated Global reports to a holding area; compare validity, ID and eligibility; never overwrite local records",Membership Director,1A,P12,UAT-MEM-07,Partial,tests/integration/imports.test.ts; tests/unit/imports.test.ts,Not run
 MEM-08,"Review queue for missing, unmatched, conflicting or duplicate identities; no merge on name or email alone",Membership Director,1A,"P12, P13",UAT-MEM-08,Partial,tests/integration/imports.test.ts; tests/e2e/imports.spec.ts; tests/unit/identity.test.ts; tests/integration/identity.test.ts; tests/e2e/identity.spec.ts,Not run
 MEM-09,"Separate Global status, Chapter status and billing status, with history",Membership Director,1A,"P07, P13",UAT-MEM-09,Partial,tests/integration/records.test.ts; tests/integration/imports.test.ts; tests/unit/identity.test.ts; tests/integration/identity.test.ts; tests/e2e/identity.spec.ts,Not run
-MEM-10,Correct tier and dues proposed from approved rules and verified evidence,Membership Director,1A,"P15, P16",UAT-MEM-10,Partial,tests/unit/invoicing.test.ts; tests/integration/invoicing.test.ts; tests/e2e/invoicing.spec.ts,Not run
-MEM-11,"Self-service renewal showing status, dues, balance and renewal date",Membership Director,1A,P16,UAT-MEM-11,Waiting,,Not run
-MEM-12,Renewal reminders that stop after payment or approved exemption,Membership Director,1A,P16,UAT-MEM-12,Waiting,,Not run
+MEM-10,Correct tier and dues proposed from approved rules and verified evidence,Membership Director,1A,"P15, P16",UAT-MEM-10,Partial,tests/unit/invoicing.test.ts; tests/integration/invoicing.test.ts; tests/e2e/invoicing.spec.ts; tests/integration/renewals.test.ts; tests/e2e/renewals.spec.ts,Not run
+MEM-11,"Self-service renewal showing status, dues, balance and renewal date",Membership Director,1A,P16,UAT-MEM-11,Partial,tests/integration/renewals.test.ts; tests/e2e/renewals.spec.ts,Not run
+MEM-12,Renewal reminders that stop after payment or approved exemption,Membership Director,1A,P16,UAT-MEM-12,Partial,tests/integration/renewals.test.ts; tests/e2e/renewals.spec.ts,Not run
 MEM-13,"Self-service edits to contact details, photo, biography, niche, LinkedIn and location",Membership Director,1A,P14,UAT-MEM-13,Partial,tests/unit/profile.test.ts; tests/integration/directory.test.ts; tests/e2e/directory.spec.ts,Not run
 MEM-14,"Changes to credentials, Global affiliation, eligibility or tier need Membership approval",Membership Director,1A,"P13, P14",UAT-MEM-14,Partial,tests/integration/identity.test.ts; tests/e2e/identity.spec.ts; tests/integration/directory.test.ts; tests/e2e/directory.spec.ts,Not run
 MEM-15,Member-only directory of approved professional details with contact privacy,Membership Director,1A,P14,UAT-MEM-15,Partial,tests/integration/directory.test.ts; tests/e2e/directory.spec.ts,Not run
 MEM-16,"Membership dashboard: outstanding dues, status, renewals, applications, growth",Membership Director,1A,P22,UAT-MEM-16,Ready,,Not run
-MEM-17,"Targeted export of unpaid members for follow-up, including WhatsApp checks",Membership Director,1A,"P16, P22",UAT-MEM-17,Waiting,,Not run
+MEM-17,"Targeted export of unpaid members for follow-up, including WhatsApp checks",Membership Director,1A,"P16, P22",UAT-MEM-17,Partial,tests/integration/renewals.test.ts; tests/e2e/renewals.spec.ts,Not run
 MEM-18,Progressive completion of incomplete legacy profiles,Membership Director,1A,"P14, P23",UAT-MEM-18,Partial,tests/unit/profile.test.ts; tests/integration/directory.test.ts; tests/e2e/directory.spec.ts,Not run
 MEM-19,Access to relevant member resources,Membership Director,1B,P33,UAT-MEM-19,Waiting,,Not run
 FIN-01,"Versioned, approved fee schedule",Finance Director,1A,P15,UAT-FIN-01,Partial,tests/unit/invoicing.test.ts; tests/integration/invoicing.test.ts; tests/e2e/invoicing.spec.ts,Not run
@@ -62,7 +62,7 @@ MIG-01,"Inventory sources, owners, completeness and lawful handling; begin with 
 MIG-02,Map and clean fields; keep existing references; never invent records or dues,Membership Director,1A,P23,UAT-MIG-02,Waiting,,Not run
 MIG-03,"Repeatable dry run with counts, rejects, totals by period, file version and merge log",Membership Director,1A,P23,UAT-MIG-03,Partial,tests/integration/imports.test.ts; tests/e2e/imports.spec.ts,Not run
 MIG-04,"Approved migration: backup, IDs, invitations, protected snapshot, final update and old system read-only",IT reviewer,1A,P38,UAT-MIG-04,Waiting,,Not run
-MIG-05,January continuity: current renewal channel plus an interim register with unique references,Membership Director,1A,P16,UAT-MIG-05,Waiting,,Not run
+MIG-05,January continuity: current renewal channel plus an interim register with unique references,Membership Director,1A,P16,UAT-MIG-05,Partial,docs/runbooks/interim-renewals.md,Not run
 MIG-06,Import the interim register at cutover; reconcile and mark receipts already issued,Finance Director,1A,"P24, P38",UAT-MIG-06,Ready,,Not run
 UX-01,"Responsive on phone and desktop, keyboard usable, readable contrast, clear errors",IT reviewer,1A,"P04, P35",UAT-UX-01,Partial,tests/e2e/pages.spec.ts; tests/e2e/design.spec.ts; tests/unit/design.test.ts,Not run
 UX-02,Usable on slow connections,IT reviewer,1A,P35,UAT-UX-02,Waiting,,Not run

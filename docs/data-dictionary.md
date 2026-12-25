@@ -179,7 +179,7 @@ One row per intended message, so none is sent twice. The job queue delivers it. 
 
 | Column                                   | Meaning                                                                                                       |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `id`, `dedupe_key`                       | Key, and a unique name for the message, such as one reminder for one invoice                                  |
+| `id`, `dedupe_key`                       | Key, and a unique name for the message, such as one reminder for one person and day                           |
 | `kind`, `target_type`, `target_id`       | What it is about                                                                                              |
 | `recipient_user_id`, `recipient_mailbox` | Who receives it: one person, or a shared mailbox such as `membership`. The address is looked up when sending  |
 | `status`, `created_at`, `settled_at`     | queued, sending, held (no email service), sent, failed or cancelled, with times. Sent and cancelled are final |
@@ -751,6 +751,35 @@ Proof that a pending member became active. Written once by the portal itself, ne
 | `invoice_id`, `settled_minor`, `currency` | The dues invoice, and the verified money applied to it at that moment   |
 | `term_id`, `activated_at`                 | The term that started, and when                                         |
 | `global_status_check_id`                  | The finding in force. Empty if the approved application is the evidence |
+
+### `renewal_cycle`
+
+The approved renewal dates of one membership year. Approved versions never change; one is approved for each year. Serves MEM-11, MEM-12.
+
+| Column                               | Meaning                                             |
+| ------------------------------------ | --------------------------------------------------- |
+| `id`, `renewal_year`, `version`      | Key, the membership year and its version            |
+| `fee_schedule_id`                    | The one approved fee version it uses                |
+| `opens_on`, `grace_ends_on`          | First day to renew, and the last day to pay         |
+| `remind_on`                          | Up to 12 reminder days between those two            |
+| `status`, `drafted_by`, `created_at` | draft, approved or retired, who started it and when |
+| `approval_request_id`, `approved_at` | The President's approval                            |
+
+### `membership_renewal`
+
+Proof that a renewal was settled and which period it opened. Written once by the portal itself, never changed. Serves MEM-11.
+
+| Column                                        | Meaning                                                       |
+| --------------------------------------------- | ------------------------------------------------------------- |
+| `id`, `member_id`, `invoice_id`               | Key, the member and the renewal invoice. One for each invoice |
+| `term_id`, `renewed_at`                       | The new period, and when it was added                         |
+| `from_status`                                 | active or lapsed, before the renewal                          |
+| `settled_minor`, `exempted_minor`, `currency` | Verified money and approved exemption applied at that moment  |
+
+### Renewal status
+
+`renewal_status` is a view, worked out when read. For each approved cycle and member it gives renewed, on_hold, not_started, due, part_paid or
+settled, whether a period covers today, and the invoice. Lists, reminders, lapsing and the database's checks all use it.
 
 ### Billing status
 

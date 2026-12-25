@@ -1,6 +1,7 @@
 export type FinanceProblem =
   | 'not_allowed'
   | 'closed'
+  | 'renewals_closed'
   | 'confirmation_needed'
   | 'invalid_input'
   | 'invalid_amount'

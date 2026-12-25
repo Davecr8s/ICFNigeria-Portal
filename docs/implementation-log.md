@@ -2,6 +2,45 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 25 December 2026: P16 renewals, reminders and lapsing
+
+**Done:** The Membership Director prepares the renewal dates of a year and the President approves them. A member reviews their details, confirms
+their dues, which issues one invoice, and sees what to pay. Finance can issue for people they tick. Unclear ICF Global evidence puts a member on
+hold. Settled dues add one new period and bring a lapsed member back under the same Chapter ID. Wholly unpaid members lapse after the approved last
+day. The Finance Director asks for an exemption and the President decides. Reminders go out on approved days and stop once dues are settled. The
+Membership Director downloads the unpaid list. See [decision 18](decisions/0018-renewals.md). Added migration `0012` and the setting
+`RENEWALS_MODE`, closed by default and refused when open in staging and production. The January runbook now covers cutover. No new package. No real
+fee or date was entered.
+
+**Verified on this computer (parts of UAT-MEM-10, 11, 12 and 17, developer checks only, invented data):** format, lint, type check, 371 unit
+tests (15 new), 414 database tests (31 new), 106 browser tests (2 new), build and dependency audit (0 vulnerabilities).
+Covered: a renewal year with a changed tier; a returning lapsed member; a part payment and its rest; an exemption alone and with a part payment;
+five confirmations and three renewals at once; two workers lapsing, reminding and issuing at once; a reminder settled before it is queued,
+while queued and just before sending, and its job retried; nothing issued by the worker or by opening a page; every kind of unclear evidence, with
+the lists and the prices agreeing; every role; another member's dues; self-approval; and attempts to go around the code in the database. An axe scan
+of eleven screens at 390, 768 and 1440 pixels found no violations. Screenshots are in `docs/evidence/p16`.
+
+**Upgrade from P15, rehearsed:** no existing record changed. Of P15's 383 database tests, 380 passed on the new tables. One counts protected
+tables, now 33 instead of 32, one lapses a paid-up member, which the new rule refuses on purpose, and one needs a setup step that the rehearsal
+leaves out. The local development database was then upgraded with every existing record unchanged.
+
+**Tests changed on purpose:** the role matrix, page list, protected table count and start-up settings include P16. The database test that lapsed a
+paid-up member now expects a refusal, and two directory tests end a period instead of lapsing someone. The photo test now waits until the
+photo is added before it reloads; the reload could cut off the upload. The sample data has a renewed member.
+
+**Not verified:** a real payment, since none can be taken; payments in the tests are invented records. Passing time was imitated by changing dates in
+the test database. A delivered email, any server, CI on GitHub, screen readers, a real phone, and browsers other than Chromium. Going back to P15
+was not rehearsed. MIG-05 is only instructions: nobody at ICF Nigeria has used or approved them. No acceptance test has been run.
+
+**Limits:** no online payment or receipt until P17 to P21, so MEM-11 is not complete. January runs on the interim register, and its import is P24.
+Someone who never confirms dues never lapses automatically. An exemption covers the whole balance and cannot be undone. A reminder
+already handed to the email provider cannot be stopped. People without an account get no reminder.
+
+**Decisions needed:** **D01 before 1 January 2027.** D03 for the dates, grace, lapsing and reactivation; D07 for part payment and exemptions; D24
+for reminder days, words and the fields of the unpaid list.
+
+**Suggested next step:** P17, starting an online payment. It needs D09.
+
 ## 25 December 2026: P15 fees, invoices and activation
 
 **Done:** Finance or Membership prepares a fee schedule and the President approves it. Approved versions never change. The Finance Director

@@ -8,7 +8,7 @@ export {
 } from './payment-gateway';
 export { FinanceError, type FinanceProblem } from './errors';
 export { formatMoney, parseAmount } from './money';
-export { invoicesOpen } from './shared';
+export { invoicesOpen, renewalsOpen } from './shared';
 export { chooseTier, type FeePurpose, type ScheduleProblem } from './fee-rules';
 export {
   addFee,
@@ -51,3 +51,30 @@ export {
   type OwnInvoice,
 } from './invoices';
 export { billingStatusOf, worstOf, type BillingStatus } from './billing';
+export {
+  decideCycle,
+  listCycles,
+  listRenewalFees,
+  openCycles,
+  saveCycle,
+  stopCycle,
+  submitCycle,
+  withdrawCycle,
+  type CycleState,
+  type CycleView,
+} from './cycles';
+export {
+  decideExemption,
+  listExemptions,
+  listWaitingExemptions,
+  requestExemption,
+  withdrawExemption,
+} from './exemptions';
+export {
+  confirmDues,
+  getOwnRenewal,
+  issueRenewals,
+  listRenewalsToIssue,
+  renewalGroupSize,
+  type OwnRenewal,
+} from './renewals';

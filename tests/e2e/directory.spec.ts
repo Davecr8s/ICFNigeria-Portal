@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { expect, test, type Page } from '@playwright/test';
 import { getDatabase } from '../../src/platform/database/client';
-import { chapterStatusChange, member, memberProfile } from '../../src/platform/database/schema';
+import { membershipTerm, member, memberProfile } from '../../src/platform/database/schema';
 import { jpg } from '../sample-files';
 import { createAccount, signInAs } from './accounts';
 
@@ -17,6 +17,15 @@ async function listed(name: string, profile: Partial<typeof memberProfile.$infer
   await db.insert(memberProfile).values({ memberId: row!.id, showInDirectory: true, ...profile });
   return { ...account, memberId: row!.id, chapterId: row!.chapterId! };
 }
+/** A membership period that ended yesterday. */
+const endTerm = (memberId: string) =>
+  getDatabase()
+    .update(membershipTerm)
+    .set({
+      endedEarlyOn: new Date(Date.now() - 86_400_000).toISOString().slice(0, 10),
+      endReason: 'Browser test',
+    })
+    .where(eq(membershipTerm.memberId, memberId));
 async function search(page: Page, words: string) {
   await page.goto(directory);
   await page.getByLabel('Name or coaching niche').fill(words);
@@ -57,6 +66,8 @@ test('a member completes their profile, adds a photo and is found by another mem
     .getByLabel('Headshot')
     .setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: await jpg() });
   await page.getByRole('button', { name: 'Add the photo' }).click();
+  // Reloading before this would cut the upload off.
+  await expect(page.getByText('Added. It appears once it has been checked.')).toBeVisible();
   await expect(async () => {
     await page.reload();
     await expect(page.getByRole('img', { name: 'Photo of you' })).toBeVisible();
@@ -112,12 +123,7 @@ test('hidden details and people never leave the server, however they are asked f
   const shown = await listed(`Shown ${id} Example`, { phone, birthday: '1971-03-04' });
   const quiet = await listed(`Quiet ${id} Example`, { showInDirectory: false });
   const left = await listed(`Left ${id} Example`);
-  await getDatabase().insert(chapterStatusChange).values({
-    memberId: left.memberId,
-    fromStatus: 'active',
-    toStatus: 'lapsed',
-    reason: 'Browser test',
-  });
+  await endTerm(left.memberId);
   await signInAs(page.request, 'member');
   const get = async (address: string, headers: Record<string, string> = {}) => {
     const response = await page.request.get(address, { headers });
@@ -178,12 +184,7 @@ test('visitors, staff and members out of date cannot search or see a photo', asy
   const person = await signInAs(ended.request, 'member');
   const db = getDatabase();
   const [row] = await db.select().from(member).where(eq(member.userId, person.id));
-  await db.insert(chapterStatusChange).values({
-    memberId: row!.id,
-    fromStatus: 'active',
-    toStatus: 'lapsed',
-    reason: 'Browser test',
-  });
+  await endTerm(row!.id);
   expect((await ended.request.get(address, { maxRedirects: 0 })).headers().location).toBe(
     '/no-access?reason=membership',
   );

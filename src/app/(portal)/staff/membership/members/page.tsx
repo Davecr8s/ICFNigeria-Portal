@@ -6,6 +6,7 @@ import {
   chapterStatusNames,
   getActivationHolds,
   getMember,
+  getRenewalHolds,
   listMembers,
   memberFilters,
   memberPageSize,
@@ -36,6 +37,7 @@ export default async function MembersPage({
     const person = await getMember(getDatabase(), actor, state.item);
     const billing = person && {
       dues: await getDuesOutlook(getDatabase(), actor, person.id),
+      renewal: await getRenewalHolds(getDatabase(), actor, person.id),
       activation: await getActivationHolds(getDatabase(), actor, person.id),
     };
     return (

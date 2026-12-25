@@ -36,6 +36,7 @@ const schema = z
     STATUS_CHANGES_MODE: z.enum(['closed', 'open']).default('closed'),
     DIRECTORY_MODE: z.enum(['closed', 'open']).default('closed'),
     INVOICES_MODE: z.enum(['closed', 'open']).default('closed'),
+    RENEWALS_MODE: z.enum(['closed', 'open']).default('closed'),
     WEBSITE_URL: publicLink,
     JOIN_URL: publicLink,
     RENEW_URL: publicLink,
@@ -87,6 +88,12 @@ const schema = z
     // Tiers, fees, terms and activation are not decided, so nobody may be billed or made a member by them.
     if (deployed && env.INVOICES_MODE === 'open')
       reject('INVOICES_MODE', 'must stay closed until fees and terms are approved (D02, D03)');
+
+    // Dates, grace, lapsing and reminders are not decided, and January runs on the interim register (D01).
+    if (deployed && env.RENEWALS_MODE === 'open')
+      reject('RENEWALS_MODE', 'must stay closed until its dates are approved (D01, D03, D24)');
+    if (env.RENEWALS_MODE === 'open' && env.INVOICES_MODE === 'closed')
+      reject('RENEWALS_MODE', 'needs INVOICES_MODE to be open');
 
     // An imported file holds many people's details, so it needs real storage and a real scanner.
     if (deployed && env.IMPORTS_MODE === 'open') {

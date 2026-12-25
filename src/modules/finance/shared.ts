@@ -17,6 +17,7 @@ export function parse<T>(schema: z.ZodType<T>, input: unknown): T {
 export const reason = z.string().trim().min(5).max(1000);
 
 export const invoicesOpen = () => getEnv().INVOICES_MODE === 'open';
+export const renewalsOpen = () => invoicesOpen() && getEnv().RENEWALS_MODE === 'open';
 
 /** The day in Lagos. A fee, a due date and a term are days there, not in UTC. */
 export const today = () =>

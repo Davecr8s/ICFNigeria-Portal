@@ -226,10 +226,8 @@ async function sampleMembers(tx: Transaction, staff: Staff) {
     ada: await create('Ada', 1, [['2025-01-10', 'active']], staff.member),
     // Active without a Global ID, and has paid only part.
     bayo: await create('Bayo', 2, [['2025-01-10', 'active']]),
-    chidi: await create('Chidi', 3, [
-      ['2024-01-10', 'active'],
-      ['2025-02-01', 'lapsed'],
-    ]),
+    // Came from the old list as lapsed. sampleFinance renews the record.
+    chidi: await create('Chidi', 3, [['2025-02-01', 'lapsed']]),
     // The applicant account: no Chapter ID yet, and an unverified claim.
     dayo: await create('Dayo', null, [['2025-03-01', 'pending']], staff.applicant),
     efe: await create('Efe', 5, [
@@ -238,7 +236,6 @@ async function sampleMembers(tx: Transaction, staff: Staff) {
     ]),
     // Closed, but keeps the Chapter ID for good.
     funmi: await create('Funmi', 6, [
-      ['2023-01-10', 'active'],
       ['2024-01-10', 'lapsed'],
       ['2024-06-10', 'closed'],
     ]),
@@ -594,6 +591,21 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
       })
       .returning(),
   );
+  const renewalRule = one(
+    await tx
+      .insert(s.feeRule)
+      .values({
+        scheduleId: schedule.id,
+        code: `${label}-RENEWAL`,
+        purpose: 'renewal',
+        description: `${label} renewal fee, not real`,
+        amountMinor: fee,
+        tierCode: label,
+        tierName: rule.tierName,
+        globalStatuses: rule.globalStatuses,
+      })
+      .returning(),
+  );
   // Not dues, so paying it never changes a membership.
   const workshop = one(
     await tx
@@ -617,6 +629,30 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
     .update(s.feeSchedule)
     .set({ status: 'approved', approvedAt: new Date() })
     .where(thisSchedule);
+  const cycleApproval = await approve(tx, 'renewal_cycle', staff.membership_director, [
+    [staff.president, 'president'],
+  ]);
+  const cycle = one(
+    await tx
+      .insert(s.renewalCycle)
+      .values({
+        renewalYear: 2025,
+        version: 1,
+        feeScheduleId: schedule.id,
+        opensOn: '2025-01-01',
+        graceEndsOn: '2025-02-28',
+        remindOn: ['2025-01-20', '2025-02-10'],
+        draftedBy: staff.membership_director,
+      })
+      .returning(),
+  );
+  const thisCycle = eq(s.renewalCycle.id, cycle.id);
+  await tx.update(s.renewalCycle).set({ approvalRequestId: cycleApproval.id }).where(thisCycle);
+  await cycleApproval.decide();
+  await tx
+    .update(s.renewalCycle)
+    .set({ status: 'approved', approvedAt: new Date() })
+    .where(thisCycle);
   await tx.insert(s.feeSchedule).values({
     name: schedule.name,
     version: 2,
@@ -638,7 +674,7 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
   const invoiceFor = async (
     memberId: string,
     name: string,
-    kind: 'dues' | 'other',
+    kind: 'dues' | 'renewal' | 'other',
     more: Partial<typeof s.invoice.$inferInsert> = {},
   ) => {
     const person = one(await tx.select().from(s.member).where(eq(s.member.id, memberId)));
@@ -647,7 +683,7 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
       .from(s.globalStatusCheck)
       .where(eq(s.globalStatusCheck.memberId, memberId))
       .orderBy(desc(s.globalStatusCheck.recordedAt));
-    const line = kind === 'dues' ? rule : workshop;
+    const line = { dues: rule, renewal: renewalRule, other: workshop }[kind];
     const { id } = one(
       await tx
         .insert(s.invoice)
@@ -662,7 +698,7 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
           beneficiaryChapterId: person.chapterId,
           payerName: person.fullName,
           createdBy: staff.finance_director,
-          ...(kind === 'dues' && {
+          ...(kind !== 'other' && {
             periodLabel: `${label} 2025`,
             renewalYear: 2025,
             termStartsOn: '2025-01-01',
@@ -702,7 +738,7 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
   const overpaid = await issued(members.gozie, 'OVERPAID', 'dues');
   const refunded = await issued(members.efe, 'REFUNDED', 'other');
   const exempt = await issued(members.funmi, 'EXEMPT', 'dues');
-  const sponsored = await issued(members.chidi, 'SPONSORED', 'dues', {
+  const sponsored = await issued(members.chidi, 'SPONSORED', 'renewal', {
     payerId: organisation.id,
     payerName: organisation.name,
   });
@@ -923,6 +959,34 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
     },
     shares,
   );
+  // The company paid the whole renewal, so the lapsed member is active again.
+  const renewedTerm = one(
+    await tx
+      .insert(s.membershipTerm)
+      .values({
+        memberId: members.chidi,
+        tierCode: rule.tierCode!,
+        startsOn: '2025-01-01',
+        endsOn: '2025-12-31',
+      })
+      .returning(),
+  );
+  await tx.insert(s.membershipRenewal).values({
+    memberId: members.chidi,
+    invoiceId: sponsored,
+    termId: renewedTerm.id,
+    fromStatus: 'lapsed',
+    settledMinor: fee,
+    exemptedMinor: 0n,
+    currency,
+  });
+  await tx.insert(s.chapterStatusChange).values({
+    memberId: members.chidi,
+    fromStatus: 'lapsed',
+    toStatus: 'active',
+    reason: `${label} renewal`,
+    changedAt: new Date(),
+  });
   await propose('WAITING', board.slice(0, 1), [[part, 500_000n]]);
 
   const adjust = async (name: string, values: Partial<typeof s.adjustment.$inferInsert>) => {

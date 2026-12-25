@@ -2,7 +2,7 @@
 
 **Status: draft for Gate 0. ICF Nigeria has not ratified it (D15).** It follows proposal §7 and the discovery responses,
 and fills gaps with our own cautious proposals, which ICF Nigeria should challenge. The
-code grants entry to each area, a person's own records and application, Membership's application review and imports, the Board's application totals, member records and their protected changes, fee schedules, invoices, staff access and the audit history. The portal itself
+code grants entry to each area, a person's own records and application, Membership's application review and imports, the Board's application totals, member records and their protected changes, fee schedules, invoices, renewals, staff access and the audit history. The portal itself
 gives the Applicant role, once, to a person who asked to apply and proved their email address. The other permissions below are built with
 each feature after approval. Anything not listed is refused.
 
@@ -88,14 +88,22 @@ Draft until D03 and D28 are answered. Read on every request.
 | Invoice                             | View                    | Member, Applicant                                   | Own. Paying is not built                                                                         | No                   |
 | Invoice                             | View, preview, issue    | Finance Director                                    | Not own; from approved fees only. Draft (D03), closed outside development and test               | No                   |
 | Invoice                             | Void and reissue        | Finance Director                                    | Not own; no money or online payment attempt on it                                                | Yes                  |
+| Own renewal                         | See, confirm dues       | Member                                              | Active or lapsed only; an approved, open year. Draft (D03), closed outside development and test  | No                   |
+| Renewal invoices for a group        | Issue                   | Finance Director                                    | Only people they tick; not own                                                                   | No                   |
+| Renewal list                        | View                    | Membership Director, Membership support             | Statuses only                                                                                    | No                   |
+| Renewal dates                       | Draft, send, withdraw   | Membership Director                                 | From approved fees; only the sender withdraws                                                    | Yes, to send         |
+| Renewal dates                       | Approve, return, stop   | President                                           | Nobody who prepared them. Draft (D03, D24)                                                       | Yes                  |
+| Unpaid members and affiliates       | Export                  | Membership Director                                 | Name, contact and statuses; no amounts. Draft (D24)                                              | Yes                  |
+| Exemption of renewal dues           | Request, withdraw       | Finance Director                                    | Whole balance; not own                                                                           | Yes                  |
+| Exemption of renewal dues           | Approve, refuse         | President                                           | Not the requester or who benefits. Draft (D07)                                                   | Yes                  |
 | Payment, receipt                    | View                    | Member                                              | Beneficiary                                                                                      | No                   |
 | Payment status, balance             | View                    | Membership Director, Membership support             | Status only for now, with the next dues invoice and what activation still needs. No bank details | No                   |
 | Membership                          | Activate                | Nobody. The portal itself                           | Approved application, clear evidence and dues paid in full. Draft (D03)                          | No                   |
 | Ledger, bank and settlement records | View, import, reconcile | Finance Director                                    |                                                                                                  | Yes, for differences |
 | Unmatched transfer                  | Propose a match         | Finance Director or a named Finance assistant (D27) | Evidence attached                                                                                | Yes                  |
 | Unmatched transfer                  | Approve a match         | Finance Director **and** President                  | Two people; same evidence version (D08)                                                          | Yes                  |
-| Refund, reversal, exemption         | Request                 | Finance Director                                    | Linked to the original entry                                                                     | Yes                  |
-| Refund, reversal, exemption         | Approve                 | Not decided (D07)                                   | Not the requester                                                                                | Yes                  |
+| Refund, reversal, other exemption   | Request                 | Finance Director                                    | Linked to the original entry                                                                     | Yes                  |
+| Refund, reversal, other exemption   | Approve                 | Not decided (D07)                                   | Not the requester                                                                                | Yes                  |
 | Finance reports                     | Export                  | Finance Director                                    |                                                                                                  | Yes                  |
 
 ### Events and certificates

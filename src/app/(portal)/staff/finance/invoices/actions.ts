@@ -10,7 +10,9 @@ import {
   formatMoney,
   issueInvoice,
   previewInvoice,
+  requestExemption,
   voidInvoice,
+  withdrawExemption,
 } from '@/modules/finance';
 import { requireConfirmation, requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
@@ -103,4 +105,27 @@ export async function voidInvoiceAction(_: FormState, form: FormData): Promise<F
   }
   revalidatePath(list);
   return { done: 'The invoice has been voided.' };
+}
+
+async function changeExemption(
+  command: typeof requestExemption,
+  form: FormData,
+  done: string,
+): Promise<FormState> {
+  const actor = await requirePermission(...accessTo(list));
+  try {
+    await command(getDatabase(), actor, Object.fromEntries(form));
+    return { done };
+  } catch (error) {
+    if (!(error instanceof FinanceError)) throw error;
+    return { error: financeProblems[error.code] };
+  } finally {
+    revalidatePath(list);
+  }
+}
+export async function requestExemptionAction(_: FormState, form: FormData) {
+  return changeExemption(requestExemption, form, 'The President has been asked to decide.');
+}
+export async function withdrawExemptionAction(_: FormState, form: FormData) {
+  return changeExemption(withdrawExemption, form, 'The request has been withdrawn.');
 }

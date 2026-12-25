@@ -30,12 +30,9 @@ import type { Env } from '@/platform/config/env';
 import { getDatabase } from '@/platform/database/client';
 import {
   adjustment,
-  allocation,
   approvalDecision,
   approvalRequest,
   auditEvent,
-  bankEntry,
-  bankStatement,
   chapterStatusChange,
   feeRule,
   feeSchedule,
@@ -45,7 +42,6 @@ import {
   membershipActivation,
   membershipTerm,
   notification,
-  payment,
 } from '@/platform/database/schema';
 import { stopSender } from '@/platform/jobs/client';
 import { getActiveRoles } from '@/platform/permissions/active-roles';
@@ -53,6 +49,7 @@ import type { Actor } from '@/platform/permissions/policy';
 import { roles, type Role } from '@/platform/permissions/roles';
 import { actorWith } from '../actor';
 import { readyApplicant, send } from './applicants';
+import { payInvoice } from './payments';
 import { createPerson } from './people';
 
 // Every fee, tier, date and person here is invented. ICF Nigeria has decided none of them (D02, D03, D06).
@@ -208,52 +205,8 @@ const holdsOf = async (input: object) => (await previewInvoice(db, finance, inpu
 const billById = async (id: string) =>
   (await db.select().from(invoice).where(eq(invoice.id, id)))[0]!;
 
-/** An invented bank transfer that Finance confirmed. P18 and P20 will build the real ways in. */
-async function pay(invoiceId: string, amountMinor: bigint) {
-  const name = randomUUID();
-  const [statement] = await db
-    .insert(bankStatement)
-    .values({
-      fileSha256: name.replaceAll('-', '').repeat(2),
-      accountLabel: 'Invented',
-      currency: 'NGN',
-      startsOn: day(0),
-      endsOn: day(0),
-      openingMinor: 0n,
-      closingMinor: amountMinor,
-      importedBy: finance.userId,
-    })
-    .returning();
-  const [entry] = await db
-    .insert(bankEntry)
-    .values({
-      statementId: statement!.id,
-      lineNumber: 1,
-      externalKey: name,
-      bookedOn: day(0),
-      amountMinor,
-      currency: 'NGN',
-      narration: 'Invented',
-    })
-    .returning();
-  const [paid] = await db
-    .insert(payment)
-    .values({
-      reference: name,
-      channel: 'bank_transfer',
-      provider: 'invented',
-      externalReference: name,
-      bankEntryId: entry!.id,
-      amountMinor,
-      currency: 'NGN',
-      paidAt: new Date(),
-      verifiedAt: new Date(),
-    })
-    .returning();
-  await db
-    .insert(allocation)
-    .values({ paymentId: paid!.id, invoiceId, amountMinor, currency: 'NGN' });
-}
+const pay = (invoiceId: string, amountMinor: bigint) =>
+  payInvoice(finance.userId, invoiceId, amountMinor);
 const statusOf = async (id: string) =>
   (await db.select().from(member).where(eq(member.id, id)))[0]!.chapterStatus;
 const auditOf = async (type: string, id: string) =>

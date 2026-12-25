@@ -6,6 +6,8 @@ export interface MessageKind {
   byEmail: boolean;
   /** Not sent if it has waited longer than this, because it would only confuse. */
   staleAfterHours?: number;
+  /** Asked again just before sending. The worker supplies the check, and without one nothing is sent. */
+  onlyIfNeeded?: true;
   /** Neutral: a subject can be read on a locked phone or by someone else. */
   subject: string;
   heading: string;
@@ -258,6 +260,59 @@ export const messageKinds = {
     heading: 'Your membership is active',
     paragraphs: ['Welcome to ICF Nigeria. Sign in to see your membership period.'],
     action: { label: 'Sign in', link: 'sign_in' },
+  },
+  'renewal.reminder': {
+    stream: 'transactional',
+    // The member area always shows the current position, so an old reminder never stays there.
+    inPortal: false,
+    byEmail: true,
+    staleAfterHours: 48,
+    onlyIfNeeded: true,
+    subject: 'Your ICF Nigeria membership renewal',
+    heading: 'Your renewal is not finished',
+    paragraphs: [
+      'Sign in and open "Renew your membership" to see what is left to do.',
+      'If you paid by bank transfer in the last few days, you do not need to do anything.',
+      'This message never asks you for card or bank details.',
+    ],
+    action: { label: 'Sign in', link: 'sign_in' },
+  },
+  'membership.renewed': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'Your ICF Nigeria membership',
+    heading: 'Your membership is renewed',
+    paragraphs: ['Thank you. Sign in to see your new membership period.'],
+    action: { label: 'Sign in', link: 'sign_in' },
+  },
+  'membership.lapsed': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'Your ICF Nigeria membership',
+    heading: 'Your membership has lapsed',
+    paragraphs: [
+      'Your dues were not settled in time. You keep your Chapter ID and your record.',
+      'Sign in to see how to renew. If you have paid, tell ICF Nigeria.',
+    ],
+    action: { label: 'Sign in', link: 'sign_in' },
+  },
+  'renewal.approval_waiting': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: false,
+    subject: 'A renewal decision is waiting',
+    heading: 'Renewal dates or an exemption are waiting for your decision',
+    paragraphs: ['Open Renewal approvals to see it.'],
+  },
+  'renewal.approval_decided': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: false,
+    subject: 'There is a renewal decision',
+    heading: 'There is a decision on the renewal dates or exemption you sent',
+    paragraphs: ['Open Renewals, or the invoice, to see it.'],
   },
   'email.change_confirm': {
     stream: 'transactional',

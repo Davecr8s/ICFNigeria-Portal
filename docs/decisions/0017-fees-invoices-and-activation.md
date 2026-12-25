@@ -4,6 +4,7 @@ Status: accepted for invented data. Every fee, tier, date and approver waits for
 Date: 24 December 2026
 Type: policy and architecture
 Answers: FIN-01, FIN-02, FIN-03, the invoice part of FIN-04, and the P15 parts of MEM-04 and MEM-10. Builds on decisions 9, 13 and 15
+Changed by: [decision 18](0018-renewals.md), which lets a member issue their own renewal invoice
 Decided by: product lead on 24 December 2026, by approving the P15 plan. D02, D03, D06 and D07 still belong to ICF Nigeria
 
 **Decision, the fees (draft until D02):**

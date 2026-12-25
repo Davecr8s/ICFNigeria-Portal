@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  boolean,
   check,
   date,
   foreignKey,
@@ -610,3 +611,114 @@ export const membershipActivation = pgTable(
     check('membership_activation_settled', sql`${t.settledMinor} > 0`),
   ],
 );
+
+/**
+ * When members renew for one membership year: the first day, the last day of grace and the reminder days, all
+ * approved (D03, D24). It names one approved fee version. A change is a new version.
+ */
+export const renewalCycle = pgTable(
+  'renewal_cycle',
+  {
+    id: key(),
+    renewalYear: integer('renewal_year').notNull(),
+    version: integer('version').notNull(),
+    feeScheduleId: uuid('fee_schedule_id')
+      .notNull()
+      .references(() => feeSchedule.id, { onDelete: 'restrict' }),
+    opensOn: date('opens_on').notNull(),
+    // The last day to pay before an active member without a term lapses.
+    graceEndsOn: date('grace_ends_on').notNull(),
+    remindOn: date('remind_on').array().notNull(),
+    status: text('status', { enum: ['draft', 'approved', 'retired'] })
+      .notNull()
+      .default('draft'),
+    draftedBy: by('drafted_by').notNull(),
+    approvalRequestId: approval(),
+    approvedAt: instant('approved_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('renewal_cycle_version').on(t.renewalYear, t.version),
+    uniqueIndex('renewal_cycle_one_approved')
+      .on(t.renewalYear)
+      .where(sql`${t.status} = 'approved'`),
+    oneOf('renewal_cycle_status', t.status, ['draft', 'approved', 'retired']),
+    check('renewal_cycle_dates', sql`${t.graceEndsOn} >= ${t.opensOn}`),
+    check(
+      'renewal_cycle_reminders',
+      sql`cardinality(${t.remindOn}) <= 12 and ${t.opensOn} <= all (${t.remindOn}) and ${t.graceEndsOn} >= all (${t.remindOn})`,
+    ),
+    check('renewal_cycle_approved', sql`(${t.status} = 'draft') = (${t.approvedAt} is null)`),
+  ],
+);
+
+/** Proof that a renewal was settled, by verified money or an approved exemption, and which term it opened. */
+export const membershipRenewal = pgTable(
+  'membership_renewal',
+  {
+    id: key(),
+    memberId: uuid('member_id')
+      .notNull()
+      .references(() => member.id, { onDelete: 'restrict' }),
+    invoiceId: uuid('invoice_id').notNull().unique(),
+    termId: uuid('term_id')
+      .notNull()
+      .unique()
+      .references(() => membershipTerm.id, { onDelete: 'restrict' }),
+    fromStatus: text('from_status', { enum: ['active', 'lapsed'] }).notNull(),
+    settledMinor: money('settled_minor').notNull(),
+    exemptedMinor: money('exempted_minor').notNull(),
+    currency: currency(),
+    renewedAt: instant('renewed_at').notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'membership_renewal_invoice_fk',
+      columns: [t.invoiceId, t.currency],
+      foreignColumns: [invoice.id, invoice.currency],
+    }).onDelete('restrict'),
+    oneOf('membership_renewal_from', t.fromStatus, ['active', 'lapsed']),
+    check(
+      'membership_renewal_settled',
+      sql`${t.settledMinor} >= 0 and ${t.exemptedMinor} >= 0 and ${t.settledMinor} + ${t.exemptedMinor} > 0`,
+    ),
+    index('membership_renewal_member_idx').on(t.memberId),
+  ],
+);
+
+/** Gives each exemption its number. */
+export const exemptionNumber = pgSequence('exemption_number');
+
+export const renewalStates = [
+  'renewed',
+  'on_hold',
+  'not_started',
+  'due',
+  'part_paid',
+  'settled',
+] as const;
+
+/**
+ * Where each member stands in each approved cycle, worked out when read. Lists, reminders, lapsing and the
+ * database's own checks all use this one definition. Created in migration 0012.
+ */
+export const renewalStatus = pgView('renewal_status', {
+  cycleId: uuid('cycle_id').notNull(),
+  renewalYear: integer('renewal_year').notNull(),
+  opensOn: date('opens_on').notNull(),
+  graceEndsOn: date('grace_ends_on').notNull(),
+  memberId: uuid('member_id').notNull(),
+  chapterStatus: text('chapter_status', {
+    enum: ['pending', 'active', 'lapsed', 'suspended', 'closed'],
+  }).notNull(),
+  globalStatus: text('global_status', {
+    enum: ['not_claimed', 'claimed', 'valid', 'expired', 'unclear'],
+  }),
+  onHold: boolean('on_hold').notNull(),
+  inTermToday: boolean('in_term_today').notNull(),
+  invoiceId: uuid('invoice_id'),
+  reference: text('reference'),
+  dueOn: date('due_on'),
+  billingStatus: text('billing_status', { enum: billingStatuses }),
+  state: text('state', { enum: renewalStates }).notNull(),
+}).existing();

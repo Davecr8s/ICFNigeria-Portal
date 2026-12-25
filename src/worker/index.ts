@@ -1,5 +1,6 @@
-import { activateWaiting } from '@/modules/identity';
+import { activateWaiting, lapseOverdue, renewWaiting } from '@/modules/identity';
 import { createImportRun } from '@/modules/membership';
+import { queueReminders, reminderStillNeeded } from '@/modules/notifications';
 import { getEnv } from '@/platform/config/env';
 import { checkStartup } from '@/platform/config/startup';
 import { getDatabase } from '@/platform/database/client';
@@ -32,7 +33,11 @@ const notConfigured = async (): Promise<string> => {
   throw new JobError('not_configured');
 };
 
-await runQueue(boss, 'message.send', createDelivery(db, ready.email ? sender : null));
+await runQueue(
+  boss,
+  'message.send',
+  createDelivery(db, ready.email ? sender : null, (target) => reminderStillNeeded(db, target)),
+);
 await runQueue(
   boss,
   'file.check',
@@ -68,6 +73,12 @@ async function housekeeping() {
     const counts = await keepHouse(db, ready);
     const activated = await activateWaiting(db);
     if (activated) logger.info({ activated }, 'memberships activated');
+    // Settled dues first, so that nobody who paid lapses or is reminded.
+    const renewed = await renewWaiting(db);
+    const lapsed = await lapseOverdue(db);
+    const reminders = await queueReminders(db);
+    if (renewed || lapsed || reminders)
+      logger.info({ renewed, lapsed, reminders }, 'renewals checked');
     if (counts.messagesFailed) logger.error(counts, 'messages failed after all retries');
     else logger.debug(counts, 'housekeeping done');
   } catch (error) {

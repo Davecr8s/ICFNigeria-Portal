@@ -7,7 +7,7 @@ import {
   getOwnRecord,
   mayUseDirectory,
 } from '@/modules/identity';
-import { listOwnInvoices } from '@/modules/finance';
+import { getOwnRenewal, listOwnInvoices } from '@/modules/finance';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { buttonClass } from '@/ui/button';
@@ -25,6 +25,7 @@ export default async function MemberPage() {
   const profile = await getOwnProfile(db, actor);
   const directory = await mayUseDirectory(db, actor);
   const invoices = (await listOwnInvoices(db, actor)) ?? [];
+  const renewal = await getOwnRenewal(db, actor);
   const unpaid = invoices.filter(
     ({ billing }) => billing === 'due' || billing === 'part_paid',
   ).length;
@@ -40,6 +41,24 @@ export default async function MemberPage() {
         </Card>
       )}
       {profile && <ProfileTasks tasks={profile.tasks} />}
+      {(renewal.step === 'confirm' || renewal.step === 'held' || renewal.step === 'pay') && (
+        <Card
+          title={labelOf('/member/renewal')}
+          action={
+            <Link href="/member/renewal" className={buttonClass()}>
+              {renewal.step === 'confirm' ? 'Start your renewal' : 'See your renewal'}
+            </Link>
+          }
+        >
+          <p>
+            {renewal.step === 'confirm'
+              ? `You can renew for ${renewal.year} now.`
+              : renewal.step === 'pay'
+                ? `Your dues for ${renewal.year} are not fully paid.`
+                : `Your renewal for ${renewal.year} is waiting.`}
+          </p>
+        </Card>
+      )}
       {directory && (
         <Card
           title={labelOf('/member/directory')}
@@ -72,14 +91,18 @@ export default async function MemberPage() {
       )}
       <PageState
         kind="notOpen"
-        title="Renewals, payments and events are not open here yet"
+        title={
+          renewal.step === 'closed'
+            ? 'Renewals, payments and events are not open here yet'
+            : 'Payments and events are not open here yet'
+        }
         action={
           <Link href="/member/profile" className={buttonClass('secondary')}>
             View your profile
           </Link>
         }
       >
-        Keep following ICF Nigeria&apos;s usual instructions for renewals and events.
+        Keep following ICF Nigeria&apos;s usual instructions for payments and events.
       </PageState>
       <Card title="At a glance">
         <StatusList

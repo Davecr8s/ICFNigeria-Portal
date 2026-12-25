@@ -62,6 +62,9 @@ export default async function MembershipWorkspacePage({
         <Link href="/staff/membership/members" className={link}>
           Members
         </Link>
+        <Link href="/staff/membership/renewals" className={link}>
+          {labelOf('/staff/membership/renewals')}
+        </Link>
         <Link href="/staff/membership/imports" className={link}>
           Imports: Master List and ICF Global reports
         </Link>

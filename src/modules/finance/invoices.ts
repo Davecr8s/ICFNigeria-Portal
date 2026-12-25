@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { and, asc, desc, eq, inArray, isNotNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
-import type { Database, Executor } from '@/platform/database/client';
+import type { Database, Executor, Transaction } from '@/platform/database/client';
 import {
   allocation,
   feeRule,
@@ -69,7 +69,7 @@ type Dues = {
   checkId: string | null;
   applicationId: string | null;
 };
-type Bill = {
+export type Bill = {
   scheduleId: string;
   currency: string;
   dueOn: string;
@@ -264,6 +264,13 @@ async function otherBill(
   return { holds: [], bill: billOf(schedule, lines, dueOn, null) };
 }
 
+export const fingerprint = (content: unknown) =>
+  createHash('sha256')
+    .update(
+      JSON.stringify(content, (_, value) => (typeof value === 'bigint' ? value.toString() : value)),
+    )
+    .digest('hex');
+
 /** Works out the whole invoice. Reads only: nothing is stored until it is issued. */
 async function draw(db: Executor, actor: Actor, data: InvoiceInput) {
   const [person] = await db.select().from(member).where(eq(member.id, data.member));
@@ -283,14 +290,7 @@ async function draw(db: Executor, actor: Actor, data: InvoiceInput) {
   const paidBy = data.payerKind === 'member' ? person.fullName : data.payerName;
   // A fingerprint of everything on screen, so that what is issued is what was read.
   const token = bill
-    ? createHash('sha256')
-        .update(
-          JSON.stringify(
-            [person.id, person.fullName, person.chapterId, paidBy, data, bill],
-            (_, value) => (typeof value === 'bigint' ? value.toString() : value),
-          ),
-        )
-        .digest('hex')
+    ? fingerprint([person.id, person.fullName, person.chapterId, paidBy, data, bill])
     : null;
   return { person, holds, bill, paidBy, token };
 }
@@ -310,6 +310,74 @@ export async function previewInvoice(db: Database, actor: Actor, input: unknown)
 }
 export type InvoicePreview = Awaited<ReturnType<typeof previewInvoice>>;
 
+/** Writes one issued invoice with its audit entry and message. The caller has checked everything on it. */
+export async function writeInvoice(
+  tx: Transaction,
+  actor: Actor,
+  person: MemberRow,
+  bill: Bill,
+  how: { kind: string; payerId: string | null; payerName: string; replaces: string | null },
+): Promise<string> {
+  const number = await tx.execute<{ n: string }>(sql`select nextval('invoice_number')::text as n`);
+  const reference = `INV-${number.rows[0]!.n.padStart(6, '0')}`;
+  const [draft] = await tx
+    .insert(invoice)
+    .values({
+      reference,
+      memberId: person.id,
+      payerId: how.payerId,
+      feeScheduleId: bill.scheduleId,
+      currency: bill.currency,
+      totalMinor: bill.totalMinor,
+      dueOn: bill.dueOn,
+      createdBy: actor.userId,
+      replacesInvoiceId: how.replaces,
+      beneficiaryName: person.fullName,
+      beneficiaryChapterId: person.chapterId,
+      payerName: how.payerName,
+      ...(bill.dues && {
+        periodLabel: `Membership year ${bill.dues.renewalYear}`,
+        renewalYear: bill.dues.renewalYear,
+        termStartsOn: bill.dues.termStartsOn,
+        termEndsOn: bill.dues.termEndsOn,
+        tierCode: bill.dues.tierCode,
+        tierName: bill.dues.tierName,
+        globalStatus: bill.dues.globalStatus,
+        globalStatusCheckId: bill.dues.checkId,
+        applicationId: bill.dues.applicationId,
+      }),
+    })
+    .returning({ id: invoice.id });
+  const id = draft!.id;
+  await tx.insert(invoiceLine).values(
+    bill.lines.map((one, index) => ({
+      invoiceId: id,
+      position: index + 1,
+      purpose: one.purpose,
+      feeRuleId: one.ruleId,
+      description: one.description,
+      quantity: one.quantity,
+      unitMinor: one.unitMinor,
+      amountMinor: one.amountMinor,
+    })),
+  );
+  await tx
+    .update(invoice)
+    .set({ status: 'issued', issuedAt: new Date(), issuedBy: actor.userId })
+    .where(eq(invoice.id, id));
+  await audit(tx, actor.userId, ['invoice', id], 'invoice.issued', {
+    metadata: { reference, kind: how.kind, replaces: how.replaces },
+  });
+  if (person.userId)
+    await queueMessage(tx, {
+      kind: 'invoice.issued',
+      to: person.userId,
+      about: ['invoice', id],
+      key: id,
+    });
+  return reference;
+}
+
 /** Issues exactly the invoice that was previewed. If a fee or the evidence changed since, it is refused. */
 export async function issueInvoice(db: Database, actor: Actor, input: unknown): Promise<string> {
   authorise(actor, 'invoice:issue');
@@ -328,66 +396,12 @@ export async function issueInvoice(db: Database, actor: Actor, input: unknown): 
       if (drawn.holds.length || !drawn.bill) throw new FinanceError('held');
       if (drawn.token !== token) throw new FinanceError('changed');
       const { person, bill, paidBy } = drawn;
-      const number = await tx.execute<{ n: string }>(
-        sql`select nextval('invoice_number')::text as n`,
-      );
-      const reference = `INV-${number.rows[0]!.n.padStart(6, '0')}`;
-      const [draft] = await tx
-        .insert(invoice)
-        .values({
-          reference,
-          memberId: person.id,
-          payerId: await payerFor(tx, data),
-          feeScheduleId: bill.scheduleId,
-          currency: bill.currency,
-          totalMinor: bill.totalMinor,
-          dueOn: bill.dueOn,
-          createdBy: actor.userId,
-          replacesInvoiceId: data.replaces || null,
-          beneficiaryName: person.fullName,
-          beneficiaryChapterId: person.chapterId,
-          payerName: paidBy,
-          ...(bill.dues && {
-            periodLabel: `Membership year ${bill.dues.renewalYear}`,
-            renewalYear: bill.dues.renewalYear,
-            termStartsOn: bill.dues.termStartsOn,
-            termEndsOn: bill.dues.termEndsOn,
-            tierCode: bill.dues.tierCode,
-            tierName: bill.dues.tierName,
-            globalStatus: bill.dues.globalStatus,
-            globalStatusCheckId: bill.dues.checkId,
-            applicationId: bill.dues.applicationId,
-          }),
-        })
-        .returning({ id: invoice.id });
-      const id = draft!.id;
-      await tx.insert(invoiceLine).values(
-        bill.lines.map((one, index) => ({
-          invoiceId: id,
-          position: index + 1,
-          purpose: one.purpose,
-          feeRuleId: one.ruleId,
-          description: one.description,
-          quantity: one.quantity,
-          unitMinor: one.unitMinor,
-          amountMinor: one.amountMinor,
-        })),
-      );
-      await tx
-        .update(invoice)
-        .set({ status: 'issued', issuedAt: new Date(), issuedBy: actor.userId })
-        .where(eq(invoice.id, id));
-      await audit(tx, actor.userId, ['invoice', id], 'invoice.issued', {
-        metadata: { reference, kind: data.kind, replaces: data.replaces || null },
+      return writeInvoice(tx, actor, person, bill, {
+        kind: data.kind,
+        payerId: await payerFor(tx, data),
+        payerName: paidBy,
+        replaces: data.replaces || null,
       });
-      if (person.userId)
-        await queueMessage(tx, {
-          kind: 'invoice.issued',
-          to: person.userId,
-          about: ['invoice', id],
-          key: id,
-        });
-      return reference;
     });
   } catch (error) {
     if (violated(error) === 'invoice_one_dues') throw new FinanceError('changed');

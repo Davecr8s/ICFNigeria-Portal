@@ -1,4 +1,17 @@
 export { IdentityError, type IdentityProblem } from './errors';
+export {
+  exportUnpaid,
+  getRenewalHolds,
+  lapseOverdue,
+  listRenewals,
+  renewalFilters,
+  renewalPageSize,
+  renewalStateNames,
+  renewIfReady,
+  renewWaiting,
+  type RenewalHold,
+  type RenewalResult,
+} from './renewals';
 export { answerInvite, cancelInvite, getOwnInvite, inviteMember } from './invites';
 export {
   chapterStatusNames,

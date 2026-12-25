@@ -26,6 +26,7 @@ export const protectedRoutes = [
   },
   { path: '/member', label: 'Your membership', anyOf: member, inMenu: true },
   { path: '/member/profile', label: 'Your profile', anyOf: member, inMenu: true },
+  { path: '/member/renewal', label: 'Renew your membership', anyOf: member, inMenu: false },
   { path: '/member/billing', label: 'Your invoices', anyOf: member, inMenu: false },
   { path: '/member/directory', label: 'Member directory', anyOf: member, inMenu: false },
   { path: '/member/events', label: 'Learning and events', anyOf: member, inMenu: false },
@@ -61,6 +62,12 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/staff/membership/renewals',
+    label: 'Renewals',
+    anyOf: ['renewal:view'],
+    inMenu: false,
+  },
+  {
     path: '/staff/membership/privacy',
     label: 'Privacy requests',
     anyOf: ['privacy_request:handle'],
@@ -80,6 +87,18 @@ export const protectedRoutes = [
     label: 'New invoice',
     anyOf: ['invoice:issue'],
     inMenu: false,
+  },
+  {
+    path: '/staff/finance/renewals',
+    label: 'Renewal invoices',
+    anyOf: ['invoice:issue'],
+    inMenu: false,
+  },
+  {
+    path: '/staff/renewals',
+    label: 'Renewal approvals',
+    anyOf: ['renewal_cycle:approve'],
+    inMenu: true,
   },
   { path: '/staff/fees', label: 'Fee approvals', anyOf: ['fee_schedule:approve'], inMenu: true },
   {
@@ -130,6 +149,7 @@ export const openRoutes = [
   '/api/session',
   '/api/files',
   '/api/imports',
+  '/api/renewals',
   '/api/join',
   '/api/email-change',
   '/api/photo/[id]',

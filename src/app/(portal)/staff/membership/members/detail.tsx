@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { activationHoldWords, invoiceHoldWords } from '@/app/finance-words';
+import { activationHoldWords, invoiceHoldWords, renewalHoldWords } from '@/app/finance-words';
 import { formatDate, formatTime } from '@/app/format';
 import { formatMoney, type DuesOutlook } from '@/modules/finance';
 import {
@@ -7,6 +7,7 @@ import {
   globalStatusNames,
   recordNumber,
   type ActivationHold,
+  type RenewalHold,
   type ChapterStatus,
   type MemberView,
 } from '@/modules/identity';
@@ -50,7 +51,11 @@ export function MemberDetail({
 }: {
   person: MemberView;
   actor: Actor;
-  billing: { dues: DuesOutlook[]; activation: ActivationHold[] | null };
+  billing: {
+    dues: DuesOutlook[];
+    activation: ActivationHold[] | null;
+    renewal: RenewalHold[] | null;
+  };
 }) {
   const { global } = person;
   const open = person.requests.filter((request) => request.open);
@@ -233,6 +238,17 @@ export function MemberDetail({
                 )}
               </div>
             ))}
+          </>
+        )}
+        {billing.renewal && (
+          <>
+            <h3 className="text-ink mt-5 font-bold">Renewal dues are settled, but not renewed</h3>
+            <ul className="mt-2 list-disc pl-5">
+              {billing.renewal.map((hold) => (
+                <li key={hold}>{renewalHoldWords[hold]}</li>
+              ))}
+            </ul>
+            {billing.renewal.length === 0 && <p>Nothing holds it. The portal renews it soon.</p>}
           </>
         )}
         {billing.activation && !person.joinedTo && (

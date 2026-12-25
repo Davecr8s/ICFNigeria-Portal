@@ -26,6 +26,9 @@ export default async function FinanceWorkspacePage() {
         <Link href="/staff/finance/invoices/new" className={link}>
           New invoice
         </Link>
+        <Link href="/staff/finance/renewals" className={link}>
+          {labelOf('/staff/finance/renewals')}
+        </Link>
         <Link href="/staff/finance/fees" className={link}>
           Fees{fees > 0 && `: ${fees} waiting for approval`}
         </Link>

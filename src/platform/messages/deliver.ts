@@ -59,7 +59,12 @@ async function linkFor(
  * Sends one message. One worker claims it first, so two cannot send it together. The key is the same on
  * every attempt. Without a provider the message is held, not lost: housekeeping queues it again later.
  */
-export function createDelivery(db: Database, sender: EmailSender | null) {
+export function createDelivery(
+  db: Database,
+  sender: EmailSender | null,
+  /** Whether a message that is sent only if needed still is. Platform code cannot know that by itself. */
+  stillNeeded: (target: { type: string; id: string }) => Promise<boolean> = async () => false,
+) {
   return async ({ notificationId }: { notificationId: string }): Promise<string> => {
     const settle = async (
       status: 'queued' | 'held' | 'sent' | 'cancelled',
@@ -136,6 +141,13 @@ export function createDelivery(db: Database, sender: EmailSender | null) {
     if (kind.staleAfterHours && age > kind.staleAfterHours * 3_600_000)
       return settle('cancelled', 'too_old');
     if (!sender) return settle('held', 'not_configured');
+
+    // The last thing before sending: the dues may have been settled since this was queued.
+    if (
+      kind.onlyIfNeeded &&
+      !(await stillNeeded({ type: message.targetType, id: message.targetId }))
+    )
+      return settle('cancelled', 'not_needed');
 
     try {
       const link = await linkFor(db, kind, person, change?.id);

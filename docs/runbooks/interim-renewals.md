@@ -2,8 +2,17 @@
 
 **Status: proposed. Do not use until the Board approves decision D01.** Covers MIG-05 and prepares for MIG-06.
 
-The blank register and decision request are in `docs/january-pack/`. Git ignores them. **Never save a completed register in
-this project**: it will hold personal and payment details and belongs in the restricted place the Board chooses.
+**The portal is not ready for renewals on 1 January 2027.** It cannot take payments, and its dates, fees and rules are not approved. Until cutover:
+
+- the payment route that the Board approves stays the only one, and the portal keeps `RENEWALS_MODE=closed`;
+- every renewal has its own reference;
+- one register, kept by named people, is the only record;
+- nothing is entered in both places. The register is reconciled and imported once, at cutover.
+
+The blank register, the decision request and a one-page sheet for the two directors are in `docs/january-pack/`. Git ignores them. **Never save a
+completed register in this project**: it will hold personal and payment details and belongs in the restricted place the Board chooses.
+
+## Each renewal
 
 | Step | Who                            | Action                                                                                                 |
 | ---- | ------------------------------ | ------------------------------------------------------------------------------------------------------ |
@@ -16,8 +25,24 @@ this project**: it will hold personal and payment details and belongs in the res
 | 7    | Finance                        | Issues a receipt only when the register says "Ready for receipt"                                       |
 | 8    | Finance and Membership         | Agree the Summary totals every week, and keep a dated copy in the restricted place                     |
 
-Part payments, overpayments and refunds follow the Board's rules (D07). Until then, record them and refer them; do not
-decide them in the register.
+- If the Global status is unclear, Membership checks it first. Do not send an amount yet.
+- A reference is used once. A mistake stays in the register with a note. Nobody deletes a row or uses its number again.
+- Part payments, overpayments, exemptions and refunds follow the Board's rules (D07). Until then, record them and refer them; do not decide them in
+  the register.
+- Reminders are sent by hand to people the register shows as unpaid. Check the register just before sending. Whoever looks after a WhatsApp
+  group checks it by hand.
 
-**At cutover:** stop new entries at an agreed time, agree totals with the bank, rehearse the import on staging, import once,
-mark receipts already issued, and close the register only when both directors approve.
+## Cutover, once only
+
+The import of the register is built in P24. Do not enter January renewals in the portal by hand before that.
+
+| Step | Who                                      | Action                                                                                                |
+| ---- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 1    | Both directors                           | Agree the day and hour after which nobody adds to the register, and tell the members' contact people  |
+| 2    | Finance                                  | Agrees the register's totals with the bank, and settles or lists every open unmatched payment         |
+| 3    | IT                                       | Rehearses the import with invented data on staging. Real data goes only to production                 |
+| 4    | IT                                       | After the Board's release approval, imports the final register once. References and receipts are kept |
+| 5    | Finance and Membership                   | Compare the number of renewals and the totals in the portal with the register                         |
+| 6    | Finance Director and Membership Director | Both sign that they agree. Only then does the old route close and `RENEWALS_MODE` open                |
+
+If the totals differ, stop. Keep the old route open, find the difference and do not import a second time.

@@ -179,7 +179,7 @@ describe('structure', () => {
         'approval_decision',
       ]),
     );
-    expect(fixed.length).toBe(32);
+    expect(fixed.length).toBe(33);
   });
 
   it('protects history from the owner role too', async () => {
@@ -238,7 +238,8 @@ describe('people', () => {
       'only through',
       `update member set chapter_status = 'lapsed' where id = ${member('Ada')}`,
     ],
-    ['an allowed step', 'accepted', change('Ada', 'active', 'lapsed')],
+    // Ada has a term today. The renewal tests show the lapse that is allowed.
+    ['lapsing a member who is not overdue', 'unpaid after', change('Ada', 'active', 'lapsed')],
     ['a step from the wrong status', 'not the current status', change('Ada', 'lapsed', 'active')],
     ['a second first entry', 'not the current status', change('Ada', null, 'active')],
     ['reopening a closed member', 'change_allowed', change('Funmi', 'closed', 'active')],

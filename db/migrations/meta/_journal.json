@@ -85,6 +85,13 @@
       "when": 1798155124767,
       "tag": "0011_invoicing",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798159805999,
+      "tag": "0012_renewals",
+      "breakpoints": true
     }
   ]
 }

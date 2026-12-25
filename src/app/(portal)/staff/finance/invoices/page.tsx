@@ -7,6 +7,8 @@ import { accessTo, labelOf } from '@/app/routes';
 import {
   formatMoney,
   getInvoice,
+  listExemptions,
+  renewalsOpen,
   invoiceFilters,
   invoicePageSize,
   listInvoices,
@@ -14,6 +16,7 @@ import {
 } from '@/modules/finance';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
+import { decide } from '@/platform/permissions/policy';
 import { buttonClass } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { TextAreaField } from '@/ui/field';
@@ -24,7 +27,7 @@ import { Alert, Chip, type Tone } from '@/ui/status';
 import { Table } from '@/ui/table';
 import { billingNames } from '../../membership/members/messages';
 import { day, Fact } from '../../membership/members/request-card';
-import { voidInvoiceAction } from './actions';
+import { requestExemptionAction, voidInvoiceAction, withdrawExemptionAction } from './actions';
 
 export const metadata: Metadata = { title: labelOf('/staff/finance/invoices') };
 
@@ -64,7 +67,15 @@ export default async function InvoicesPage({
           {item ? `Invoice ${item.reference}` : 'Invoice'}
         </h1>
         {item ? (
-          <Invoice key={item.id} item={item} />
+          <>
+            <Invoice key={item.id} item={item} />
+            {decide(actor, 'exemption:request') === 'allowed' && (
+              <Exemption
+                item={item}
+                exemptions={await listExemptions(getDatabase(), actor, item.id)}
+              />
+            )}
+          </>
         ) : (
           <PageState kind="empty" title="This invoice does not exist" />
         )}
@@ -109,6 +120,82 @@ export default async function InvoicesPage({
         nothingYet="No invoices have been issued yet"
       />
     </>
+  );
+}
+
+const exemptionStates = {
+  waiting: 'Waiting',
+  approved: 'Approved',
+  closed: 'Refused or withdrawn',
+};
+
+/** Excusing the balance of renewal dues. Finance asks and the President decides (D07). */
+function Exemption({
+  item,
+  exemptions,
+}: {
+  item: InvoiceView;
+  exemptions: Awaited<ReturnType<typeof listExemptions>>;
+}) {
+  const waiting = exemptions.find((row) => row.state === 'waiting');
+  const mayAsk =
+    renewalsOpen() &&
+    !item.isOwn &&
+    !waiting &&
+    item.status === 'issued' &&
+    (item.balanceMinor ?? 0n) > 0n &&
+    item.lines.some((line) => line.purpose === 'renewal');
+  if (!mayAsk && !exemptions.length) return null;
+  const hidden = <input type="hidden" name="reference" value={item.reference} />;
+  return (
+    <Card title="Exemption">
+      {exemptions.length > 0 && (
+        <ul className="divide-line mb-4 divide-y">
+          {exemptions.map((row) => (
+            <li key={row.id} className="py-3">
+              <p className="text-ink font-semibold">
+                {row.reference}, {formatMoney(row.amountMinor, row.currency)}:{' '}
+                {exemptionStates[row.state]}
+              </p>
+              <p className="wrap-anywhere">
+                {row.reason} ({row.requester}, {formatDate(row.createdAt)})
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {waiting?.isRequester && (
+        <ActionForm
+          action={withdrawExemptionAction}
+          submit="Withdraw the request"
+          variant="secondary"
+        >
+          {hidden}
+          <input type="hidden" name="exemption" value={waiting.id} />
+        </ActionForm>
+      )}
+      {mayAsk && (
+        <ActionForm
+          action={requestExemptionAction}
+          submit="Ask for an exemption"
+          variant="secondary"
+        >
+          {hidden}
+          <input type="hidden" name="invoice" value={item.id} />
+          <p>
+            It covers the whole balance of {formatMoney(item.balanceMinor!, item.currency)}. The
+            President decides.
+          </p>
+          <TextAreaField
+            label="Why the balance should be excused"
+            name="reason"
+            minLength={5}
+            maxLength={1000}
+            required
+          />
+        </ActionForm>
+      )}
+    </Card>
   );
 }
 

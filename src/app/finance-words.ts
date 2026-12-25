@@ -1,4 +1,5 @@
 import type {
+  CycleState,
   EvidenceHold,
   FeePurpose,
   FinanceProblem,
@@ -6,7 +7,7 @@ import type {
   ScheduleProblem,
   ScheduleState,
 } from '@/modules/finance';
-import type { ActivationHold } from '@/modules/identity';
+import type { ActivationHold, RenewalHold } from '@/modules/identity';
 import type { Tone } from '@/ui/status';
 
 export const purposeNames: Record<FeePurpose, string> = {
@@ -83,9 +84,34 @@ export const activationHoldWords: Record<ActivationHold, string> = {
   has_term: 'A review: a membership period is already recorded for that year.',
 };
 
+/** Why settled renewal dues have not renewed a membership. */
+export const renewalHoldWords: Record<RenewalHold, string> = {
+  closed: 'Renewals are closed until ICF Nigeria approves its rules.',
+  joined: 'This record was joined to another.',
+  ended: 'The membership is suspended or closed.',
+  evidence: 'Newer ICF Global evidence is not clear.',
+  tier_changed: 'Newer evidence leads to another tier than the invoice.',
+  term_over: 'The membership year on the invoice has ended.',
+  has_term: 'A membership period is already recorded for that year.',
+};
+
+export const cycleStateNames: Record<CycleState, string> = {
+  draft: 'Draft',
+  waiting: 'Waiting for approval',
+  approved: 'Approved',
+  retired: 'Stopped or replaced',
+};
+export const cycleStateTones: Record<CycleState, Tone> = {
+  draft: 'neutral',
+  waiting: 'warning',
+  approved: 'success',
+  retired: 'neutral',
+};
+
 export const financeProblems: Record<FinanceProblem, string> = {
   not_allowed: 'You cannot do this.',
   closed: 'Invoices are closed until ICF Nigeria approves its fees and terms.',
+  renewals_closed: 'Renewals are closed until ICF Nigeria approves its dates and rules.',
   confirmation_needed: 'Confirm that it is you, then try again.',
   invalid_input: 'Check each field. Something is missing or does not fit.',
   invalid_amount: 'Write the amount in naira, such as 1500 or 1,500.50. It cannot be zero.',
@@ -94,7 +120,7 @@ export const financeProblems: Record<FinanceProblem, string> = {
   changed: 'Something changed since you looked. Check it again before you go on.',
   code_used: 'Another fee in this schedule has that code.',
   incomplete: 'The schedule is not complete. See what is missing.',
-  own_request: 'Someone who did not prepare these fees must decide.',
+  own_request: 'Someone who did not prepare this must decide.',
   own_record: 'You cannot do this for your own record.',
   overlaps: 'Another approved schedule covers the same fee on the same days.',
   starts_too_early:

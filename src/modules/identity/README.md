@@ -13,8 +13,10 @@ details, the member's own profile, the member directory and privacy requests. Si
 | `profile.ts`, `profile-fields.ts` | What a member changes alone, its checks and the tasks to complete           |
 | `directory.ts`                    | Who appears, who may look and which fields leave the database               |
 | `privacy.ts`                      | Requests about a person's own data                                          |
+| `activation.ts`, `renewals.ts`    | The first period, renewing, lapsing, the renewal list and the unpaid export |
 
-**Playbook steps:** P13, P14. See decisions [15](../../../docs/decisions/0015-identity-and-status.md) and
-[16](../../../docs/decisions/0016-profile-and-directory.md).
+**Playbook steps:** P13 to P16. See decisions [15](../../../docs/decisions/0015-identity-and-status.md),
+[16](../../../docs/decisions/0016-profile-and-directory.md), [17](../../../docs/decisions/0017-fees-invoices-and-activation.md) and
+[18](../../../docs/decisions/0018-renewals.md).
 
 Other code imports this module only through `index.ts`.
