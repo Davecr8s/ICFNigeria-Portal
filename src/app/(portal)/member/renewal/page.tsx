@@ -6,7 +6,15 @@ import { globalConditionNames } from '@/app/finance-words';
 import { formatDate } from '@/app/format';
 import { OwnInvoices } from '@/app/own-invoices';
 import { accessTo, labelOf } from '@/app/routes';
-import { formatMoney, getOwnRenewal, type InvoiceHold, type OwnRenewal } from '@/modules/finance';
+import {
+  formatMoney,
+  getOwnRenewal,
+  listOwnPayments,
+  paymentsOpen,
+  type InvoiceHold,
+  type OwnPayment,
+  type OwnRenewal,
+} from '@/modules/finance';
 import { chapterStatusNames, getOwnRecord } from '@/modules/identity';
 import { requirePermission, requireStanding } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
@@ -64,10 +72,12 @@ export default async function RenewalPage() {
   const db = getDatabase();
   const renewal = await getOwnRenewal(db, actor);
   const record = await getOwnRecord(db, actor);
+  const payments =
+    renewal.step === 'pay' && paymentsOpen() ? await listOwnPayments(db, actor) : null;
   return (
     <>
       <h1 className="text-title">{labelOf('/member/renewal')}</h1>
-      <Renewal renewal={renewal} />
+      <Renewal renewal={renewal} payments={payments} />
       {record && renewal.step !== 'confirm' && renewal.step !== 'not_member' && (
         <p className="wrap-anywhere">
           Your Chapter status now: <strong>{chapterStatusNames[record.status]}</strong>
@@ -78,7 +88,7 @@ export default async function RenewalPage() {
   );
 }
 
-function Renewal({ renewal }: { renewal: OwnRenewal }) {
+function Renewal({ renewal, payments }: { renewal: OwnRenewal; payments: OwnPayment[] | null }) {
   const billing = (
     <Link href="/member/billing" className={buttonClass('secondary')}>
       See your invoices
@@ -140,13 +150,15 @@ function Renewal({ renewal }: { renewal: OwnRenewal }) {
         <Steps now={2} />
         <Card title="Pay your dues">
           <p className="max-w-prose">
-            Online payment is not open here yet. Pay the way ICF Nigeria tells you, and quote{' '}
-            <strong>{renewal.invoice.reference}</strong>. Your membership is renewed once the whole
-            balance is confirmed. If nothing is paid by {day(renewal.graceEndsOn)}, your membership
-            can lapse.
+            {payments
+              ? 'Pay the whole balance online below. '
+              : 'Online payment is not open here yet. Pay the way ICF Nigeria tells you. '}
+            Quote <strong>{renewal.invoice.reference}</strong> if you contact ICF Nigeria. Your
+            membership is renewed once the whole balance is confirmed. If nothing is paid by{' '}
+            {day(renewal.graceEndsOn)}, your membership can lapse.
           </p>
         </Card>
-        <OwnInvoices invoices={[renewal.invoice]} />
+        <OwnInvoices invoices={[renewal.invoice]} payments={payments} />
       </>
     );
   const { bill } = renewal;

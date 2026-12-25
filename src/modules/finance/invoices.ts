@@ -412,7 +412,10 @@ export async function issueInvoice(db: Database, actor: Actor, input: unknown): 
 }
 
 /** Someone else who pays. The member who pays for themselves needs no record of their own. */
-async function payerFor(db: Executor, data: InvoiceInput): Promise<string | null> {
+export async function payerFor(
+  db: Executor,
+  data: Pick<InvoiceInput, 'payerKind' | 'payerName' | 'payerEmail'>,
+): Promise<string | null> {
   if (data.payerKind === 'member') return null;
   const values = {
     kind: data.payerKind,
@@ -458,7 +461,7 @@ export async function voidInvoice(db: Database, actor: Actor, input: unknown) {
         paymentAttempt,
         and(
           eq(paymentAttempt.invoiceId, row.id),
-          inArray(paymentAttempt.status, ['pending', 'verified']),
+          inArray(paymentAttempt.status, ['started', 'pending', 'verified', 'mismatched']),
         ),
       )
     )
@@ -510,6 +513,9 @@ const summary = {
   beneficiary: sql<string>`coalesce(${invoice.beneficiaryName}, ${member.fullName})`,
   chapterId: invoice.beneficiaryChapterId,
   payer: invoice.payerName,
+  payerKind: sql<
+    'person' | 'organisation' | null
+  >`(select p.kind from payer p where p.id = "invoice"."payer_id")`,
   period: invoice.periodLabel,
   renewalYear: invoice.renewalYear,
   tierName: invoice.tierName,

@@ -32,6 +32,19 @@ export const protectedRoutes = [
   { path: '/member/events', label: 'Learning and events', anyOf: member, inMenu: false },
   { path: '/member/certificates', label: 'Your certificates', anyOf: member, inMenu: false },
   {
+    path: '/payment',
+    label: 'Your online payment',
+    anyOf: ['own_payment:start'],
+    inMenu: false,
+  },
+  // Development and tests only. The page answers "not found" anywhere else.
+  {
+    path: '/payment/practice',
+    label: 'Practice payment page',
+    anyOf: ['own_payment:start'],
+    inMenu: false,
+  },
+  {
     path: '/staff',
     label: 'Staff home',
     anyOf: [
@@ -86,6 +99,12 @@ export const protectedRoutes = [
     path: '/staff/finance/invoices/new',
     label: 'New invoice',
     anyOf: ['invoice:issue'],
+    inMenu: false,
+  },
+  {
+    path: '/staff/finance/payments',
+    label: 'Online payments',
+    anyOf: ['payment_attempt:view'],
     inMenu: false,
   },
   {

@@ -99,6 +99,8 @@ flowchart TD
   L -->|Yes| N[Marked settled]
 ```
 
+- Built in P17: starting an online payment and asking the provider about it, with a practice provider only. It posts nothing yet. See
+  [decision 19](decisions/0019-online-payment-attempts.md).
 - A receipt confirms a verified payment. "Settled" separately confirms the money reached the bank.
 - Joint approval settles only who a transfer is for. It cannot override a failed gateway payment or replace the bank check.
 - Refunds, chargebacks and reversals are new entries linked to the original, approved under rule D07. Nothing is edited or

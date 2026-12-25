@@ -834,9 +834,14 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
     }
     return { id: payment.id, allocations };
   };
-  const payOnline = async (name: string, invoiceId: string) => {
-    const reference = `${label}-GW-${name}`;
-    const attempt = one(
+  /** As the portal does it: an attempt starts empty, and the answer of the provider follows. */
+  const attemptOnline = async (
+    reference: string,
+    invoiceId: string,
+    status: 'verified' | 'failed',
+    settledAt: Date,
+  ) => {
+    const { id } = one(
       await tx
         .insert(s.paymentAttempt)
         .values({
@@ -845,16 +850,32 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
           providerReference: reference,
           amountMinor: fee,
           currency,
-          status: 'verified',
-          settledAt: at('2025-01-15'),
+          startedBy: staff.finance_director,
+          payerName: `${label} payer`,
+          beneficiaryName: `${label} beneficiary`,
+          purpose: `${label} dues`,
+          expiresAt: settledAt,
         })
         .returning(),
     );
+    await tx
+      .update(s.paymentAttempt)
+      .set({
+        status,
+        settledAt,
+        ...(status === 'verified' && { reportedMinor: fee, reportedCurrency: currency }),
+      })
+      .where(eq(s.paymentAttempt.id, id));
+    return id;
+  };
+  const payOnline = async (name: string, invoiceId: string) => {
+    const reference = `${label}-GW-${name}`;
+    const attemptId = await attemptOnline(reference, invoiceId, 'verified', at('2025-01-15'));
     const online = {
       channel: 'gateway',
       provider: 'sample_gateway',
       externalReference: reference,
-      attemptId: attempt.id,
+      attemptId,
       amountMinor: fee,
     } as const;
     return pay(name, online, [[invoiceId, fee]]);
@@ -895,15 +916,7 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
   const second = await payOnline('TWICE-1', overpaid);
   await payOnline('TWICE-2', overpaid);
   const returned = await payOnline('REFUNDED', refunded);
-  await tx.insert(s.paymentAttempt).values({
-    invoiceId: part,
-    provider: 'sample_gateway',
-    providerReference: `${label}-GW-FAILED`,
-    amountMinor: fee,
-    currency,
-    status: 'failed',
-    settledAt: at('2025-01-14'),
-  });
+  await attemptOnline(`${label}-GW-FAILED`, part, 'failed', at('2025-01-14'));
   await tx.insert(s.providerEvent).values({
     provider: 'sample_gateway',
     eventKey: `${label}-EVENT-1`,

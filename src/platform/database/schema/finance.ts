@@ -215,9 +215,20 @@ export const invoiceLine = pgTable(
   ],
 );
 
-const attemptStatuses = ['started', 'pending', 'verified', 'failed', 'mismatched'] as const;
+export const attemptStatuses = [
+  'started',
+  'pending',
+  'verified',
+  'failed',
+  'mismatched',
+  'expired',
+] as const;
 
-/** One try at paying online. It never counts as a payment. Card details are never stored. */
+/**
+ * One try at paying online. It never counts as a payment. Card details are never stored. What it is for is
+ * fixed when it starts; only what the provider answered is added. The columns that may be empty are so only for
+ * rows from before P17: a trigger asks for them.
+ */
 export const paymentAttempt = pgTable(
   'payment_attempt',
   {
@@ -230,6 +241,20 @@ export const paymentAttempt = pgTable(
     status: text('status', { enum: attemptStatuses }).notNull().default('started'),
     createdAt: createdAt(),
     settledAt: instant('settled_at'),
+    startedBy: by('started_by'),
+    // Empty when the beneficiary pays.
+    payerId: uuid('payer_id').references(() => payer.id, { onDelete: 'restrict' }),
+    payerName: text('payer_name'),
+    beneficiaryName: text('beneficiary_name'),
+    purpose: text('purpose'),
+    expiresAt: instant('expires_at'),
+    checkoutUrl: text('checkout_url'),
+    checkedAt: instant('checked_at'),
+    // What the provider said was paid, whether or not it agrees.
+    reportedMinor: money('reported_minor'),
+    reportedCurrency: text('reported_currency'),
+    // The provider confirmed it after the portal had given up on it.
+    late: boolean('late').notNull().default(false),
   },
   (t) => [
     unique('payment_attempt_reference').on(t.provider, t.providerReference),
@@ -241,6 +266,9 @@ export const paymentAttempt = pgTable(
     oneOf('payment_attempt_status', t.status, attemptStatuses),
     check('payment_attempt_amount', sql`${t.amountMinor} > 0`),
     index('payment_attempt_invoice_idx').on(t.invoiceId),
+    uniqueIndex('payment_attempt_one_open')
+      .on(t.invoiceId)
+      .where(sql`${t.status} in ('started', 'pending')`),
   ],
 );
 

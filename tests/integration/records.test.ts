@@ -548,8 +548,13 @@ describe('payments', () => {
      select 'T', 'gateway', provider, provider_reference, id, ${amount}, currency, now(), now()
      from payment_attempt where provider_reference = 'SAMPLE-GW-${reference}'`;
   const start = (reference: string, currency: string) =>
-    `insert into payment_attempt (invoice_id, provider, provider_reference, amount_minor, currency, status)
-     values (${invoice('DUE')}, 'sample_gateway', '${reference}', 1000000, '${currency}', 'verified')`;
+    `insert into payment_attempt (invoice_id, provider, provider_reference, amount_minor, currency, started_by,
+       payer_name, beneficiary_name, purpose, expires_at)
+     values (${invoice('DUE')}, 'sample_gateway', '${reference}', 1000000, '${currency}', ${person('member')},
+       'T', 'T', 'T', now())`;
+  const confirm = (reference: string) =>
+    `update payment_attempt set status = 'verified', settled_at = now(), reported_minor = amount_minor,
+       reported_currency = currency where provider_reference = '${reference}'`;
   cases([
     [
       'a clear bank transfer',
@@ -583,11 +588,24 @@ describe('payments', () => {
     ],
     ['a failed online payment', 'verified attempt', gateway('FAILED', 1_000_000)],
     ['the same provider reference twice', 'payment_', gateway('PAID', 1_000_000)],
-    ['a correct online payment', 'accepted', start('SAMPLE-GW-T', 'NGN'), gateway('T', 1_000_000)],
+    [
+      'a correct online payment',
+      'accepted',
+      start('SAMPLE-GW-T', 'NGN'),
+      confirm('SAMPLE-GW-T'),
+      gateway('T', 1_000_000),
+    ],
+    [
+      'an online payment that nobody confirmed',
+      'verified attempt',
+      start('SAMPLE-GW-T', 'NGN'),
+      gateway('T', 1_000_000),
+    ],
     [
       'a different online amount',
       'verified attempt',
       start('SAMPLE-GW-T', 'NGN'),
+      confirm('SAMPLE-GW-T'),
       gateway('T', 999_999),
     ],
     ['a different currency', 'payment_attempt_invoice_fk', start('SAMPLE-GW-T', 'USD')],
@@ -692,6 +710,7 @@ describe('payments', () => {
   it('posts one payment when the same notice arrives many times at once', async () => {
     const reference = `T-${randomUUID()}`;
     await db.execute(sql.raw(start(reference, 'NGN')));
+    await db.execute(sql.raw(confirm(reference)));
     const results = await Promise.allSettled(
       Array.from({ length: 6 }, (_, index) =>
         db.execute(

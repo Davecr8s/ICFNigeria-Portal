@@ -1,5 +1,6 @@
 import { formatDate } from '@/app/format';
-import { formatMoney, type OwnInvoice } from '@/modules/finance';
+import { PayOnline } from '@/app/pay-online';
+import { formatMoney, type OwnInvoice, type OwnPayment } from '@/modules/finance';
 import { Card } from '@/ui/card';
 import { PageState } from '@/ui/page-state';
 import { Chip, type Tone } from '@/ui/status';
@@ -14,14 +15,22 @@ const standing: Record<NonNullable<OwnInvoice['billing']>, [Tone, string]> = {
 };
 
 /** What a person was asked to pay. Never worded as proof that anything was paid. */
-export function OwnInvoices({ invoices }: { invoices: OwnInvoice[] }) {
+export function OwnInvoices({
+  invoices,
+  payments,
+}: {
+  invoices: OwnInvoice[];
+  /** Online payments on their way. Null while paying online is closed. */
+  payments: OwnPayment[] | null;
+}) {
   if (!invoices.length) return <PageState kind="empty" title="You have no invoices" />;
   return (
     <>
       <p className="max-w-prose">
-        An invoice says what is owed. <strong>This is not a receipt.</strong> You cannot pay in the
-        portal yet: follow the instructions that ICF Nigeria gives you, and quote the invoice
-        number.
+        An invoice says what is owed. <strong>This is not a receipt.</strong>{' '}
+        {payments
+          ? 'Your balance changes only when ICF Nigeria has recorded a confirmed payment.'
+          : 'You cannot pay in the portal yet: follow the instructions that ICF Nigeria gives you, and quote the invoice number.'}
       </p>
       {invoices.map((bill) => {
         const [tone, words] = bill.billing
@@ -84,6 +93,7 @@ export function OwnInvoices({ invoices }: { invoices: OwnInvoice[] }) {
                 </>
               )}
             </dl>
+            {payments && <PayOnline bill={bill} payments={payments} />}
           </Card>
         );
       })}

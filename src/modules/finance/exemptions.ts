@@ -15,7 +15,7 @@ import { queueMessage } from '@/platform/messages/queue';
 import { getActiveRoles, holdersOf } from '@/platform/permissions/active-roles';
 import { recentlyConfirmed, type Actor } from '@/platform/permissions/policy';
 import { FinanceError } from './errors';
-import { audit, authorise, parse, reason, renewalsOpen } from './shared';
+import { audit, authorise, hasPaymentOnItsWay, parse, reason, renewalsOpen } from './shared';
 
 const approver = 'president' as const;
 
@@ -154,6 +154,8 @@ export async function decideExemption(db: Database, actor: Actor, input: unknown
     // Money arrived since it was asked for, so the amount is no longer what was asked.
     if (data.decision === 'approved' && (await balanceOf(tx, bill.id)) !== row.amountMinor)
       throw new FinanceError('changed');
+    if (data.decision === 'approved' && (await hasPaymentOnItsWay(tx, bill.id)))
+      throw new FinanceError('payment_waiting');
     await tx.insert(approvalDecision).values({
       requestId: row.approvalRequestId,
       decidedBy: actor.userId,

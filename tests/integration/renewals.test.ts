@@ -17,6 +17,7 @@ import {
   listRenewalsToIssue,
   listWaitingExemptions,
   readEvidence,
+  renewalGroupSize,
   requestExemption,
   saveCycle,
   stopCycle,
@@ -50,6 +51,7 @@ import {
   membershipRenewal,
   membershipTerm,
   notification,
+  paymentAttempt,
   renewalCycle,
   renewalStatus,
   roleAssignment,
@@ -237,6 +239,41 @@ async function graceEnds(cycle: string, bills: { id: string }[]) {
   await owner.query('alter table invoice enable trigger user');
   await owner.query('alter table renewal_cycle enable trigger user');
   await owner.query('commit');
+}
+/** An online payment as the portal records it (P17). */
+async function online(
+  who: Person,
+  bill: { id: string },
+  status: 'pending' | 'verified' | 'mismatched',
+) {
+  const [row] = await db
+    .insert(paymentAttempt)
+    .values({
+      invoiceId: bill.id,
+      provider: 'invented',
+      providerReference: `PAY-${tag()}`,
+      amountMinor: 20_000n,
+      currency: 'NGN',
+      startedBy: who.actor.userId,
+      payerName: who.name,
+      beneficiaryName: who.name,
+      purpose: 'Invented',
+      expiresAt: new Date(Date.now() + 1_800_000),
+    })
+    .returning();
+  await db
+    .update(paymentAttempt)
+    .set(
+      status === 'pending'
+        ? { status }
+        : {
+            status,
+            settledAt: new Date(),
+            reportedMinor: status === 'verified' ? 20_000n : 1n,
+            reportedCurrency: 'NGN',
+          },
+    )
+    .where(eq(paymentAttempt.id, row!.id));
 }
 function provider() {
   const sent: EmailMessage[] = [];
@@ -540,6 +577,19 @@ describe('lapsing', () => {
     expect((await recordOf(late.id)).chapterStatus).toBe('active');
   });
 
+  it('waits for an online payment that is on its way, but only for that person', async () => {
+    const { cycle } = await openYear();
+    const [paying, late, reported] = [await person(), await person(), await person()];
+    const bills = [await confirm(paying), await confirm(late), await confirm(reported)];
+    await online(paying, bills[0]!, 'pending');
+    await online(reported, bills[2]!, 'mismatched');
+    await graceEnds(cycle, bills);
+    expect(await lapseOverdue(db)).toBe(1);
+    expect((await recordOf(late.id)).chapterStatus).toBe('lapsed');
+    for (const who of [paying, reported])
+      expect((await recordOf(who.id)).chapterStatus).toBe('active');
+  });
+
   it('never ends a period that still covers today', async () => {
     const who = await person();
     await db
@@ -585,6 +635,16 @@ describe('exemptions', () => {
       'exemption.requested',
       'exemption.approved',
     ]);
+  });
+
+  it('wait while an online payment for the same dues is on its way', async () => {
+    const [who, other] = [await person(), await person()];
+    await openYear();
+    const [mine, theirs] = [await ask(who), await ask(other)];
+    await online(who, mine.bill, 'verified');
+    expect(await refusal(answer(mine.exemption))).toBe('payment_waiting');
+    expect(await answer(theirs.exemption)).toBe(other.id);
+    await answer(mine.exemption, 'returned');
   });
 
   it('are never decided by who asked or who benefits, or twice', async () => {
@@ -667,6 +727,21 @@ describe('reminders', () => {
     expect(post.sent[0]!.text).not.toMatch(new RegExp(`${owes.name}|${owes.chapterId}|NGN`));
   });
 
+  it('leave out dues that the provider reported as paid, also when already queued', async () => {
+    const [reported, queued, owes] = [await person(), await person(), await person()];
+    await openYear();
+    const bills = [await confirm(reported), await confirm(queued), await confirm(owes)];
+    await online(reported, bills[0]!, 'verified');
+    await queueReminders(db);
+    expect(await reminders(reported)).toEqual([]);
+    const [waiting, normal] = [(await reminders(queued))[0]!, (await reminders(owes))[0]!];
+    await online(queued, bills[1]!, 'mismatched');
+    const post = provider();
+    await deliver(post, waiting.id);
+    expect(post.sent).toEqual([]);
+    expect(await deliver(post, normal.id)).toBe('sent');
+  });
+
   it('wait for the approved day and are dropped once they are old', async () => {
     const who = await person();
     await openYear({ remindOn: `${day(1)}\n${day(-4)}` });
@@ -731,6 +806,16 @@ describe('reminders', () => {
 });
 
 describe('group invoices', () => {
+  it('list everyone, also when they do not fit on one page', async () => {
+    await openYear();
+    for (let count = 0; count < renewalGroupSize + 1; count += 1) await person();
+    const { rows, total } = await listRenewalsToIssue(db, finance, 1);
+    expect(rows).toHaveLength(renewalGroupSize);
+    expect(total).toBeGreaterThan(renewalGroupSize);
+    const list = await listRenewals(db, director, { q: '', status: '', page: 1 });
+    expect(list.total).toBeGreaterThan(list.rows.length);
+  });
+
   it('go only to the people who were ticked, once each', async () => {
     const [ticked, left] = [await person(), await person()];
     await openYear();

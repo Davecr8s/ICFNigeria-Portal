@@ -38,6 +38,7 @@ const matrix: Record<Role, string[]> = {
     'own_application:view',
     'own_application:edit',
     'own_invoice:view',
+    'own_payment:start',
     ...ownFiles,
   ],
   member: [
@@ -46,6 +47,7 @@ const matrix: Record<Role, string[]> = {
     'own_profile:edit',
     'own_profile:request',
     'own_invoice:view',
+    'own_payment:start',
     'own_renewal:confirm',
     'own_receipt:view',
     'own_registration:view',
@@ -74,6 +76,7 @@ const matrix: Record<Role, string[]> = {
     'invoice:view',
     'invoice:issue',
     'invoice:void',
+    'payment_attempt:view',
     'exemption:request',
     'finance_file:upload',
     'bank_file:view',

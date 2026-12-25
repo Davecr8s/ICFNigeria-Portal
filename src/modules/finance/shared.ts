@@ -1,3 +1,4 @@
+import { sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordAudit } from '@/platform/audit/record';
 import { getEnv } from '@/platform/config/env';
@@ -35,6 +36,23 @@ export const audit = (
   action: string,
   more: { reason?: string; metadata?: Record<string, string | number | boolean | null> } = {},
 ) => recordAudit(db, { actorId, action, targetType: target[0], targetId: target[1], ...more });
+
+/**
+ * Someone is paying this invoice online, or the provider reported money that is not posted yet. Until that is
+ * settled, a second payment could take the money twice, and an exemption could excuse what was paid.
+ * Give a column with its table name in raw SQL: the query builder can drop the name, and the inner table has
+ * an `invoice_id` too.
+ */
+export const paymentOnItsWay = (invoiceId: string | SQL) => sql<boolean>`exists (
+  select 1 from payment_attempt a where a.invoice_id = ${invoiceId} and (a.status in ('started', 'pending', 'mismatched')
+    or (a.status = 'verified' and not exists (select 1 from payment p where p.attempt_id = a.id))))`;
+
+export async function hasPaymentOnItsWay(db: Executor, invoiceId: string): Promise<boolean> {
+  const { rows } = await db.execute<{ found: boolean }>(
+    sql`select ${paymentOnItsWay(invoiceId)} as found`,
+  );
+  return rows[0]!.found;
+}
 
 /** The name of the database rule that refused a row, if one did. */
 export const violated = (error: unknown) =>

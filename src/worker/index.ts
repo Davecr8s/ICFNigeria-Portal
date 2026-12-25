@@ -1,3 +1,4 @@
+import { checkPayments, createPaymentGateway, paymentsOpen } from '@/modules/finance';
 import { activateWaiting, lapseOverdue, renewWaiting } from '@/modules/identity';
 import { createImportRun } from '@/modules/membership';
 import { queueReminders, reminderStillNeeded } from '@/modules/notifications';
@@ -87,6 +88,21 @@ async function housekeeping() {
 }
 await housekeeping();
 const timer = setInterval(housekeeping, 3 * 60_000);
+/** Someone may close the browser after paying, so the worker asks the provider too. */
+let asking = false;
+async function askAboutPayments() {
+  if (asking || !paymentsOpen()) return;
+  asking = true;
+  try {
+    await checkPayments(db, createPaymentGateway(env));
+  } catch (error) {
+    logger.error({ err: (error as Error).name }, 'payments not checked');
+  } finally {
+    asking = false;
+  }
+}
+await askAboutPayments();
+const paymentTimer = setInterval(askAboutPayments, 60_000);
 logger.info(
   {
     environment: env.APP_ENV,
@@ -100,6 +116,7 @@ async function stop() {
   if (stopping) return;
   stopping = true;
   clearInterval(timer);
+  clearInterval(paymentTimer);
   await boss.stop({ graceful: true, timeout: 20_000 });
   await stopSender();
   await db.$client.end();

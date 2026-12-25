@@ -150,13 +150,12 @@ export async function listRenewalsToIssue(db: Database, actor: Actor, page: numb
     .from(renewalStatus)
     .innerJoin(member, eq(member.id, renewalStatus.memberId))
     .where(wanted);
-  const [found, total] = await Promise.all([
-    people
-      .orderBy(asc(renewalStatus.renewalYear), asc(member.fullName), asc(member.id))
-      .limit(renewalGroupSize)
-      .offset((page - 1) * renewalGroupSize),
-    db.$count(people.as('people')),
-  ]);
+  // Counted first: adding a limit changes the query itself, and the count would then stop at one page.
+  const total = await db.$count(people.as('people'));
+  const found = await people
+    .orderBy(asc(renewalStatus.renewalYear), asc(member.fullName), asc(member.id))
+    .limit(renewalGroupSize)
+    .offset((page - 1) * renewalGroupSize);
   const rows = [];
   for (const { id, year, cycle } of found) {
     const { scheduleId } = cycles.find((one) => one.id === cycle)!;

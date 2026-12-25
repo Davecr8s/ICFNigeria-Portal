@@ -186,8 +186,8 @@ const overdue = and(
   eq(renewalStatus.onHold, false),
   eq(renewalStatus.inTermToday, false),
   sql`greatest(${renewalStatus.graceEndsOn}, ${renewalStatus.dueOn}) < (now() at time zone 'Africa/Lagos')::date`,
-  sql`not exists (select 1 from payment_attempt a where a.invoice_id = ${renewalStatus.invoiceId}
-    and a.status in ('pending', 'verified'))`,
+  sql`not exists (select 1 from payment_attempt a where a.invoice_id = "renewal_status"."invoice_id"
+    and a.status in ('started', 'pending', 'verified', 'mismatched'))`,
 );
 
 export async function lapseOverdue(db: Database): Promise<number> {
@@ -302,8 +302,9 @@ export async function listRenewals(
     .from(renewalStatus)
     .innerJoin(member, eq(member.id, renewalStatus.memberId))
     .where(wanted);
-  const [total, rows, counts] = await Promise.all([
-    db.$count(found.as('found')),
+  // Counted first: adding a limit changes the query itself, and the count would then stop at one page.
+  const total = await db.$count(found.as('found'));
+  const [rows, counts] = await Promise.all([
     found
       .orderBy(asc(renewalStatus.renewalYear), asc(member.fullName), asc(member.id))
       .limit(renewalPageSize)

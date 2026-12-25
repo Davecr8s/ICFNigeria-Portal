@@ -151,7 +151,7 @@ test('a renewal year runs from its dates to a renewed member, and the unpaid lis
   await expect(page.getByRole('main')).toContainText('NGN 1,234.50');
   await page.getByRole('button', { name: 'Confirm dues' }).click();
   await expect(page.locator('[aria-current="step"]')).toContainText('Pay');
-  await expect(page.getByRole('main')).toContainText('Online payment is not open here yet');
+  await expect(page.getByRole('button', { name: 'Pay online' })).toBeVisible();
   const invoice = (await page.getByRole('heading', { name: /^Invoice INV-/ }).innerText()).replace(
     'Invoice ',
     '',

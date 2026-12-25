@@ -2,6 +2,49 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 25 December 2026: P17 starting an online payment
+
+**Done:** A member, or an approved applicant with an invoice, can start an online payment for the whole balance and say who pays: themselves, another
+person or a company. The server fixes the invoice, purpose, people, amount, currency and reference. Paying happens on the provider's own page. After
+returning, the page shows "Verifying payment" until the server has asked the provider. The worker asks too. Double clicks, silence, failure, expiry
+and late answers are handled, and another amount or currency is held. Finance has a read-only list. See
+[decision 19](decisions/0019-online-payment-attempts.md). Added migration `0013`. No new package and no new setting.
+
+**The provider is a practice one, for development and tests only. The Paystack adapter was not built,** because nobody has confirmed test access and
+channels (D09). A confirmed attempt changes no balance and no membership: P18 posts payments. No provider was contacted and no money moved.
+
+**Verified on this computer (parts of UAT-FIN-04, UAT-FIN-05 and UAT-SEC-06, developer checks only, invented data):** format, lint, type check, 385 unit
+tests (14 new), 446 database tests (32 new), 108 browser tests (2 new) and build. The dependency audit
+found 0 vulnerabilities.
+Covered: another payer than the beneficiary; amount, currency, reference and purpose sent by a browser are ignored; wrong requests refused before they
+leave; eight presses and eight checks at once; pending, failed, expired and unanswered attempts; a payment just before and long after the end; another
+amount, currency or reference; a made-up return address; another member's invoice; every role; payments switched off, set to test and set to live; and
+attempts to go around the code in the database. An axe scan of ten screens at 390, 768 and 1440 pixels found no violations. Screenshots are in
+`docs/evidence/p17`.
+
+**Upgrade from P16, rehearsed:** no existing record changed. Of P16's 414 database tests, 409 passed on the new tables. Four insert an attempt that is
+already confirmed, which the database now refuses on purpose, and one needs a setup step that the rehearsal leaves out. The local development
+database was then upgraded with every existing record unchanged.
+
+**Defects from P16 found and fixed:**
+
+- Finance's list of members to invoice for renewal showed only the first 25 people, because the total counted one page. Now tested.
+- An open payment for one invoice would have stopped every member from lapsing. No payment could exist before now, so nothing was affected.
+
+**Tests changed on purpose:** the role matrix, page list and mock gateway tests include P17. Tests and sample data now confirm an attempt in two
+steps, because the database refuses one that begins confirmed. The renewal journey now ends at "Pay online".
+
+**Not verified:** any real provider, real or test money, a delivered email, any server, CI on GitHub, screen readers, a real phone, and browsers other
+than Chromium. Going back to P16 was not rehearsed. No acceptance test has been run. The full browser suite needs `--workers=3` on this computer: with
+eight at once, three older tests ran out of time, and passed on their own.
+
+**Limits:** no part payment (D07). A held attempt has no way out until P19 and P20. The portal cannot close a checkout at the provider, so someone who
+keeps an old page open could pay twice; Finance would see it. Draft times: 30 minutes for a checkout, then three days of checking.
+
+**Decisions needed:** **D01 before 1 January 2027.** D09 for the payment account, test access and channels. D07 for part payments.
+
+**Suggested next step:** P18, posting confirmed payments. The Paystack adapter can follow as soon as D09 is answered.
+
 ## 25 December 2026: P16 renewals, reminders and lapsing
 
 **Done:** The Membership Director prepares the renewal dates of a year and the President approves them. A member reviews their details, confirms

@@ -6,7 +6,7 @@
 | Data      | Synthetic                 | Synthetic, erased by tests | Synthetic or approved anonymised   | Real                                |
 | Address   | `http://localhost:3000`   | `http://localhost:3210`    | HTTPS, not decided                 | HTTPS, not decided                  |
 | Email     | Saved to disk             | Saved to disk              | Disabled until a provider is added | Disabled until a provider is added  |
-| Payments  | Mock                      | Mock                       | Disabled, later Paystack test mode | Disabled, later live after sign-off |
+| Payments  | Practice provider         | Mock                       | Disabled, later Paystack test mode | Disabled, later live after sign-off |
 | Files     | Local disk                | Local disk                 | Disabled until storage is added    | Disabled until storage is added     |
 | Scanning  | Finds the test virus only | Finds the test virus only  | Disabled, so uploads are refused   | Disabled, so uploads are refused    |
 

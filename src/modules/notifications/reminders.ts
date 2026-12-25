@@ -1,10 +1,14 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, not, sql, type SQL } from 'drizzle-orm';
 import { getEnv } from '@/platform/config/env';
 import type { Database } from '@/platform/database/client';
 import { renewalStatus } from '@/platform/database/schema';
 import { queueMessage } from '@/platform/messages/queue';
 
 const open = () => getEnv().RENEWALS_MODE === 'open';
+/** The provider reported money for these dues that is not posted yet. Asking again would invite a second payment. */
+const reported = (invoiceId: SQL) => sql`exists (
+  select 1 from payment_attempt a where a.invoice_id = ${invoiceId} and (a.status = 'mismatched'
+    or (a.status = 'verified' and not exists (select 1 from payment p where p.attempt_id = a.id))))`;
 const owing = ['not_started', 'due', 'part_paid'] as const;
 
 /**
@@ -27,7 +31,7 @@ export async function queueReminders(db: Database): Promise<number> {
     where d.day is not null and (d.day < n.now::date or extract(hour from n.now) >= 8)
       and r.opens_on <= n.now::date
       and r.state in ('not_started', 'due', 'part_paid') and r.chapter_status in ('active', 'lapsed')
-      and m.user_id is not null
+      and m.user_id is not null and not ${reported(sql`r.invoice_id`)}
       and not exists (select 1 from notification x
         where x.dedupe_key = 'renewal.reminder:' || m.user_id || ':' || r.renewal_year || ':' || d.day)
     order by r.member_id limit 500`);
@@ -63,6 +67,7 @@ export async function reminderStillNeeded(
         eq(renewalStatus.renewalYear, Number(year)),
         inArray(renewalStatus.state, owing),
         inArray(renewalStatus.chapterStatus, ['active', 'lapsed']),
+        not(reported(sql`"renewal_status"."invoice_id"`)),
       ),
     );
   return Boolean(row);

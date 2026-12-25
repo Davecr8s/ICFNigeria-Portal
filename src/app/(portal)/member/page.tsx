@@ -7,7 +7,7 @@ import {
   getOwnRecord,
   mayUseDirectory,
 } from '@/modules/identity';
-import { getOwnRenewal, listOwnInvoices } from '@/modules/finance';
+import { getOwnRenewal, listOwnInvoices, paymentsOpen } from '@/modules/finance';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { buttonClass } from '@/ui/button';
@@ -29,6 +29,11 @@ export default async function MemberPage() {
   const unpaid = invoices.filter(
     ({ billing }) => billing === 'due' || billing === 'part_paid',
   ).length;
+  const closed = [
+    ...(renewal.step === 'closed' ? ['Renewals'] : []),
+    ...(paymentsOpen() ? [] : ['Payments']),
+    'Events',
+  ];
   return (
     <>
       <h1 className="text-title">{labelOf('/member')}</h1>
@@ -91,18 +96,18 @@ export default async function MemberPage() {
       )}
       <PageState
         kind="notOpen"
-        title={
-          renewal.step === 'closed'
-            ? 'Renewals, payments and events are not open here yet'
-            : 'Payments and events are not open here yet'
-        }
+        title={`${closed
+          .join(', ')
+          .replace(/, (\w+)$/, ' and $1')
+          .toLowerCase()
+          .replace(/^./, (first) => first.toUpperCase())} are not open here yet`}
         action={
           <Link href="/member/profile" className={buttonClass('secondary')}>
             View your profile
           </Link>
         }
       >
-        Keep following ICF Nigeria&apos;s usual instructions for payments and events.
+        Keep following ICF Nigeria&apos;s usual instructions for these.
       </PageState>
       <Card title="At a glance">
         <StatusList

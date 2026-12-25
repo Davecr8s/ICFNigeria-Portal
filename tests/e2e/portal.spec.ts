@@ -4,6 +4,7 @@ import { roles, type Role } from '../../src/platform/permissions/roles';
 import { signInAs } from './accounts';
 
 // Written out by hand from docs/role-matrix.md, so that a mistake in the policy file is caught.
+const paying = ['/payment', '/payment/practice'];
 const member = [
   '/member',
   '/member/profile',
@@ -12,9 +13,10 @@ const member = [
   '/member/directory',
   '/member/events',
   '/member/certificates',
+  ...paying,
 ];
 const allowed: Record<Role, string[]> = {
-  applicant: ['/application', '/application/form'],
+  applicant: ['/application', '/application/form', ...paying],
   member,
   membership_director: [
     '/staff',
@@ -39,6 +41,7 @@ const allowed: Record<Role, string[]> = {
     '/staff/finance/fees',
     '/staff/finance/invoices',
     '/staff/finance/invoices/new',
+    '/staff/finance/payments',
     '/staff/finance/renewals',
   ],
   education_director: ['/staff', '/staff/education'],
@@ -77,6 +80,9 @@ for (const role of roles) {
       const location = response.headers().location;
       if (!allowed[role].includes(path)) {
         expect([response.status(), location], `${role} ${path}`).toEqual([307, '/no-access']);
+      } else if (path === '/payment/practice') {
+        // Exists only for a payment that was started. See payments.spec.ts.
+        expect(response.status(), `${role} ${path}`).toBe(404);
       } else if (path === '/staff' && workspaces.length === 1) {
         expect([response.status(), location]).toEqual([307, workspaces[0]]);
       } else {

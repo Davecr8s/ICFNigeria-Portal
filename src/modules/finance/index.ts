@@ -1,11 +1,33 @@
 export {
   createPaymentGateway,
+  createPracticeGateway,
+  GatewayError,
+  gatewayReady,
   MockPaymentGateway,
+  practiceOutcomes,
   type CheckoutRequest,
   type Money,
   type PaymentGateway,
+  type PracticeOutcome,
   type VerifiedTransaction,
 } from './payment-gateway';
+export {
+  attemptFilters,
+  attemptPageSize,
+  checkOwnPayment,
+  checkPayment,
+  checkPayments,
+  countAttemptsToCheck,
+  getAttempt,
+  getOwnPayment,
+  listAttempts,
+  listOwnPayments,
+  paymentsOpen,
+  startPayment,
+  type AttemptStatus,
+  type AttemptView,
+  type OwnPayment,
+} from './payments';
 export { FinanceError, type FinanceProblem } from './errors';
 export { formatMoney, parseAmount } from './money';
 export { invoicesOpen, renewalsOpen } from './shared';

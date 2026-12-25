@@ -1,4 +1,5 @@
 import type {
+  AttemptStatus,
   CycleState,
   EvidenceHold,
   FeePurpose,
@@ -108,10 +109,28 @@ export const cycleStateTones: Record<CycleState, Tone> = {
   retired: 'neutral',
 };
 
+export const attemptStateNames: Record<AttemptStatus, string> = {
+  started: 'Opening',
+  pending: 'In progress',
+  verified: 'Confirmed by the provider',
+  mismatched: 'Held, does not agree',
+  failed: 'Failed',
+  expired: 'Expired',
+};
+export const attemptStateTones: Record<AttemptStatus, Tone> = {
+  started: 'neutral',
+  pending: 'neutral',
+  verified: 'success',
+  mismatched: 'danger',
+  failed: 'neutral',
+  expired: 'neutral',
+};
+
 export const financeProblems: Record<FinanceProblem, string> = {
   not_allowed: 'You cannot do this.',
   closed: 'Invoices are closed until ICF Nigeria approves its fees and terms.',
   renewals_closed: 'Renewals are closed until ICF Nigeria approves its dates and rules.',
+  payments_closed: 'Online payment is not open here yet.',
   confirmation_needed: 'Confirm that it is you, then try again.',
   invalid_input: 'Check each field. Something is missing or does not fit.',
   invalid_amount: 'Write the amount in naira, such as 1500 or 1,500.50. It cannot be zero.',
@@ -129,6 +148,6 @@ export const financeProblems: Record<FinanceProblem, string> = {
   mixed_schedules: 'These fees come from different schedules. Issue one invoice for each.',
   no_lines: 'Choose at least one fee and say how many.',
   has_money: 'Money was applied to this invoice, so it cannot be voided.',
-  payment_waiting: 'A payment for this invoice is on its way, so it cannot be voided.',
+  payment_waiting: 'An online payment for this invoice is on its way. Wait until it is settled.',
   already_replaced: 'This invoice already has a replacement.',
 };

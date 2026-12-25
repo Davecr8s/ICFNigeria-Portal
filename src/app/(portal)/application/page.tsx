@@ -4,7 +4,7 @@ import { ActionForm } from '@/app/action-form';
 import { formatTime } from '@/app/format';
 import { OwnInvoices } from '@/app/own-invoices';
 import { accessTo, labelOf } from '@/app/routes';
-import { listOwnInvoices } from '@/modules/finance';
+import { listOwnInvoices, listOwnPayments, paymentsOpen } from '@/modules/finance';
 import { applicationsOpen, getOwnApplication } from '@/modules/membership';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
@@ -85,6 +85,8 @@ export default async function ApplicationPage() {
 
   const invoices =
     own.status === 'approved' ? ((await listOwnInvoices(getDatabase(), actor)) ?? []) : [];
+  const payments =
+    invoices.length && paymentsOpen() ? await listOwnPayments(getDatabase(), actor) : null;
   const [kind, title, words] = states[own.status];
   const text = invoices.length
     ? 'Your invoices are below. You are not a member until your payment is confirmed.'
@@ -122,7 +124,7 @@ export default async function ApplicationPage() {
         </Card>
       )}
 
-      {invoices.length > 0 && <OwnInvoices invoices={invoices} />}
+      {invoices.length > 0 && <OwnInvoices invoices={invoices} payments={payments} />}
 
       <Card title="Progress">
         <ol className="border-line grid gap-4 border-l-2 pl-4">

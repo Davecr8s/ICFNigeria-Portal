@@ -2,7 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatDate } from '@/app/format';
 import { accessTo, labelOf } from '@/app/routes';
-import { countWaitingSchedules, invoicesOpen, listWaitingForInvoice } from '@/modules/finance';
+import {
+  countAttemptsToCheck,
+  countWaitingSchedules,
+  invoicesOpen,
+  listWaitingForInvoice,
+} from '@/modules/finance';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { Card } from '@/ui/card';
@@ -16,6 +21,7 @@ export default async function FinanceWorkspacePage() {
   const db = getDatabase();
   const waiting = await listWaitingForInvoice(db, actor);
   const fees = await countWaitingSchedules(db, actor);
+  const toCheck = await countAttemptsToCheck(db, actor);
   return (
     <>
       <h1 className="text-title">{labelOf('/staff/finance')}</h1>
@@ -29,6 +35,10 @@ export default async function FinanceWorkspacePage() {
         <Link href="/staff/finance/renewals" className={link}>
           {labelOf('/staff/finance/renewals')}
         </Link>
+        <Link href="/staff/finance/payments" className={link}>
+          {labelOf('/staff/finance/payments')}
+          {toCheck > 0 && `: ${toCheck} to check`}
+        </Link>
         <Link href="/staff/finance/fees" className={link}>
           Fees{fees > 0 && `: ${fees} waiting for approval`}
         </Link>
@@ -38,7 +48,7 @@ export default async function FinanceWorkspacePage() {
           They open once ICF Nigeria has approved its fees and terms. You can prepare fees now.
         </Alert>
       )}
-      <Alert tone="info" title="The portal is not taking or recording payments yet">
+      <Alert tone="info" title="The portal does not record payments yet">
         An invoice says what is owed. It never means that anything was paid.
       </Alert>
       <Card title="Approved applicants without a dues invoice">

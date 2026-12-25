@@ -620,14 +620,19 @@ Serves FIN-03. Every line must match a fee in the approved schedule. Dues are ne
 
 ### `payment_attempt`
 
-One try at paying online. Never counts as a payment. Serves FIN-05.
+One try at paying online. Never counts as a payment. What it is for is fixed when it starts. One open attempt for each invoice. Serves FIN-04, FIN-05.
 
-| Column                               | Meaning                                                      |
-| ------------------------------------ | ------------------------------------------------------------ |
-| `id`, `invoice_id`                   | Keys                                                         |
-| `provider`, `provider_reference`     | Unique together                                              |
-| `amount_minor`, `currency`           | What was asked for. The currency must match the invoice      |
-| `status`, `created_at`, `settled_at` | started, pending, verified, failed or mismatched, with times |
+| Column                                       | Meaning                                                                                        |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `id`, `invoice_id`                           | Keys                                                                                           |
+| `provider`, `provider_reference`             | Unique together. The reference is made by the server and says nothing about the person         |
+| `amount_minor`, `currency`, `purpose`        | What was asked for. The currency must match the invoice                                        |
+| `started_by`, `created_at`, `expires_at`     | Who started it, when, and when the checkout ends                                               |
+| `payer_id`, `payer_name`, `beneficiary_name` | **P** Who pays and who benefits, copied when it starts. No payer record when they are the same |
+| `status`, `settled_at`                       | started, pending, verified, failed, mismatched or expired, and when the answer came            |
+| `checkout_url`, `checked_at`                 | The provider's page, shown only to the member, and the last time we asked                      |
+| `reported_minor`, `reported_currency`        | What the provider said was paid. "Verified" only if it agrees                                  |
+| `late`                                       | Confirmed after the portal had given up on it                                                  |
 
 ### `provider_event`
 
