@@ -19,7 +19,7 @@ const hasJob = (queue: QueueName, field: string, id: SQL) => sql`exists (
  */
 export async function keepHouse(
   db: Database,
-  ready: { email: boolean; files: boolean; mailbox?: boolean },
+  ready: { email: boolean; files: boolean; mailbox?: boolean; zoom?: boolean },
 ): Promise<Record<string, number>> {
   const counts = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(72419003)`);
@@ -53,7 +53,18 @@ export async function keepHouse(
         and not ${hasJob('import.run', 'importId', sql`b.id`)}
       order by b.created_at limit 20`);
     for (const { id } of imports.rows) await enqueue(tx, 'import.run', { importId: id });
+    // Registrations wait for the session of their event, which queues them once it exists.
+    const syncs = ready.zoom
+      ? await tx.execute<{ id: string }>(sql`
+          select z.id from zoom_sync z join event e on e.id = z.event_id
+          where z.status = 'waiting' and z.updated_at < now() - interval '1 minute'
+            and (z.registration_id is null or e.zoom_meeting_id is not null)
+            and not ${hasJob('zoom.sync', 'syncId', sql`z.id`)}
+          order by z.updated_at limit 200`)
+      : { rows: [] };
+    for (const { id } of syncs.rows) await enqueue(tx, 'zoom.sync', { syncId: id });
     return {
+      syncsQueued: syncs.rows.length,
       importsQueued: imports.rows.length,
       messagesFailed: failed.rowCount ?? 0,
       messagesQueued: messages.rows.length,

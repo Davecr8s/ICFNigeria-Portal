@@ -1,5 +1,29 @@
 export type { AttendanceRecord, AttendanceSource } from './attendance-source';
 export { cancelEvent, decideEvent } from './approvals';
+export {
+  attendanceOpen,
+  attendanceTemplate,
+  discardReport,
+  getAttendance,
+  importReport,
+  listPastEvents,
+  previewReport,
+  type ReportPreview,
+} from './attendance';
+export { templateHeadings, timeZones, type RowProblem } from './attendance-rows';
+export { createZoom, zoomReady, type PracticeAnswer } from './zoom';
+export {
+  countZoomFailures,
+  createZoomSync,
+  getPracticeAnswer,
+  getSession,
+  listZoomTasks,
+  requestSession,
+  retryZoomTask,
+  setPracticeAnswer,
+  setSession,
+  type ZoomTask,
+} from './zoom-sync';
 export { EventError, type EventProblem } from './errors';
 export {
   discardEvent,

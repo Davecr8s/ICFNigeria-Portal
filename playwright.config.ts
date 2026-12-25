@@ -46,6 +46,8 @@ export default defineConfig({
         APP_URL: 'http://localhost:3211',
         APPLICATIONS_MODE: 'closed',
         EVENTS_MODE: 'closed',
+        ATTENDANCE_MODE: 'closed',
+        ZOOM_MODE: 'disabled',
         PAYMENTS_MODE: 'disabled',
       },
     },

@@ -171,6 +171,59 @@ export const eventGuest = pgTable(
   ],
 );
 
+/** The meeting or webinar of an event. Its number is on the event. Passcodes and links of the host are never stored. */
+export const eventSession = pgTable(
+  'event_session',
+  {
+    eventId: uuid('event_id')
+      .primaryKey()
+      .references(() => event.id, { onDelete: 'restrict' }),
+    kind: text('kind', { enum: ['meeting', 'webinar'] }).notNull(),
+    /** Made by the portal, which then keeps it in step. One that was typed in by hand is left alone. */
+    managed: boolean('managed').notNull().default(false),
+    updatedBy: by('updated_by').notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [oneOf('event_session_kind', t.kind, ['meeting', 'webinar'])],
+);
+
+const syncStatuses = ['waiting', 'done', 'failed'] as const;
+
+/**
+ * Whether Zoom has caught up with the portal, for one session or one registration. It says only that something
+ * changed. The job reads what should be true now, so a repeat or a late job does no harm.
+ */
+export const zoomSync = pgTable(
+  'zoom_sync',
+  {
+    id: key(),
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => eventSession.eventId, { onDelete: 'restrict' }),
+    /** Empty for the session itself. */
+    registrationId: uuid('registration_id'),
+    status: text('status', { enum: syncStatuses }).notNull().default('waiting'),
+    /** Goes up with every change, so that a job cannot call an older state done. */
+    version: integer('version').notNull().default(1),
+    attempts: integer('attempts').notNull().default(0),
+    /** A short code of our own, never the words of the provider. */
+    lastError: text('last_error'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique('zoom_sync_once').on(t.eventId, t.registrationId).nullsNotDistinct(),
+    foreignKey({
+      name: 'zoom_sync_registration_fk',
+      columns: [t.registrationId, t.eventId],
+      foreignColumns: [registration.id, registration.eventId],
+    }).onDelete('restrict'),
+    oneOf('zoom_sync_status', t.status, syncStatuses),
+    check('zoom_sync_error', sql`${t.lastError} ~ '^[a-z_]{1,40}$'`),
+    check('zoom_sync_failed', sql`${t.status} <> 'failed' or ${t.lastError} is not null`),
+  ],
+);
+
 export const registration = pgTable(
   'registration',
   {
@@ -212,6 +265,9 @@ export const registration = pgTable(
   ],
 );
 
+/** Which part of 03/04/2027 comes first. "Year" is 2027-04-03. */
+export const dayOrders = ['year', 'day', 'month'] as const;
+
 export const attendanceImport = pgTable(
   'attendance_import',
   {
@@ -224,11 +280,34 @@ export const attendanceImport = pgTable(
     fileId: uuid('file_id').references(() => storedFile.id, { onDelete: 'restrict' }),
     importedBy: by('imported_by'),
     importedAt: instant('imported_at').notNull().defaultNow(),
+    /** The version that this one replaces. The newest version of an event counts. */
+    replacesId: uuid('replaces_id').references((): AnyPgColumn => attendanceImport.id, {
+      onDelete: 'restrict',
+    }),
+    replaceReason: text('replace_reason'),
+    /** How the file was read, so that anyone can repeat it from the original. */
+    headingRow: integer('heading_row'),
+    nameColumn: text('name_column'),
+    emailColumn: text('email_column'),
+    registrantColumn: text('registrant_column'),
+    joinedColumn: text('joined_column'),
+    leftColumn: text('left_column'),
+    dayOrder: text('day_order', { enum: dayOrders }),
+    timeZone: text('time_zone'),
+    /** Rows of the file that could not be read, and why they may stay out. */
+    leftOut: integer('left_out').notNull().default(0),
+    leftOutReason: text('left_out_reason'),
   },
   (t) => [
     unique('attendance_import_id_event').on(t.id, t.eventId),
     unique('attendance_import_content').on(t.eventId, t.contentSha256),
+    unique('attendance_import_replaces').on(t.replacesId),
     oneOf('attendance_import_source', t.source, ['csv', 'zoom']),
+    oneOf('attendance_import_day_order', t.dayOrder, dayOrders),
+    check(
+      'attendance_import_reason',
+      sql`(${t.replacesId} is null) = (${t.replaceReason} is null) and ${t.leftOut} >= 0 and (${t.leftOut} = 0) = (${t.leftOutReason} is null)`,
+    ),
     check('attendance_import_sha256', sql`${t.contentSha256} ~ '^[0-9a-f]{64}$'`),
   ],
 );
@@ -243,6 +322,8 @@ export const attendanceEntry = pgTable(
     rowNumber: integer('row_number').notNull(),
     reportedName: text('reported_name'),
     reportedEmail: text('reported_email'),
+    /** The provider's number for the registration, when the report has one. */
+    reportedRegistrantId: text('reported_registrant_id'),
     joinedAt: instant('joined_at').notNull(),
     leftAt: instant('left_at').notNull(),
     registrationId: uuid('registration_id'),

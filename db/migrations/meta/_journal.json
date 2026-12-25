@@ -148,6 +148,13 @@
       "when": 1798213645704,
       "tag": "0020_events",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798217939109,
+      "tag": "0021_attendance",
+      "breakpoints": true
     }
   ]
 }

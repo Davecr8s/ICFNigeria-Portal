@@ -20,6 +20,7 @@ const jobNames: Record<QueueName, string> = {
   'file.erase': 'Erase a file',
   'import.run': 'Check an import',
   'payment.notice': 'Check a payment notice',
+  'zoom.sync': 'Bring Zoom up to date',
   'membership.update': 'Update a membership after a payment',
   'document.create': 'Create a document (not open yet)',
   'email.send': 'Email from the previous version',

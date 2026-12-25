@@ -9,6 +9,7 @@ import {
   adjustment,
   approvalRequest,
   application,
+  attendanceImport,
   applicationEvidence,
   bankStatement,
   certificate,
@@ -277,6 +278,18 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
           .where(or(eq(event.imageFileId, id), eq(eventChange.imageFileId, id)));
         return used.map(() => ({ ownerId: null }));
       },
+    },
+  ],
+  attendance_report: [
+    {
+      staff: 'attendance:manage',
+      find: async (db, id) =>
+        (
+          await db
+            .select({ id: attendanceImport.id })
+            .from(attendanceImport)
+            .where(eq(attendanceImport.fileId, id))
+        ).map(() => ({ ownerId: null })),
     },
   ],
   payout_report: [

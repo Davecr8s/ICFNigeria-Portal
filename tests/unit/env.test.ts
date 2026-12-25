@@ -133,6 +133,17 @@ describe('parseEnv', () => {
       );
   });
 
+  it('keeps attendance files and Zoom off outside this computer', () => {
+    expect(parseEnv(base)).toMatchObject({ ATTENDANCE_MODE: 'closed', ZOOM_MODE: 'disabled' });
+    expect(parseEnv({ ...base, ATTENDANCE_MODE: 'open' }).ATTENDANCE_MODE).toBe('open');
+    expect(parseEnv({ ...base, ZOOM_MODE: 'mock' }).ZOOM_MODE).toBe('mock');
+    for (const settings of [staging, production]) {
+      expect(() => parseEnv({ ...settings, ATTENDANCE_MODE: 'open' })).toThrow('D13');
+      expect(() => parseEnv({ ...settings, ZOOM_MODE: 'mock' })).toThrow('ZOOM_MODE');
+    }
+    expect(() => parseEnv({ ...base, ZOOM_MODE: 'live' })).toThrow('ZOOM_MODE');
+  });
+
   it('keeps events closed outside this computer until the rules are confirmed in writing', () => {
     expect(parseEnv(base).EVENTS_MODE).toBe('closed');
     expect(parseEnv({ ...base, EVENTS_MODE: 'open' }).EVENTS_MODE).toBe('open');

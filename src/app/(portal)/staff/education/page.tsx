@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { attendanceOpen, countZoomFailures } from '@/modules/education';
 import { requirePermission } from '@/platform/auth/access';
+import { getDatabase } from '@/platform/database/client';
 import { decide } from '@/platform/permissions/policy';
 import { buttonClass } from '@/ui/button';
 import { Card } from '@/ui/card';
@@ -11,6 +13,7 @@ export const metadata: Metadata = { title: labelOf('/staff/education') };
 
 export default async function EducationWorkspacePage() {
   const actor = await requirePermission(...accessTo('/staff/education'));
+  const failures = await countZoomFailures(getDatabase(), actor);
   return (
     <>
       <h1 className="text-title">{labelOf('/staff/education')}</h1>
@@ -24,8 +27,36 @@ export default async function EducationWorkspacePage() {
       >
         <p>Prepare events, send them for approval and see who has a place.</p>
       </Card>
-      <PageState kind="notOpen" title="Attendance and certificates are not open yet">
-        No attendance is being recorded in the portal.
+      <Card
+        title={labelOf('/staff/education/attendance')}
+        action={
+          <Link href="/staff/education/attendance" className={buttonClass()}>
+            Open attendance
+          </Link>
+        }
+      >
+        <p>
+          {attendanceOpen()
+            ? 'Add the attendance report of an event that has begun.'
+            : 'Reports cannot be added yet. You can read those that were.'}
+        </p>
+      </Card>
+      <Card
+        title={labelOf('/staff/education/zoom')}
+        action={
+          <Link href="/staff/education/zoom" className={buttonClass()}>
+            Open Zoom
+          </Link>
+        }
+      >
+        <p>
+          {failures
+            ? `Failed: ${failures}. Someone needs to look.`
+            : 'Nothing has failed. See what the connection can do.'}
+        </p>
+      </Card>
+      <PageState kind="notOpen" title="Certificates are not open yet">
+        Attendance is not judged in the portal yet, and no certificate is made.
       </PageState>
       {decide(actor, 'measure:view') === 'allowed' && (
         <p>

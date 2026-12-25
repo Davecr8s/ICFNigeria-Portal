@@ -8,12 +8,18 @@ import {
   cancelEvent,
   decideEvent,
   discardEvent,
+  discardReport,
   EventError,
+  importReport,
   proposeChange,
   removePicture,
+  requestSession,
+  retryZoomTask,
   saveEvent,
   saveJoining,
   setPicture,
+  setPracticeAnswer,
+  setSession,
   submitEvent,
   withdrawChange,
   withdrawEvent,
@@ -23,6 +29,8 @@ import { getDatabase, type Database } from '@/platform/database/client';
 import type { Actor } from '@/platform/permissions/policy';
 
 const drafts = '/staff/education/events';
+const attendance = '/staff/education/attendance';
+const zoom = '/staff/education/zoom';
 const approvals = '/staff/events';
 
 async function run<T>(
@@ -83,4 +91,25 @@ export async function decideEventAction(_: FormState, form: FormData) {
 }
 export async function cancelEventAction(_: FormState, form: FormData) {
   return run(approvals, cancelEvent, form, 'Cancelled. Everyone with a place is told.');
+}
+export async function setSessionAction(_: FormState, form: FormData) {
+  return run(zoom, setSession, form, 'Saved.');
+}
+export async function requestSessionAction(_: FormState, form: FormData) {
+  return run(zoom, requestSession, form, 'Asked. Load the page again in a minute.');
+}
+export async function retryZoomAction(_: FormState, form: FormData) {
+  return run(zoom, retryZoomTask, form, 'Trying again.');
+}
+export async function setPracticeAnswerAction(_: FormState, form: FormData) {
+  return run(zoom, setPracticeAnswer, form, 'Changed.');
+}
+export async function discardReportAction(_: FormState, form: FormData) {
+  return run(attendance, discardReport, form, 'Thrown away.');
+}
+export async function importReportAction(_: FormState, form: FormData) {
+  const state = await run(attendance, importReport, form, 'Added.');
+  // The trial run has nothing more to show once its file was used.
+  if (state.done) redirect(`${attendance}?event=${String(form.get('event'))}`);
+  return state;
 }

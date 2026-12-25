@@ -29,6 +29,8 @@ export const limits = {
   guestEmail: { max: 3, seconds: 60 * minute },
   guestNetwork: { max: 20, seconds: 60 * minute },
   guestLink: { max: 60, seconds: 60 * minute },
+  /** Zoom takes three requests a day for one person and session. */
+  zoomRegister: { max: 3, seconds: 24 * 60 * minute },
   upload: { max: 30, seconds: 60 * minute },
   usedCode: { max: 1, seconds: 2 * minute },
   refusal: { max: 1, seconds: minute },
@@ -66,7 +68,7 @@ export async function clearLimit(executor: Executor, limit: Limit, subject: stri
   await executor.delete(rateLimit).where(eq(rateLimit.key, nameOf(limit, subject)));
 }
 
-/** Every window is shorter than a day, so older rows are only clutter. */
+/** No window is longer than a day, so older rows are only clutter. */
 export async function removeOldLimits(executor: Executor) {
   await executor
     .delete(rateLimit)

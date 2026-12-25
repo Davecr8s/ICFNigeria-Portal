@@ -8,9 +8,11 @@ import { accessTo, labelOf } from '@/app/routes';
 import {
   eventsOpen,
   getEvent,
+  getSession,
   listAttendees,
   listEvents,
   listRules,
+  zoomReady,
   type EventListRow,
   type EventState,
 } from '@/modules/education';
@@ -19,7 +21,7 @@ import { getDatabase } from '@/platform/database/client';
 import type { Actor } from '@/platform/permissions/policy';
 import { buttonClass } from '@/ui/button';
 import { Card } from '@/ui/card';
-import { Field, TextAreaField } from '@/ui/field';
+import { Field, SelectField, TextAreaField } from '@/ui/field';
 import { PageState } from '@/ui/page-state';
 import type { SearchParams } from '@/ui/queue-state';
 import { Alert, Chip } from '@/ui/status';
@@ -28,14 +30,16 @@ import {
   discardEventAction,
   proposeChangeAction,
   removePictureAction,
+  requestSessionAction,
   saveEventAction,
   saveJoiningAction,
   setPictureAction,
+  setSessionAction,
   submitEventAction,
   withdrawChangeAction,
   withdrawEventAction,
 } from './actions';
-import { DraftFields, EventFacts, Practical, PracticalFields, Reason } from './parts';
+import { DraftFields, EventFacts, Practical, PracticalFields, PracticeNote, Reason } from './parts';
 
 const path = '/staff/education/events';
 export const metadata: Metadata = { title: labelOf(path) };
@@ -149,6 +153,7 @@ async function OneEvent({ actor, id }: { actor: Actor; id: string }) {
     );
   const rules = event.state === 'draft' ? await listRules(db, actor) : [];
   const attendees = event.publishedAt ? await listAttendees(db, actor, event.id) : [];
+  const session = await getSession(db, actor, event.id);
   const hidden = <input type="hidden" name="event" value={event.id} />;
   const ahead = event.state === 'published' && event.startsAt > new Date();
   return (
@@ -279,6 +284,66 @@ async function OneEvent({ actor, id }: { actor: Actor; id: string }) {
         </Card>
       )}
 
+      {event.state !== 'cancelled' && (
+        <Card title="Zoom session">
+          <div className="grid gap-6">
+            {zoomReady() && <PracticeNote />}
+            {session && (
+              <p>
+                {session.kind === 'webinar' ? 'Webinar' : 'Meeting'}{' '}
+                {session.number ?? 'without a number yet'}.{' '}
+                {session.managed
+                  ? `Made by the portal. ${session.status === 'done' ? 'Zoom has the present details.' : 'Zoom does not have the present details yet.'} Registrations that Zoom does not have yet: ${session.behind}.`
+                  : 'Made in Zoom by hand. The portal sends nothing to it.'}
+              </p>
+            )}
+            {session?.managed && (
+              <p>
+                <Link href="/staff/education/zoom" className={link}>
+                  See what is waiting or failed
+                </Link>
+              </p>
+            )}
+            {!session && ahead && zoomReady() && (
+              <ActionForm action={requestSessionAction} submit="Make the session">
+                {hidden}
+                <p>The portal makes it and sends the registrations.</p>
+                <SessionKind />
+              </ActionForm>
+            )}
+            {!session?.managed && (
+              <ActionForm
+                action={setSessionAction}
+                submit="Save the number"
+                variant={session ? 'secondary' : undefined}
+              >
+                {hidden}
+                {!session && <p>Did someone make the session in Zoom already? Keep its number.</p>}
+                <SessionKind value={session?.kind} />
+                <Field
+                  label="Zoom number"
+                  hint="9 to 12 digits. Never the passcode."
+                  name="number"
+                  inputMode="numeric"
+                  maxLength={20}
+                  defaultValue={session?.number ?? ''}
+                  autoComplete="off"
+                  required
+                />
+              </ActionForm>
+            )}
+          </div>
+        </Card>
+      )}
+
+      {event.publishedAt && event.startsAt <= new Date() && event.state !== 'cancelled' && (
+        <p>
+          <Link href={`/staff/education/attendance?event=${event.id}`} className={link}>
+            Attendance of this event
+          </Link>
+        </p>
+      )}
+
       {ahead && !event.change && (
         <Card title="Ask for a change">
           <UploadForm
@@ -337,3 +402,11 @@ async function OneEvent({ actor, id }: { actor: Actor; id: string }) {
     </>
   );
 }
+
+const SessionKind = ({ value }: { value?: string }) => (
+  <SelectField label="Kind" name="kind" defaultValue={value ?? ''} required>
+    <option value="">Choose</option>
+    <option value="meeting">Meeting</option>
+    <option value="webinar">Webinar</option>
+  </SelectField>
+);

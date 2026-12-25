@@ -5,7 +5,7 @@ import { getEnv } from '@/platform/config/env';
 import type { Database, Executor } from '@/platform/database/client';
 import { bankEntry, bankStatement, statementLayout, storedFile } from '@/platform/database/schema';
 import { readCsv, type CsvFile } from '@/platform/files/csv';
-import { readText } from '@/platform/files/inspect';
+import { readOwnText } from '@/platform/files/own';
 import { removeFile } from '@/platform/files/retention';
 import type { Actor } from '@/platform/permissions/policy';
 import { createStorage, type PrivateStorage } from '@/platform/storage/storage';
@@ -247,23 +247,9 @@ export async function readOwnFile(
   kind: 'bank_statement' | 'payout_report',
   storage: PrivateStorage,
 ) {
-  const [file] = await db
-    .select()
-    .from(storedFile)
-    .where(
-      and(
-        eq(storedFile.id, id),
-        eq(storedFile.kind, kind),
-        eq(storedFile.uploadedBy, actor.userId),
-        isNull(storedFile.removedAt),
-      ),
-    );
-  if (!file) throw new FinanceError('invalid_file');
-  if (file.scanStatus !== 'clean') throw new FinanceError('file_not_ready');
-  const bytes = await storage.get(file.storageKey);
-  if (!bytes || createHash('sha256').update(bytes).digest('hex') !== file.releasedSha256)
-    throw new FinanceError('invalid_file');
-  return { file, text: readText(bytes) ?? '' };
+  const read = await readOwnText(db, actor, id, kind, storage);
+  if (typeof read === 'string') throw new FinanceError(read);
+  return read;
 }
 
 const column = z.string().trim().max(300).default('');

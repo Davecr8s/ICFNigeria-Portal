@@ -32,16 +32,13 @@ function separatorOf(text: string): string {
   return [',', ';', '\t'].reduce((best, next) => (count(next) > count(best) ? next : best));
 }
 
-/**
- * Reads a CSV file strictly. A file that is unclear is refused as a whole: guessing where a cell ends
- * would move one person's details into another person's row.
- *
- * `firstHeading` is for a sheet that has a title above its headings: everything before that row is skipped.
- */
-export function readCsv(source: string, firstHeading?: string): CsvFile {
+/** Every row that holds something, without deciding which one has the headings. */
+export function readRows(
+  source: string,
+): { ok: true; rows: CsvRow[] } | { ok: false; problem: CsvProblem } {
   const text = source.replace(/^\uFEFF/, '');
   const separator = separatorOf(text);
-  const refuse = (problem: CsvProblem): CsvFile => ({ ok: false, problem });
+  const refuse = (problem: CsvProblem) => ({ ok: false as const, problem });
   const rows: CsvRow[] = [];
   let cells: string[] = [];
   let cell = '';
@@ -88,8 +85,27 @@ export function readCsv(source: string, firstHeading?: string): CsvFile {
   if (state === 'quoted') return refuse('broken_quotes');
   endRow();
   if (rows.length > csvLimits.rows + 1) return refuse('too_many_rows');
+  return { ok: true, rows };
+}
 
-  const from = firstHeading ? rows.findIndex((row) => row.cells[0] === firstHeading) : 0;
+/**
+ * Reads a CSV file strictly. A file that is unclear is refused as a whole: guessing where a cell ends
+ * would move one person's details into another person's row.
+ *
+ * `start` is for a sheet that has something above its headings: the first heading, or the number of its row.
+ */
+export function readCsv(source: string, start?: string | number): CsvFile {
+  const refuse = (problem: CsvProblem): CsvFile => ({ ok: false, problem });
+  const read = readRows(source);
+  if (!read.ok) return read;
+  const { rows } = read;
+  const from =
+    start === undefined
+      ? 0
+      : rows.findIndex((row) =>
+          typeof start === 'number' ? row.number === start : row.cells[0] === start,
+        );
+  if (typeof start === 'number' && from < 0) return refuse('empty');
   const [first, ...rest] = rows.slice(Math.max(from, 0));
   if (!first || !rest.length) return refuse('empty');
   const headings = [...first.cells];

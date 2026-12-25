@@ -1576,6 +1576,13 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
     link: 'https://meeting.example.test/j/sample',
     updatedBy: staff.education_team,
   });
+  // The portal should make its Zoom session, but the first tries failed. "Try again" works with the practice Zoom.
+  await tx
+    .insert(s.eventSession)
+    .values({ eventId: open, kind: 'webinar', managed: true, updatedBy: staff.education_team });
+  await tx
+    .insert(s.zoomSync)
+    .values({ eventId: open, status: 'failed', attempts: 3, lastError: 'unavailable' });
   const askPlace = async (name: string, confirmedAt?: Date) =>
     one(
       await tx
@@ -1615,6 +1622,15 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
         source: 'csv',
         contentSha256: sha256('sample attendance'),
         importedBy: staff.education_team,
+        headingRow: 1,
+        nameColumn: 'Name',
+        emailColumn: 'Email',
+        joinedColumn: 'Join time',
+        leftColumn: 'Leave time',
+        dayOrder: 'year',
+        timeZone: 'UTC',
+        leftOut: 1,
+        leftOutReason: `${label} reason: a row without times`,
       })
       .returning(),
   );

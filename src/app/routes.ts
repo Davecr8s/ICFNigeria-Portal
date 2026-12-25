@@ -248,6 +248,18 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/staff/education/attendance',
+    label: 'Attendance',
+    anyOf: ['attendance:manage'],
+    inMenu: false,
+  },
+  {
+    path: '/staff/education/zoom',
+    label: 'Zoom',
+    anyOf: ['zoom:manage'],
+    inMenu: false,
+  },
+  {
     path: '/staff/events',
     label: 'Event approvals',
     anyOf: ['event:approve'],
@@ -308,6 +320,7 @@ export const openRoutes = [
   '/api/email-change',
   '/api/events',
   '/api/event-picture/[id]',
+  '/api/attendance-template',
   '/api/photo/[id]',
   '/api/files/[id]',
   '/api/auth/[...all]',

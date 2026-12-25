@@ -74,6 +74,7 @@ describe('adding a file', () => {
       bank_statement: ['finance_director', 'finance_support'],
       event_image: ['education_director', 'education_team'],
       payout_report: ['finance_director'],
+      attendance_report: ['education_director', 'education_team'],
     };
     for (const kind of fileKinds)
       for (const role of roles) {

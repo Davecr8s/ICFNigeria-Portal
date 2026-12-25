@@ -2,6 +2,33 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 25 December 2026: P27 Zoom and attendance files
+
+**Done, attendance:** Education adds the attendance report of an event that has begun, as a CSV file. They say which row holds the headings, what each column holds, how dates are written and the time zone. A trial run shows good rows, rows with a problem and the reason, and warns when the times do not fit the event.
+Nothing is saved before that. The same file is taken once. A corrected file replaces the earlier one with a reason, and both stay with their originals. Only the Education Director and the Education team can add or read reports. It works with Zoom switched off.
+
+**Done, Zoom, practice version only:** an event can have a session that the portal makes, or the number of one made by hand. Registrations, cancellations and new times follow into the practice Zoom. A repeat or a lost answer does not register anyone twice. Failures stand in a list with a reason and "Try again", and never take away a place.
+No real call to Zoom exists, and there is no place for its keys or passcodes. The [table of what Zoom can do](zoom.md) says what was read, what is uncertain and what ICF Nigeria must show. See [decision 29](decisions/0029-zoom-and-attendance.md).
+
+**Added:** migration `0021` with two tables and 13 columns, applied to the local development and test databases; the settings `ATTENDANCE_MODE` and `ZOOM_MODE`; two permissions, one file kind, one job queue and two staff pages. No new package or service. Staging and production refuse to start with either setting on.
+
+**Verified on this computer (developer checks only, invented data):** format, lint, type check, 623 unit tests (16 new), 746 database tests (33 new), 150 browser tests (3 new) and build. The dependency audit found 0 vulnerabilities. The Release 1A acceptance suite again: 23 cases passed, 4 blocked, none failed.
+An axe scan of every page of eight roles and the event and attendance pages at four sizes: 408 scans, no violation. Screenshots are in `docs/evidence/p27`.
+
+**Upgrade from P26, rehearsed:** no existing record changed. Of P26's 713 database tests, 711 passed on the new tables. One needs a setup step that the rehearsal leaves out. One expects the older wording when a file is added twice, which is still refused.
+
+**Found and corrected while testing:** the original report could not be opened from the page, because its link was not a signed one.
+
+**Tests changed on purpose:** the case for an attendance file added twice now first adds a report that may be replaced, because a new rule answers earlier; five cases for the new rules stand beside it. Also the page, permission and file lists, and the closed settings of the staging check.
+
+**Not verified:** anything with the real Zoom, a real Zoom report, acceptance by anyone at ICF Nigeria (EDU-04 and EDU-05 stay "Waiting"), any server, CI on GitHub, screen readers, a real phone, and browsers other than Chromium. The recovery and migration rehearsals of P25 were not repeated.
+
+**Limits:** the practice Zoom proves our rules, not how Zoom behaves. The person who adds a file must know its time zone. Nobody is matched to a member, no minutes are added up and nobody qualifies yet.
+
+**Decisions needed:** **D01 before 1 January 2027.** D13: the Zoom plan, account owner, meetings or webinars, one sample report without real names, and who sends the joining email. D21: how long attendance files are kept. D11 before P28 can decide who qualifies.
+
+**Suggested next step:** P28, matching attendance. Its rule for who qualifies waits for D11.
+
 ## 25 December 2026: P26 event calendar and publishing
 
 **Done:** Education prepares an event with times, host, places, audience, picture and joining details. The Membership Director approves, returns or cancels it, and approves every later change. Another director or the super admin may stand in with a reason, and the Membership Director is told.

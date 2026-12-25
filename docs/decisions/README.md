@@ -30,6 +30,7 @@
 | [0026 The January register and the acceptance suite](0026-january-register.md)            | Policy                  | Accepted for invented data; D01, D02, D03, D07, D16 and D32 open            |
 | [0027 Release 1A readiness](0027-release-readiness.md)                                    | Policy and architecture | Accepted for the checklist; the release is not approved                     |
 | [0028 Events](0028-events.md)                                                             | Policy and architecture | Built as a draft; the Board's decision is reported, not received in writing |
+| [0029 Zoom and attendance files](0029-zoom-and-attendance.md)                             | Architecture            | Accepted for invented data; D13 and D21 open                                |
 
 D22 is partly answered by record 0008, and D10 by record 0013 until the Board confirms it. All other questions, D01 to D32, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from

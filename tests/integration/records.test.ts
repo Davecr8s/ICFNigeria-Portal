@@ -859,7 +859,34 @@ describe('events and certificates', () => {
     [
       'the same attendance file twice',
       'attendance_import_content',
-      `insert into attendance_import (event_id, source, content_sha256) select event_id, source, content_sha256 from attendance_import limit 1`,
+      `do $$ declare open_event uuid; first uuid; begin
+        select id into open_event from event where title like '%open event';
+        insert into attendance_import (event_id, source, content_sha256)
+          values (open_event, 'csv', repeat('a', 64)) returning id into first;
+        insert into attendance_import (event_id, source, content_sha256, replaces_id, replace_reason)
+          values (open_event, 'csv', repeat('a', 64), first, 'x');
+      end $$`,
+    ],
+    [
+      'a second attendance report beside the first',
+      'replaces the current one',
+      `insert into attendance_import (event_id, source, content_sha256) select event_id, source, repeat('b', 64) from attendance_import limit 1`,
+    ],
+    [
+      'a new attendance report after people were judged',
+      'already judged',
+      `insert into attendance_import (event_id, source, content_sha256, replaces_id, replace_reason) select event_id, source, repeat('b', 64), id, 'x' from attendance_import limit 1`,
+    ],
+    [
+      'attendance of an event that was never published',
+      'took place',
+      `insert into attendance_import (event_id, source, content_sha256) select id, 'csv', repeat('b', 64) from event where status = 'draft' limit 1`,
+    ],
+    ['a deleted Zoom task', 'permission denied', `delete from zoom_sync`],
+    [
+      'a Zoom task moved to another place',
+      'cannot be changed',
+      `update zoom_sync set event_id = gen_random_uuid()`,
     ],
     [
       'changed attendance times',

@@ -127,6 +127,8 @@ const matrix: Record<Role, string[]> = {
     'certificate_file:view',
     'event:draft',
     'event_attendee:view',
+    'attendance:manage',
+    'zoom:manage',
     ...eventApprover,
   ],
   education_team: [
@@ -135,6 +137,8 @@ const matrix: Record<Role, string[]> = {
     'event:view',
     'event:draft',
     'event_attendee:view',
+    'attendance:manage',
+    'zoom:manage',
   ],
   president: [
     'board_overview:view',

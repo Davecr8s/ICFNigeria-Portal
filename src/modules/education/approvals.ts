@@ -8,6 +8,7 @@ import { recentlyConfirmed, type Actor } from '@/platform/permissions/policy';
 import { EventError } from './errors';
 import { endWaitingChange, pictureReady, placesTaken, tellEveryone, waitingChange } from './events';
 import { approverRoles, editorsOf, mainApprover } from './requests';
+import { followInZoom } from './zoom-sync';
 import { audit, authorise, lockEvent, parse, reason, type EventRow } from './shared';
 
 /** Which role the person acts in, read again now, and why they step in. */
@@ -87,6 +88,7 @@ export async function decideEvent(db: Database, actor: Actor, input: unknown) {
         .where(eq(event.id, row.id));
       if (+startsAt !== +row.startsAt || +endsAt !== +row.endsAt)
         await tellEveryone(tx, row.id, 'event.rescheduled', change.id);
+      await followInZoom(tx, row.id);
     } else if (!change)
       await tx
         .update(event)
@@ -151,6 +153,7 @@ export async function cancelEvent(db: Database, actor: Actor, input: unknown) {
       metadata: { role: acting.role, standIn: acting.standIn },
     });
     await tellEveryone(tx, row.id, 'event.cancelled', 'cancelled');
+    await followInZoom(tx, row.id);
     await queueMessage(tx, {
       kind: 'event.approval_decided',
       to: row.createdBy,

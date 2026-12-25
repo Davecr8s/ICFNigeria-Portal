@@ -86,6 +86,8 @@ export const permissions = [
   'event:draft',
   'event:approve',
   'event_attendee:view',
+  'attendance:manage',
+  'zoom:manage',
   // Staff and Board access
   'access:view',
   'access:request',
@@ -246,6 +248,8 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'certificate_file:view',
     'event:draft',
     'event_attendee:view',
+    'attendance:manage',
+    'zoom:manage',
     ...eventApprover,
   ],
   education_team: [
@@ -254,6 +258,8 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'event:view',
     'event:draft',
     'event_attendee:view',
+    'attendance:manage',
+    'zoom:manage',
   ],
   president: [
     'board_overview:view',

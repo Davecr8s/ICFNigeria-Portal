@@ -1,4 +1,11 @@
-import type { EventProblem, EventState, PublicEvent } from '@/modules/education';
+import type {
+  EventProblem,
+  EventState,
+  PracticeAnswer,
+  PublicEvent,
+  RowProblem,
+  ZoomTask,
+} from '@/modules/education';
 import type { Tone } from '@/ui/status';
 
 export const eventProblems: Record<EventProblem, string> = {
@@ -16,7 +23,7 @@ export const eventProblems: Record<EventProblem, string> = {
   in_past: 'The start is in the past.',
   credit_words:
     'Take out the words about CCE or credit. The portal may not promise learning credit until ICF Nigeria authorises the wording.',
-  file_not_ready: 'The picture is still being checked, or was refused.',
+  file_not_ready: 'The file is still being checked, or was refused.',
   own_request: 'You helped to prepare this event, so someone else must decide.',
   reason_away: 'Say why you stand in for the Membership Director.',
   nothing_new: 'Nothing is different from what is there now.',
@@ -28,6 +35,22 @@ export const eventProblems: Record<EventProblem, string> = {
   already_guest: 'This email address already has a place on this event.',
   too_many: 'Too many attempts. Try again in an hour.',
   link_expired: 'This link does not work any more. Ask for a place again.',
+  attendance_closed: 'Attendance reports are closed.',
+  zoom_off: 'The connection to Zoom is switched off.',
+  session_used: 'Another event already has this Zoom number.',
+  not_started: 'Attendance can be added once an approved event has begun.',
+  unreadable_file:
+    'This file cannot be read as a table. Check the row with the headings, or save it again as "CSV UTF-8".',
+  columns:
+    'Choose the join time, the leave time and at least a name, an email or a registrant number. Use each column once.',
+  no_rows: 'No row can be read with these choices.',
+  same_file: 'This exact file was added before. Nothing was changed.',
+  reason_left_out: 'Say why the rows that cannot be read may stay out.',
+  reason_replace: 'Say why this file replaces the earlier one.',
+  times_unsure:
+    'Most of these times are not at the time of the event. Check the time zone and the order of day and month, or confirm that they are right.',
+  already_judged:
+    'People were already judged by the attendance of this event, so its report cannot be replaced.',
 };
 
 export const eventStateNames: Record<EventState, string> = {
@@ -73,3 +96,29 @@ export const audienceNames = {
 } as const;
 export const audienceWords = (row: { visibility: string | null; guestsAllowed: boolean }) =>
   audienceNames[audienceOf(row) as keyof typeof audienceNames] ?? 'Not chosen yet';
+
+export const rowProblems: Record<RowProblem, string> = {
+  time: 'A time is missing or cannot be read',
+  clock_change: 'The clocks changed at this time, so it is not certain',
+  nobody: 'No name, email or registrant number',
+  order: 'The leave time is before the join time',
+  too_long_here: 'More than a day between joining and leaving',
+  too_long: 'A name, email or number is too long',
+  extra_cells: 'More cells than headings',
+};
+
+export const zoomErrors: Record<string, string> = {
+  refused: 'Zoom refused it. Look at the session in Zoom, then try again.',
+  unavailable: 'Zoom gave no clear answer after three tries.',
+  daily_limit: 'Zoom takes three requests a day for one person and session. Try again tomorrow.',
+};
+export const zoomTaskOf = (task: ZoomTask) =>
+  task.person === null
+    ? 'The session itself'
+    : `${task.placeStatus === 'cancelled' ? 'Take out' : 'Register'} ${task.person}`;
+export const practiceNames: Record<PracticeAnswer, string> = {
+  works: 'Works',
+  unavailable: 'Does not answer',
+  refused: 'Refuses everything',
+  lost: 'Does the work, but the answer is lost',
+};

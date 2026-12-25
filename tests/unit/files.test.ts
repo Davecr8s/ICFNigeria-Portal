@@ -162,7 +162,13 @@ it('accepts only documents and pictures, up to ten megabytes, and text only for 
     expect(kindRules[kind].maxBytes).toBeLessThanOrEqual(10 * 1024 * 1024);
     for (const type of kindRules[kind].types)
       expect(
-        ['import_source', 'history_source', 'bank_statement', 'payout_report'].includes(kind)
+        [
+          'import_source',
+          'history_source',
+          'bank_statement',
+          'payout_report',
+          'attendance_report',
+        ].includes(kind)
           ? ['text/csv']
           : ['application/pdf', 'image/jpeg', 'image/png'],
       ).toContain(type);

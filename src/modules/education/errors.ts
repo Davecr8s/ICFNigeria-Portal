@@ -22,7 +22,19 @@ export type EventProblem =
   | 'members_only'
   | 'already_guest'
   | 'too_many'
-  | 'link_expired';
+  | 'link_expired'
+  | 'attendance_closed'
+  | 'zoom_off'
+  | 'session_used'
+  | 'not_started'
+  | 'unreadable_file'
+  | 'columns'
+  | 'no_rows'
+  | 'same_file'
+  | 'reason_left_out'
+  | 'reason_replace'
+  | 'times_unsure'
+  | 'already_judged';
 
 /** A refusal with a stable name, so that screens and tests do not depend on wording. */
 export class EventError extends Error {

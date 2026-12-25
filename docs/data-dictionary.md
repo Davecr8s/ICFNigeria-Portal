@@ -164,7 +164,7 @@ Details of a private file. The file itself lives in private storage. A file is c
 | Column                                              | Meaning                                                                        |
 | --------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `id`, `storage_key`                                 | Key, and the unique place in storage                                           |
-| `kind`                                              | One of the eleven kinds. Empty for rows made before P09, which nobody can open |
+| `kind`                                              | One of the twelve kinds. Empty for rows made before P09, which nobody can open |
 | `original_name`                                     | **P** Name when uploaded                                                       |
 | `content_type`, `byte_size`, `sha256`               | Type, size and fingerprint                                                     |
 | `scan_status`                                       | pending, clean or rejected                                                     |
@@ -1114,26 +1114,53 @@ One per event for each email address and each member. Serves EDU-03.
 | `status`, `created_at`, `cancelled_at`    | registered or cancelled, with times             |
 | `provider_registrant_id`                  | Zoom's identifier                               |
 
+### `event_session`
+
+The Zoom session of an event. Its number is in `event.zoom_meeting_id`. Serves EDU-04.
+
+| Column                     | Meaning                                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `event_id`                 | Key                                                                                                          |
+| `kind`                     | meeting or webinar                                                                                           |
+| `managed`                  | Yes: the portal made it and keeps it up to date. No: someone made it in Zoom, and the portal leaves it alone |
+| `updated_by`, `updated_at` | Who and when                                                                                                 |
+
+### `zoom_sync`
+
+What Zoom should know: one row for a session and one for each registration. Holds no answer of Zoom and nothing personal. Never deleted. Serves EDU-04.
+
+| Column                              | Meaning                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------ |
+| `id`, `event_id`, `registration_id` | Keys. Without a registration, the row is about the session itself              |
+| `status`                            | waiting, done or failed                                                        |
+| `version`                           | Goes up with each change, so that an older job cannot call a newer change done |
+| `attempts`, `last_error`            | Tries since the last change, and our own word for what went wrong              |
+| `created_at`, `updated_at`          | When                                                                           |
+
 ### `attendance_import`
 
-Serves EDU-05.
+One attendance report. The one that no other replaces is in use. The columns about reading the file are empty for reports from before P27. Serves EDU-05.
 
-| Column                                | Meaning                                        |
-| ------------------------------------- | ---------------------------------------------- |
-| `id`, `event_id`                      | Keys                                           |
-| `source`, `content_sha256`, `file_id` | csv or zoom. The same content is refused twice |
-| `imported_by`, `imported_at`          | Who and when                                   |
+| Column                                                                                            | Meaning                                                                          |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `id`, `event_id`                                                                                  | Keys                                                                             |
+| `source`, `content_sha256`, `file_id`                                                             | csv or zoom, the fingerprint and the original. The same content is refused twice |
+| `imported_by`, `imported_at`                                                                      | Who and when                                                                     |
+| `replaces_id`, `replace_reason`                                                                   | The earlier report and why it was replaced. Both or neither                      |
+| `heading_row`, `name_column`, `email_column`, `registrant_column`, `joined_column`, `left_column` | How the file was read: the row and names of its headings                         |
+| `day_order`, `time_zone`                                                                          | How its dates were read: year, day or month first, and the zone                  |
+| `left_out`, `left_out_reason`                                                                     | How many rows had a problem, and why they may stay out                           |
 
 ### `attendance_entry`
 
 One join as reported. Only its match can change. Serves EDU-06.
 
-| Column                                          | Meaning                                  |
-| ----------------------------------------------- | ---------------------------------------- |
-| `id`, `import_id`, `event_id`, `row_number`     | Keys                                     |
-| `reported_name`, `reported_email`               | **P** As reported                        |
-| `joined_at`, `left_at`                          | One join. Repeat joins are separate rows |
-| `registration_id`, `matched_by`, `match_reason` | Empty while unmatched                    |
+| Column                                                      | Meaning                                     |
+| ----------------------------------------------------------- | ------------------------------------------- |
+| `id`, `import_id`, `event_id`, `row_number`                 | Keys. The row number is the one in the file |
+| `reported_name`, `reported_email`, `reported_registrant_id` | **P** As reported                           |
+| `joined_at`, `left_at`                                      | One join. Repeat joins are separate rows    |
+| `registration_id`, `matched_by`, `match_reason`             | Empty while unmatched                       |
 
 ### `eligibility_decision`
 

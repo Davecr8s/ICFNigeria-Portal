@@ -143,6 +143,8 @@ flowchart TD
 - While the Membership Director is away, another director or the super admin may stand in with a reason. Nobody decides about an event they helped to prepare.
 - A change after publishing waits hidden for its own approval. A new time, new joining details or a cancellation goes to everyone with a place.
 - Joining details are on a private page, never in an email.
+- Built in P27, closed outside development and test until D13 and D21: attendance from a file. A connection to Zoom exists only as a practice version. See [decision 29](decisions/0029-zoom-and-attendance.md).
+- A failure of Zoom never takes away a place. It stands in a list until someone tries again.
 - Registration alone never makes someone eligible.
 - Credit wording appears only if Education has authorisation. The portal never awards it.
 

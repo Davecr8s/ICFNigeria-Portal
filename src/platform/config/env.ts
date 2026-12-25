@@ -46,6 +46,8 @@ const schema = z
     TRANSFERS_MODE: z.enum(['closed', 'open']).default('closed'),
     RECONCILIATION_MODE: z.enum(['closed', 'open']).default('closed'),
     EVENTS_MODE: z.enum(['closed', 'open']).default('closed'),
+    ATTENDANCE_MODE: z.enum(['closed', 'open']).default('closed'),
+    ZOOM_MODE: z.enum(['disabled', 'mock']).default('disabled'),
     WEBSITE_URL: publicLink,
     JOIN_URL: publicLink,
     RENEW_URL: publicLink,
@@ -125,6 +127,12 @@ const schema = z
     // The Board's rules for events were reported, not received in writing, and guests need an approved privacy notice.
     if (deployed && env.EVENTS_MODE === 'open')
       reject('EVENTS_MODE', 'must stay closed until its rules are confirmed in writing (D12)');
+
+    // Reports name everyone who came. No real one was seen yet, and nobody has decided how long to keep them.
+    if (deployed && env.ATTENDANCE_MODE === 'open')
+      reject('ATTENDANCE_MODE', 'must stay closed until its rules are approved (D13, D21)');
+    if (deployed && env.ZOOM_MODE === 'mock')
+      reject('ZOOM_MODE', 'mock is only for development and test');
 
     // An imported file holds many people's details, so it needs real storage and a real scanner.
     if (deployed && env.IMPORTS_MODE === 'open') {

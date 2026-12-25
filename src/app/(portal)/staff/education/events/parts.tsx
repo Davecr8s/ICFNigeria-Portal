@@ -3,10 +3,19 @@ import { audienceNames, audienceOf, audienceWords } from '@/app/event-words';
 import { formatDate } from '@/app/format';
 import { mostPlaces, toLagosInput, type EventView } from '@/modules/education';
 import { Field, SelectField, TextAreaField } from '@/ui/field';
+import { Alert } from '@/ui/status';
 import { Fact } from '../../membership/members/request-card';
 
-export const Reason = ({ hint }: { hint?: string }) => (
-  <TextAreaField label="Reason" hint={hint} name="reason" minLength={5} maxLength={1000} required />
+export const Reason = ({
+  hint,
+  label = 'Reason',
+  name = 'reason',
+}: {
+  hint?: string;
+  label?: string;
+  name?: string;
+}) => (
+  <TextAreaField label={label} hint={hint} name={name} minLength={5} maxLength={1000} required />
 );
 
 type Shown = Pick<
@@ -179,3 +188,9 @@ export function DraftFields({
     </>
   );
 }
+
+export const PracticeNote = () => (
+  <Alert tone="warning" title="This is a practice Zoom">
+    It is part of this test copy of the portal. Nothing reaches the real Zoom.
+  </Alert>
+);

@@ -13,6 +13,7 @@ export const fileKinds = [
   'bank_statement',
   'payout_report',
   'event_image',
+  'attendance_report',
 ] as const;
 export type FileKind = (typeof fileKinds)[number];
 
@@ -112,6 +113,13 @@ export const kindRules: Readonly<Record<FileKind, KindRule>> = {
     types: ['image/jpeg', 'image/png'],
     upload: 'event:draft',
     rebuild: true,
+  },
+  attendance_report: {
+    label: 'Attendance report',
+    maxBytes: 5 * megabyte,
+    types: ['text/csv'],
+    hint: 'As Zoom gives it, or with the headings of our template.',
+    upload: 'attendance:manage',
   },
 };
 export const largestFile = Math.max(...fileKinds.map((kind) => kindRules[kind].maxBytes));

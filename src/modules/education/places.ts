@@ -22,6 +22,7 @@ import { decideOwnInStanding, getStanding } from '@/platform/permissions/standin
 import { createStorage, type PrivateStorage } from '@/platform/storage/storage';
 import { EventError } from './errors';
 import { placesTaken, waitingChange } from './events';
+import { followInZoom } from './zoom-sync';
 import { authorise, eventsOpen, lockEvent, parse, requireOpen, type EventRow } from './shared';
 
 /** How long the link in a guest's first email can turn the request into a place. */
@@ -197,6 +198,7 @@ export async function registerMember(
       .values({ eventId: row.id, memberId: person.id, fullName: person.name, email: person.email })
       .returning({ id: registration.id });
     await auditPlace(tx, actor.userId, place!.id, 'place.taken', { event: row.id, guest: false });
+    await followInZoom(tx, row.id, place!.id);
     await queueMessage(tx, {
       kind: 'event.registered',
       to: actor.userId,
@@ -236,6 +238,7 @@ async function giveUp(tx: Transaction, row: EventRow, placeId: string) {
     .update(registration)
     .set({ status: 'cancelled', cancelledAt: new Date() })
     .where(eq(registration.id, placeId));
+  await followInZoom(tx, row.id, placeId);
 }
 
 const findAddress = (tx: Executor, eventId: string, email: string) =>
@@ -377,6 +380,7 @@ export async function confirmGuestPlace(db: Database, token: unknown): Promise<v
       .values({ eventId: row.id, guestId: id, fullName: asked.fullName, email: asked.email })
       .returning({ id: registration.id });
     await auditPlace(tx, null, added!.id, 'place.taken', { event: row.id, guest: true });
+    await followInZoom(tx, row.id, added!.id);
     await queueMessage(tx, {
       kind: 'event.registered',
       to: { guest: id },

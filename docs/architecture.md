@@ -12,7 +12,7 @@ flowchart LR
   Worker -. planned .-> Email[Email provider]
   App -. planned .-> Pay[Paystack]
   App -. planned .-> Files[Private file storage]
-  Worker -. planned .-> Zoom[Zoom or CSV attendance]
+  Worker -. practice version only .-> Zoom[Zoom]
 ```
 
 ## Layout
