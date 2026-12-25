@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import type { Database, Transaction } from '../src/platform/database/client';
 import * as s from '../src/platform/database/schema';
 import { roles, type Role } from '../src/platform/permissions/roles';
@@ -61,7 +61,7 @@ export async function createSampleRecords(db: Database): Promise<boolean> {
     const staff = await sampleStaff(tx);
     const members = await sampleMembers(tx, staff);
     await sampleIdentity(tx, staff, members);
-    await sampleApplications(tx, staff, members.dayo);
+    await sampleApplications(tx, staff, members.dayo, members.hauwa);
     await sampleImport(tx, staff, members);
     await sampleFinance(tx, staff, members);
     await sampleEvents(tx, staff, members);
@@ -79,6 +79,15 @@ export async function createSampleRecords(db: Database): Promise<boolean> {
     await tx
       .insert(s.optionalMessageChoice)
       .values({ userId: staff.member, agreed: false, wording: `${label} wording` });
+    const asked = one(
+      await tx
+        .insert(s.privacyRequest)
+        .values({ userId: staff.member, kind: 'copy', details: `${label} request` })
+        .returning(),
+    );
+    await tx
+      .insert(s.privacyRequestStep)
+      .values({ requestId: asked.id, status: 'received', actorId: staff.member });
     await tx.insert(s.auditEvent).values({
       action: 'sample_data.created',
       targetType: 'database',
@@ -214,15 +223,7 @@ async function sampleMembers(tx: Transaction, staff: Staff) {
 
   const members = {
     // Linked to the member account, with a verified Global ID and a paid invoice.
-    ada: await create(
-      'Ada',
-      1,
-      [
-        ['2025-01-05', 'pending'],
-        ['2025-01-10', 'active'],
-      ],
-      staff.member,
-    ),
+    ada: await create('Ada', 1, [['2025-01-10', 'active']], staff.member),
     // Active without a Global ID, and has paid only part.
     bayo: await create('Bayo', 2, [['2025-01-10', 'active']]),
     chidi: await create('Chidi', 3, [
@@ -243,6 +244,8 @@ async function sampleMembers(tx: Transaction, staff: Staff) {
     ]),
     // Global membership ended during an active chapter term, and has paid twice.
     gozie: await create('Gozie', 7, [['2025-01-10', 'active']]),
+    // Applied, was approved and paid. sampleFinance activates the record.
+    hauwa: await create('Hauwa', 8, [['2025-03-03', 'pending']]),
   };
 
   await tx.insert(s.memberProfile).values({
@@ -269,6 +272,11 @@ async function sampleMembers(tx: Transaction, staff: Staff) {
     { ...check, memberId: members.efe, status: 'unclear' },
     { ...check, memberId: members.gozie, status: 'valid', recordedAt: at('2025-01-10') },
     { ...check, memberId: members.gozie, status: 'expired', recordedAt: at('2025-04-01') },
+    ...[members.bayo, members.chidi, members.funmi, members.hauwa].map((memberId) => ({
+      ...check,
+      memberId,
+      status: 'not_claimed' as const,
+    })),
   ]);
   const term = { tierCode: label, startsOn: '2025-01-01', endsOn: '2025-12-31' };
   await tx.insert(s.membershipTerm).values([
@@ -358,7 +366,7 @@ async function sampleIdentity(tx: Transaction, staff: Staff, members: Members) {
     .where(eq(s.emailChange.id, change.id));
 }
 
-async function sampleApplications(tx: Transaction, staff: Staff, dayo: string) {
+async function sampleApplications(tx: Transaction, staff: Staff, dayo: string, hauwa: string) {
   type Status = (typeof s.applicationStatuses)[number];
   const paths: Status[][] = [
     ['draft'],
@@ -386,7 +394,7 @@ async function sampleApplications(tx: Transaction, staff: Staff, dayo: string) {
         .values({
           reference: `${label}-APP-${index + 1}`,
           applicantUserId: applicant,
-          memberId: last === 'submitted' ? dayo : null,
+          memberId: last === 'submitted' ? dayo : last === 'approved' ? hauwa : null,
           answers: { note: `${label} answer` },
         })
         .returning(),
@@ -547,6 +555,10 @@ async function sampleImport(tx: Transaction, staff: Staff, members: Members) {
 }
 
 async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
+  const nextYear = new Date().getUTCFullYear() + 1;
+  const dueOn = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(
+    new Date(Date.now() + 30 * 86_400_000),
+  );
   const board: [string, Role][] = [
     [staff.finance_director, 'finance_director'],
     [staff.president, 'president'],
@@ -559,6 +571,10 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
         version: 1,
         currency,
         effectiveFrom: '2025-01-01',
+        renewalYear: 2025,
+        termStartsOn: '2025-01-01',
+        termEndsOn: '2025-12-31',
+        dueDays: 30,
         draftedBy: staff.finance_director,
       })
       .returning(),
@@ -571,6 +587,22 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
         code: label,
         purpose: 'membership',
         description: `${label} membership fee, not real`,
+        amountMinor: fee,
+        tierCode: label,
+        tierName: `${label} tier, not real`,
+        globalStatuses: ['not_claimed', 'valid', 'expired'],
+      })
+      .returning(),
+  );
+  // Not dues, so paying it never changes a membership.
+  const workshop = one(
+    await tx
+      .insert(s.feeRule)
+      .values({
+        scheduleId: schedule.id,
+        code: `${label}-OTHER`,
+        purpose: 'other',
+        description: `${label} workshop, not real`,
         amountMinor: fee,
       })
       .returning(),
@@ -589,7 +621,11 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
     name: schedule.name,
     version: 2,
     currency,
-    effectiveFrom: '2026-01-01',
+    effectiveFrom: `${nextYear}-01-01`,
+    renewalYear: nextYear,
+    termStartsOn: `${nextYear}-01-01`,
+    termEndsOn: `${nextYear}-12-31`,
+    dueDays: 30,
     draftedBy: staff.finance_director,
   });
 
@@ -602,8 +638,16 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
   const invoiceFor = async (
     memberId: string,
     name: string,
+    kind: 'dues' | 'other',
     more: Partial<typeof s.invoice.$inferInsert> = {},
   ) => {
+    const person = one(await tx.select().from(s.member).where(eq(s.member.id, memberId)));
+    const [finding] = await tx
+      .select()
+      .from(s.globalStatusCheck)
+      .where(eq(s.globalStatusCheck.memberId, memberId))
+      .orderBy(desc(s.globalStatusCheck.recordedAt));
+    const line = kind === 'dues' ? rule : workshop;
     const { id } = one(
       await tx
         .insert(s.invoice)
@@ -613,8 +657,21 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
           feeScheduleId: schedule.id,
           currency,
           totalMinor: fee,
-          periodLabel: `${label} 2025`,
+          dueOn,
+          beneficiaryName: person.fullName,
+          beneficiaryChapterId: person.chapterId,
+          payerName: person.fullName,
           createdBy: staff.finance_director,
+          ...(kind === 'dues' && {
+            periodLabel: `${label} 2025`,
+            renewalYear: 2025,
+            termStartsOn: '2025-01-01',
+            termEndsOn: '2025-12-31',
+            tierCode: rule.tierCode,
+            tierName: rule.tierName,
+            globalStatus: finding!.status as 'not_claimed' | 'valid' | 'expired',
+            globalStatusCheckId: finding!.id,
+          }),
           ...more,
         })
         .returning(),
@@ -622,9 +679,9 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
     await tx.insert(s.invoiceLine).values({
       invoiceId: id,
       position: 1,
-      purpose: 'membership',
-      feeRuleId: rule.id,
-      description: rule.description,
+      purpose: line.purpose,
+      feeRuleId: line.id,
+      description: line.description,
       unitMinor: fee,
       amountMinor: fee,
     });
@@ -640,13 +697,17 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
   const issued = async (...details: Parameters<typeof invoiceFor>) =>
     issue(await invoiceFor(...details));
 
-  const paid = await issued(members.ada, 'PAID');
-  const part = await issued(members.bayo, 'PART');
-  const overpaid = await issued(members.gozie, 'OVERPAID');
-  const refunded = await issued(members.efe, 'REFUNDED');
-  const exempt = await issued(members.funmi, 'EXEMPT');
-  const sponsored = await issued(members.chidi, 'SPONSORED', { payerId: organisation.id });
-  const wrong = await issued(members.chidi, 'VOID');
+  const paid = await issued(members.ada, 'PAID', 'dues');
+  const part = await issued(members.bayo, 'PART', 'dues');
+  const overpaid = await issued(members.gozie, 'OVERPAID', 'dues');
+  const refunded = await issued(members.efe, 'REFUNDED', 'other');
+  const exempt = await issued(members.funmi, 'EXEMPT', 'dues');
+  const sponsored = await issued(members.chidi, 'SPONSORED', 'dues', {
+    payerId: organisation.id,
+    payerName: organisation.name,
+  });
+  const joined = await issued(members.hauwa, 'NEW', 'dues');
+  const wrong = await issued(members.chidi, 'VOID', 'other');
   await tx
     .update(s.invoice)
     .set({
@@ -656,8 +717,8 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
       voidReason: `${label} mistake`,
     })
     .where(eq(s.invoice.id, wrong));
-  await issued(members.chidi, 'DUE', { replacesInvoiceId: wrong });
-  await invoiceFor(members.bayo, 'DRAFT');
+  await issued(members.chidi, 'DUE', 'other', { replacesInvoiceId: wrong });
+  await invoiceFor(members.bayo, 'DRAFT', 'other');
 
   // Bank: a clear transfer, two unclear ones, one nobody has claimed and one provider payout.
   const statement = one(
@@ -764,6 +825,37 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
   };
 
   const first = await payOnline('PAID', paid);
+  await payOnline('NEW', joined);
+  const [approved] = await tx
+    .select()
+    .from(s.application)
+    .where(eq(s.application.memberId, members.hauwa));
+  const term = one(
+    await tx
+      .insert(s.membershipTerm)
+      .values({
+        memberId: members.hauwa,
+        tierCode: rule.tierCode!,
+        startsOn: '2025-01-01',
+        endsOn: '2025-12-31',
+      })
+      .returning(),
+  );
+  await tx.insert(s.membershipActivation).values({
+    memberId: members.hauwa,
+    invoiceId: joined,
+    applicationId: approved!.id,
+    termId: term.id,
+    settledMinor: fee,
+    currency,
+  });
+  await tx.insert(s.chapterStatusChange).values({
+    memberId: members.hauwa,
+    fromStatus: 'pending',
+    toStatus: 'active',
+    reason: `${label} activation`,
+    changedAt: new Date(),
+  });
   const second = await payOnline('TWICE-1', overpaid);
   await payOnline('TWICE-2', overpaid);
   const returned = await payOnline('REFUNDED', refunded);

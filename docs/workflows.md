@@ -18,20 +18,22 @@ flowchart TD
   C -->|Declined, with reason| X[Applicant is told. No invoice]
   C -->|Approved| E{Approved fee rule exists? D02}
   E -->|No| H[Held. Membership is alerted]
-  E -->|Yes| F[Portal issues invoice with unique reference]
+  E -->|Yes| F[Finance Director checks a preview and issues the invoice]
   F --> G[Applicant or payer pays on the approved route]
   G --> I{Server confirms payment with the provider}
   I -->|Failed, pending or mismatched| J[No activation. Exception shown to Finance]
   I -->|Verified and allocated| K{Activation conditions met? D03}
   K -->|Not yet, such as a part payment| L[Stays pending. Balance shown]
   L --> G
-  K -->|Yes| M[Chapter ID issued once and membership active]
+  K -->|Yes| M[Membership active. Needs a Chapter ID, D06]
   M --> N[Receipt, welcome email and member access]
 ```
 
 - Membership support may prepare a case but cannot approve it.
 - Approval, an issued invoice or a browser "success" page never activates membership.
 - A verified part payment still gets a receipt, even though activation waits.
+- Fees go from draft to the President's approval, then into force. An issued invoice never changes; it is voided and replaced. Built in P15 as
+  a draft. See [decision 17](decisions/0017-fees-invoices-and-activation.md).
 
 ## 2. Existing member to renewal
 

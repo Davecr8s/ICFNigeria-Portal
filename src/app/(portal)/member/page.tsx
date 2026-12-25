@@ -7,6 +7,7 @@ import {
   getOwnRecord,
   mayUseDirectory,
 } from '@/modules/identity';
+import { listOwnInvoices } from '@/modules/finance';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { buttonClass } from '@/ui/button';
@@ -23,6 +24,10 @@ export default async function MemberPage() {
   const record = await getOwnRecord(db, actor);
   const profile = await getOwnProfile(db, actor);
   const directory = await mayUseDirectory(db, actor);
+  const invoices = (await listOwnInvoices(db, actor)) ?? [];
+  const unpaid = invoices.filter(
+    ({ billing }) => billing === 'due' || billing === 'part_paid',
+  ).length;
   return (
     <>
       <h1 className="text-title">{labelOf('/member')}</h1>
@@ -45,6 +50,24 @@ export default async function MemberPage() {
           }
         >
           <p>Find other current members who chose to appear.</p>
+        </Card>
+      )}
+      {invoices.length > 0 && (
+        <Card
+          title={labelOf('/member/billing')}
+          action={
+            <Link href="/member/billing" className={buttonClass('secondary')}>
+              See your invoices
+            </Link>
+          }
+        >
+          <p>
+            {unpaid === 0
+              ? 'Nothing is outstanding on your invoices.'
+              : unpaid === 1
+                ? 'One invoice is not fully paid.'
+                : `${unpaid} invoices are not fully paid.`}
+          </p>
         </Card>
       )}
       <PageState

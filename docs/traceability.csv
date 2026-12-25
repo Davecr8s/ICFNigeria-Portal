@@ -2,13 +2,13 @@ requirement_id,title,owner_proposed,phase,playbook_steps,test_id,status,evidence
 MEM-01,"Online application with profile, credentials, documents and verified email",Membership Director,1A,P10,UAT-MEM-01,Partial,tests/integration/applications.test.ts; tests/e2e/application.spec.ts; tests/unit/application-fields.test.ts,Not run
 MEM-02,New application alerts Membership by email and in a work queue,Membership Director,1A,P10,UAT-MEM-02,Partial,tests/integration/applications.test.ts; tests/e2e/application.spec.ts; tests/unit/application-fields.test.ts,Not run
 MEM-03,"Eligibility review: approve, decline or request information, with a reason",Membership Director,1A,P11,UAT-MEM-03,Partial,tests/integration/review.test.ts; tests/e2e/review.spec.ts,Not run
-MEM-04,"Activate only when approved, paid and all agreed conditions are met; then send receipt and welcome",Membership Director,1A,"P15, P18",UAT-MEM-04,Waiting,,Not run
+MEM-04,"Activate only when approved, paid and all agreed conditions are met; then send receipt and welcome",Membership Director,1A,"P15, P18",UAT-MEM-04,Partial,tests/integration/invoicing.test.ts,Not run
 MEM-05,"Permanent, unique Chapter ID, unchanged by tier, credential, renewal or Global changes",Membership Director,1A,"P07, P12, P13",UAT-MEM-05,Partial,tests/integration/records.test.ts; tests/integration/imports.test.ts; tests/unit/identity.test.ts; tests/integration/identity.test.ts; tests/e2e/identity.spec.ts,Not run
 MEM-06,"Optional Global ID, unique once verified; eligible members without one keep their Chapter ID",Membership Director,1A,"P07, P13",UAT-MEM-06,Partial,tests/integration/records.test.ts; tests/integration/imports.test.ts; tests/unit/identity.test.ts; tests/integration/identity.test.ts; tests/e2e/identity.spec.ts,Not run
 MEM-07,"Import dated Global reports to a holding area; compare validity, ID and eligibility; never overwrite local records",Membership Director,1A,P12,UAT-MEM-07,Partial,tests/integration/imports.test.ts; tests/unit/imports.test.ts,Not run
 MEM-08,"Review queue for missing, unmatched, conflicting or duplicate identities; no merge on name or email alone",Membership Director,1A,"P12, P13",UAT-MEM-08,Partial,tests/integration/imports.test.ts; tests/e2e/imports.spec.ts; tests/unit/identity.test.ts; tests/integration/identity.test.ts; tests/e2e/identity.spec.ts,Not run
 MEM-09,"Separate Global status, Chapter status and billing status, with history",Membership Director,1A,"P07, P13",UAT-MEM-09,Partial,tests/integration/records.test.ts; tests/integration/imports.test.ts; tests/unit/identity.test.ts; tests/integration/identity.test.ts; tests/e2e/identity.spec.ts,Not run
-MEM-10,Correct tier and dues proposed from approved rules and verified evidence,Membership Director,1A,"P15, P16",UAT-MEM-10,Waiting,,Not run
+MEM-10,Correct tier and dues proposed from approved rules and verified evidence,Membership Director,1A,"P15, P16",UAT-MEM-10,Partial,tests/unit/invoicing.test.ts; tests/integration/invoicing.test.ts; tests/e2e/invoicing.spec.ts,Not run
 MEM-11,"Self-service renewal showing status, dues, balance and renewal date",Membership Director,1A,P16,UAT-MEM-11,Waiting,,Not run
 MEM-12,Renewal reminders that stop after payment or approved exemption,Membership Director,1A,P16,UAT-MEM-12,Waiting,,Not run
 MEM-13,"Self-service edits to contact details, photo, biography, niche, LinkedIn and location",Membership Director,1A,P14,UAT-MEM-13,Partial,tests/unit/profile.test.ts; tests/integration/directory.test.ts; tests/e2e/directory.spec.ts,Not run
@@ -18,10 +18,10 @@ MEM-16,"Membership dashboard: outstanding dues, status, renewals, applications, 
 MEM-17,"Targeted export of unpaid members for follow-up, including WhatsApp checks",Membership Director,1A,"P16, P22",UAT-MEM-17,Waiting,,Not run
 MEM-18,Progressive completion of incomplete legacy profiles,Membership Director,1A,"P14, P23",UAT-MEM-18,Partial,tests/unit/profile.test.ts; tests/integration/directory.test.ts; tests/e2e/directory.spec.ts,Not run
 MEM-19,Access to relevant member resources,Membership Director,1B,P33,UAT-MEM-19,Waiting,,Not run
-FIN-01,"Versioned, approved fee schedule",Finance Director,1A,P15,UAT-FIN-01,Waiting,,Not run
-FIN-02,"Unchangeable invoice with rate, year, currency, amount and unique reference",Finance Director,1A,P15,UAT-FIN-02,Ready,,Not run
-FIN-03,"Configurable, itemised payment purposes besides dues",Finance Director,1A,P15,UAT-FIN-03,Ready,,Not run
-FIN-04,"Beneficiary, payer or company, purpose and instalment status on every payment; correct balance shown",Finance Director,1A,"P15, P17",UAT-FIN-04,Ready,,Not run
+FIN-01,"Versioned, approved fee schedule",Finance Director,1A,P15,UAT-FIN-01,Partial,tests/unit/invoicing.test.ts; tests/integration/invoicing.test.ts; tests/e2e/invoicing.spec.ts,Not run
+FIN-02,"Unchangeable invoice with rate, year, currency, amount and unique reference",Finance Director,1A,P15,UAT-FIN-02,Partial,tests/unit/invoicing.test.ts; tests/integration/invoicing.test.ts; tests/e2e/invoicing.spec.ts,Not run
+FIN-03,"Configurable, itemised payment purposes besides dues",Finance Director,1A,P15,UAT-FIN-03,Partial,tests/unit/invoicing.test.ts; tests/integration/invoicing.test.ts; tests/e2e/invoicing.spec.ts,Not run
+FIN-04,"Beneficiary, payer or company, purpose and instalment status on every payment; correct balance shown",Finance Director,1A,"P15, P17",UAT-FIN-04,Partial,tests/unit/invoicing.test.ts; tests/integration/invoicing.test.ts; tests/e2e/invoicing.spec.ts,Not run
 FIN-05,"Server-side gateway confirmation checked against invoice, reference, amount and currency",Finance Director,1A,"P17, P18",UAT-FIN-05,Waiting,,Not run
 FIN-06,"Each transaction posts once; duplicate, late or mismatched notices are flagged",Finance Director,1A,P18,UAT-FIN-06,Ready,,Not run
 FIN-07,Part payments and incorrect amounts follow approved rules,Finance Director,1A,P19,UAT-FIN-07,Waiting,,Not run

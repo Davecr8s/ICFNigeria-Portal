@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { accessTo, labelOf } from '@/app/routes';
+import { getDuesOutlook } from '@/modules/finance';
 import {
   chapterStatusNames,
+  getActivationHolds,
   getMember,
   listMembers,
   memberFilters,
@@ -32,6 +34,10 @@ export default async function MembersPage({
 
   if (state.item) {
     const person = await getMember(getDatabase(), actor, state.item);
+    const billing = person && {
+      dues: await getDuesOutlook(getDatabase(), actor, person.id),
+      activation: await getActivationHolds(getDatabase(), actor, person.id),
+    };
     return (
       <>
         <p>
@@ -40,8 +46,8 @@ export default async function MembersPage({
           </Link>
         </p>
         <h1 className="text-title wrap-anywhere">{person?.name ?? 'Member'}</h1>
-        {person ? (
-          <MemberDetail key={person.id} person={person} actor={actor} />
+        {person && billing ? (
+          <MemberDetail key={person.id} person={person} actor={actor} billing={billing} />
         ) : (
           <PageState kind="empty" title="This record does not exist" />
         )}

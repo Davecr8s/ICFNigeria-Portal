@@ -1,18 +1,65 @@
 import type { Metadata } from 'next';
-import { requirePermission } from '@/platform/auth/access';
-import { PageState } from '@/ui/page-state';
+import Link from 'next/link';
+import { formatDate } from '@/app/format';
 import { accessTo, labelOf } from '@/app/routes';
+import { countWaitingSchedules, invoicesOpen, listWaitingForInvoice } from '@/modules/finance';
+import { requirePermission } from '@/platform/auth/access';
+import { getDatabase } from '@/platform/database/client';
+import { Card } from '@/ui/card';
+import { Alert } from '@/ui/status';
 
 export const metadata: Metadata = { title: labelOf('/staff/finance') };
+const link = 'text-indigo inline-block py-1 font-semibold underline';
 
 export default async function FinanceWorkspacePage() {
-  await requirePermission(...accessTo('/staff/finance'));
+  const actor = await requirePermission(...accessTo('/staff/finance'));
+  const db = getDatabase();
+  const waiting = await listWaitingForInvoice(db, actor);
+  const fees = await countWaitingSchedules(db, actor);
   return (
     <>
       <h1 className="text-title">{labelOf('/staff/finance')}</h1>
-      <PageState kind="notOpen" title="Payments and invoices are not open yet">
-        The portal is not taking or recording payments.
-      </PageState>
+      <p className="flex flex-wrap gap-x-8">
+        <Link href="/staff/finance/invoices" className={link}>
+          Invoices
+        </Link>
+        <Link href="/staff/finance/invoices/new" className={link}>
+          New invoice
+        </Link>
+        <Link href="/staff/finance/fees" className={link}>
+          Fees{fees > 0 && `: ${fees} waiting for approval`}
+        </Link>
+      </p>
+      {!invoicesOpen() && (
+        <Alert tone="info" title="Invoices are closed">
+          They open once ICF Nigeria has approved its fees and terms. You can prepare fees now.
+        </Alert>
+      )}
+      <Alert tone="info" title="The portal is not taking or recording payments yet">
+        An invoice says what is owed. It never means that anything was paid.
+      </Alert>
+      <Card title="Approved applicants without a dues invoice">
+        {waiting.length === 0 ? (
+          <p>Nobody is waiting.</p>
+        ) : (
+          <ul className="divide-line divide-y">
+            {waiting.map((person) => (
+              <li
+                key={person.id}
+                className="flex flex-wrap items-center justify-between gap-x-6 py-2"
+              >
+                <Link
+                  href={`/staff/finance/invoices/new?member=${person.id}`}
+                  className={`${link} wrap-anywhere`}
+                >
+                  {person.name}
+                </Link>
+                <span className="text-muted text-sm">Approved {formatDate(person.since)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </>
   );
 }

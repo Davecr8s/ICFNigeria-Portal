@@ -1,9 +1,12 @@
 import Link from 'next/link';
+import { activationHoldWords, invoiceHoldWords } from '@/app/finance-words';
 import { formatDate, formatTime } from '@/app/format';
+import { formatMoney, type DuesOutlook } from '@/modules/finance';
 import {
   chapterStatusNames,
   globalStatusNames,
   recordNumber,
+  type ActivationHold,
   type ChapterStatus,
   type MemberView,
 } from '@/modules/identity';
@@ -40,7 +43,15 @@ const accessWords = {
 } as const;
 const hrefOf = (id: string) => `${path}?item=${id.toUpperCase()}`;
 
-export function MemberDetail({ person, actor }: { person: MemberView; actor: Actor }) {
+export function MemberDetail({
+  person,
+  actor,
+  billing,
+}: {
+  person: MemberView;
+  actor: Actor;
+  billing: { dues: DuesOutlook[]; activation: ActivationHold[] | null };
+}) {
   const { global } = person;
   const open = person.requests.filter((request) => request.open);
   const settled = person.requests.filter((request) => !request.open);
@@ -194,10 +205,46 @@ export function MemberDetail({ person, actor }: { person: MemberView; actor: Act
                   {row.period && `, ${row.period}`}
                   {joinedIds.has(row.memberId) && ' (joined record)'}
                 </span>
-                <span className="text-ink font-semibold">{billingNames[row.status]}</span>
+                <span className="text-ink font-semibold">
+                  {billingNames[row.status]}
+                  {row.balanceMinor > 0n && `, ${formatMoney(row.balanceMinor, row.currency)} left`}
+                </span>
               </li>
             ))}
           </ul>
+        )}
+        {!person.joinedTo && (
+          <>
+            <h3 className="text-ink mt-5 font-bold">Next dues invoice</h3>
+            {billing.dues.map((one) => (
+              <div key={one.year ?? 'none'} className="mt-2">
+                <p>
+                  {one.year && `Membership year ${one.year}: `}
+                  {one.holds.length === 0
+                    ? `Finance can issue it. Tier: ${one.tierName}.`
+                    : 'Not possible now.'}
+                </p>
+                {one.holds.length > 0 && (
+                  <ul className="list-disc pl-5">
+                    {one.holds.map((hold) => (
+                      <li key={hold}>{invoiceHoldWords[hold]}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </>
+        )}
+        {billing.activation && !person.joinedTo && (
+          <>
+            <h3 className="text-ink mt-5 font-bold">Still needed before activation</h3>
+            <ul className="mt-2 list-disc pl-5">
+              {billing.activation.map((hold) => (
+                <li key={hold}>{activationHoldWords[hold]}</li>
+              ))}
+            </ul>
+            {billing.activation.length === 0 && <p>Nothing. The portal activates it by itself.</p>}
+          </>
         )}
       </Card>
 

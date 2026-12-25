@@ -1,3 +1,4 @@
+import { activateWaiting } from '@/modules/identity';
 import { createImportRun } from '@/modules/membership';
 import { getEnv } from '@/platform/config/env';
 import { checkStartup } from '@/platform/config/startup';
@@ -65,6 +66,8 @@ await runQueue(boss, 'email.send', async ({ to, subject, text }, jobId) => {
 async function housekeeping() {
   try {
     const counts = await keepHouse(db, ready);
+    const activated = await activateWaiting(db);
+    if (activated) logger.info({ activated }, 'memberships activated');
     if (counts.messagesFailed) logger.error(counts, 'messages failed after all retries');
     else logger.debug(counts, 'housekeeping done');
   } catch (error) {

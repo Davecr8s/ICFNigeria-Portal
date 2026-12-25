@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { expect } from 'vitest';
 import { getOwnApplication, saveStep, submitApplication } from '@/modules/membership';
@@ -10,11 +10,10 @@ import { createPerson } from './people';
 
 const db = getDatabase();
 
-/** Different for each call, so that people match only where a test says so. */
-let counter = 0;
+/** Different for each call and each test file, so that people match only where a test says so. */
 export const about = (more: object = {}) => ({
   fullName: `Person ${randomUUID().replaceAll('-', '')}`,
-  phone: `+44207${String(1_000_000 + ++counter)}`,
+  phone: `+44${randomInt(1_000_000_000, 10_000_000_000)}`,
   city: 'Lagos',
   country: 'NG',
   ...more,

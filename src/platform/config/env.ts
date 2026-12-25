@@ -35,6 +35,7 @@ const schema = z
     IMPORTS_MODE: z.enum(['closed', 'open']).default('closed'),
     STATUS_CHANGES_MODE: z.enum(['closed', 'open']).default('closed'),
     DIRECTORY_MODE: z.enum(['closed', 'open']).default('closed'),
+    INVOICES_MODE: z.enum(['closed', 'open']).default('closed'),
     WEBSITE_URL: publicLink,
     JOIN_URL: publicLink,
     RENEW_URL: publicLink,
@@ -82,6 +83,10 @@ const schema = z
     // Which details members may see of each other is not decided.
     if (deployed && env.DIRECTORY_MODE === 'open')
       reject('DIRECTORY_MODE', 'must stay closed until its fields are approved (D05)');
+
+    // Tiers, fees, terms and activation are not decided, so nobody may be billed or made a member by them.
+    if (deployed && env.INVOICES_MODE === 'open')
+      reject('INVOICES_MODE', 'must stay closed until fees and terms are approved (D02, D03)');
 
     // An imported file holds many people's details, so it needs real storage and a real scanner.
     if (deployed && env.IMPORTS_MODE === 'open') {

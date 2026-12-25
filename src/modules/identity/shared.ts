@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { recordAudit } from '@/platform/audit/record';
@@ -14,7 +14,6 @@ import {
 } from '@/platform/database/schema';
 import { getActiveRoles } from '@/platform/permissions/active-roles';
 import { decide, type Actor, type Permission } from '@/platform/permissions/policy';
-import type { Role } from '@/platform/permissions/roles';
 import { IdentityError } from './errors';
 
 /** Every command and query checks for itself, whatever the page has already checked. */
@@ -97,20 +96,7 @@ export async function mergesOf(db: Executor, memberId: string) {
   };
 }
 
-/** Everyone who holds a role now. */
-export async function holdersOf(db: Executor, role: Role): Promise<string[]> {
-  const rows = await db
-    .selectDistinct({ id: roleAssignment.userId })
-    .from(roleAssignment)
-    .where(
-      and(
-        inArray(roleAssignment.role, [role]),
-        isNull(roleAssignment.revokedAt),
-        sql`${roleAssignment.startsAt} <= now() and (${roleAssignment.endsAt} is null or ${roleAssignment.endsAt} > now())`,
-      ),
-    );
-  return rows.map((row) => row.id);
-}
+export { holdersOf } from '@/platform/permissions/active-roles';
 
 /** Opens the member area. What it shows depends on the Chapter status, which is read on every request. */
 export async function giveMemberRole(

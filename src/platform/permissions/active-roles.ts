@@ -18,3 +18,19 @@ export async function getActiveRoles(executor: Executor, userId: string): Promis
     );
   return rows.map((row) => row.role);
 }
+
+/** Everyone who holds a role now. */
+export async function holdersOf(executor: Executor, role: Role): Promise<string[]> {
+  const rows = await executor
+    .selectDistinct({ id: roleAssignment.userId })
+    .from(roleAssignment)
+    .where(
+      and(
+        eq(roleAssignment.role, role),
+        isNull(roleAssignment.revokedAt),
+        lte(roleAssignment.startsAt, sql`now()`),
+        or(isNull(roleAssignment.endsAt), gt(roleAssignment.endsAt, sql`now()`)),
+      ),
+    );
+  return rows.map((row) => row.id);
+}

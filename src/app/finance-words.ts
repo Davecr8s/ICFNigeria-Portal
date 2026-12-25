@@ -1,0 +1,108 @@
+import type {
+  EvidenceHold,
+  FeePurpose,
+  FinanceProblem,
+  InvoiceHold,
+  ScheduleProblem,
+  ScheduleState,
+} from '@/modules/finance';
+import type { ActivationHold } from '@/modules/identity';
+import type { Tone } from '@/ui/status';
+
+export const purposeNames: Record<FeePurpose, string> = {
+  membership: 'Annual dues, new members',
+  renewal: 'Annual dues, renewing members',
+  joining: 'Joining fee, new members',
+  event: 'Event',
+  other: 'Something else',
+};
+export const globalConditionNames = {
+  not_claimed: 'Not a member of ICF Global',
+  valid: 'Valid',
+  expired: 'Expired',
+} as const;
+
+export const stateNames: Record<ScheduleState, string> = {
+  draft: 'Draft',
+  waiting: 'Waiting for approval',
+  in_force: 'In force',
+  later: 'Approved, starts later',
+  ended: 'Ended',
+  retired: 'Stopped',
+};
+export const stateTones: Record<ScheduleState, Tone> = {
+  draft: 'neutral',
+  waiting: 'warning',
+  in_force: 'success',
+  later: 'info',
+  ended: 'neutral',
+  retired: 'neutral',
+};
+export const scheduleProblemWords: Record<ScheduleProblem, string> = {
+  no_fees: 'Add at least one fee.',
+  no_due_rule: 'Say when invoices are due: a fixed day, or days after the invoice is issued.',
+  no_year: 'Dues need a membership year with a first and a last day.',
+  year_without_dues: 'Remove the membership year, or add annual dues. Other fees have no year.',
+  tier_missing: 'Every dues fee needs a tier, and annual dues need an ICF Global condition.',
+  tier_not_needed: 'A tier or an ICF Global condition is on a fee that does not use one.',
+  shared_conditions: 'Two tiers have the same condition, so the portal could not choose one.',
+  joining_without_dues: 'A joining fee has no annual dues for new members with the same tier.',
+  zero_fee: 'A fee of zero is not allowed until ICF Nigeria decides its rule (D07).',
+};
+
+const evidence: Record<EvidenceHold, string> = {
+  global_unknown: 'Nothing shows whether this person is a member of ICF Global.',
+  global_claimed: 'The ICF Global membership is only claimed. Membership must verify it first.',
+  global_unclear: 'The ICF Global evidence is unclear. Membership must check it.',
+  global_out_of_date: 'The ICF Global evidence has run out. Membership must record newer evidence.',
+};
+/** Why dues cannot be invoiced yet, and who can change that. */
+export const invoiceHoldWords: Record<InvoiceHold, string> = {
+  ...evidence,
+  no_fees: 'No approved fee for this is in force today.',
+  not_approved: 'There is no approved application behind this pending record.',
+  ended: 'The membership is suspended or closed.',
+  joined: 'This record was joined to another. Use the record that was kept.',
+  no_tier: 'No approved tier fits the evidence.',
+  several_tiers: 'More than one approved tier fits the evidence.',
+  already_invoiced: 'Dues for this membership year were already invoiced.',
+  has_term: 'This person already has a membership period in this year.',
+  due_date_passed: 'The due date in the approved fees has passed. A new version is needed.',
+};
+/** What a pending member still needs before the membership becomes active. */
+export const activationHoldWords: Record<ActivationHold, string> = {
+  closed: 'Activation is closed until ICF Nigeria approves its rules.',
+  joined: 'This record was joined to another.',
+  not_approved: 'An approved application.',
+  evidence: 'Clear evidence about ICF Global.',
+  no_invoice: 'A dues invoice.',
+  not_settled: 'Verified payment of the whole dues invoice.',
+  tier_changed: 'A review: the evidence now leads to another tier than the invoice.',
+  no_chapter_id: 'A Chapter ID. New ones wait for ICF Nigeria to decide the format.',
+  term_over: 'A review: the membership year on the invoice has ended.',
+  has_term: 'A review: a membership period is already recorded for that year.',
+};
+
+export const financeProblems: Record<FinanceProblem, string> = {
+  not_allowed: 'You cannot do this.',
+  closed: 'Invoices are closed until ICF Nigeria approves its fees and terms.',
+  confirmation_needed: 'Confirm that it is you, then try again.',
+  invalid_input: 'Check each field. Something is missing or does not fit.',
+  invalid_amount: 'Write the amount in naira, such as 1500 or 1,500.50. It cannot be zero.',
+  not_found: 'This no longer exists. Reload the page.',
+  not_open: 'This was already settled or sent. Reload the page.',
+  changed: 'Something changed since you looked. Check it again before you go on.',
+  code_used: 'Another fee in this schedule has that code.',
+  incomplete: 'The schedule is not complete. See what is missing.',
+  own_request: 'Someone who did not prepare these fees must decide.',
+  own_record: 'You cannot do this for your own record.',
+  overlaps: 'Another approved schedule covers the same fee on the same days.',
+  starts_too_early:
+    'This replaces fees that are in force, so its first day must be today or later. Return it for a new date.',
+  held: 'This is held, so nothing was issued.',
+  mixed_schedules: 'These fees come from different schedules. Issue one invoice for each.',
+  no_lines: 'Choose at least one fee and say how many.',
+  has_money: 'Money was applied to this invoice, so it cannot be voided.',
+  payment_waiting: 'A payment for this invoice is on its way, so it cannot be voided.',
+  already_replaced: 'This invoice already has a replacement.',
+};

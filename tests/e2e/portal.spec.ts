@@ -21,6 +21,7 @@ const allowed: Record<Role, string[]> = {
     '/staff/membership/imports',
     '/staff/membership/members',
     '/staff/membership/privacy',
+    '/staff/finance/fees',
   ],
   membership_support: [
     '/staff',
@@ -29,7 +30,13 @@ const allowed: Record<Role, string[]> = {
     '/staff/membership/members',
     '/staff/membership/privacy',
   ],
-  finance_director: ['/staff', '/staff/finance'],
+  finance_director: [
+    '/staff',
+    '/staff/finance',
+    '/staff/finance/fees',
+    '/staff/finance/invoices',
+    '/staff/finance/invoices/new',
+  ],
   education_director: ['/staff', '/staff/education'],
   education_team: ['/staff', '/staff/education'],
   president: [
@@ -37,6 +44,7 @@ const allowed: Record<Role, string[]> = {
     '/staff',
     '/staff/governance',
     '/staff/status',
+    '/staff/fees',
     '/staff/access',
     '/staff/audit',
   ],

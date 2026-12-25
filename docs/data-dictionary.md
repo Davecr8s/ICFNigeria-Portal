@@ -560,21 +560,25 @@ Amounts ending in `_minor` are whole minor units, such as kobo. No table can hol
 
 One version of the fees. Holds no real fee until D02 is decided. Serves FIN-01.
 
-| Column                                       | Meaning                                                   |
-| -------------------------------------------- | --------------------------------------------------------- |
-| `id`, `name`, `version`                      | Key and version                                           |
-| `currency`, `effective_from`, `effective_to` | Currency and dates                                        |
-| `status`                                     | draft, approved or retired. Frozen once sent for approval |
-| `drafted_by`, `created_at`                   | Who and when                                              |
-| `approval_request_id`, `approved_at`         | The approval                                              |
+| Column                                           | Meaning                                                                              |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `id`, `name`, `version`                          | Key and version                                                                      |
+| `currency`, `effective_from`, `effective_to`     | Currency and dates                                                                   |
+| `status`                                         | draft, approved or retired. Frozen once sent for approval                            |
+| `drafted_by`, `created_at`                       | Who and when                                                                         |
+| `approval_request_id`, `approved_at`             | The approval                                                                         |
+| `renewal_year`, `term_starts_on`, `term_ends_on` | Only for dues: the membership year and its first and last day                        |
+| `due_on`, `due_days`                             | When invoices are due: a fixed day, or days after issue. Exactly one before approval |
 
 ### `fee_rule`
 
-| Column                      | Meaning                                      |
-| --------------------------- | -------------------------------------------- |
-| `id`, `schedule_id`, `code` | Keys. The code is unique in its schedule     |
-| `purpose`, `description`    | membership, joining, renewal, event or other |
-| `amount_minor`              | The fee                                      |
+| Column                      | Meaning                                                                                            |
+| --------------------------- | -------------------------------------------------------------------------------------------------- |
+| `id`, `schedule_id`, `code` | Keys. The code is unique in its schedule                                                           |
+| `purpose`, `description`    | membership, joining, renewal, event or other                                                       |
+| `amount_minor`              | The fee. Never zero until D07 is decided                                                           |
+| `tier_code`, `tier_name`    | Only for dues. No tier exists until D02 is decided                                                 |
+| `global_statuses`           | Only for annual dues: the ICF Global statuses that lead to this tier (not_claimed, valid, expired) |
 
 ### `payer`
 
@@ -590,20 +594,23 @@ Who pays, which may not be the member who benefits. Serves FIN-04.
 
 Frozen once issued. A mistake is voided and replaced. Serves FIN-02, FIN-04.
 
-| Column                                                     | Meaning                                           |
-| ---------------------------------------------------------- | ------------------------------------------------- |
-| `id`, `reference`                                          | Key and unique reference                          |
-| `member_id`, `payer_id`                                    | Who benefits and who pays                         |
-| `fee_schedule_id`, `currency`, `total_minor`               | Fee version and total, which must equal the lines |
-| `status`                                                   | draft, issued or void                             |
-| `period_label`, `term_starts_on`, `term_ends_on`, `due_on` | What it covers and when it is due                 |
-| `created_by`, `created_at`, `issued_by`, `issued_at`       | Who and when                                      |
-| `voided_by`, `voided_at`, `void_reason`                    | Only possible while no money is applied           |
-| `replaces_invoice_id`                                      | The void invoice this one replaces                |
+| Column                                                      | Meaning                                                                             |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `id`, `reference`                                           | Key and unique reference                                                            |
+| `member_id`, `payer_id`                                     | Who benefits and who pays                                                           |
+| `fee_schedule_id`, `currency`, `total_minor`                | Fee version and total, which must equal the lines                                   |
+| `status`                                                    | draft, issued or void                                                               |
+| `period_label`, `term_starts_on`, `term_ends_on`, `due_on`  | What it covers and when it is due                                                   |
+| `created_by`, `created_at`, `issued_by`, `issued_at`        | Who and when                                                                        |
+| `voided_by`, `voided_at`, `void_reason`                     | Only possible while no money is applied                                             |
+| `replaces_invoice_id`                                       | The void invoice this one replaces                                                  |
+| `beneficiary_name`, `beneficiary_chapter_id`, `payer_name`  | **P** Copied when issued                                                            |
+| `renewal_year`, `tier_code`, `tier_name`                    | Only for dues, copied when issued. One issued dues invoice for each member and year |
+| `global_status`, `global_status_check_id`, `application_id` | Only for dues: the status used, and the finding or approved application behind it   |
 
 ### `invoice_line`
 
-Serves FIN-03. Every line except "other" must match the approved fee.
+Serves FIN-03. Every line must match a fee in the approved schedule. Dues are never on one invoice with another purpose.
 
 | Column                                   | Meaning                       |
 | ---------------------------------------- | ----------------------------- |
@@ -733,6 +740,17 @@ What a provider says it paid out. Serves FIN-11.
 | `id`, `settlement_id`, `provider_reference`               | Keys                                                             |
 | `payment_id`                                              | Empty while Finance investigates a line the portal does not know |
 | `currency`, `gross_minor`, `deduction_minor`, `net_minor` | Net is gross less deductions                                     |
+
+### `membership_activation`
+
+Proof that a pending member became active. Written once by the portal itself, never changed. Serves MEM-04.
+
+| Column                                    | Meaning                                                                 |
+| ----------------------------------------- | ----------------------------------------------------------------------- |
+| `id`, `member_id`, `application_id`       | Key, the member and the approved application. One for each member       |
+| `invoice_id`, `settled_minor`, `currency` | The dues invoice, and the verified money applied to it at that moment   |
+| `term_id`, `activated_at`                 | The term that started, and when                                         |
+| `global_status_check_id`                  | The finding in force. Empty if the approved application is the evidence |
 
 ### Billing status
 
@@ -870,8 +888,9 @@ These hold even if a screen or job has a mistake. The app cannot delete anything
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Chapter status | pending to active or closed; active to lapsed, suspended or closed; lapsed to active or closed; suspended to active or closed                                   |
 | Application    | draft to submitted or withdrawn; submitted to information_requested, approved, declined or withdrawn; information_requested to submitted, declined or withdrawn |
-| Fee schedule   | draft to approved to retired                                                                                                                                    |
-| Invoice        | draft to issued to void, or draft to void                                                                                                                       |
+| Fee schedule   | draft to approved to retired. An approved one can only be shortened. Two in force never price the same fee on the same day                                      |
+| Invoice        | draft to issued to void, or draft to void. Never void while money or an online payment attempt is on it                                                         |
+| Activation     | pending to active only together with an activation: approved application, evidence that still fits the tier, dues fully settled                                 |
 | Event          | draft to published to completed; draft or published to cancelled                                                                                                |
 | Registration   | registered to cancelled. Registering again is a new row                                                                                                         |
 | Certificate    | valid to revoked                                                                                                                                                |

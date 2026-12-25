@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ActionForm } from '@/app/action-form';
 import { formatTime } from '@/app/format';
+import { OwnInvoices } from '@/app/own-invoices';
 import { accessTo, labelOf } from '@/app/routes';
+import { listOwnInvoices } from '@/modules/finance';
 import { applicationsOpen, getOwnApplication } from '@/modules/membership';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
@@ -81,7 +83,12 @@ export default async function ApplicationPage() {
       </>
     );
 
-  const [kind, title, text] = states[own.status];
+  const invoices =
+    own.status === 'approved' ? ((await listOwnInvoices(getDatabase(), actor)) ?? []) : [];
+  const [kind, title, words] = states[own.status];
+  const text = invoices.length
+    ? 'Your invoices are below. You are not a member until your payment is confirmed.'
+    : words;
   const waiting = own.status === 'submitted' || own.status === 'information_requested';
   return (
     <>
@@ -114,6 +121,8 @@ export default async function ApplicationPage() {
           <p className="mt-2">Quote this if you contact ICF Nigeria. It never changes.</p>
         </Card>
       )}
+
+      {invoices.length > 0 && <OwnInvoices invoices={invoices} />}
 
       <Card title="Progress">
         <ol className="border-line grid gap-4 border-l-2 pl-4">

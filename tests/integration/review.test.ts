@@ -265,7 +265,8 @@ describe('an approval', () => {
           .set({ status: 'retired' })
           .where(eq(feeSchedule.status, 'approved'));
         expect(await held()).toBe(true);
-        const rule = async (purpose: 'joining' | 'event', effectiveFrom: string) => {
+        const rule = async (purpose: 'membership' | 'event', effectiveFrom: string) => {
+          const year = purpose === 'membership' ? Number(effectiveFrom.slice(0, 4)) : null;
           const [schedule] = await tx
             .insert(feeSchedule)
             .values({
@@ -273,6 +274,10 @@ describe('an approval', () => {
               version: 1,
               currency: 'NGN',
               effectiveFrom,
+              dueDays: 30,
+              renewalYear: year,
+              termStartsOn: year ? `${year}-01-01` : null,
+              termEndsOn: year ? `${year}-12-31` : null,
               draftedBy: drafter,
             })
             .returning();
@@ -282,6 +287,9 @@ describe('an approval', () => {
             purpose,
             description: 'Invented',
             amountMinor: 1n,
+            ...(year
+              ? { tierCode: 'T', tierName: 'Invented', globalStatuses: ['valid' as const] }
+              : {}),
           });
           return schedule!.id;
         };
@@ -307,10 +315,10 @@ describe('an approval', () => {
             .set({ status: 'approved', approvedAt: new Date() })
             .where(eq(feeSchedule.id, id));
         };
-        const joining = await rule('joining', '2020-01-01');
+        const joining = await rule('membership', '2020-01-01');
         expect(await held()).toBe(true); // A draft is not an approval.
         await approveFees(await rule('event', '2020-01-01'));
-        await approveFees(await rule('joining', '2999-01-01'));
+        await approveFees(await rule('membership', '2199-01-01'));
         expect(await held()).toBe(true); // Another purpose, or a later date.
         await approveFees(joining);
         expect(await held()).toBe(false);

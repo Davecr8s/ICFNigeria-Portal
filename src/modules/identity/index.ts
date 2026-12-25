@@ -64,3 +64,10 @@ export {
   type PrivacyStatus,
   type PrivacyView,
 } from './privacy';
+export {
+  activateIfReady,
+  activateWaiting,
+  getActivationHolds,
+  type ActivationHold,
+  type ActivationResult,
+} from './activation';

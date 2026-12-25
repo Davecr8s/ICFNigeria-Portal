@@ -110,12 +110,12 @@ export function ApplicationReview({ item }: { item: Review }) {
           <div className="mt-5">
             <Alert
               tone={item.held ? 'warning' : 'info'}
-              title={item.held ? 'Held: no approved fees' : 'Approved, no invoice yet'}
+              title={item.held ? 'Held: no approved fees' : 'Approved'}
             >
               {item.held
                 ? 'No invoice can be issued until ICF Nigeria approves its fees.'
-                : 'Invoices are not available in the portal yet.'}{' '}
-              This person is not a member and has no Chapter ID.
+                : 'Finance issues the invoice. The member record shows how far it is.'}{' '}
+              Approval alone does not make this person a member.
             </Alert>
           </div>
         )}

@@ -2,6 +2,47 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 25 December 2026: P15 fees, invoices and activation
+
+**Done:** Finance or Membership prepares a fee schedule and the President approves it. Approved versions never change. The Finance Director
+previews and issues each invoice; the portal works out the tier from reviewed evidence and holds anyone unclear. An issued invoice keeps its own
+copy of everything and can only be voided and replaced. Other purposes have their own invoices and never affect membership. Members and approved
+applicants see their invoices and balance. A pending member becomes active only through one recorded, automatic step that needs every condition at
+once. See [decision 17](decisions/0017-fees-invoices-and-activation.md). Added migration `0011` and the setting `INVOICES_MODE`, closed by
+default and refused when open in staging and production. No new package. No real fee, tier or date was entered.
+
+**Verified on this computer (parts of UAT-FIN-01 to 04, UAT-MEM-04 and UAT-MEM-10, developer checks only, invented data):** format, lint, type
+check, 356 unit tests (48 new), 383 database tests (27 new), 104 browser tests (2 new), build and dependency audit (0 vulnerabilities).
+Covered: outdated, future, stopped and unapproved fees; the right tier for valid, expired and not claimed; every kind of unclear evidence held;
+evidence, name, Chapter ID and fees changed after issue; a preview that went out of date; six invoices at once and five attempts at one; void
+and replace; activation refused when unpaid, short by the smallest unit, paid for another purpose, on a void invoice, by exemption, without a
+Chapter ID, or with changed evidence; five activations at once; approving one's own fees; every role; other people's invoices; and attempts to go
+around the code in the database. An axe scan of nine screens at 390, 768 and 1440 pixels found no violations. Screenshots are in
+`docs/evidence/p15`.
+
+**Upgrade from P14, rehearsed:** no existing record changed. Of P14's 356 database tests, 350 passed on the new tables. One counts protected
+tables, now 32 instead of 31, and one needs a setup step that the rehearsal leaves out. The other four approve or issue incomplete fees and
+invoices, which the new rules refuse on purpose. The local development database was then upgraded with every existing record unchanged.
+
+**Tests changed on purpose:** the role matrix, protected table count, page list and start-up settings include P15; four older fee and invoice
+fixtures are now complete; one sentence on an approved application changed.
+
+**Fixed on the way:** invented applicants in different test files could share a phone number, which the portal rightly reported as a duplicate;
+the sample data had no privacy request, so one test passed only in a certain order.
+
+**Not verified:** a real payment, since none can be taken; payments in the tests are invented records. A delivered email, any server, CI on
+GitHub, screen readers, a real phone, and browsers other than Chromium. Going back to P14 was not rehearsed. No acceptance test has been run.
+
+**Limits:** no new applicant can become active outside the tests, because the Chapter ID format (D06) and payments (P17 to P20) are missing. A
+paid renewal does not extend a term until P16. Tiers depend only on the ICF Global status. Naira only. If the tier changes after payment, a
+person must look and nothing is settled automatically. An organisation that pays gets no message. The first status of an imported member is still
+set by the migration, without an activation.
+
+**Decisions needed:** D02 for tiers, amounts, whether credentials matter and who approves fees; D03 for dates and every activation condition;
+D06 for the Chapter ID; D07 for part payment, overpayment, exemption and zero fees.
+
+**Suggested next step:** P16, renewals. It needs D03 and D24.
+
 ## 24 December 2026: P14 profile, member directory and privacy requests
 
 **Done:** A member edits their photo, biography, niche, LinkedIn, phone, place, birthday and sharing choices, and sees a preview of what others

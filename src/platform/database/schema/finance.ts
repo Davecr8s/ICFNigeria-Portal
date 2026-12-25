@@ -6,16 +6,19 @@ import {
   foreignKey,
   index,
   integer,
+  pgSequence,
   pgTable,
   pgView,
   text,
   unique,
+  uniqueIndex,
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { user } from './access';
-import { createdAt, currency, currencyCheck, instant, key, money, oneOf } from './columns';
-import { member } from './people';
+import { createdAt, currency, currencyCheck, instant, key, money, oneOf, quoted } from './columns';
+import { application, membershipTerm } from './membership';
+import { globalStatusCheck, member } from './people';
 import { approvalRequest, storedFile } from './shared';
 
 const by = (name: string) => text(name).references(() => user.id, { onDelete: 'restrict' });
@@ -41,6 +44,13 @@ export const feeSchedule = pgTable(
     approvalRequestId: approval(),
     approvedAt: instant('approved_at'),
     createdAt: createdAt(),
+    // The membership year these dues are for. Empty when the schedule holds no dues.
+    renewalYear: integer('renewal_year'),
+    termStartsOn: date('term_starts_on'),
+    termEndsOn: date('term_ends_on'),
+    // One of the two is needed before approval: a fixed day, or days after the invoice is issued.
+    dueOn: date('due_on'),
+    dueDays: integer('due_days'),
   },
   (t) => [
     unique('fee_schedule_version').on(t.name, t.version),
@@ -51,10 +61,20 @@ export const feeSchedule = pgTable(
       sql`${t.effectiveTo} is null or ${t.effectiveTo} >= ${t.effectiveFrom}`,
     ),
     check('fee_schedule_approved', sql`(${t.status} = 'draft') = (${t.approvedAt} is null)`),
+    check('fee_schedule_year', sql`${t.renewalYear} between 2000 and 2200`),
+    check('fee_schedule_term', sql`${t.termEndsOn} >= ${t.termStartsOn}`),
+    check(
+      'fee_schedule_due',
+      sql`num_nonnulls(${t.dueOn}, ${t.dueDays}) <= 1 and (${t.dueDays} is null or ${t.dueDays} between 0 and 366)`,
+    ),
   ],
 );
 
 export const feePurposes = ['membership', 'joining', 'renewal', 'event', 'other'] as const;
+/** Purposes that concern membership. Only these can lead to an activation. */
+export const duesPurposes = ['membership', 'joining', 'renewal'] as const;
+/** What a tier may ask for. A claim or an unclear finding never proves a tier, so neither is here. */
+export const tierGlobalStatuses = ['not_claimed', 'valid', 'expired'] as const;
 
 export const feeRule = pgTable(
   'fee_rule',
@@ -67,9 +87,17 @@ export const feeRule = pgTable(
     purpose: text('purpose', { enum: feePurposes }).notNull(),
     description: text('description').notNull(),
     amountMinor: money('amount_minor').notNull(),
+    tierCode: text('tier_code'),
+    tierName: text('tier_name'),
+    // The ICF Global statuses that lead to this tier. Two tiers of one purpose cannot share a status.
+    globalStatuses: text('global_statuses', { enum: tierGlobalStatuses }).array(),
   },
   (t) => [
     unique('fee_rule_code').on(t.scheduleId, t.code),
+    check(
+      'fee_rule_global_statuses',
+      sql`${t.globalStatuses} <@ array[${quoted(tierGlobalStatuses)}]::text[]`,
+    ),
     oneOf('fee_rule_purpose', t.purpose, feePurposes),
     check('fee_rule_amount', sql`${t.amountMinor} >= 0`),
   ],
@@ -90,6 +118,9 @@ export const payer = pgTable(
   },
   (t) => [oneOf('payer_kind', t.kind, ['person', 'organisation'])],
 );
+
+/** Gives each invoice its number. A number is never used twice, and a gap means nothing. */
+export const invoiceNumber = pgSequence('invoice_number');
 
 /** Frozen once issued. A mistake is voided and replaced, never edited. */
 export const invoice = pgTable(
@@ -123,8 +154,26 @@ export const invoice = pgTable(
     replacesInvoiceId: uuid('replaces_invoice_id')
       .unique()
       .references((): AnyPgColumn => invoice.id, { onDelete: 'restrict' }),
+    // Copied when issued, so that a later change to a person, a payer or a tier changes no invoice.
+    beneficiaryName: text('beneficiary_name'),
+    beneficiaryChapterId: text('beneficiary_chapter_id'),
+    payerName: text('payer_name'),
+    // Only for dues: the membership year, the tier and the evidence that led to it.
+    renewalYear: integer('renewal_year'),
+    tierCode: text('tier_code'),
+    tierName: text('tier_name'),
+    globalStatus: text('global_status', { enum: tierGlobalStatuses }),
+    globalStatusCheckId: uuid('global_status_check_id').references(() => globalStatusCheck.id, {
+      onDelete: 'restrict',
+    }),
+    applicationId: uuid('application_id').references(() => application.id, {
+      onDelete: 'restrict',
+    }),
   },
   (t) => [
+    uniqueIndex('invoice_one_dues')
+      .on(t.memberId, t.renewalYear)
+      .where(sql`${t.status} = 'issued' and ${t.renewalYear} is not null`),
     unique('invoice_id_currency').on(t.id, t.currency),
     currencyCheck('invoice_currency', t.currency),
     oneOf('invoice_status', t.status, ['draft', 'issued', 'void']),
@@ -522,3 +571,42 @@ export const invoiceBalance = pgView('invoice_balance', {
   balanceMinor: bigint('balance_minor', { mode: 'bigint' }).notNull(),
   billingStatus: text('billing_status', { enum: billingStatuses }).notNull(),
 }).existing();
+
+/**
+ * Proof that a pending member became active: the paid dues invoice, the approved application and the term.
+ * Written once, by the system, in the same transaction as the status change. The database checks it again.
+ */
+export const membershipActivation = pgTable(
+  'membership_activation',
+  {
+    id: key(),
+    memberId: uuid('member_id')
+      .notNull()
+      .unique()
+      .references(() => member.id, { onDelete: 'restrict' }),
+    invoiceId: uuid('invoice_id').notNull().unique(),
+    applicationId: uuid('application_id')
+      .notNull()
+      .unique()
+      .references(() => application.id, { onDelete: 'restrict' }),
+    termId: uuid('term_id')
+      .notNull()
+      .unique()
+      .references(() => membershipTerm.id, { onDelete: 'restrict' }),
+    // The evidence in force at that moment. Empty when the approved application is the evidence.
+    globalStatusCheckId: uuid('global_status_check_id').references(() => globalStatusCheck.id, {
+      onDelete: 'restrict',
+    }),
+    settledMinor: money('settled_minor').notNull(),
+    currency: currency(),
+    activatedAt: instant('activated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'membership_activation_invoice_fk',
+      columns: [t.invoiceId, t.currency],
+      foreignColumns: [invoice.id, invoice.currency],
+    }).onDelete('restrict'),
+    check('membership_activation_settled', sql`${t.settledMinor} > 0`),
+  ],
+);

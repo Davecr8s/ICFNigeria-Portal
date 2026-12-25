@@ -13,6 +13,7 @@ import {
 import { countOpenPrivacy } from '@/modules/identity';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
+import { decide } from '@/platform/permissions/policy';
 import { Card } from '@/ui/card';
 import { PageState } from '@/ui/page-state';
 import { Queue } from '@/ui/queue';
@@ -67,6 +68,11 @@ export default async function MembershipWorkspacePage({
         <Link href="/staff/membership/privacy" className={link}>
           Privacy requests{privacy > 0 && `: ${privacy} open`}
         </Link>
+        {decide(actor, 'fee_schedule:draft') === 'allowed' && (
+          <Link href="/staff/finance/fees" className={link}>
+            Fees
+          </Link>
+        )}
       </p>
       {!applicationsOpen() && <p>New applications are closed at the moment.</p>}
       <Card title="Needs attention">

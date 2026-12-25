@@ -29,6 +29,7 @@ describe('parseEnv', () => {
         IMPORTS_MODE: 'closed',
         STATUS_CHANGES_MODE: 'closed',
         DIRECTORY_MODE: 'closed',
+        INVOICES_MODE: 'closed',
       });
     }
     expect(
@@ -71,6 +72,12 @@ describe('parseEnv', () => {
     expect(parseEnv({ ...base, DIRECTORY_MODE: 'open' }).DIRECTORY_MODE).toBe('open');
     for (const settings of [staging, production])
       expect(() => parseEnv({ ...settings, DIRECTORY_MODE: 'open' })).toThrow('D05');
+  });
+
+  it('keeps invoices closed outside this computer until fees and terms are approved', () => {
+    expect(parseEnv({ ...base, INVOICES_MODE: 'open' }).INVOICES_MODE).toBe('open');
+    for (const settings of [staging, production])
+      expect(() => parseEnv({ ...settings, INVOICES_MODE: 'open' })).toThrow('D02');
   });
 
   it('treats an empty public link as not confirmed', () => {

@@ -179,7 +179,7 @@ describe('structure', () => {
         'approval_decision',
       ]),
     );
-    expect(fixed.length).toBe(31);
+    expect(fixed.length).toBe(32);
   });
 
   it('protects history from the owner role too', async () => {
@@ -456,15 +456,15 @@ describe('access requests', () => {
 });
 
 describe('fees and invoices', () => {
-  const schedule = `(select id from fee_schedule where version = 2)`;
-  const addFee = `insert into fee_rule (schedule_id, code, purpose, description, amount_minor) values (${schedule}, 'T', 'renewal', 'test', 5)`;
-  const attach = `update fee_schedule set approval_request_id = '${id}' where version = 2`;
-  const approveSchedule = `update fee_schedule set status = 'approved', approved_at = now() where version = 2`;
+  const schedule = `(select id from fee_schedule where version = 2 and name like '%fees, not real')`;
+  const addFee = `insert into fee_rule (schedule_id, code, purpose, description, amount_minor, tier_code, tier_name, global_statuses) values (${schedule}, 'T', 'renewal', 'test', 5, 'T', 'Test tier', '{valid}')`;
+  const attach = `update fee_schedule set approval_request_id = '${id}' where version = 2 and name like '%fees, not real'`;
+  const approveSchedule = `update fee_schedule set status = 'approved', approved_at = now() where version = 2 and name like '%fees, not real'`;
   const ask = request(id, 'fee_schedule', 'finance-director');
   const issue = (name: string) =>
-    `update invoice set status = 'issued', issued_at = now() where id = ${invoice(name)}`;
+    `update invoice set status = 'issued', issued_at = now(), issued_by = ${person('finance-director')} where id = ${invoice(name)}`;
   const makeVoid = (name: string) =>
-    `update invoice set status = 'void', voided_at = now(), void_reason = 'test' where id = ${invoice(name)}`;
+    `update invoice set status = 'void', voided_at = now(), voided_by = ${person('finance-director')}, void_reason = 'test' where id = ${invoice(name)}`;
   cases([
     ['approved fees', 'accepted', addFee, ask, attach, decide(id, 'president'), approveSchedule],
     ['fees without approval', 'approval is not complete', addFee, approveSchedule],

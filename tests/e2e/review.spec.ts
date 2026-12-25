@@ -115,7 +115,7 @@ test('Membership asks, the applicant replies, and only the Director approves', a
   const decision = directorPage.waitForRequest((request) => 'next-action' in request.headers());
   await directorPage.getByRole('button', { name: 'Record decision' }).click();
   await expect(status(directorPage)).toHaveText('Approved');
-  await expect(directorPage.getByText('has no Chapter ID')).toBeVisible();
+  await expect(directorPage.getByText('Approval alone does not make')).toBeVisible();
   await old.getByRole('button', { name: 'Record decision' }).click();
   await expect(old.getByRole('alert').filter({ hasText: 'Someone else changed' })).toBeVisible();
   // What was typed is still there after a refusal.

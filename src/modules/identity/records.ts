@@ -256,6 +256,8 @@ export async function getMember(db: Database, actor: Actor, id: string) {
         period: invoice.periodLabel,
         issuedAt: invoice.issuedAt,
         status: invoiceBalance.billingStatus,
+        balanceMinor: invoiceBalance.balanceMinor,
+        currency: invoice.currency,
       })
       .from(invoice)
       .innerJoin(invoiceBalance, eq(invoiceBalance.invoiceId, invoice.id))
