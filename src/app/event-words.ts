@@ -3,11 +3,14 @@ import type {
   EventState,
   MatchProblem,
   OwnCertificate,
+  OwnPastEvent,
   PracticeAnswer,
   PublicEvent,
   RequestState,
   Result,
+  ReportState,
   RowProblem,
+  TaskKind,
   ZoomTask,
 } from '@/modules/education';
 import type { Tone } from '@/ui/status';
@@ -206,3 +209,85 @@ export const countsWords = (rule: { scheduledOnly: boolean }) =>
   rule.scheduledOnly
     ? 'Only time between the planned start and end counts'
     : 'All time in the session counts';
+
+export const reportStateTones: Record<ReportState, Tone> = {
+  cancelled: 'neutral',
+  upcoming: 'info',
+  no_report: 'warning',
+  rows_open: 'warning',
+  settled: 'success',
+};
+/** What is missing, what to do about it and where. */
+export const taskWords: Record<
+  TaskKind,
+  { title: string; next: string; link: string; href: (event: string, item?: string) => string }
+> = {
+  no_report: {
+    title: 'No attendance report',
+    next: 'Download the report from Zoom and add it.',
+    link: 'Add the report',
+    href: (event) => `/staff/education/attendance?event=${event}`,
+  },
+  rows_open: {
+    title: 'Rows need an answer',
+    next: 'Say who each row belongs to. Until then nobody is called absent.',
+    link: 'Answer the rows',
+    href: (event) => `/staff/education/results?event=${event}`,
+  },
+  no_rule: {
+    title: 'No approved attendance rule',
+    next: 'Give the event a rule, so that people can qualify.',
+    link: 'Give it a rule',
+    href: (event) => `/staff/education/results?event=${event}`,
+  },
+  not_sent: {
+    title: 'List not sent for approval',
+    next: 'Read who qualifies, then send the list.',
+    link: 'Send the list',
+    href: (event) => `/staff/education/results?event=${event}`,
+  },
+  returned: {
+    title: 'List returned',
+    next: 'Read why it came back, correct it and send it again.',
+    link: 'Correct the list',
+    href: (event) => `/staff/education/results?event=${event}`,
+  },
+  list_waiting: {
+    title: 'List waiting for approval',
+    next: 'The approver decides. Remind them if it takes long.',
+    link: 'See the list',
+    href: (event) => `/staff/education/results?event=${event}`,
+  },
+  certificate_failed: {
+    title: 'Certificate not made',
+    next: 'Read why it failed, then try again or ask for a correction.',
+    link: 'See the certificates',
+    href: (event) => `/staff/education/certificates?event=${event}`,
+  },
+  change_waiting: {
+    title: 'Correction or withdrawal waiting for approval',
+    next: 'The approver decides. Remind them if it takes long.',
+    link: 'See the request',
+    href: (_event, item) => `/staff/education/certificates?certificate=${item}`,
+  },
+  zoom_failed: {
+    title: 'Zoom task failed',
+    next: 'Read why it failed, then try again.',
+    link: 'See the failed tasks',
+    href: () => '/staff/education/zoom',
+  },
+};
+export const ownPastEventNames: Record<OwnPastEvent['state'], string> = {
+  attended: 'You attended',
+  absent: 'No attendance found',
+  not_known: 'Attendance not known yet',
+  cancelled: 'Event cancelled',
+  given_up: 'You gave up your place',
+};
+export const ownPastEventTones: Record<OwnPastEvent['state'], Tone> = {
+  attended: 'success',
+  absent: 'neutral',
+  not_known: 'info',
+  cancelled: 'neutral',
+  given_up: 'neutral',
+};

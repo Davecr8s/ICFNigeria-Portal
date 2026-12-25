@@ -24,23 +24,23 @@ import { attendanceOpen, audit, authorise, lockEvent, parse, reason } from './sh
 export type EntryRow = typeof attendanceEntry.$inferSelect;
 
 /** The report that counts: the one that no other replaces. */
-export async function currentImport(db: Executor, eventId: string) {
-  const [row] = await db
+export const currentImports = (db: Executor, eventIds: string[]) =>
+  db
     .select()
     .from(attendanceImport)
     .where(
       and(
-        eq(attendanceImport.eventId, eventId),
-        eq(attendanceImport.id, sql`current_attendance_import(${eventId})`),
+        inArray(attendanceImport.eventId, eventIds),
+        eq(attendanceImport.id, sql`current_attendance_import("attendance_import"."event_id")`),
       ),
     );
-  return row ?? null;
-}
-export const entriesOf = (db: Executor, importId: string) =>
+export const currentImport = async (db: Executor, eventId: string) =>
+  (await currentImports(db, [eventId]))[0] ?? null;
+export const entriesOf = (db: Executor, ...importIds: string[]) =>
   db
     .select()
     .from(attendanceEntry)
-    .where(eq(attendanceEntry.importId, importId))
+    .where(inArray(attendanceEntry.importId, importIds))
     .orderBy(asc(attendanceEntry.rowNumber));
 
 /** While a list waits or is approved, nothing under it may change. The database refuses it too. */
@@ -52,10 +52,11 @@ export async function requireNoList(db: Executor, eventId: string) {
   if (await hasLiveList(db, eventId)) throw new EventError('already_judged');
 }
 
-export async function placesOf(db: Executor, eventId: string) {
+export async function placesOf(db: Executor, ...eventIds: string[]) {
   const rows = await db
     .select({
       id: registration.id,
+      eventId: registration.eventId,
       name: registration.fullName,
       email: registration.email,
       status: registration.status,
@@ -71,7 +72,7 @@ export async function placesOf(db: Executor, eventId: string) {
     .from(registration)
     .leftJoin(member, eq(member.id, registration.memberId))
     .leftJoin(user, eq(user.id, member.userId))
-    .where(eq(registration.eventId, eventId))
+    .where(inArray(registration.eventId, eventIds))
     .orderBy(asc(registration.fullName));
   return rows.map(({ contactEmail, accountEmail, ...row }) => ({
     ...row,

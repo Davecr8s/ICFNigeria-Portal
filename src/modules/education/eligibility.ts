@@ -20,7 +20,14 @@ import { isPrintable } from './certificate-document';
 import { issueList } from './certificates';
 import { listDesigns, requireOwnFile } from './designs';
 import { EventError } from './errors';
-import { currentImport, entriesOf, isOpen, placesOf, requireNoList } from './matching';
+import {
+  currentImports,
+  entriesOf,
+  isOpen,
+  placesOf,
+  requireNoList,
+  type EntryRow,
+} from './matching';
 import {
   openRequest,
   readDecision,
@@ -53,10 +60,26 @@ function reasonFor(result: Result, seconds: number, minimum: number, exception: 
   return result === 'exception' ? `${time} Exception: ${exception}` : time;
 }
 
-/** Works out where everyone with a place stands now. Saves nothing. */
-async function calculate(db: Executor, row: EventRow) {
-  const report = await currentImport(db, row.id);
-  const [rule] = row.attendanceRuleId
+const byKey = <T>(rows: readonly T[], key: (row: T) => string | null) => {
+  const groups = new Map<string | null, T[]>();
+  for (const row of rows) {
+    const group = groups.get(key(row));
+    if (group) group.push(row);
+    else groups.set(key(row), [row]);
+  }
+  return groups;
+};
+
+/**
+ * Works out where everyone with a place stands now, for any number of events. Saves nothing. The page of one event, the
+ * list that is sent and every report come from here, so they cannot disagree.
+ */
+export async function calculateAll(db: Executor, events: readonly EventRow[]) {
+  const ids = events.map((row) => row.id);
+  const ruleIds = [...new Set(events.flatMap((row) => row.attendanceRuleId ?? []))];
+  const reports = ids.length ? await currentImports(db, ids) : [];
+  const reportIds = reports.map((report) => report.id);
+  const rules = ruleIds.length
     ? await db
         .select({
           id: attendanceRule.id,
@@ -67,34 +90,67 @@ async function calculate(db: Executor, row: EventRow) {
           state: requestState(attendanceRule.approvalRequestId),
         })
         .from(attendanceRule)
-        .where(eq(attendanceRule.id, row.attendanceRuleId))
+        .where(inArray(attendanceRule.id, ruleIds))
     : [];
-  const usable = rule?.state === 'approved' ? rule : null;
-  const entries = report ? await entriesOf(db, report.id) : [];
-  const openRows = entries.filter(isOpen).length;
-  const exceptions = report
+  const entries = byKey(
+    reportIds.length ? await entriesOf(db, ...reportIds) : [],
+    (entry) => entry.importId,
+  );
+  const exceptions = reportIds.length
     ? await db
         .select()
         .from(eligibilityException)
         .where(
           and(
-            eq(eligibilityException.importId, report.id),
+            inArray(eligibilityException.importId, reportIds),
             isNull(eligibilityException.withdrawnAt),
           ),
         )
     : [];
+  const places = byKey(ids.length ? await placesOf(db, ...ids) : [], (place) => place.eventId);
+  return events.map((row) => {
+    const report = reports.find((one) => one.eventId === row.id) ?? null;
+    const rule = rules.find((one) => one.id === row.attendanceRuleId);
+    return judgeEvent(row, {
+      report,
+      rule: rule?.state === 'approved' ? rule : null,
+      entries: (report && entries.get(report.id)) ?? [],
+      exceptions: exceptions.filter((one) => one.importId === report?.id),
+      places: places.get(row.id) ?? [],
+    });
+  });
+}
+const calculate = async (db: Executor, row: EventRow) => (await calculateAll(db, [row]))[0]!;
+
+type Sources = {
+  report: typeof attendanceImport.$inferSelect | null;
+  /** Only when it was approved. */
+  rule: {
+    id: string;
+    name: string;
+    version: number;
+    minutes: number;
+    scheduledOnly: boolean;
+  } | null;
+  entries: EntryRow[];
+  exceptions: (typeof eligibilityException.$inferSelect)[];
+  places: Awaited<ReturnType<typeof placesOf>>;
+};
+function judgeEvent(row: EventRow, { report, rule, entries, exceptions, places }: Sources) {
+  const openRows = entries.filter(isOpen).length;
+  const joinsOf = byKey(entries, (entry) => entry.registrationId);
   // Without a rule, the planned time is the careful choice.
-  const window = usable?.scheduledOnly === false ? null : row;
-  const places = (await placesOf(db, row.id)).filter((place) => place.status === 'registered');
-  const people = places.map((place) => {
-    const joins = entries.filter((entry) => entry.registrationId === place.id);
+  const window = rule?.scheduledOnly === false ? null : row;
+  const held = places.filter((place) => place.status === 'registered');
+  const people = held.map((place) => {
+    const joins = joinsOf.get(place.id) ?? [];
     const seconds = countSeconds(joins, window);
     const exception = exceptions.find((one) => one.registrationId === place.id);
     const first = joins.length ? Math.min(...joins.map((join) => +join.joinedAt)) : null;
     const result = judge({
       seconds,
       joins: joins.length,
-      minimumMinutes: usable?.minutes ?? null,
+      minimumMinutes: rule?.minutes ?? null,
       hasReport: report !== null,
       openRows,
       hasException: exception !== undefined,
@@ -119,13 +175,14 @@ async function calculate(db: Executor, row: EventRow) {
     .update(
       JSON.stringify([
         report?.id,
-        usable?.id,
+        rule?.id,
         openRows,
         people.map((one) => [one.id, one.seconds, one.result, one.exception?.id]),
       ]),
     )
     .digest('hex');
-  return { report, rule: usable, openRows, people, seen };
+  const cancelled = places.filter((place) => place.status === 'cancelled');
+  return { report, rule, entries, openRows, people, cancelled, seen };
 }
 
 /** The lists of an event, the newest first. */

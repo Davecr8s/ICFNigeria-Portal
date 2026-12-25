@@ -2,14 +2,22 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ActionForm } from '@/app/action-form';
 import { EventCalendar, EventDetails, Joining, PlaceChip } from '@/app/event-parts';
+import { ownPastEventNames, ownPastEventTones } from '@/app/event-words';
+import { formatDate } from '@/app/format';
 import { accessTo, labelOf } from '@/app/routes';
-import { eventsOpen, getMemberEvent, listMemberEvents } from '@/modules/education';
+import {
+  eventsOpen,
+  getMemberEvent,
+  listMemberEvents,
+  listOwnPastEvents,
+} from '@/modules/education';
 import { requirePermission, requireStanding } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { Card } from '@/ui/card';
 import { PageState } from '@/ui/page-state';
 import type { SearchParams } from '@/ui/queue-state';
 import { Chip } from '@/ui/status';
+import { Table } from '@/ui/table';
 import { cancelPlaceAction, registerAction } from './actions';
 
 const path = '/member/events';
@@ -25,6 +33,7 @@ export default async function EventsPage({
   const chosen = (await searchParams)?.event;
   if (typeof chosen === 'string') return <OneEvent id={chosen} actor={actor} />;
   const events = await listMemberEvents(getDatabase(), actor);
+  const past = await listOwnPastEvents(getDatabase(), actor);
   return (
     <>
       <h1 className="text-title">{labelOf(path)}</h1>
@@ -44,6 +53,54 @@ export default async function EventsPage({
             ) : undefined
           }
         />
+      )}
+      {past.length > 0 && (
+        <section aria-label="Your past events" className="grid gap-4">
+          <Table
+            caption="Your past events"
+            rows={past}
+            rowKey={(row) => row.id}
+            empty=""
+            columns={[
+              { header: 'Event', cell: (row) => row.title },
+              {
+                header: 'Day',
+                cell: (row) => (
+                  <span className="whitespace-nowrap">{formatDate(row.startsAt)}</span>
+                ),
+              },
+              {
+                header: 'Your attendance',
+                cell: (row) => (
+                  <>
+                    <Chip tone={ownPastEventTones[row.state]}>{ownPastEventNames[row.state]}</Chip>
+                    {row.minutes !== null && (
+                      <span className="ml-2 whitespace-nowrap">{row.minutes} min</span>
+                    )}
+                  </>
+                ),
+              },
+              {
+                header: 'Certificate',
+                cell: (row) =>
+                  row.hasCertificate ? (
+                    <Link
+                      href="/member/certificates"
+                      className="text-indigo inline-block py-1 font-semibold underline"
+                    >
+                      Open your certificates
+                      <span className="sr-only"> for {row.title}</span>
+                    </Link>
+                  ) : (
+                    'None'
+                  ),
+              },
+            ]}
+          />
+          <p className="max-w-prose">
+            Is something wrong here? Tell the Education team before the certificates are approved.
+          </p>
+        </section>
       )}
     </>
   );

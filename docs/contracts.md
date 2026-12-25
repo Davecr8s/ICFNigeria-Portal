@@ -41,6 +41,7 @@ also looks every three minutes, for a condition that was met after the payment.
 | `POST /api/renewals`          | Exists | The unpaid list of one year as CSV, with a reason, from our own pages only. Membership Director                          |
 | `POST /api/member-list`       | Exists | The member list of one status as CSV, with a reason, from our own pages only. Membership Director                        |
 | `POST /api/finance-reports`   | Exists | Payments, bank lines or invoices as CSV, with a reason, from our own pages only. Finance Director                        |
+| `POST /api/education-reports` | Exists | Event totals of a period, or the people of one event, as CSV, with a reason, from our own pages only. Education Director |
 | `GET /api/files/{id}`         | Exists | Needs a two-minute link for this session, and permission. Every refusal is the same 404                                  |
 
 ## Files and messages

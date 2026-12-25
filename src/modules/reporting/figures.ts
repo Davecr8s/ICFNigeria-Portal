@@ -1,4 +1,4 @@
-import { countWaitingApprovals, listWaitingEvents } from '@/modules/education';
+import { countWaitingApprovals, getEducationTotals, listWaitingEvents } from '@/modules/education';
 import {
   countWaitingSchedules,
   getFinanceTotals,
@@ -39,7 +39,9 @@ import type { Database } from '@/platform/database/client';
 import { decide, type Actor, type Permission } from '@/platform/permissions/policy';
 
 export type Money = { currency: string; minor: bigint };
-export type Fact = { label: string; value: number | Money[] };
+/** `part` of `whole`. Shown as a percentage together with both numbers. */
+export type Share = { part: number; whole: number };
+export type Fact = { label: string; value: number | Money[] | Share };
 /** What a figure says now. `count` is the number of records its link lists. */
 export type Reading = {
   count?: number;
@@ -115,6 +117,7 @@ const waiting = (
 
 const membership = 'Membership Director';
 const finance = 'Finance Director';
+const education = 'Education Director';
 const members = '/staff/membership/members';
 const renewals = '/staff/membership/renewals';
 
@@ -752,6 +755,53 @@ const register: readonly Figure[] = [
           { label: 'Transfers without an owner', value: transfers },
           { label: 'Money to check', value: money },
           { label: 'Differences', value: differences },
+        ],
+      };
+    },
+  },
+  {
+    key: 'board_participation',
+    area: 'board',
+    group: 'standing',
+    label: 'Event participation',
+    means:
+      'Events that start in the period. Someone with a place at two events counts twice. The attendance rate is the people with a place who came, out of everyone who kept their place. It covers only events whose attendance is settled. People who came without a place are not in it.',
+    period: 'chosen',
+    source: 'Places and attendance reports',
+    owner: education,
+    permission: 'board_overview:view',
+    load: async (db, actor, period) => {
+      const sums = await getEducationTotals(db, actor, period);
+      return {
+        facts: [
+          { label: 'Events that are over', value: sums.over },
+          { label: 'Of which attendance not known yet', value: sums.notKnown },
+          { label: 'Events still to come', value: sums.upcoming },
+          { label: 'Places held', value: sums.held },
+          { label: 'Attendance rate', value: sums.attendance },
+        ],
+      };
+    },
+  },
+  {
+    key: 'board_certificates',
+    area: 'board',
+    group: 'standing',
+    label: 'Certificate completion',
+    means:
+      'For events that start in the period: people with a valid, finished certificate, out of everyone on an approved list. A withdrawn certificate counts as not complete, and a corrected one counts once.',
+    period: 'chosen',
+    source: 'Approved lists and certificates',
+    owner: education,
+    permission: 'board_overview:view',
+    draft: 'D11',
+    load: async (db, actor, period) => {
+      const sums = await getEducationTotals(db, actor, period);
+      return {
+        facts: [
+          { label: 'On approved lists', value: sums.completion.whole },
+          { label: 'Waiting for a first certificate', value: sums.waiting },
+          { label: 'Completion', value: sums.completion },
         ],
       };
     },

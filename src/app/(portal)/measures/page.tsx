@@ -6,7 +6,7 @@ import { getDatabase } from '@/platform/database/client';
 import type { SearchParams } from '@/ui/queue-state';
 import { Alert } from '@/ui/status';
 import { Table } from '@/ui/table';
-import { PeriodForm, periodWords, readChosenPeriod } from '../figures';
+import { PeriodForm, periodWords, readChosenPeriod, shareWords } from '../figures';
 
 const path = '/measures';
 export const metadata: Metadata = { title: labelOf(path) };
@@ -15,7 +15,7 @@ function show(value: MeasureValue) {
   if (!value) return 'No records yet';
   if (value.kind === 'days')
     return `${value.days} ${value.days === 1 ? 'day' : 'days'}, from ${value.of} ${value.of === 1 ? 'record' : 'records'}`;
-  return `${Math.round((value.part / value.whole) * 1000) / 10}% (${value.part} of ${value.whole})`;
+  return shareWords(value);
 }
 
 /** Totals only. A value comes from real records, or the page says why there is none. */

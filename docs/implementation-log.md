@@ -2,6 +2,41 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 25 December 2026: P30 Education reports
+
+**Done, reports:** Education chooses a period and sees places held, attendance, who qualifies, certificates and the time to issue one, each with what it counts. Every event opens to its report rows, its groups and the people in each group.
+
+**Done, definitions:** having a place is never taken for attendance. An event without a report, or with a row that has no answer, says "Not known yet" and stays out of the rates. People who came without a place are counted apart. See [decision 32](decisions/0032-education-reports.md).
+
+**Done, needs attention:** a list of what keeps events from being finished, with the next step and a link. It has no period, so old work stays until it is done.
+
+**Done, files:** event totals of a period, or the people of one event. Only the Education Director takes them, with a reason and a recent password and code. Neither holds an email address.
+
+**Done, others:** members see their own past events. The Board sees sums, with no event, name, link or file. Two measures that had no value, the time to issue a certificate and attendance exceptions, now have one.
+
+**Changed:** the code that works out who qualifies can now do many events at once. The reports, the working page, the lists, the measures and the Board all use it.
+
+**Added:** two permissions, two staff pages and one download address. No database change, package, setting or service.
+
+**The webinar:** one invented webinar went from draft to a corrected certificate, with a rule named "TEST RULE". Its totals were worked out by hand, counted with separate SQL and read from the reports, and all three agree. See [its record](evidence/p30/webinar.md). **It ran on the development computer, not on staging.** Staging does not exist.
+
+**Verified on this computer (developer checks only, invented data):** format, lint, type check, 675 unit tests (8 new), 826 database tests (4 new), 155 browser tests (1 new) and build. The dependency audit found 0 vulnerabilities. The Release 1A acceptance suite again: 23 cases passed, 4 blocked, none failed.
+Three definitions were broken on purpose, one at a time, and the webinar test failed each time. An axe scan of every page of eight roles and the new pages at four sizes: 556 scans, no violation. A year of 300 events and 15,000 places took about a third of a second. Screenshots are in `docs/evidence/p30`.
+
+**Going back to P29, rehearsed:** the database did not change, so P29's code was run on a test database that already held the P30 webinar. All of its 822 database tests passed. Undoing P30 means reverting one commit.
+
+**Found and corrected while testing:** in the first full run 13 database tests failed, because the new webinar used the name of a sample person that another test expects only once. The new test now uses other names. The first acceptance run recorded nothing, because a README under `src` was edited while it ran. One unit test failed once while other checks used the computer, and passed alone.
+
+**Tests changed on purpose:** the Board page has 29 values instead of 21, may show a percentage with both of its numbers, and no longer says "No data yet". Also the page and permission lists.
+
+**Not verified:** the review by the Education Director, acceptance by anyone at ICF Nigeria, UAT-E2E-09 on staging, the real Zoom account and a real attendance report, any server, CI on GitHub, a real phone, the files in Excel, and browsers other than Chromium.
+
+**Limits:** someone with a place at two events counts twice in a period. A period with one small event tells the Board nearly what happened to a few people, though without names.
+
+**Decisions needed:** **D01 before 1 January 2027.** The Education Director: are the definitions right, and may the team take files too? D11: rule, approver and words. D13: the Zoom plan and one report with names replaced. D29: targets.
+
+**Suggested next step:** P31.
+
 ## 25 December 2026: P29 certificates
 
 **Done, designs:** a design holds the words of a certificate, who signs, a picture of the signature and whether minutes are printed. The approved logo is always on it. A second person approves each version, after reading a sample that is marked "Sample".

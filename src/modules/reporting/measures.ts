@@ -1,3 +1,4 @@
+import { getEducationMeasures } from '@/modules/education';
 import { getFinanceMeasures, type Period } from '@/modules/finance';
 import { getMembershipMeasures, getRenewalMeasure } from '@/modules/identity';
 import type { Database } from '@/platform/database/client';
@@ -91,16 +92,18 @@ export const measures: readonly Measure[] = [
   {
     key: 'certificates',
     label: 'Time to issue a certificate',
-    means: 'Days from the event to the certificate.',
+    means:
+      'Days from the end of the event to the first finished certificate, for events that start in the period. Half took this long or less. A correction does not count.',
     owner: education,
-    missing: 'Certificates are only tried with invented data so far.',
+    period: 'chosen',
   },
   {
     key: 'attendance',
     label: 'Attendance exceptions',
-    means: 'Attendance records that need a person to look at them.',
+    means:
+      'Rows that still need an answer, out of all rows of the attendance reports in use, for events that start in the period.',
     owner: education,
-    missing: 'Attendance is only tried with invented data so far.',
+    period: 'chosen',
   },
   {
     key: 'errors',
@@ -122,10 +125,11 @@ export async function readMeasures(
   actor: Actor,
   period: Period,
 ): Promise<Record<string, MeasureValue>> {
-  const [money, people, renewal] = await Promise.all([
+  const [money, people, renewal, events] = await Promise.all([
     getFinanceMeasures(db, actor, period),
     getMembershipMeasures(db, actor, period),
     getRenewalMeasure(db, actor),
+    getEducationMeasures(db, actor, period),
   ]);
   return {
     identified: share(money.identified),
@@ -134,5 +138,7 @@ export async function readMeasures(
     profiles: share(people.profiles),
     onboarding: days(people.onboarding),
     renewal: share(renewal),
+    certificates: days(events.issuing),
+    attendance: share(events.rows),
   };
 }

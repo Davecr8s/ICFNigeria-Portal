@@ -119,3 +119,28 @@ export {
   mostPlaces,
   toLagosInput,
 } from './shared';
+export {
+  countGroup,
+  outcomeOf,
+  reportGroupNames,
+  reportGroups,
+  type ReportEvent,
+  type ReportGroup,
+  type ReportPerson,
+  type ReportState,
+  type ReportTotals,
+  type TaskKind,
+} from './report-count';
+export {
+  certificateWords,
+  exportEducationReport,
+  getEducationMeasures,
+  getEducationReport,
+  getEducationTotals,
+  getEventReport,
+  listEducationTasks,
+  listOwnPastEvents,
+  reportStateNames,
+  type EducationTask,
+  type OwnPastEvent,
+} from './reports';

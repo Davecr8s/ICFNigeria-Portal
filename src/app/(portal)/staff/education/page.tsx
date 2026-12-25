@@ -1,6 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { attendanceOpen, countFailedCertificates, countZoomFailures } from '@/modules/education';
+import {
+  attendanceOpen,
+  countFailedCertificates,
+  countZoomFailures,
+  listEducationTasks,
+} from '@/modules/education';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { decide } from '@/platform/permissions/policy';
@@ -14,6 +19,7 @@ export default async function EducationWorkspacePage() {
   const actor = await requirePermission(...accessTo('/staff/education'));
   const failures = await countZoomFailures(getDatabase(), actor);
   const unmade = await countFailedCertificates(getDatabase(), actor);
+  const open = (await listEducationTasks(getDatabase(), actor)).length;
   return (
     <>
       <h1 className="text-title">{labelOf('/staff/education')}</h1>
@@ -84,6 +90,24 @@ export default async function EducationWorkspacePage() {
             className="text-indigo inline-block py-1 font-semibold underline"
           >
             {labelOf('/staff/education/designs')}
+          </Link>
+        </div>
+      </Card>
+      <Card
+        title={labelOf('/staff/education/reports')}
+        action={
+          <Link href="/staff/education/reports" className={buttonClass()}>
+            Open the reports
+          </Link>
+        }
+      >
+        <div className="grid justify-items-start gap-2">
+          <p>Places, attendance, results and certificates, for the days you choose.</p>
+          <Link
+            href="/staff/education/attention"
+            className="text-indigo inline-block py-1 font-semibold underline"
+          >
+            Needs attention: {open}
           </Link>
         </div>
       </Card>

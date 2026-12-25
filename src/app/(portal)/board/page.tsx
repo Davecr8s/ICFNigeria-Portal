@@ -2,9 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { accessTo, labelOf } from '@/app/routes';
 import { requirePermission } from '@/platform/auth/access';
-import { Card } from '@/ui/card';
 import type { SearchParams } from '@/ui/queue-state';
-import { StatusList } from '@/ui/status-list';
 import { Figures, PeriodForm, readChosenPeriod } from '../figures';
 
 const path = '/board';
@@ -18,8 +16,8 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
     <>
       <h1 className="text-title">{labelOf(path)}</h1>
       <p className="max-w-prose">
-        Only totals appear here, never individual records. Growth and money received are for the
-        days you choose. Everything else is as it stands now.
+        Only totals appear here, never individual records. Growth, money received, events and
+        certificates are for the days you choose. Everything else is as it stands now.
       </p>
       <PeriodForm path={path} period={period} wrong={wrong} />
       <Figures actor={actor} area="board" group="standing" title="Totals" period={period} />
@@ -28,9 +26,6 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
           {labelOf('/measures')}
         </Link>
       </p>
-      <Card title="Not in the portal yet">
-        <StatusList items={['Events and certificates']} status="No data yet" />
-      </Card>
     </>
   );
 }

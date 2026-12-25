@@ -93,6 +93,8 @@ export const permissions = [
   'eligibility:approve',
   'certificate:prepare',
   'certificate:credit',
+  'education_report:view',
+  'education_report:export',
   // Staff and Board access
   'access:view',
   'access:request',
@@ -259,6 +261,8 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'eligibility:prepare',
     'certificate:prepare',
     'certificate:credit',
+    'education_report:view',
+    'education_report:export',
     ...eventApprover,
   ],
   education_team: [
@@ -271,6 +275,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'zoom:manage',
     'eligibility:prepare',
     'certificate:prepare',
+    'education_report:view',
   ],
   president: [
     'board_overview:view',

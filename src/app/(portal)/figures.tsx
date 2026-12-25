@@ -2,7 +2,14 @@ import { Suspense } from 'react';
 import { formatDate, formatTime } from '@/app/format';
 import { financeProblems } from '@/app/finance-words';
 import { formatMoney, readPeriod, type Period } from '@/modules/finance';
-import { figuresFor, type Area, type Figure, type Money, type Reading } from '@/modules/reporting';
+import {
+  figuresFor,
+  type Area,
+  type Figure,
+  type Money,
+  type Reading,
+  type Share,
+} from '@/modules/reporting';
 import { getDatabase } from '@/platform/database/client';
 import { logger } from '@/platform/logging/logger';
 import type { Actor } from '@/platform/permissions/policy';
@@ -55,16 +62,22 @@ export function PeriodForm({
   );
 }
 
-const show = (value: number | Money[]) =>
+/** Always with both numbers, because 50% of two people says little. */
+export const shareWords = ({ part, whole }: Share) =>
+  whole > 0 ? `${Math.round((part / whole) * 1000) / 10}% (${part} of ${whole})` : 'No records yet';
+
+const show = (value: number | Money[] | Share) =>
   typeof value === 'number'
     ? value.toLocaleString('en-GB')
-    : value.length === 0
-      ? 'None'
-      : value.map((one) => (
-          <span key={one.currency} className="block whitespace-nowrap">
-            {formatMoney(one.minor, one.currency)}
-          </span>
-        ));
+    : !Array.isArray(value)
+      ? shareWords(value)
+      : value.length === 0
+        ? 'None'
+        : value.map((one) => (
+            <span key={one.currency} className="block whitespace-nowrap">
+              {formatMoney(one.minor, one.currency)}
+            </span>
+          ));
 
 /** The figures of one area and group. Each loads by itself, so a slow or broken one never holds back the others. */
 export function Figures({

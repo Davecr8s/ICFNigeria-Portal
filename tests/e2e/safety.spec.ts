@@ -205,6 +205,7 @@ test('damaged requests get a short answer without details of the server', async 
   for (const address of [
     '/api/files',
     '/api/finance-reports',
+    '/api/education-reports',
     '/api/imports',
     '/api/renewals',
     '/api/member-list',

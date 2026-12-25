@@ -146,6 +146,7 @@ flowchart TD
 - Built in P27, closed outside development and test until D13 and D21: attendance from a file. A connection to Zoom exists only as a practice version. See [decision 29](decisions/0029-zoom-and-attendance.md).
 - Built in P28, closed outside development and test until D11: from "Matched to one registration?" to "Named approver approves?". See [decision 30](decisions/0030-who-qualifies.md).
 - Built in P29, closed outside development and test until D11 and D22: from "Certificate issued once" to the end. The approval of the list issues the certificates, with a design that was approved before. See [decision 31](decisions/0031-certificates.md).
+- Built in P30: reports, a list of what needs attention, two files and the Board's totals. An event with an open row says "not known yet", never zero. See [decision 32](decisions/0032-education-reports.md).
 - Only an exact registration number or email address matches by itself. While a row waits for an answer, nobody is called absent.
 - A failure of Zoom never takes away a place. It stands in a list until someone tries again.
 - Registration alone never makes someone eligible.

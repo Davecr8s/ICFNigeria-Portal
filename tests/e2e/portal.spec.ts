@@ -87,6 +87,8 @@ const allowed: Record<Role, string[]> = {
     '/staff/education/rules',
     '/staff/education/designs',
     '/staff/education/certificates',
+    '/staff/education/reports',
+    '/staff/education/attention',
     '/staff/education/zoom',
     '/staff/events',
     '/measures',
@@ -100,6 +102,8 @@ const allowed: Record<Role, string[]> = {
     '/staff/education/rules',
     '/staff/education/designs',
     '/staff/education/certificates',
+    '/staff/education/reports',
+    '/staff/education/attention',
     '/staff/education/zoom',
   ],
   president: [
@@ -178,7 +182,6 @@ test('a member sees their own account and no invented figures', async ({ page })
 test('the Board page holds totals and no names', async ({ page }) => {
   await signInAs(page.request, 'board_member');
   await page.goto('/board');
-  await expect(page.getByRole('main')).toContainText('No data yet');
   for (const name of [
     'Members now',
     'Growth',
@@ -186,13 +189,17 @@ test('the Board page holds totals and no names', async ({ page }) => {
     'Dues and balances',
     'Money received',
     'Open finance exceptions',
+    'Event participation',
+    'Certificate completion',
   ])
     await expect(page.getByRole('article').filter({ hasText: name }).first()).toBeVisible();
-  // Every visible value is a number, an amount or "None".
+  // Every visible value is a number, an amount, a share with both of its numbers, or says that there is none.
   const totals = page.locator('article > dl > div > dd');
-  await expect(totals).toHaveCount(21);
+  await expect(totals).toHaveCount(29);
   for (const total of await totals.allInnerTexts())
-    expect(total).toMatch(/^(-?\d[\d,]*|None|([A-Z]{3} [\d,]+\.\d\d\s*)+)$/);
+    expect(total).toMatch(
+      /^(-?\d[\d,]*|None|No records yet|[\d.]+% \(\d+ of \d+\)|([A-Z]{3} [\d,]+\.\d\d\s*)+)$/,
+    );
   // Nothing that points to one person: no name, address, reference or link.
   await expect(page.getByRole('main')).not.toContainText(/@|Synthetic|Example|APP-/);
   await expect(
@@ -200,7 +207,12 @@ test('the Board page holds totals and no names', async ({ page }) => {
   ).toHaveCount(0);
   // There is nothing to download, and asking for a file directly is refused.
   await expect(page.getByRole('button', { name: /Download/ })).toHaveCount(0);
-  for (const path of ['/api/member-list', '/api/finance-reports', '/api/renewals']) {
+  for (const path of [
+    '/api/member-list',
+    '/api/finance-reports',
+    '/api/renewals',
+    '/api/education-reports',
+  ]) {
     const response = await page.request.post(path, {
       headers: { origin: process.env.APP_URL! },
       form: { report: 'invoices', reason: 'Browser test' },

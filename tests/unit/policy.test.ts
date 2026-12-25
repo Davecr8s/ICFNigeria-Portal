@@ -133,6 +133,8 @@ const matrix: Record<Role, string[]> = {
     'eligibility:prepare',
     'certificate:prepare',
     'certificate:credit',
+    'education_report:view',
+    'education_report:export',
     ...eventApprover,
   ],
   education_team: [
@@ -145,6 +147,7 @@ const matrix: Record<Role, string[]> = {
     'zoom:manage',
     'eligibility:prepare',
     'certificate:prepare',
+    'education_report:view',
   ],
   president: [
     'board_overview:view',

@@ -278,6 +278,18 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/staff/education/reports',
+    label: 'Education reports',
+    anyOf: ['education_report:view'],
+    inMenu: false,
+  },
+  {
+    path: '/staff/education/attention',
+    label: 'Education: needs attention',
+    anyOf: ['education_report:view'],
+    inMenu: false,
+  },
+  {
     path: '/staff/education/zoom',
     label: 'Zoom',
     anyOf: ['zoom:manage'],
@@ -344,6 +356,7 @@ export const openRoutes = [
   '/api/imports',
   '/api/renewals',
   '/api/finance-reports',
+  '/api/education-reports',
   '/api/member-list',
   '/api/webhooks/payments',
   '/api/join',

@@ -13,8 +13,8 @@ approved. How owners accept a case is in [uat.md](uat.md).
 | Blocked       | 4     |
 | Not run       | 0     |
 
-- Run on: 2026-12-25T20:11:16.607Z
-- Build: commit `2d0932b` with changes that were not committed yet, source fingerprint `138e18d8118a5873`
+- Run on: 2026-12-25T21:15:31.691Z
+- Build: commit `843af37` with changes that were not committed yet, source fingerprint `479377b96085258e`
 - Cases with an open blocking defect: 0
 - Evidence: [each test with its result](evidence/p24/results.json)
 

@@ -17,21 +17,26 @@ export function ExportCard({
 }: {
   title: string;
   action: string;
-  state: QueueState;
+  /** Leave it out for a file that has no status to choose. */
+  state?: QueueState;
   hidden?: Record<string, string>;
   children: ReactNode;
 }) {
   return (
     <Card title={title}>
       <p className="mb-4 max-w-prose">{children} The download is recorded with your reason.</p>
-      <p className="mb-4 max-w-prose">
-        <strong className="text-ink">Status in the file: {state.status || 'All'}.</strong>
-        {state.q && ' Your search words do not make the file smaller.'}
-      </p>
+      {state && (
+        <p className="mb-4 max-w-prose">
+          <strong className="text-ink">Status in the file: {state.status || 'All'}.</strong>
+          {state.q && ' Your search words do not make the file smaller.'}
+        </p>
+      )}
       <form method="post" action={action} className="grid max-w-md gap-4">
-        {Object.entries({ ...hidden, status: state.status }).map(([name, value]) => (
-          <input key={name} type="hidden" name={name} value={value} />
-        ))}
+        {Object.entries({ ...hidden, ...(state && { status: state.status }) }).map(
+          ([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ),
+        )}
         <Field
           label="Reason for the download"
           name="reason"

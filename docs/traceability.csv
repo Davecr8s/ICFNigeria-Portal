@@ -41,7 +41,7 @@ EDU-06,Match attendance; combine repeat joins fairly; send mismatches to review,
 EDU-07,"Eligibility from the approved threshold, exceptions with reasons, then approval of the batch",Education Director,1B,"P28, P29",UAT-EDU-07,Waiting,,Not run
 EDU-08,"Branded certificate with unique ID, delivered securely and kept in the member's dashboard",Education Director,1B,P29,UAT-EDU-08,Waiting,,Not run
 EDU-09,"Controlled certificate correction, reissue and revocation",Education Director,1B,P29,UAT-EDU-09,Waiting,,Not run
-EDU-10,"Reports for registration, attendance, eligibility and issued certificates",Education Director,1B,P30,UAT-EDU-10,Ready,,Not run
+EDU-10,"Reports for registration, attendance, eligibility and issued certificates",Education Director,1B,P30,UAT-EDU-10,Partial,tests/unit/education-reports.test.ts; tests/integration/webinar.test.ts; tests/e2e/education-reports.spec.ts,Not run
 EDU-11,Never infer or award continuing coach education (CCE) credit automatically,Education Director,1B,P29,UAT-EDU-11,Waiting,,Not run
 GOV-01,"Essential Board totals: growth, active and lapsed, backlog, dues, balances, exceptions",President,1A,P22,UAT-GOV-01,Partial,tests/integration/dashboards.test.ts; tests/e2e/dashboards.spec.ts,Not run
 GOV-02,Board totals for event participation and certificate completion,President,1B,P33,UAT-GOV-02,Ready,,Not run

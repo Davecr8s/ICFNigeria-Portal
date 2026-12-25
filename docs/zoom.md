@@ -28,6 +28,10 @@ Sources: [Meetings](https://developers.zoom.us/docs/api/meetings/), [limits](htt
 - How to find a session again when Zoom made it but its answer was lost. The practice Zoom finds it by our event ID. A real one may not be able to. Until that is proven, automatic creation stays off.
 - Whether Zoom or the portal should send the joining email. Both would confuse people.
 
+## What the practice webinar of P30 did not show
+
+An invented webinar ran from draft to corrected certificate with a file and no Zoom. It proves nothing about the real account. The gaps are listed in [its record](evidence/p30/webinar.md).
+
 ## Before a real connection is built
 
 1. ICF Nigeria answers D13: plan, account owner, meetings or webinars, and one sample report without real names.
