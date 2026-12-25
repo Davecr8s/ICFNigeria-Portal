@@ -20,6 +20,9 @@ export const reason = z.string().trim().min(5).max(1000);
 export const invoicesOpen = () => getEnv().INVOICES_MODE === 'open';
 export const renewalsOpen = () => invoicesOpen() && getEnv().RENEWALS_MODE === 'open';
 
+/** Instalments, extra money, refunds, chargebacks and reversals. DRAFT rules until D07. */
+export const correctionsOpen = () => invoicesOpen() && getEnv().CORRECTIONS_MODE === 'open';
+
 /** The day in Lagos. A fee, a due date and a term are days there, not in UTC. */
 export const today = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date());
@@ -44,7 +47,9 @@ export const audit = (
  * an `invoice_id` too.
  */
 export const paymentOnItsWay = (invoiceId: string | SQL) => sql<boolean>`exists (
-  select 1 from payment_attempt a where a.invoice_id = ${invoiceId} and (a.status in ('started', 'pending', 'mismatched')
+  select 1 from payment_attempt a where a.invoice_id = ${invoiceId} and (a.status in ('started', 'pending')
+    or (a.status = 'mismatched' and not exists (select 1 from exception_closure c
+      where c.attempt_id = a.id and c.closed_at is not null))
     or (a.status = 'verified' and not exists (select 1 from payment p where p.attempt_id = a.id))))`;
 
 export async function hasPaymentOnItsWay(db: Executor, invoiceId: string): Promise<boolean> {

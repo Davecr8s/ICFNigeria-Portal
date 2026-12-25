@@ -522,7 +522,7 @@ describe('the database itself', () => {
         invoiceId: bill.id,
         provider: 'mock',
         providerReference: `PAY-${tag()}`,
-        amountMinor: 100n,
+        amountMinor: 150_050n,
         currency: 'NGN',
         startedBy: who.actor.userId,
         payerName: 'T',
@@ -536,7 +536,12 @@ describe('the database itself', () => {
   it('refuses an attempt that begins confirmed, is incomplete or asks for too much', async () => {
     expect(await refusal(insert())).toBe('accepted');
     for (const more of [
-      { status: 'verified', reportedMinor: 100n, reportedCurrency: 'NGN', settledAt: new Date() },
+      {
+        status: 'verified',
+        reportedMinor: 150_050n,
+        reportedCurrency: 'NGN',
+        settledAt: new Date(),
+      },
       { status: 'pending' },
       { late: true },
     ] as const)
@@ -567,9 +572,9 @@ describe('the database itself', () => {
     ])
       expect(await change(set), Object.keys(set)[0]).toContain('cannot be changed');
     const settledAt = new Date();
-    const paid = { reportedMinor: 100n, reportedCurrency: 'NGN', settledAt };
+    const paid = { reportedMinor: 150_050n, reportedCurrency: 'NGN', settledAt };
     expect(await change({ status: 'verified', settledAt })).toContain('does not fit');
-    expect(await change({ ...paid, status: 'verified', reportedMinor: 99n })).toContain(
+    expect(await change({ ...paid, status: 'verified', reportedMinor: 150_049n })).toContain(
       'does not fit',
     );
     expect(await change({ ...paid, status: 'mismatched' })).toContain('does not fit');

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { startPaymentAction } from '@/app/(portal)/payment/actions';
 import { formatMoney, type OwnInvoice, type OwnPayment } from '@/modules/finance';
 import { buttonClass } from '@/ui/button';
+import { SelectField } from '@/ui/field';
 import { ActionForm } from './action-form';
 import { PayerFields } from './payer-fields';
 
@@ -30,15 +31,28 @@ export function PayOnline({ bill, payments }: { bill: OwnInvoice; payments: OwnP
     );
   }
   if (bill.status !== 'issued' || (bill.balanceMinor ?? 0n) <= 0n) return null;
+  const next = bill.plan?.next;
   const other = bill.payer && bill.payer !== bill.beneficiary ? bill.payer : '';
   return (
     <div className="border-line mt-5 border-t pt-5">
       <ActionForm action={startPaymentAction} submit="Pay online" about={bill.reference}>
         <input type="hidden" name="invoice" value={bill.id} />
+        {next && (
+          <SelectField label="How much to pay now" name="part" defaultValue="next">
+            <option value="next">
+              Part {next.position}: {formatMoney(next.amountMinor, bill.currency)}
+            </option>
+            <option value="whole">
+              The whole balance: {formatMoney(bill.balanceMinor!, bill.currency)}
+            </option>
+          </SelectField>
+        )}
         <PayerFields kind={other ? (bill.payerKind ?? 'organisation') : 'member'} name={other} />
         <p>
-          You pay the whole balance of {formatMoney(bill.balanceMinor!, bill.currency)} on the
-          payment provider&apos;s page. Nothing is taken when you press this button.
+          {next
+            ? 'You pay'
+            : `You pay the whole balance of ${formatMoney(bill.balanceMinor!, bill.currency)}`}{' '}
+          on the payment provider&apos;s page. Nothing is taken when you press this button.
         </p>
       </ActionForm>
     </div>

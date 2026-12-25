@@ -47,7 +47,9 @@ test('a file is checked, downloaded by its owner only, and announced in Messages
     'cache-control': 'private, no-store',
     'content-security-policy': "default-src 'none'; sandbox",
   });
-  const refused = await page.request.get(link.replace(/key=./, 'key=-'));
+  const refused = await page.request.get(
+    link.replace(/key=./, (start) => (start === 'key=-' ? 'key=A' : 'key=-')),
+  );
   const bare = await page.request.get(link.split('?')[0]!);
   const missing = await page.request.get(
     `${origin}/api/files/00000000-0000-4000-8000-000000000000`,

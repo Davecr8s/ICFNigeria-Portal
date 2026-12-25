@@ -1,6 +1,13 @@
-import { and, asc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, not, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
-import { chooseTier, openCycles, readEvidence, renewalsOpen, rulesOf } from '@/modules/finance';
+import {
+  chooseTier,
+  openCycles,
+  paymentOnItsWay,
+  readEvidence,
+  renewalsOpen,
+  rulesOf,
+} from '@/modules/finance';
 import { writeCsv } from '@/modules/membership';
 import { exportRows } from '@/platform/audit/export';
 import type { Database, Executor } from '@/platform/database/client';
@@ -177,8 +184,8 @@ export async function getRenewalHolds(
 
 /**
  * Lapsing by itself touches only what is plain: an active member without a period today whose issued dues are
- * wholly unpaid after the approved grace. Never someone on a review hold, never invoiced, part paid, or with a
- * payment on its way. The database checks most of this again.
+ * wholly unpaid after the approved grace. Never someone on a review hold, never invoiced, part paid, with agreed
+ * instalments, or with a payment on its way. The database checks most of this again.
  */
 const overdue = and(
   eq(renewalStatus.chapterStatus, 'active'),
@@ -186,8 +193,12 @@ const overdue = and(
   eq(renewalStatus.onHold, false),
   eq(renewalStatus.inTermToday, false),
   sql`greatest(${renewalStatus.graceEndsOn}, ${renewalStatus.dueOn}) < (now() at time zone 'Africa/Lagos')::date`,
-  sql`not exists (select 1 from payment_attempt a where a.invoice_id = "renewal_status"."invoice_id"
-    and a.status in ('started', 'pending', 'verified', 'mismatched'))`,
+  not(paymentOnItsWay(sql`"renewal_status"."invoice_id"`)),
+  // Agreed instalments, and money that went back: a person decides, not the calendar (D07).
+  sql`not exists (select 1 from instalment_plan p where p.invoice_id = "renewal_status"."invoice_id"
+    and p.approved_at is not null and p.ended_at is null)`,
+  sql`not exists (select 1 from membership_review r where r.member_id = "renewal_status"."member_id"
+    and r.closed_at is null)`,
 );
 
 export async function lapseOverdue(db: Database): Promise<number> {

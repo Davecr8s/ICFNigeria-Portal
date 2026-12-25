@@ -50,7 +50,7 @@ export {
 } from './notices';
 export { FinanceError, type FinanceProblem } from './errors';
 export { formatMoney, parseAmount } from './money';
-export { invoicesOpen, renewalsOpen } from './shared';
+export { correctionsOpen, invoicesOpen, paymentOnItsWay, renewalsOpen } from './shared';
 export { chooseTier, type FeePurpose, type ScheduleProblem } from './fee-rules';
 export {
   addFee,
@@ -120,3 +120,61 @@ export {
   renewalGroupSize,
   type OwnRenewal,
 } from './renewals';
+export {
+  cancelRefund,
+  correctionFilters,
+  correctionKinds,
+  correctionPageSize,
+  countRefundsToMake,
+  decideCorrection,
+  getCorrection,
+  listCorrections,
+  listWaitingCorrections,
+  recordRefund,
+  requestCorrection,
+  withdrawCorrection,
+  type CorrectionKind,
+  type CorrectionState,
+  type CorrectionView,
+} from './corrections';
+export {
+  countExceptions,
+  decideClosure,
+  exceptionFilters,
+  exceptionPageSize,
+  getException,
+  listExceptions,
+  listWaitingClosures,
+  recordHeld,
+  requestClosure,
+  resolveNotice,
+  withdrawClosure,
+  type ClosureFinding,
+  type ClosureView,
+  type ExceptionReason,
+  type ExceptionRow,
+  type ExceptionView,
+} from './exceptions';
+export {
+  decidePlan,
+  endPlan,
+  listPlans,
+  listWaitingPlans,
+  mostParts,
+  partsLeft,
+  requestPlan,
+  withdrawPlan,
+  type PlanView,
+} from './instalments';
+export {
+  accountFilters,
+  accountPageSize,
+  getAccount,
+  getOwnHistory,
+  getRecordedPayment,
+  listAccounts,
+  type AccountView,
+  type EntryKind,
+  type LedgerEntry,
+  type RecordedPayment,
+} from './ledger';

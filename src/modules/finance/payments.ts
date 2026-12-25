@@ -9,6 +9,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  not,
   or,
   sql,
   type SQL,
@@ -29,6 +30,7 @@ import { logger } from '@/platform/logging/logger';
 import { decide, type Actor } from '@/platform/permissions/policy';
 import { getStanding, memberOwner, standingNeeded } from '@/platform/permissions/standing';
 import { FinanceError } from './errors';
+import { plansInForce } from './instalments';
 import { payerFor } from './invoices';
 import {
   GatewayError,
@@ -88,6 +90,7 @@ function safeCheckout(address: string): string {
 const startInput = z
   .object({
     invoice: z.uuid(),
+    part: z.enum(['whole', 'next']).default('whole'),
     payerKind: z.enum(['member', 'person', 'organisation']).default('member'),
     payerName: z.string().trim().max(120).default(''),
     payerEmail: z.union([z.literal(''), z.email().max(200)]).default(''),
@@ -100,8 +103,8 @@ async function mayUseOwn(db: Database, actor: Actor): Promise<boolean> {
 }
 
 /**
- * Opens a checkout for the whole balance of the person's own invoice and returns its reference. The amount
- * comes from the invoice, never from the browser. Pressing twice gives the same attempt. Nothing is charged:
+ * Opens a checkout for the whole balance of the person's own invoice, or for the next approved instalment, and
+ * returns its reference. The amount comes from the portal's own records, never from the browser. Pressing twice gives the same attempt. Nothing is charged:
  * the person must still go to the provider's page.
  */
 export async function startPayment(
@@ -196,6 +199,13 @@ async function begin(
   // Someone may have paid already. Asking again could take the money twice.
   if (await hasPaymentOnItsWay(tx, bill.id)) throw new FinanceError('payment_waiting');
 
+  let amountMinor = balance!.balanceMinor;
+  if (data.part === 'next') {
+    const [plan] = await plansInForce(tx, [bill.id]);
+    if (!plan?.next) throw new FinanceError('not_open');
+    amountMinor = plan.next.amountMinor;
+  }
+
   const lines = await tx
     .select({ words: invoiceLine.description })
     .from(invoiceLine)
@@ -214,7 +224,7 @@ async function begin(
       provider,
       // Letters, digits and "-" only. It says nothing about the person or the invoice.
       providerReference: `PAY-${randomBytes(12).toString('hex').toUpperCase()}`,
-      amountMinor: balance!.balanceMinor,
+      amountMinor,
       currency: bill.currency,
       startedBy: actor.userId,
       payerId: await payerFor(tx, data),
@@ -403,6 +413,10 @@ const shown = {
   checkedAt: paymentAttempt.checkedAt,
   late: paymentAttempt.late,
   hold: paymentAttempt.holdReason,
+  /** Recorded, which does not always mean that all of it is on the invoice. */
+  posted: sql<boolean>`exists (select 1 from payment p where p.attempt_id = "payment_attempt"."id")`,
+  creditMinor: sql<string | null>`(select b.credit_minor::text from payment p
+    join payment_balance b on b.payment_id = p.id where p.attempt_id = "payment_attempt"."id")`,
   // The receipt says that the payment is on the invoice.
   receipt: sql<
     string | null
@@ -464,7 +478,13 @@ export const attemptFilters = [
   'Failed',
   'Expired',
 ] as const;
-const toCheck = or(eq(paymentAttempt.status, 'mismatched'), isNotNull(paymentAttempt.holdReason))!;
+/** Two people agreed on what became of money that did not agree. */
+const closed = sql<boolean>`exists (select 1 from exception_closure c
+  where c.attempt_id = "payment_attempt"."id" and c.closed_at is not null)`;
+const toCheck = or(
+  and(eq(paymentAttempt.status, 'mismatched'), not(closed)),
+  isNotNull(paymentAttempt.holdReason),
+)!;
 const filters: Record<string, SQL> = {
   'Needs checking': toCheck,
   'In progress': inArray(paymentAttempt.status, open),
@@ -475,6 +495,7 @@ const filters: Record<string, SQL> = {
 export const attemptPageSize = 25;
 const staffRow = {
   ...shown,
+  closed,
   invoiceStatus: invoice.status,
   settledAt: paymentAttempt.settledAt,
   reportedMinor: paymentAttempt.reportedMinor,
@@ -524,7 +545,7 @@ export async function getAttempt(db: Database, actor: Actor, reference: string) 
     .from(paymentAttempt)
     .innerJoin(invoice, eq(invoice.id, paymentAttempt.invoiceId))
     .where(eq(paymentAttempt.providerReference, reference));
-  return row ? { ...row, mayRecheck: row.status !== 'mismatched' && !row.receipt } : null;
+  return row ? { ...row, mayRecheck: row.status !== 'mismatched' && !row.posted } : null;
 }
 export type AttemptView = NonNullable<Awaited<ReturnType<typeof getAttempt>>>;
 

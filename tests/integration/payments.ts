@@ -80,6 +80,7 @@ export async function payInvoice(confirmedBy: string, invoiceId: string, amountM
   await db
     .insert(allocation)
     .values({ paymentId: paid!.id, invoiceId, amountMinor, currency: 'NGN' });
+  return paid!;
 }
 
 /** An approved, invented fee of NGN 1,500.50 that is not dues. Returns its rule. */

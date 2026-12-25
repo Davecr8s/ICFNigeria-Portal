@@ -6,13 +6,17 @@ import { formatDate, formatTime } from '@/app/format';
 import { accessTo, labelOf } from '@/app/routes';
 import {
   formatMoney,
+  correctionsOpen,
   getInvoice,
   listExemptions,
+  listPlans,
+  mostParts,
   renewalsOpen,
   invoiceFilters,
   invoicePageSize,
   listInvoices,
   type InvoiceView,
+  type PlanView,
 } from '@/modules/finance';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
@@ -27,6 +31,9 @@ import { Alert, Chip, type Tone } from '@/ui/status';
 import { Table } from '@/ui/table';
 import { billingNames } from '../../membership/members/messages';
 import { day, Fact } from '../../membership/members/request-card';
+import { endPlanAction, requestPlanAction, withdrawPlanAction } from '../corrections/actions';
+import { PlanParts, ReasonField } from '../corrections/facts';
+import { PlanForm } from './plan-form';
 import { requestExemptionAction, voidInvoiceAction, withdrawExemptionAction } from './actions';
 
 export const metadata: Metadata = { title: labelOf('/staff/finance/invoices') };
@@ -69,6 +76,9 @@ export default async function InvoicesPage({
         {item ? (
           <>
             <Invoice key={item.id} item={item} />
+            {decide(actor, 'ledger:view') === 'allowed' && (
+              <Instalments item={item} plans={await listPlans(getDatabase(), actor, item.id)} />
+            )}
             {decide(actor, 'exemption:request') === 'allowed' && (
               <Exemption
                 item={item}
@@ -120,6 +130,62 @@ export default async function InvoicesPage({
         nothingYet="No invoices have been issued yet"
       />
     </>
+  );
+}
+
+const planStates: Record<PlanView['state'], string> = {
+  waiting: 'Waiting for approval',
+  approved: 'In force',
+  refused: 'Refused',
+  withdrawn: 'Withdrawn',
+  ended: 'Ended',
+};
+
+/** Paying in parts, for one invoice, after the President agreed (draft, D07). */
+function Instalments({ item, plans }: { item: InvoiceView; plans: PlanView[] }) {
+  const open = plans.some((plan) => plan.state === 'waiting' || plan.state === 'approved');
+  const mayAsk =
+    correctionsOpen() &&
+    !item.isOwn &&
+    !open &&
+    item.status === 'issued' &&
+    (item.balanceMinor ?? 0n) > 0n;
+  if (!mayAsk && !plans.length) return null;
+  return (
+    <Card title="Instalments">
+      {plans.map((plan) => (
+        <div key={plan.id} className="mb-6 grid gap-3">
+          <p>
+            <strong className="text-ink">{planStates[plan.state]}.</strong> {plan.reason} (
+            {plan.askedBy}, {formatDate(plan.createdAt)}){plan.endReason && ` ${plan.endReason}`}
+          </p>
+          <PlanParts plan={plan} />
+          {plan.state === 'waiting' && plan.isRequester && (
+            <ActionForm
+              action={withdrawPlanAction}
+              submit="Withdraw the request"
+              variant="secondary"
+            >
+              <input type="hidden" name="plan" value={plan.id} />
+            </ActionForm>
+          )}
+          {plan.state === 'approved' && !plan.isOwn && (
+            <ActionForm action={endPlanAction} submit="End the instalments" variant="danger">
+              <input type="hidden" name="plan" value={plan.id} />
+              <ReasonField hint="After this the whole balance is due." />
+            </ActionForm>
+          )}
+        </div>
+      ))}
+      {mayAsk && (
+        <PlanForm
+          action={requestPlanAction}
+          invoice={item.id}
+          balance={formatMoney(item.balanceMinor!, item.currency)}
+          most={mostParts}
+        />
+      )}
+    </Card>
   );
 }
 
@@ -273,11 +339,17 @@ function Invoice({ item }: { item: InvoiceView }) {
               <li key={one.reference}>
                 Receipt {one.reference}: {formatMoney(one.amountMinor, one.currency)}, paid{' '}
                 {formatDate(one.paidAt)}
+                {one.corrected && '. Corrected later'}
               </li>
             ))}
           </ul>
         )}
-        <p className="mt-4">This is an invoice, not a receipt.</p>
+        <p className="mt-4">
+          This is an invoice, not a receipt.{' '}
+          <Link href={`/staff/finance/accounts?item=${item.memberId}`} className={link}>
+            See the whole account
+          </Link>
+        </p>
       </Card>
       {item.status === 'issued' && !item.isOwn && (
         <Card title="Void this invoice">

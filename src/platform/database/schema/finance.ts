@@ -28,6 +28,8 @@ const approval = () =>
     .unique()
     .references(() => approvalRequest.id, { onDelete: 'restrict' });
 
+const file = (name: string) => uuid(name).references(() => storedFile.id, { onDelete: 'restrict' });
+
 /** Fees exist only as approved, dated versions. No fee is built in (D02). */
 export const feeSchedule = pgTable(
   'fee_schedule',
@@ -281,7 +283,7 @@ export const paymentAttempt = pgTable(
   ],
 );
 
-export const noticeOutcomes = ['received', 'posted', 'ignored', 'held'] as const;
+export const noticeOutcomes = ['received', 'posted', 'ignored', 'held', 'resolved'] as const;
 /** What a person must look into before anything else happens. */
 export const noticeHolds = [
   ...postingHolds,
@@ -310,7 +312,11 @@ export const providerEvent = pgTable(
     unique('provider_event_key').on(t.provider, t.eventKey),
     oneOf('provider_event_outcome', t.outcome, noticeOutcomes),
     oneOf('provider_event_hold', t.holdReason, noticeHolds),
-    check('provider_event_held', sql`(${t.outcome} = 'held') = (${t.holdReason} is not null)`),
+    // What was dealt with keeps the reason for which it waited.
+    check(
+      'provider_event_held',
+      sql`(${t.outcome} in ('held', 'resolved')) = (${t.holdReason} is not null)`,
+    ),
     index('provider_event_attempt_idx').on(t.attemptId),
   ],
 );
@@ -475,8 +481,23 @@ export const adjustment = pgTable(
     createdAt: createdAt(),
     postedAt: instant('posted_at'),
     postedBy: by('posted_by'),
+    // What the request rests on. The file is optional. Rows from before P19 have none.
+    evidence: text('evidence'),
+    evidenceFileId: file('evidence_file_id'),
+    // A refund or chargeback happens at the provider or the bank. Someone records here that it did.
+    executedOn: date('executed_on'),
+    executedNote: text('executed_note'),
+    executedFileId: file('executed_file_id'),
+    // Approved, but it will not happen.
+    cancelledAt: instant('cancelled_at'),
+    cancelledBy: by('cancelled_by'),
+    cancelReason: text('cancel_reason'),
   },
   (t) => [
+    check(
+      'adjustment_cancelled',
+      sql`num_nonnulls(${t.cancelledAt}, ${t.cancelledBy}, ${t.cancelReason}) in (0, 3) and num_nonnulls(${t.cancelledAt}, ${t.postedAt}) < 2`,
+    ),
     foreignKey({
       name: 'adjustment_payment_fk',
       columns: [t.paymentId, t.currency],
@@ -772,3 +793,147 @@ export const renewalStatus = pgView('renewal_status', {
   billingStatus: text('billing_status', { enum: billingStatuses }),
   state: text('state', { enum: renewalStates }).notNull(),
 }).existing();
+
+/** Gives each refund, chargeback and reversal its number. */
+export const correctionNumber = pgSequence('correction_number');
+
+/**
+ * What became of each payment, always calculated: the part on invoices, the part that went back, and the credit
+ * that is neither. The member is empty when one transfer paid for several people. Created in migration 0015.
+ */
+export const paymentBalance = pgView('payment_balance', {
+  paymentId: uuid('payment_id').notNull(),
+  memberId: uuid('member_id'),
+  currency: text('currency').notNull(),
+  amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+  allocatedMinor: bigint('allocated_minor', { mode: 'bigint' }).notNull(),
+  returnedMinor: bigint('returned_minor', { mode: 'bigint' }).notNull(),
+  creditMinor: bigint('credit_minor', { mode: 'bigint' }).notNull(),
+}).existing();
+
+/** Permission to pay one invoice in parts (D07). It covers the balance on the day it was asked for. */
+export const instalmentPlan = pgTable(
+  'instalment_plan',
+  {
+    id: key(),
+    invoiceId: uuid('invoice_id').notNull(),
+    totalMinor: money('total_minor').notNull(),
+    currency: currency(),
+    reason: text('reason').notNull(),
+    approvalRequestId: approval().notNull(),
+    createdAt: createdAt(),
+    approvedAt: instant('approved_at'),
+    endedAt: instant('ended_at'),
+    endedBy: by('ended_by'),
+    endReason: text('end_reason'),
+  },
+  (t) => [
+    foreignKey({
+      name: 'instalment_plan_invoice_fk',
+      columns: [t.invoiceId, t.currency],
+      foreignColumns: [invoice.id, invoice.currency],
+    }).onDelete('restrict'),
+    check('instalment_plan_total', sql`${t.totalMinor} > 0`),
+    check(
+      'instalment_plan_ended',
+      sql`num_nonnulls(${t.endedAt}, ${t.endedBy}, ${t.endReason}) in (0, 3)`,
+    ),
+    uniqueIndex('instalment_plan_one_open')
+      .on(t.invoiceId)
+      .where(sql`${t.approvedAt} is not null and ${t.endedAt} is null`),
+  ],
+);
+
+/** One part of an arrangement. Whether it is paid follows from the balance of the invoice. */
+export const instalment = pgTable(
+  'instalment',
+  {
+    id: key(),
+    planId: uuid('plan_id')
+      .notNull()
+      .references(() => instalmentPlan.id, { onDelete: 'restrict' }),
+    position: integer('position').notNull(),
+    amountMinor: money('amount_minor').notNull(),
+    dueOn: date('due_on').notNull(),
+  },
+  (t) => [
+    unique('instalment_position').on(t.planId, t.position),
+    check('instalment_amount', sql`${t.amountMinor} > 0`),
+    check('instalment_place', sql`${t.position} between 1 and 12`),
+  ],
+);
+
+/** What was found out about money or a notice that can never be recorded as a payment. */
+export const closureFindings = ['returned', 'not_received', 'not_ours'] as const;
+
+/** Ends the wait of a mismatched attempt or a held notice, after two people agreed. It never records money. */
+export const exceptionClosure = pgTable(
+  'exception_closure',
+  {
+    id: key(),
+    attemptId: uuid('attempt_id').references(() => paymentAttempt.id, { onDelete: 'restrict' }),
+    noticeId: uuid('notice_id').references(() => providerEvent.id, { onDelete: 'restrict' }),
+    finding: text('finding', { enum: closureFindings }).notNull(),
+    evidence: text('evidence').notNull(),
+    evidenceFileId: file('evidence_file_id'),
+    externalReference: text('external_reference'),
+    approvalRequestId: approval().notNull(),
+    createdAt: createdAt(),
+    closedAt: instant('closed_at'),
+  },
+  (t) => [
+    oneOf('exception_closure_finding', t.finding, closureFindings),
+    check('exception_closure_target', sql`num_nonnulls(${t.attemptId}, ${t.noticeId}) = 1`),
+    check(
+      'exception_closure_returned',
+      sql`${t.finding} <> 'returned' or ${t.externalReference} is not null`,
+    ),
+    uniqueIndex('exception_closure_one_attempt')
+      .on(t.attemptId)
+      .where(sql`${t.closedAt} is not null`),
+    uniqueIndex('exception_closure_one_notice')
+      .on(t.noticeId)
+      .where(sql`${t.closedAt} is not null`),
+  ],
+);
+
+/** settled: the dues were paid again. kept and status_change: what a person decided. */
+export const reviewOutcomes = ['settled', 'kept', 'status_change'] as const;
+
+/**
+ * Money for dues went back after they had made or renewed a membership. Nothing changes by itself: a person looks,
+ * and automatic lapsing waits until then (D07, D28).
+ */
+export const membershipReview = pgTable(
+  'membership_review',
+  {
+    id: key(),
+    memberId: uuid('member_id')
+      .notNull()
+      .references(() => member.id, { onDelete: 'restrict' }),
+    invoiceId: uuid('invoice_id')
+      .notNull()
+      .references(() => invoice.id, { onDelete: 'restrict' }),
+    adjustmentId: uuid('adjustment_id')
+      .notNull()
+      .references(() => adjustment.id, { onDelete: 'restrict' }),
+    openedAt: instant('opened_at').notNull().defaultNow(),
+    closedAt: instant('closed_at'),
+    // Empty when the dues were settled again.
+    closedBy: by('closed_by'),
+    outcome: text('outcome', { enum: reviewOutcomes }),
+    note: text('note'),
+  },
+  (t) => [
+    oneOf('membership_review_outcome', t.outcome, reviewOutcomes),
+    check('membership_review_closed', sql`(${t.closedAt} is null) = (${t.outcome} is null)`),
+    check(
+      'membership_review_person',
+      sql`(coalesce(${t.outcome}, 'settled') = 'settled') = (${t.closedBy} is null) and (${t.closedBy} is null) = (${t.note} is null)`,
+    ),
+    uniqueIndex('membership_review_one_open')
+      .on(t.invoiceId)
+      .where(sql`${t.closedAt} is null`),
+    index('membership_review_member_idx').on(t.memberId),
+  ],
+);

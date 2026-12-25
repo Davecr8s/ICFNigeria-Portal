@@ -6,19 +6,28 @@ import {
   addFee,
   confirmDues,
   createSchedule,
+  decideCorrection,
   decideCycle,
   decideExemption,
+  decidePlan,
   decideSchedule,
+  endPlan,
+  getCorrection,
   getOwnRenewal,
   getSchedule,
   issueRenewals,
   listCycles,
   listExemptions,
+  listPlans,
   listRenewalsToIssue,
   listWaitingExemptions,
+  postPayment,
   readEvidence,
+  recordRefund,
   renewalGroupSize,
+  requestCorrection,
   requestExemption,
+  requestPlan,
   saveCycle,
   stopCycle,
   submitCycle,
@@ -28,10 +37,13 @@ import {
   withdrawExemption,
 } from '@/modules/finance';
 import {
+  closeReview,
+  countReviews,
   exportUnpaid,
   getRenewalHolds,
   lapseOverdue,
   listRenewals,
+  listReviews,
   renewIfReady,
   renewWaiting,
 } from '@/modules/identity';
@@ -49,6 +61,7 @@ import {
   invoiceLine,
   member,
   membershipRenewal,
+  membershipReview,
   membershipTerm,
   notification,
   paymentAttempt,
@@ -601,6 +614,169 @@ describe('lapsing', () => {
     expect(await stateOf(who.id)).toMatchObject({ state: 'due', inTermToday: true });
     expect(await lapseOverdue(db)).toBe(0);
     expect((await recordOf(who.id)).chapterStatus).toBe('active');
+  });
+});
+
+describe('money that went back (FIN-09)', () => {
+  beforeEach(() => {
+    settings.current = { ...settings.current, CORRECTIONS_MODE: 'open' };
+  });
+  const evidence = 'Seen on an invented statement';
+  /** Finance asks, the President agrees, and the refund is recorded as made outside the portal. */
+  async function goesBack(payment: { id: string }, amount = '50') {
+    const ask = { payment: payment.id, kind: 'refund', amount, reason, evidence };
+    const reference = await requestCorrection(db, finance, ask);
+    const correction = (await getCorrection(db, finance, reference))!.id;
+    await decideCorrection(db, president, { correction, decision: 'approved', reason });
+    await recordRefund(db, finance, {
+      correction,
+      reference: `RF-${tag()}`,
+      happenedOn: day(0),
+      evidence,
+    });
+  }
+  const reviewsOf = (id: string) =>
+    db.select().from(membershipReview).where(eq(membershipReview.memberId, id));
+  /** Renewed for a period that does not cover today, and then the money went back. */
+  async function renewedThenRefunded(amount = '200') {
+    const { cycle } = await openYear({}, { termStartsOn: day(2), termEndsOn: day(9) });
+    const who = await person();
+    const bill = await confirm(who);
+    const paid = await pay(bill, 20_000n);
+    expect(await renewIfReady(db, who.id)).toBe('renewed');
+    await goesBack(paid, amount);
+    return { who, bill, cycle };
+  }
+
+  it('keeps the membership and asks Membership to look, once', async () => {
+    const before = await countReviews(db, director);
+    const { who, bill, cycle } = await renewedThenRefunded('50');
+    expect(await countReviews(db, director)).toBe(before + 1);
+    const { open } = await listReviews(db, director);
+    const row = open.find((one) => one.memberId === who.id)!;
+    expect(row).toMatchObject({ billing: 'part_paid', cause: 'refund', isOwn: false });
+    // Membership sees no amount.
+    expect(Object.keys(row).filter((name) => /minor|amount/i.test(name))).toEqual([]);
+    expect((await recordOf(who.id)).chapterStatus).toBe('active');
+    expect(await termsOf(who.id)).toHaveLength(1);
+    // Nothing that runs by itself takes the access away, or gives a second period.
+    await graceEnds(cycle, [bill]);
+    expect(await lapseOverdue(db)).toBe(0);
+    expect(await renewIfReady(db, who.id)).not.toBe('renewed');
+  });
+
+  it('closes the question when the dues are settled again online', async () => {
+    const { who, bill } = await renewedThenRefunded('200');
+    const [attempt] = await db
+      .insert(paymentAttempt)
+      .values({
+        invoiceId: bill.id,
+        provider: 'invented',
+        providerReference: `PAY-${tag()}`,
+        amountMinor: 20_000n,
+        currency: 'NGN',
+        startedBy: who.actor.userId,
+        payerName: who.name,
+        beneficiaryName: who.name,
+        purpose: 'Invented',
+        expiresAt: new Date(Date.now() + 1_800_000),
+      })
+      .returning();
+    await db
+      .update(paymentAttempt)
+      .set({
+        status: 'verified',
+        settledAt: new Date(),
+        reportedMinor: 20_000n,
+        reportedCurrency: 'NGN',
+      })
+      .where(eq(paymentAttempt.id, attempt!.id));
+    expect(await postPayment(db, attempt!.id)).toBe('posted');
+    expect(await reviewsOf(who.id)).toMatchObject([{ outcome: 'settled', closedBy: null }]);
+    expect(await renewIfReady(db, who.id)).not.toBe('renewed');
+    expect(await termsOf(who.id)).toHaveLength(1);
+  });
+
+  it('pauses lapsing for the next dues too, until the Director records a decision', async () => {
+    const { who } = await renewedThenRefunded();
+    const { cycle } = await openYear({}, { termStartsOn: day(10) });
+    const next = await confirm(who);
+    await graceEnds(cycle, [next]);
+    expect(await stateOf(who.id)).toMatchObject({ state: 'due', inTermToday: false });
+    expect(await lapseOverdue(db)).toBe(0);
+    const [review] = await reviewsOf(who.id);
+    const close = (actor: Actor, more: object = {}) =>
+      refusal(
+        closeReview(db, actor, { review: review!.id, outcome: 'kept', note: reason, ...more }),
+      );
+    for (const role of roles)
+      if (role !== 'membership_director')
+        expect(await close(actorWith([role]))).toBe('not_allowed');
+    expect(await close(director, { outcome: 'settled' })).toBe('invalid_input');
+    expect(await close(director, { note: '' })).toBe('invalid_input');
+    await createRole(who.actor.userId, 'membership_director');
+    expect(
+      await close(actorWith(['member', 'membership_director'], { userId: who.actor.userId })),
+    ).toBe('own_record');
+    expect((await Promise.all([close(director), close(director)])).sort()).toEqual([
+      'accepted',
+      'not_open',
+    ]);
+    expect((await recordOf(who.id)).chapterStatus).toBe('active');
+    expect(await actionsOn(who.id)).toContain('membership_review.closed');
+    // The next dues are wholly unpaid, the grace is over, and nobody holds the lapse any more.
+    expect(await lapseOverdue(db)).toBe(1);
+    expect((await recordOf(who.id)).chapterStatus).toBe('lapsed');
+  });
+
+  it('shows the list only to Membership', async () => {
+    for (const role of roles) {
+      const answer = await refusal(listReviews(db, actorWith([role])));
+      const allowed = role === 'membership_director' || role === 'membership_support';
+      expect(answer === 'accepted', role).toBe(allowed);
+    }
+  });
+
+  it('opens no question for an invoice that never made a membership', async () => {
+    const who = await person();
+    await openYear();
+    const paid = await pay(await confirm(who), 5_000n);
+    // A part payment renews nobody.
+    expect(await renewIfReady(db, who.id)).not.toBe('renewed');
+    await goesBack(paid);
+    expect(await reviewsOf(who.id)).toEqual([]);
+  });
+
+  it('cannot be left out by writing to the database directly', async () => {
+    const { who } = await renewedThenRefunded();
+    const [review] = await reviewsOf(who.id);
+    for (const statement of [
+      `delete from membership_review where id = '${review!.id}'`,
+      `update membership_review set member_id = member_id, invoice_id = gen_random_uuid() where id = '${review!.id}'`,
+      `update membership_review set closed_at = now(), outcome = 'settled' where id = '${review!.id}'`,
+      'truncate membership_review',
+    ])
+      expect(await refusal(owner.query(statement)), statement).not.toBe('accepted');
+  });
+
+  it('waits while agreed instalments run, and lapses after they are ended', async () => {
+    const who = await person();
+    const { cycle } = await openYear();
+    const bill = await confirm(who);
+    await requestPlan(db, finance, {
+      invoice: bill.id,
+      reason,
+      parts: [
+        { amount: '150', dueOn: day(5) },
+        { amount: '50', dueOn: day(40) },
+      ],
+    });
+    const plan = (await listPlans(db, finance, bill.id))[0]!.id;
+    await decidePlan(db, president, { plan, decision: 'approved', reason });
+    await graceEnds(cycle, [bill]);
+    expect(await lapseOverdue(db)).toBe(0);
+    await endPlan(db, finance, { plan, reason });
+    expect(await lapseOverdue(db)).toBe(1);
   });
 });
 

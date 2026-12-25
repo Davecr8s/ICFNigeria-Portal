@@ -7,7 +7,8 @@ import { queueMessage } from '@/platform/messages/queue';
 const open = () => getEnv().RENEWALS_MODE === 'open';
 /** The provider reported money for these dues that is not posted yet. Asking again would invite a second payment. */
 const reported = (invoiceId: SQL) => sql`exists (
-  select 1 from payment_attempt a where a.invoice_id = ${invoiceId} and (a.status = 'mismatched'
+  select 1 from payment_attempt a where a.invoice_id = ${invoiceId} and ((a.status = 'mismatched'
+      and not exists (select 1 from exception_closure c where c.attempt_id = a.id and c.closed_at is not null))
     or (a.status = 'verified' and not exists (select 1 from payment p where p.attempt_id = a.id))))`;
 const owing = ['not_started', 'due', 'part_paid'] as const;
 

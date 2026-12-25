@@ -640,13 +640,13 @@ One try at paying online. Never counts as a payment. What it is for is fixed whe
 
 Notices from a payment provider, kept so a repeat is recognised. The notice itself is not stored. "Posted" needs its payment, and posted or ignored is final. Serves FIN-06.
 
-| Column                                   | Meaning                                                                                 |
-| ---------------------------------------- | --------------------------------------------------------------------------------------- |
-| `id`, `provider`, `event_key`            | Unique together                                                                         |
-| `kind`, `provider_reference`             | What it was about                                                                       |
-| `outcome`, `received_at`, `processed_at` | received, posted, ignored or held, with times                                           |
-| `attempt_id`                             | The attempt it was about, once known                                                    |
-| `hold_reason`                            | Why a person must look: also unknown_reference, mismatched, not_confirmed or correction |
+| Column                                   | Meaning                                                                                                                           |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `id`, `provider`, `event_key`            | Unique together                                                                                                                   |
+| `kind`, `provider_reference`             | What it was about                                                                                                                 |
+| `outcome`, `received_at`, `processed_at` | received, posted, ignored, held or resolved, with times. Resolved: held, and then dealt with by an approved correction or closure |
+| `attempt_id`                             | The attempt it was about, once known                                                                                              |
+| `hold_reason`                            | Why a person must look: also unknown_reference, mismatched, not_confirmed or correction                                           |
 
 ### `bank_statement`
 
@@ -712,15 +712,67 @@ Applies a payment to an invoice. Append-only, and never more than the payment. S
 
 ### `adjustment`
 
-A refund, chargeback, reversal or exemption. Counts only once approved and posted. Serves FIN-09.
+A refund, chargeback, reversal or exemption. Counts only once approved and posted. A refund is posted only when Finance records that it was made
+outside the portal. One open correction for each payment, and never more than was paid. `correction_number` numbers them. Serves FIN-09.
 
-| Column                                      | Meaning                                        |
-| ------------------------------------------- | ---------------------------------------------- |
-| `id`, `reference`, `kind`                   | Keys and type                                  |
-| `payment_id`, `invoice_id`                  | The payment corrected, or the invoice exempted |
-| `amount_minor`, `currency`, `reason`        | How much and why                               |
-| `approval_request_id`, `external_reference` | The approval, and the provider's reference     |
-| `created_at`, `posted_at`, `posted_by`      | When, and who posted it                        |
+| Column                                             | Meaning                                                                                        |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `id`, `reference`, `kind`                          | Keys and type                                                                                  |
+| `payment_id`, `invoice_id`                         | The payment corrected, or the invoice exempted                                                 |
+| `amount_minor`, `currency`, `reason`               | How much and why                                                                               |
+| `approval_request_id`, `external_reference`        | The approval, and the reference of the refund or dispute outside the portal. Each is used once |
+| `evidence`, `evidence_file_id`                     | What shows that the request is right, and a file if there is one                               |
+| `executed_on`, `executed_note`, `executed_file_id` | When the money went back outside the portal, and what shows it                                 |
+| `cancelled_at`, `cancelled_by`, `cancel_reason`    | An approved refund that was never made                                                         |
+| `created_at`, `posted_at`, `posted_by`             | When, and who posted it                                                                        |
+
+### Payment balance
+
+`payment_balance` is a view, worked out when read. For each payment: the amount, the part on invoices (`allocated_minor`), the part that went back
+(`returned_minor`) and the credit that is neither (`credit_minor`). The three always add up to the amount.
+
+### `instalment_plan`
+
+Permission to pay one invoice in parts. One in force for each invoice. Its parts never change. Draft until D07. Serves FIN-07.
+
+| Column                               | Meaning                                                                 |
+| ------------------------------------ | ----------------------------------------------------------------------- |
+| `id`, `invoice_id`                   | Keys                                                                    |
+| `total_minor`, `currency`            | The balance on the day it was asked for. The parts add up to it exactly |
+| `reason`, `approval_request_id`      | Why, and the approval                                                   |
+| `created_at`, `approved_at`          | When it was asked for, and when it began                                |
+| `ended_at`, `ended_by`, `end_reason` | Set together when Finance ends it                                       |
+
+### `instalment`
+
+One part. Append-only. The currency is on the plan. Whether it is paid is worked out from the balance of the invoice.
+
+| Column                      | Meaning                      |
+| --------------------------- | ---------------------------- |
+| `id`, `plan_id`, `position` | Keys, and the order, 1 to 12 |
+| `amount_minor`, `due_on`    | How much, and by when        |
+
+### `exception_closure`
+
+What two people agreed about money or a notice that can never be recorded. It never records money. Serves FIN-06, FIN-07.
+
+| Column                                               | Meaning                                                     |
+| ---------------------------------------------------- | ----------------------------------------------------------- |
+| `id`, `attempt_id`, `notice_id`                      | Key, and either the attempt or the notice                   |
+| `finding`                                            | returned, not_received or not_ours                          |
+| `evidence`, `evidence_file_id`, `external_reference` | What shows it. Returned money needs the outside reference   |
+| `approval_request_id`, `created_at`, `closed_at`     | The approval, when it was asked for, and when it was closed |
+
+### `membership_review`
+
+Dues that had made or renewed a membership are open again after a correction. Written by the portal. While it is open, automatic lapsing waits.
+Draft until D07 and D28. Serves FIN-09, MEM-04, MEM-11.
+
+| Column                                           | Meaning                                                                 |
+| ------------------------------------------------ | ----------------------------------------------------------------------- |
+| `id`, `member_id`, `invoice_id`, `adjustment_id` | Keys. One open review for each invoice                                  |
+| `opened_at`, `closed_at`, `closed_by`            | When, and who closed it. Empty when the dues were settled again         |
+| `outcome`, `note`                                | settled, kept or status_change, and why. It changes no status by itself |
 
 ### `receipt`
 
@@ -794,7 +846,7 @@ settled, whether a period covers today, and the invoice. Lists, reminders, lapsi
 
 `invoice_balance` is a view, not a table, so nobody can type a billing status in. For each issued invoice it subtracts allocations
 and posted exemptions from the total and gives due, part_paid, paid, overpaid or exempt. "Not invoiced" means there is no row.
-What a part payment or overpayment leads to waits for D07.
+A part payment settles nothing else: activation and renewal wait for the whole amount. That is a draft until D07.
 
 ## Education
 
@@ -927,7 +979,10 @@ These hold even if a screen or job has a mistake. The app cannot delete anything
 | Chapter status | pending to active or closed; active to lapsed, suspended or closed; lapsed to active or closed; suspended to active or closed                                   |
 | Application    | draft to submitted or withdrawn; submitted to information_requested, approved, declined or withdrawn; information_requested to submitted, declined or withdrawn |
 | Fee schedule   | draft to approved to retired. An approved one can only be shortened. Two in force never price the same fee on the same day                                      |
-| Invoice        | draft to issued to void, or draft to void. Never void while money or an online payment attempt is on it                                                         |
+| Invoice        | draft to issued to void, or draft to void. Never void while money or an online payment attempt is on it. Once all the money went back, it can be                |
+| Refund         | asked, approved, then recorded as made, or stopped. A chargeback or reversal is recorded when it is approved                                                    |
+| Instalments    | asked, approved, ended. An attempt to pay a part needs one in force                                                                                             |
+| Held notice    | held to resolved only through an approved correction or closure                                                                                                 |
 | Activation     | pending to active only together with an activation: approved application, evidence that still fits the tier, dues fully settled                                 |
 | Event          | draft to published to completed; draft or published to cancelled                                                                                                |
 | Registration   | registered to cancelled. Registering again is a new row                                                                                                         |

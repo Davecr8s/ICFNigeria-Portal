@@ -37,6 +37,12 @@ export const protectedRoutes = [
     anyOf: ['own_payment:start'],
     inMenu: false,
   },
+  {
+    path: '/payment/history',
+    label: 'Your payment history',
+    anyOf: ['own_ledger:view'],
+    inMenu: false,
+  },
   // Development and tests only. The page answers "not found" anywhere else.
   {
     path: '/payment/practice',
@@ -81,6 +87,12 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/staff/membership/reviews',
+    label: 'Membership reviews',
+    anyOf: ['membership_review:view'],
+    inMenu: false,
+  },
+  {
     path: '/staff/membership/privacy',
     label: 'Privacy requests',
     anyOf: ['privacy_request:handle'],
@@ -114,6 +126,30 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/staff/finance/exceptions',
+    label: 'Money to check',
+    anyOf: ['ledger:view'],
+    inMenu: false,
+  },
+  {
+    path: '/staff/finance/corrections',
+    label: 'Corrections',
+    anyOf: ['ledger:view'],
+    inMenu: false,
+  },
+  {
+    path: '/staff/finance/accounts',
+    label: 'Member accounts',
+    anyOf: ['ledger:view'],
+    inMenu: false,
+  },
+  {
+    path: '/staff/finance/accounts/payment',
+    label: 'Recorded payment',
+    anyOf: ['ledger:view'],
+    inMenu: false,
+  },
+  {
     path: '/staff/finance/renewals',
     label: 'Renewal invoices',
     anyOf: ['invoice:issue'],
@@ -123,6 +159,12 @@ export const protectedRoutes = [
     path: '/staff/renewals',
     label: 'Renewal approvals',
     anyOf: ['renewal_cycle:approve'],
+    inMenu: true,
+  },
+  {
+    path: '/staff/corrections',
+    label: 'Finance approvals',
+    anyOf: ['correction:approve'],
     inMenu: true,
   },
   { path: '/staff/fees', label: 'Fee approvals', anyOf: ['fee_schedule:approve'], inMenu: true },

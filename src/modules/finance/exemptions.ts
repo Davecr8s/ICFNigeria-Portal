@@ -14,6 +14,7 @@ import {
 import { queueMessage } from '@/platform/messages/queue';
 import { getActiveRoles, holdersOf } from '@/platform/permissions/active-roles';
 import { recentlyConfirmed, type Actor } from '@/platform/permissions/policy';
+import { closeSettledReview } from './corrections';
 import { FinanceError } from './errors';
 import { audit, authorise, hasPaymentOnItsWay, parse, reason, renewalsOpen } from './shared';
 
@@ -163,11 +164,13 @@ export async function decideExemption(db: Database, actor: Actor, input: unknown
       decision: data.decision,
       reason: data.reason,
     });
-    if (data.decision === 'approved')
+    if (data.decision === 'approved') {
       await tx
         .update(adjustment)
         .set({ postedAt: new Date(), postedBy: actor.userId })
         .where(eq(adjustment.id, row.id));
+      await closeSettledReview(tx, bill.id);
+    }
     await audit(tx, actor.userId, ['invoice', bill.id], `exemption.${data.decision}`, {
       reason: data.reason,
       metadata: { exemption: row.reference },

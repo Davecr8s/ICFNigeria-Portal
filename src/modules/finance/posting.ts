@@ -1,5 +1,5 @@
 import { eq, sql } from 'drizzle-orm';
-import type { Database } from '@/platform/database/client';
+import type { Database, Transaction } from '@/platform/database/client';
 import {
   allocation,
   invoice,
@@ -12,6 +12,7 @@ import {
 } from '@/platform/database/schema';
 import { enqueue } from '@/platform/jobs/client';
 import { queueMessage } from '@/platform/messages/queue';
+import { closeSettledReview } from './corrections';
 import { audit } from './shared';
 
 export type PostingHold = (typeof postingHolds)[number];
@@ -22,12 +23,14 @@ export type PostingHold = (typeof postingHolds)[number];
  * Payment, share of the invoice, receipt number, audit entry, message and the look at the membership are written
  * together or not at all, so both jobs can only run once the payment is there.
  *
- * Money that the invoice does not need is held. What becomes of it is not decided (D07).
+ * Money that the invoice does not need is held, until Finance accepts it with a reason (draft, D07). Then the invoice
+ * takes what it owes, and the rest stays on the payment as credit.
  * Null: the provider has not confirmed this attempt.
  */
 export async function postPayment(
   db: Database,
   attemptId: string,
+  accepted?: { by: string; reason: string },
 ): Promise<'posted' | PostingHold | null> {
   return db.transaction(async (tx) => {
     const [found] = await tx
@@ -53,8 +56,9 @@ export async function postPayment(
       .select()
       .from(invoiceBalance)
       .where(eq(invoiceBalance.invoiceId, bill!.id));
-    const hold: PostingHold | null =
-      bill!.status !== 'issued'
+    const hold: PostingHold | null = accepted
+      ? null
+      : bill!.status !== 'issued'
         ? 'not_issued'
         : balance!.balanceMinor < attempt!.amountMinor
           ? 'over_balance'
@@ -73,6 +77,8 @@ export async function postPayment(
     }
 
     const { amountMinor, currency } = attempt!;
+    const owed = balance && balance.balanceMinor > 0n ? balance.balanceMinor : 0n;
+    const share = owed < amountMinor ? owed : amountMinor;
     const [paid] = await tx
       .insert(payment)
       .values({
@@ -86,25 +92,17 @@ export async function postPayment(
         currency,
         paidAt: attempt!.reportedPaidAt ?? attempt!.settledAt!,
         verifiedAt: attempt!.settledAt!,
+        recordedBy: accepted?.by,
       })
       .returning({ id: payment.id });
-    const [applied] = await tx
-      .insert(allocation)
-      .values({ paymentId: paid!.id, invoiceId: bill!.id, amountMinor, currency })
-      .returning({ id: allocation.id });
-    const number = await tx.execute<{ n: string }>(
-      sql`select nextval('receipt_number')::text as n`,
-    );
-    const reference = `RCT-${number.rows[0]!.n.padStart(6, '0')}`;
-    const [proof] = await tx
-      .insert(receipt)
-      .values({ reference, allocationId: applied!.id })
-      .returning({ id: receipt.id });
-    await audit(tx, null, ['payment', paid!.id], 'payment.posted', {
+    const proof = share > 0n ? await applyShare(tx, paid!.id, bill!.id, share, currency) : null;
+    await audit(tx, accepted?.by ?? null, ['payment', paid!.id], 'payment.posted', {
+      reason: accepted?.reason,
       metadata: {
         attempt: attemptId,
         invoice: bill!.reference,
-        receipt: reference,
+        receipt: proof?.reference ?? null,
+        ...(accepted && { extra: share < amountMinor }),
         late: attempt!.late,
       },
     });
@@ -114,12 +112,36 @@ export async function postPayment(
       .where(eq(member.id, bill!.memberId));
     if (person!.userId)
       await queueMessage(tx, {
-        kind: 'payment.received',
+        kind: proof ? 'payment.received' : 'account.updated',
         to: person!.userId,
-        about: ['receipt', proof!.id],
-        key: proof!.id,
+        about: proof ? ['receipt', proof.id] : ['payment', paid!.id],
+        key: proof?.id ?? paid!.id,
       });
+    await closeSettledReview(tx, bill!.id);
     await enqueue(tx, 'membership.update', { memberId: bill!.memberId });
     return 'posted';
   });
+}
+
+/** Puts money on an invoice, with a receipt number. */
+async function applyShare(
+  tx: Transaction,
+  paymentId: string,
+  invoiceId: string,
+  amountMinor: bigint,
+  currency: string,
+) {
+  const [applied] = await tx
+    .insert(allocation)
+    .values({ paymentId, invoiceId, amountMinor, currency })
+    .returning({ id: allocation.id });
+  const number = await tx.execute<{ n: string }>(sql`select nextval('receipt_number')::text as n`);
+  const [proof] = await tx
+    .insert(receipt)
+    .values({
+      reference: `RCT-${number.rows[0]!.n.padStart(6, '0')}`,
+      allocationId: applied!.id,
+    })
+    .returning({ id: receipt.id, reference: receipt.reference });
+  return proof!;
 }

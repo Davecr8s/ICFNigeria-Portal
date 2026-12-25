@@ -2,6 +2,57 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 25 December 2026: P19 part payments, extra money and corrections
+
+**Done:** Exact balances for part payments, with instalments only after the President approves them for one invoice. One list of money and notices that
+do not fit, with expected and received side by side, and no way to force a match. Extra money shows as credit. Refunds, chargebacks and reversals are
+separate entries linked to the original, asked for by Finance and approved by the President. A refund is made outside the portal and counts only once
+Finance records its reference and evidence. When dues go back after they made or renewed a membership, nothing changes by itself: a review opens for the
+Membership Director and automatic lapsing waits. Finance can go from member to invoice to payment to correction, and members see their own history. See
+[decision 21](decisions/0021-part-payments-and-corrections.md) and the [runbook](runbooks/corrections.md). Added migration `0015`, the setting
+`CORRECTIONS_MODE` and six permissions. No new package.
+
+**Every rule here is a draft until D07,** so staging and production refuse to start with it switched on. The portal has no code that can send money, and a
+test checks that. No provider was contacted and no money moved.
+
+**Verified on this computer (parts of UAT-FIN-04, UAT-FIN-06, UAT-FIN-07, UAT-FIN-09, UAT-MEM-04 and UAT-MEM-11, developer checks only, invented data):**
+format, lint, type check, 428 unit tests (19 new), 515 database tests (40 new), 111 browser tests (2 new) and build. The dependency audit found 0
+vulnerabilities. Covered:
+
+- Part, full and extra payments; parts in order, parts that do not add up, a balance that changed before approval, and instalments that were ended.
+- Full and partial refunds, chargebacks and reversals; refused, withdrawn and stopped ones; five people pressing at the same moment; the same outside
+  reference twice; more than was paid; missing evidence; impossible days.
+- Six generated stories of eight steps each: received equals applied, credit and returned to the kobo after every step.
+- Another amount, an unknown reference and early or late refund notices. None of them records a payment.
+- No activation or renewal on a part payment, no loss of access after a refund, and lapsing that works again once the review closes.
+- Every role against every new function and page, own requests, own records, other members' records, suspended members, and the setting switched off.
+
+An axe scan of 16 screens at 390, 768 and 1440 pixels found no violations. Screenshots are in `docs/evidence/p19`.
+
+**Upgrade from P18, rehearsed:** no existing record changed. Of P18's 475 database tests, 464 passed on the new tables. Ten expect rules or table counts
+that changed on purpose: a correction needs evidence, and a part needs approved instalments. One needs a setup step that the rehearsal leaves out. For 214 of
+them the sample refund first had to be given evidence. The local development database was then upgraded with every existing record unchanged.
+
+**Tests changed on purpose:** three checks of online payments used an amount below the balance, which now needs instalments, so they use the whole balance.
+The sample refund and the refund checks now carry evidence, a reference and a day. The check that a deployed portal refuses test accounts closes the new setting first.
+The browser check of a changed file link failed in one full run. It replaced the first letter of the link's key with a dash, and that key already began with
+one, so the owner's own link was unchanged and opened. The check now always changes the link. The full run was then repeated and passed.
+
+**Defect from P17 and P18 found and fixed:** a confirmed online payment on an invoice stopped that member from lapsing for ever, even after the money went
+back. Only a payment that is really on its way does so now.
+
+**Not verified:** any real provider, bank or refund, a delivered email, any server, CI on GitHub, screen readers, a real phone, and browsers other than
+Chromium. Going back to P18 was not rehearsed. No acceptance test has been run.
+
+**Limits:** a year already recorded as renewed never lapses by itself afterwards, even if all its dues went back; a person must act. Credit cannot move to
+another invoice. A transfer for several invoices can only be reversed as a whole until P20. A refund or chargeback that was recorded by mistake has no screen
+to undo it. No bank transfers (P20) and no receipt document (P21).
+
+**Decisions needed:** **D01 before 1 January 2027.** D07: who may pay in parts, what happens to extra money, who approves refunds and how many people, and what
+happens to a membership when dues go back. D09 for the payment account.
+
+**Suggested next step:** P20, bank transfers and joint approval of unclear ones. Its rules wait for D08 and D27.
+
 ## 25 December 2026: P18 payment notices and posting
 
 **Done:** The portal accepts signed payment notices, asks the provider about each one, and posts a confirmed payment once: payment, share of the

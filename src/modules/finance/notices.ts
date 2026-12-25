@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { and, asc, desc, eq, inArray, lt, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, lt, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '@/platform/database/client';
 import {
+  exceptionClosure,
   invoice,
   paymentAttempt,
   providerEvent,
@@ -13,6 +14,7 @@ import { enqueue } from '@/platform/jobs/client';
 import { JobError } from '@/platform/jobs/run';
 import { logger } from '@/platform/logging/logger';
 import type { Actor } from '@/platform/permissions/policy';
+import { resolveNotices } from './corrections';
 import { FinanceError } from './errors';
 import { checkSignature } from './notice-signature';
 import type { PaymentGateway } from './payment-gateway';
@@ -63,7 +65,7 @@ export function readNotice(raw: Uint8Array) {
   return { key, kind: event, reference };
 }
 
-/** Money that goes back, or that somebody disputes. Its rules are not decided (D07). */
+/** Money that goes back, or that somebody disputes. A person records it once another has approved it (D07). */
 const isCorrection = (kind: string) => /^(refund|charge\.dispute|chargeback|reversal)\b/.test(kind);
 const isSuccess = (kind: string) => kind === 'charge.success';
 
@@ -102,7 +104,10 @@ const worthAsking: readonly NoticeHold[] = ['not_confirmed', 'not_issued', 'over
 
 type Result = { outcome: 'posted' | 'ignored' } | { outcome: 'held'; hold: NoticeHold };
 
-/** Records a result once, under a lock. Posted and ignored are final. */
+const isFinal = (outcome: NoticeOutcome) =>
+  outcome === 'posted' || outcome === 'ignored' || outcome === 'resolved';
+
+/** Records a result once, under a lock. Posted, ignored and resolved are final. */
 async function conclude(
   db: Database,
   id: string,
@@ -116,7 +121,7 @@ async function conclude(
       .where(eq(providerEvent.id, id))
       .for('update');
     const hold = result.outcome === 'held' ? result.hold : null;
-    if (now!.outcome === 'posted' || now!.outcome === 'ignored') return now!.outcome;
+    if (isFinal(now!.outcome)) return now!.outcome;
     if (now!.outcome === result.outcome && now!.holdReason === hold) return result.outcome;
     await tx
       .update(providerEvent)
@@ -145,7 +150,7 @@ export async function processNotice(
 ): Promise<NoticeOutcome> {
   const [notice] = await db.select().from(providerEvent).where(eq(providerEvent.id, id));
   if (!notice) throw new JobError('not_found');
-  if (notice.outcome === 'posted' || notice.outcome === 'ignored') return notice.outcome;
+  if (isFinal(notice.outcome)) return notice.outcome;
   if (notice.provider !== gateway.name) throw new JobError('not_configured');
   const find = () =>
     db
@@ -175,7 +180,17 @@ export async function processNotice(
       now!.holdReason ? { outcome: 'held', hold: now!.holdReason } : { outcome: 'posted' },
     );
   }
-  if (status === 'mismatched') return finish({ outcome: 'held', hold: 'mismatched' });
+  if (status === 'mismatched') {
+    const held = await finish({ outcome: 'held', hold: 'mismatched' });
+    // A late copy, after two people had already closed the question.
+    const closed = await db.$count(
+      exceptionClosure,
+      and(eq(exceptionClosure.attemptId, attempt.id), isNotNull(exceptionClosure.closedAt)),
+    );
+    if (held !== 'held' || !closed) return held;
+    await db.transaction((tx) => resolveNotices(tx, attempt.id, 'mismatched', null));
+    return 'resolved';
+  }
   // Any other notice about our payment only made us look. This one said that it was paid.
   if (!isSuccess(notice.kind)) return finish({ outcome: 'ignored' });
   if (status === 'failed' || notice.receivedAt.getTime() < Date.now() - watchDays * 86_400_000)
@@ -222,16 +237,24 @@ export async function processWaitingNotices(
   return done;
 }
 
-export const noticeFilters = ['Needs checking', 'Waiting', 'Recorded', 'Nothing to do'] as const;
+export const noticeFilters = [
+  'Needs checking',
+  'Waiting',
+  'Recorded',
+  'Dealt with',
+  'Nothing to do',
+] as const;
 const filters: Record<string, SQL> = {
   'Needs checking': eq(providerEvent.outcome, 'held'),
   Waiting: eq(providerEvent.outcome, 'received'),
   Recorded: eq(providerEvent.outcome, 'posted'),
+  'Dealt with': eq(providerEvent.outcome, 'resolved'),
   'Nothing to do': eq(providerEvent.outcome, 'ignored'),
 };
 export const noticePageSize = 25;
 const mayRecheck = (row: { outcome: NoticeOutcome; hold: NoticeHold | null }) =>
-  row.outcome === 'received' || (row.hold !== null && worthAsking.includes(row.hold));
+  row.outcome === 'received' ||
+  (row.outcome === 'held' && row.hold !== null && worthAsking.includes(row.hold));
 
 const noticeRows = (db: Database, wanted?: SQL) =>
   db

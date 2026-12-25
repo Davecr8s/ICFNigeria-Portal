@@ -10,7 +10,7 @@ import {
   queuePageSize,
   statusName,
 } from '@/modules/membership';
-import { countOpenPrivacy } from '@/modules/identity';
+import { countOpenPrivacy, countReviews } from '@/modules/identity';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { decide } from '@/platform/permissions/policy';
@@ -54,6 +54,7 @@ export default async function MembershipWorkspacePage({
   }
 
   const privacy = await countOpenPrivacy(getDatabase(), actor);
+  const reviews = await countReviews(getDatabase(), actor);
   const { rows, total, needs, drafts } = await listApplications(getDatabase(), actor, state);
   return (
     <>
@@ -64,6 +65,10 @@ export default async function MembershipWorkspacePage({
         </Link>
         <Link href="/staff/membership/renewals" className={link}>
           {labelOf('/staff/membership/renewals')}
+        </Link>
+        <Link href="/staff/membership/reviews" className={link}>
+          {labelOf('/staff/membership/reviews')}
+          {reviews > 0 && `: ${reviews} open`}
         </Link>
         <Link href="/staff/membership/imports" className={link}>
           Imports: Master List and ICF Global reports

@@ -44,15 +44,16 @@ CI has never run because there is no hosted repository.
 
 ## Monitoring
 
-| Signal                                  | Alert when             | First action                                                      |
-| --------------------------------------- | ---------------------- | ----------------------------------------------------------------- |
-| `/api/health` from outside              | Two failures in a row  | Check database, then app process                                  |
-| Failed jobs (`*.failed`)                | Any                    | Follow the [failed jobs runbook](runbooks/failed-jobs.md)         |
-| Oldest waiting job                      | Over 10 minutes        | Check the worker                                                  |
-| App errors                              | Unusual rise           | Compare with the latest release                                   |
-| Payments and notices that need checking | Any                    | Follow the [payment notices runbook](runbooks/payment-notices.md) |
-| Backup                                  | Missing or failed      | Run again the same day                                            |
-| Disk, memory, certificate expiry        | 80% used; 21 days left | Extend or renew                                                   |
+| Signal                                           | Alert when             | First action                                                      |
+| ------------------------------------------------ | ---------------------- | ----------------------------------------------------------------- |
+| `/api/health` from outside                       | Two failures in a row  | Check database, then app process                                  |
+| Failed jobs (`*.failed`)                         | Any                    | Follow the [failed jobs runbook](runbooks/failed-jobs.md)         |
+| Oldest waiting job                               | Over 10 minutes        | Check the worker                                                  |
+| App errors                                       | Unusual rise           | Compare with the latest release                                   |
+| Payments and notices that need checking          | Any                    | Follow the [payment notices runbook](runbooks/payment-notices.md) |
+| Approved refunds not recorded, or money to check | Older than a few days  | Follow the [corrections runbook](runbooks/corrections.md)         |
+| Backup                                           | Missing or failed      | Run again the same day                                            |
+| Disk, memory, certificate expiry                 | 80% used; 21 days left | Extend or renew                                                   |
 
 Limits are starting points for D20, not agreed service levels. Tools and contacts are not chosen.
 

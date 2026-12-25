@@ -13,7 +13,6 @@ import {
   membershipTerm,
   payer,
   payment,
-  paymentAttempt,
   receipt,
   user,
 } from '@/platform/database/schema';
@@ -39,7 +38,18 @@ import {
   type TierStatus,
 } from './fee-rules';
 import { rulesOf } from './fees';
-import { addDays, audit, authorise, invoicesOpen, parse, reason, today, violated } from './shared';
+import { plansInForce, type PlanView } from './instalments';
+import {
+  addDays,
+  audit,
+  authorise,
+  hasPaymentOnItsWay,
+  invoicesOpen,
+  parse,
+  reason,
+  today,
+  violated,
+} from './shared';
 
 export type InvoiceHold =
   | EvidenceHold
@@ -458,16 +468,7 @@ export async function voidInvoice(db: Database, actor: Actor, input: unknown) {
       .where(eq(invoiceBalance.invoiceId, row.id));
     if (balance!.allocatedMinor !== 0n || balance!.exemptedMinor !== 0n)
       throw new FinanceError('has_money');
-    if (
-      await tx.$count(
-        paymentAttempt,
-        and(
-          eq(paymentAttempt.invoiceId, row.id),
-          inArray(paymentAttempt.status, ['started', 'pending', 'verified', 'mismatched']),
-        ),
-      )
-    )
-      throw new FinanceError('payment_waiting');
+    if (await hasPaymentOnItsWay(tx, row.id)) throw new FinanceError('payment_waiting');
     await tx
       .update(invoice)
       .set({
@@ -609,6 +610,7 @@ const receiptsOf = async (db: Executor, ids: string[]) =>
           amountMinor: allocation.amountMinor,
           currency: allocation.currency,
           paidAt: payment.paidAt,
+          corrected: sql<boolean>`exists (select 1 from allocation back where back.reversal_of_id = "allocation"."id")`,
         })
         .from(receipt)
         .innerJoin(allocation, eq(allocation.id, receipt.allocationId))
@@ -640,7 +642,7 @@ export async function getInvoice(db: Database, actor: Actor, reference: string) 
     .where(and(eq(invoice.reference, reference), ne(invoice.status, 'draft')));
   if (!row) return null;
   const { memberUserId, replacesId, ...rest } = row;
-  const [linked, lines, receipts, allocations] = await Promise.all([
+  const [linked, lines, receipts] = await Promise.all([
     db
       .select({ reference: invoice.reference, replaces: invoice.replacesInvoiceId })
       .from(invoice)
@@ -652,14 +654,14 @@ export async function getInvoice(db: Database, actor: Actor, reference: string) 
       ),
     linesOf(db, [row.id]),
     receiptsOf(db, [row.id]),
-    db.$count(allocation, eq(allocation.invoiceId, row.id)),
   ]);
   return {
     ...rest,
     lines,
     receipts,
     isOwn: memberUserId === actor.userId,
-    hasMoney: allocations > 0,
+    // A receipt stays on record when its money went back, and the invoice can then be voided.
+    hasMoney: (row.allocatedMinor ?? 0n) !== 0n || row.billing === 'exempt',
     replaces: linked.find((one) => one.replaces !== row.id)?.reference ?? null,
     replacedBy: linked.find((one) => one.replaces === row.id)?.reference ?? null,
   };
@@ -743,13 +745,21 @@ export async function listOwnInvoices(db: Database, actor: Actor) {
     .where(and(ne(invoice.status, 'draft'), sql`${memberOwner} = ${actor.userId}`))
     .orderBy(desc(invoice.issuedAt), desc(invoice.reference));
   const ids = rows.map((row) => row.id);
-  const [lines, receipts] = await Promise.all([linesOf(db, ids), receiptsOf(db, ids)]);
+  const [lines, receipts, plans] = await Promise.all([
+    linesOf(db, ids),
+    receiptsOf(db, ids),
+    plansInForce(db, ids),
+  ]);
   return rows.map((row) => ({
     ...row,
     lines: lines.filter((one) => one.invoiceId === row.id),
     receipts: receipts.filter((one) => one.invoiceId === row.id),
+    plan: ownPlan(plans.find((one) => one.invoiceId === row.id)),
   }));
 }
+/** Only the parts. Reasons and names of staff stay with staff. */
+const ownPlan = (plan: PlanView | undefined) =>
+  plan ? { parts: plan.parts, next: plan.next } : null;
 export type OwnInvoice = NonNullable<Awaited<ReturnType<typeof listOwnInvoices>>>[number];
 
 /** What Membership may see before an invoice exists: whether the dues can be worked out, and what holds them. */

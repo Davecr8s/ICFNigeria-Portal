@@ -95,9 +95,12 @@ export default async function NoticesPage({
 function Notice({ item }: { item: NoticeView }) {
   return (
     <>
-      {item.hold && (
+      {item.hold && item.outcome === 'held' && (
         <Alert tone="warning" title="This needs a person">
-          {noticeHoldWords[item.hold]}
+          {noticeHoldWords[item.hold]}{' '}
+          <Link href="/staff/finance/exceptions" className={link}>
+            See the money to check
+          </Link>
         </Alert>
       )}
       <Card title={noticeKindName(item.kind)} status={<State outcome={item.outcome} />}>

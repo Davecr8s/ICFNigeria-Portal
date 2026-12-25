@@ -4,7 +4,7 @@ import { roles, type Role } from '../../src/platform/permissions/roles';
 import { signInAs } from './accounts';
 
 // Written out by hand from docs/role-matrix.md, so that a mistake in the policy file is caught.
-const paying = ['/payment', '/payment/practice'];
+const paying = ['/payment', '/payment/history', '/payment/practice'];
 const member = [
   '/member',
   '/member/profile',
@@ -24,6 +24,7 @@ const allowed: Record<Role, string[]> = {
     '/staff/membership/imports',
     '/staff/membership/members',
     '/staff/membership/renewals',
+    '/staff/membership/reviews',
     '/staff/membership/privacy',
     '/staff/finance/fees',
   ],
@@ -33,6 +34,7 @@ const allowed: Record<Role, string[]> = {
     '/staff/membership/imports',
     '/staff/membership/members',
     '/staff/membership/renewals',
+    '/staff/membership/reviews',
     '/staff/membership/privacy',
   ],
   finance_director: [
@@ -43,6 +45,10 @@ const allowed: Record<Role, string[]> = {
     '/staff/finance/invoices/new',
     '/staff/finance/payments',
     '/staff/finance/notices',
+    '/staff/finance/exceptions',
+    '/staff/finance/corrections',
+    '/staff/finance/accounts',
+    '/staff/finance/accounts/payment',
     '/staff/finance/renewals',
   ],
   education_director: ['/staff', '/staff/education'],
@@ -52,6 +58,7 @@ const allowed: Record<Role, string[]> = {
     '/staff',
     '/staff/governance',
     '/staff/status',
+    '/staff/corrections',
     '/staff/fees',
     '/staff/renewals',
     '/staff/access',

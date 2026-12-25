@@ -1,6 +1,8 @@
+import Link from 'next/link';
 import { formatDate } from '@/app/format';
 import { PayOnline } from '@/app/pay-online';
 import { formatMoney, type OwnInvoice, type OwnPayment } from '@/modules/finance';
+import { buttonClass } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { PageState } from '@/ui/page-state';
 import { Chip, type Tone } from '@/ui/status';
@@ -31,6 +33,11 @@ export function OwnInvoices({
         {payments
           ? 'Your balance changes only when ICF Nigeria has recorded a confirmed payment.'
           : 'You cannot pay in the portal yet: follow the instructions that ICF Nigeria gives you, and quote the invoice number.'}
+      </p>
+      <p>
+        <Link href="/payment/history" className={buttonClass('secondary')}>
+          Your payment history
+        </Link>
       </p>
       {invoices.map((bill) => {
         const [tone, words] = bill.billing
@@ -101,9 +108,32 @@ export function OwnInvoices({
                     <li key={one.reference}>
                       {one.reference}: {formatMoney(one.amountMinor, one.currency)}, paid{' '}
                       {formatDate(one.paidAt)}
+                      {one.corrected &&
+                        '. This payment was corrected later. The balance above counts.'}
                     </li>
                   ))}
                 </ul>
+              </div>
+            )}
+            {bill.plan && (
+              <div className="mt-4">
+                <h3 className="text-ink font-semibold">You may pay in parts</h3>
+                <ul>
+                  {bill.plan.parts.map((part) => (
+                    <li key={part.position}>
+                      Part {part.position}: {formatMoney(part.amountMinor, bill.currency)}, due{' '}
+                      {day(part.dueOn)}
+                      {part.leftMinor === 0n
+                        ? ', paid'
+                        : part.leftMinor !== null &&
+                          part.leftMinor < part.amountMinor &&
+                          `, ${formatMoney(part.leftMinor, bill.currency)} left`}
+                    </li>
+                  ))}
+                </ul>
+                {bill.renewalYear && (
+                  <p>Your membership starts or renews once every part is paid.</p>
+                )}
               </div>
             )}
             {payments && <PayOnline bill={bill} payments={payments} />}

@@ -1,7 +1,12 @@
 import type {
   AttemptStatus,
+  ClosureFinding,
+  CorrectionKind,
+  CorrectionState,
   CycleState,
+  EntryKind,
   EvidenceHold,
+  ExceptionReason,
   FeePurpose,
   FinanceProblem,
   InvoiceHold,
@@ -129,7 +134,7 @@ export const attemptStateTones: Record<AttemptStatus, Tone> = {
   expired: 'neutral',
 };
 
-/** Why confirmed money was not recorded. What becomes of it is not decided (D07). */
+/** Why confirmed money was not recorded by itself. */
 export const postingHoldWords: Record<PostingHold, string> = {
   not_issued: 'The provider confirmed this payment, but the invoice was cancelled in the meantime.',
   over_balance:
@@ -143,19 +148,21 @@ export const noticeHoldWords: Record<NoticeHold, string> = {
   not_confirmed:
     'The notice says that it was paid, but the provider did not confirm it when asked.',
   correction:
-    'It is about money that goes back or is disputed. The rules for this are not decided yet (D07), so nothing changed.',
+    'It is about money that goes back or is disputed. Nothing changed. Check it at the provider, then ask for a correction of the payment.',
 };
 export const noticeOutcomeNames: Record<NoticeOutcome, string> = {
   received: 'Waiting for the provider',
   posted: 'Recorded',
   ignored: 'Nothing to do',
   held: 'Held',
+  resolved: 'Dealt with',
 };
 export const noticeOutcomeTones: Record<NoticeOutcome, Tone> = {
   received: 'neutral',
   posted: 'success',
   ignored: 'neutral',
   held: 'danger',
+  resolved: 'success',
 };
 export const noticeKindName = (kind: string) =>
   kind === 'charge.success'
@@ -165,6 +172,52 @@ export const noticeKindName = (kind: string) =>
       : /dispute|chargeback/.test(kind)
         ? 'A dispute'
         : 'Something else';
+
+export const correctionKindNames: Record<CorrectionKind, string> = {
+  refund: 'Refund',
+  chargeback: 'Chargeback',
+  reversal: 'Reversal',
+};
+export const correctionStateNames: Record<CorrectionState, string> = {
+  waiting: 'Waiting for approval',
+  approved: 'Approved, refund not made yet',
+  posted: 'Recorded',
+  refused: 'Refused',
+  withdrawn: 'Withdrawn',
+  cancelled: 'Stopped, not made',
+};
+export const correctionStateTones: Record<CorrectionState, Tone> = {
+  waiting: 'warning',
+  approved: 'warning',
+  posted: 'success',
+  refused: 'neutral',
+  withdrawn: 'neutral',
+  cancelled: 'neutral',
+};
+export const exceptionNames: Record<ExceptionReason, string> = {
+  mismatched: 'Does not agree',
+  over_balance: 'More than the invoice owes',
+  not_issued: 'The invoice was cancelled',
+  unknown_reference: 'Reference not known',
+  not_confirmed: 'Not confirmed',
+  correction: 'Refund or dispute',
+  credit: 'Credit not applied',
+};
+export const closureFindingNames: Record<ClosureFinding, string> = {
+  returned: 'The provider returned the money',
+  not_received: 'No money arrived',
+  not_ours: 'It does not belong to ICF Nigeria',
+};
+export const entryNames: Record<EntryKind, string> = {
+  invoice_issued: 'Invoice issued',
+  invoice_voided: 'Invoice cancelled',
+  payment: 'Payment received',
+  receipt: 'Payment applied, with a receipt',
+  exemption: 'Balance excused',
+  refund: 'Refund',
+  chargeback: 'Money taken back by the bank',
+  reversal: 'Payment taken off the invoice',
+};
 
 export const financeProblems: Record<FinanceProblem, string> = {
   not_allowed: 'You cannot do this.',
@@ -190,4 +243,15 @@ export const financeProblems: Record<FinanceProblem, string> = {
   has_money: 'Money was applied to this invoice, so it cannot be voided.',
   payment_waiting: 'An online payment for this invoice is on its way. Wait until it is settled.',
   already_replaced: 'This invoice already has a replacement.',
+  corrections_closed:
+    'Instalments and corrections are closed until ICF Nigeria approves its rules (D07).',
+  correction_open: 'This payment already has a correction that is not finished.',
+  several_invoices:
+    'This payment covers several invoices. Ask for a reversal, or wait until transfers can be split here.',
+  too_much: 'That is more than is left of this payment.',
+  reference_used: 'That reference was already used for another correction. Check for a duplicate.',
+  invalid_file: 'That file cannot be used. Add it again.',
+  invalid_day: 'Give the day it happened: not before the payment, and not in the future.',
+  invalid_parts:
+    'The parts must add up to the balance exactly, in date order, with the first day today or later.',
 };

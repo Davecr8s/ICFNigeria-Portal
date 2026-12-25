@@ -152,7 +152,7 @@ describe('structure', () => {
     expect(money.length).toBeGreaterThan(15);
     expect(money.filter((row) => row.data_type !== 'bigint')).toEqual([]);
     // Their currency is on the parent record.
-    const inherits = ['fee_rule', 'invoice_line'];
+    const inherits = ['fee_rule', 'invoice_line', 'instalment'];
     const withCurrency = rows.filter((r) => r.column_name === 'currency').map((r) => r.table_name);
     expect(money.filter((r) => ![...inherits, ...withCurrency].includes(r.table_name))).toEqual([]);
     expect(rows.filter((row) => row.data_type === 'timestamp without time zone')).toEqual([]);
@@ -179,7 +179,7 @@ describe('structure', () => {
         'approval_decision',
       ]),
     );
-    expect(fixed.length).toBe(33);
+    expect(fixed.length).toBe(34);
   });
 
   it('protects history from the owner role too', async () => {
@@ -646,11 +646,12 @@ describe('payments', () => {
   ]);
 
   const refund = (amount: number) =>
-    `insert into adjustment (id, reference, kind, payment_id, amount_minor, currency, reason, approval_request_id)
-     values ('${other}', 'T', 'refund', ${payment('PAID')}, ${amount}, 'NGN', 'test', '${id}')`;
+    `insert into adjustment (id, reference, kind, payment_id, amount_minor, currency, reason, evidence, approval_request_id)
+     values ('${other}', 'T', 'refund', ${payment('PAID')}, ${amount}, 'NGN', 'test', 'test', '${id}')`;
   const ask = request(id, 'adjustment', 'finance-director');
   const approved = decide(id, 'president');
-  const post = `update adjustment set posted_at = now() where id = '${other}'`;
+  const post = `update adjustment set posted_at = now(), external_reference = 'T', executed_on = current_date,
+    executed_note = 'test' where id = '${other}'`;
   const reverse = (amount = 'amount_minor') =>
     `insert into allocation (payment_id, invoice_id, amount_minor, currency, reversal_of_id, adjustment_id)
      select payment_id, invoice_id, -${amount}, currency, id, '${other}' from allocation where payment_id = ${payment('PAID')}`;

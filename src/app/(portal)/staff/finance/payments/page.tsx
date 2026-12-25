@@ -31,7 +31,8 @@ const link = 'text-indigo inline-block py-1 font-semibold underline';
 type Row = Omit<AttemptView, 'mayRecheck'>;
 const State = ({ row }: { row: Row }) => {
   if (row.hold) return <Chip tone="danger">Confirmed, held</Chip>;
-  const words = row.receipt ? 'Recorded' : attemptStateNames[row.status];
+  if (row.closed) return <Chip tone="neutral">Did not agree, closed</Chip>;
+  const words = row.posted ? 'Recorded' : attemptStateNames[row.status];
   return <Chip tone={attemptStateTones[row.status]}>{row.late ? `${words}, late` : words}</Chip>;
 };
 
@@ -97,18 +98,22 @@ export default async function PaymentsPage({
 }
 
 function Attempt({ item }: { item: AttemptView }) {
+  const question = (
+    <Link href={`/staff/finance/exceptions?item=${item.id}`} className={link}>
+      Open the question
+    </Link>
+  );
   return (
     <>
-      {item.status === 'mismatched' && (
+      {item.status === 'mismatched' && !item.closed && (
         <Alert tone="warning" title="The provider reported something else than the invoice">
-          Nothing was recorded. Check it with the provider. The member cannot pay this invoice
-          online until it is settled.
+          Nothing was recorded. The member cannot pay this invoice online until it is settled.{' '}
+          {question}
         </Alert>
       )}
       {item.hold && (
         <Alert tone="warning" title="This payment is held">
-          {postingHoldWords[item.hold]} Nothing was recorded on the invoice. Returning or moving the
-          money waits for ICF Nigeria&apos;s rules (D07).
+          {postingHoldWords[item.hold]} Nothing was recorded on the invoice. {question}
         </Alert>
       )}
       {item.late && (
@@ -129,7 +134,16 @@ function Attempt({ item }: { item: AttemptView }) {
               {item.invoice}
             </Link>
           </Fact>
-          {item.receipt && <Fact label="Receipt">{item.receipt}</Fact>}
+          {item.posted && (
+            <Fact label="Recorded payment">
+              <Link
+                href={`/staff/finance/accounts/payment?item=${encodeURIComponent(item.reference)}`}
+                className={link}
+              >
+                {item.receipt ? `Receipt ${item.receipt}` : 'Credit, without a receipt'}
+              </Link>
+            </Fact>
+          )}
           <Fact label="Amount asked for">{formatMoney(item.amountMinor, item.currency)}</Fact>
           {item.reportedMinor !== null && item.reportedCurrency && (
             <Fact label="Amount the provider reported">

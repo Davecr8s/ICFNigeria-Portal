@@ -84,3 +84,4 @@ export {
   type ActivationHold,
   type ActivationResult,
 } from './activation';
+export { closeReview, countReviews, listReviews, type ReviewView } from './reviews';

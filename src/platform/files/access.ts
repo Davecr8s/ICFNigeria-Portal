@@ -1,16 +1,18 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordAudit } from '../audit/record';
 import { getEnv } from '../config/env';
 import type { Database, Executor } from '../database/client';
 import {
   allocation,
+  adjustment,
   approvalRequest,
   application,
   applicationEvidence,
   bankStatement,
   certificate,
+  exceptionClosure,
   importBatch,
   invoice,
   member,
@@ -136,6 +138,26 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
             .select({ id: paymentMatch.id })
             .from(paymentMatch)
             .where(eq(paymentMatch.evidenceFileId, id))
+        ).map(() => ({ ownerId: null })),
+    },
+    {
+      staff: 'match_evidence:view',
+      find: async (db, id) =>
+        (
+          await db
+            .select({ id: adjustment.id })
+            .from(adjustment)
+            .where(or(eq(adjustment.evidenceFileId, id), eq(adjustment.executedFileId, id)))
+        ).map(() => ({ ownerId: null })),
+    },
+    {
+      staff: 'match_evidence:view',
+      find: async (db, id) =>
+        (
+          await db
+            .select({ id: exceptionClosure.id })
+            .from(exceptionClosure)
+            .where(eq(exceptionClosure.evidenceFileId, id))
         ).map(() => ({ ownerId: null })),
     },
   ],

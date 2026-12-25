@@ -41,6 +41,7 @@ const schema = z
     DIRECTORY_MODE: z.enum(['closed', 'open']).default('closed'),
     INVOICES_MODE: z.enum(['closed', 'open']).default('closed'),
     RENEWALS_MODE: z.enum(['closed', 'open']).default('closed'),
+    CORRECTIONS_MODE: z.enum(['closed', 'open']).default('closed'),
     WEBSITE_URL: publicLink,
     JOIN_URL: publicLink,
     RENEW_URL: publicLink,
@@ -98,6 +99,12 @@ const schema = z
       reject('RENEWALS_MODE', 'must stay closed until its dates are approved (D01, D03, D24)');
     if (env.RENEWALS_MODE === 'open' && env.INVOICES_MODE === 'closed')
       reject('RENEWALS_MODE', 'needs INVOICES_MODE to be open');
+
+    // Instalments, extra money, refunds and their approvers are not decided.
+    if (deployed && env.CORRECTIONS_MODE === 'open')
+      reject('CORRECTIONS_MODE', 'must stay closed until its rules are approved (D07)');
+    if (env.CORRECTIONS_MODE === 'open' && env.INVOICES_MODE === 'closed')
+      reject('CORRECTIONS_MODE', 'needs INVOICES_MODE to be open');
 
     // An imported file holds many people's details, so it needs real storage and a real scanner.
     if (deployed && env.IMPORTS_MODE === 'open') {

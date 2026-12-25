@@ -49,7 +49,7 @@ export const messagesAbout = (id: string) =>
 export async function newFile(
   uploadedBy: string,
   state: 'clean' | 'pending' | 'rejected' = 'clean',
-  kind: 'credential' | 'headshot' = 'credential',
+  kind: 'credential' | 'headshot' | 'finance_evidence' = 'credential',
 ) {
   const id = randomUUID();
   await db.insert(storedFile).values({

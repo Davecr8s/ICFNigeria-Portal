@@ -4,7 +4,9 @@ import { formatDate } from '@/app/format';
 import { accessTo, labelOf } from '@/app/routes';
 import {
   countAttemptsToCheck,
+  countExceptions,
   countNoticesToCheck,
+  countRefundsToMake,
   countWaitingSchedules,
   invoicesOpen,
   listWaitingForInvoice,
@@ -24,6 +26,8 @@ export default async function FinanceWorkspacePage() {
   const fees = await countWaitingSchedules(db, actor);
   const toCheck = await countAttemptsToCheck(db, actor);
   const notices = await countNoticesToCheck(db, actor);
+  const exceptions = await countExceptions(db, actor);
+  const refunds = await countRefundsToMake(db, actor);
   return (
     <>
       <h1 className="text-title">{labelOf('/staff/finance')}</h1>
@@ -44,6 +48,17 @@ export default async function FinanceWorkspacePage() {
         <Link href="/staff/finance/notices" className={link}>
           {labelOf('/staff/finance/notices')}
           {notices > 0 && `: ${notices} to check`}
+        </Link>
+        <Link href="/staff/finance/exceptions" className={link}>
+          {labelOf('/staff/finance/exceptions')}
+          {exceptions > 0 && `: ${exceptions}`}
+        </Link>
+        <Link href="/staff/finance/corrections" className={link}>
+          {labelOf('/staff/finance/corrections')}
+          {refunds > 0 && `: ${refunds} ${refunds === 1 ? 'refund' : 'refunds'} to make`}
+        </Link>
+        <Link href="/staff/finance/accounts" className={link}>
+          {labelOf('/staff/finance/accounts')}
         </Link>
         <Link href="/staff/finance/fees" className={link}>
           Fees{fees > 0 && `: ${fees} waiting for approval`}

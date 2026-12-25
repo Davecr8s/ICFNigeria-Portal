@@ -753,7 +753,7 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
       voidReason: `${label} mistake`,
     })
     .where(eq(s.invoice.id, wrong));
-  await issued(members.chidi, 'DUE', 'other', { replacesInvoiceId: wrong });
+  const due = await issued(members.chidi, 'DUE', 'other', { replacesInvoiceId: wrong });
   await invoiceFor(members.bayo, 'DRAFT', 'other');
 
   // Bank: a clear transfer, two unclear ones, one nobody has claimed and one provider payout.
@@ -838,7 +838,7 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
   const attemptOnline = async (
     reference: string,
     invoiceId: string,
-    status: 'verified' | 'failed',
+    status: 'verified' | 'failed' | 'mismatched',
     settledAt: Date,
   ) => {
     const { id } = one(
@@ -863,7 +863,10 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
       .set({
         status,
         settledAt,
-        ...(status === 'verified' && { reportedMinor: fee, reportedCurrency: currency }),
+        ...(status !== 'failed' && {
+          reportedMinor: status === 'verified' ? fee : fee + 1n,
+          reportedCurrency: currency,
+        }),
       })
       .where(eq(s.paymentAttempt.id, id));
     return id;
@@ -882,7 +885,7 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
   };
 
   const first = await payOnline('PAID', paid);
-  await payOnline('NEW', joined);
+  const joining = await payOnline('NEW', joined);
   const [approved] = await tx
     .select()
     .from(s.application)
@@ -1022,6 +1025,7 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
           amountMinor: fee,
           currency,
           reason: `${label} adjustment`,
+          evidence: `${label} evidence`,
           approvalRequestId: request.id,
           ...values,
         })
@@ -1030,7 +1034,15 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
     await request.decide();
     await tx
       .update(s.adjustment)
-      .set({ postedAt: new Date(), postedBy: staff.finance_director })
+      .set({
+        postedAt: new Date(),
+        postedBy: staff.finance_director,
+        ...(values.paymentId && {
+          externalReference: `${label}-RETURNED-${name}`,
+          executedOn: '2025-01-20',
+          executedNote: `${label} evidence`,
+        }),
+      })
       .where(eq(s.adjustment.id, id));
     return id;
   };
@@ -1043,6 +1055,66 @@ async function sampleFinance(tx: Transaction, staff: Staff, members: Members) {
     reversalOfId: returned.allocations[0],
     adjustmentId: await adjust('REFUND', { paymentId: returned.id }),
   });
+
+  // A part of joining dues went back: the balance is open again, and Membership has to look.
+  const partBack = await adjust('PART-BACK', { paymentId: joining.id, amountMinor: 200_000n });
+  const back = { paymentId: joining.id, invoiceId: joined, currency };
+  await tx.insert(s.allocation).values([
+    {
+      ...back,
+      amountMinor: -fee,
+      reversalOfId: joining.allocations[0],
+      adjustmentId: partBack,
+    },
+    { ...back, amountMinor: fee - 200_000n },
+  ]);
+  await tx
+    .insert(s.membershipReview)
+    .values({ memberId: members.hauwa, invoiceId: joined, adjustmentId: partBack });
+
+  // The provider reported another amount than the invoice, and two people closed the question.
+  const presidentApproves: [string, Role][] = [[staff.president, 'president']];
+  const closing = await approve(tx, 'finance_exception', staff.finance_director, presidentApproves);
+  const closure = one(
+    await tx
+      .insert(s.exceptionClosure)
+      .values({
+        attemptId: await attemptOnline(`${label}-GW-WRONG`, due, 'mismatched', at('2025-01-14')),
+        finding: 'returned',
+        evidence: `${label} evidence`,
+        externalReference: `${label}-RETURNED-WRONG`,
+        approvalRequestId: closing.id,
+      })
+      .returning(),
+  );
+  await closing.decide();
+  await tx
+    .update(s.exceptionClosure)
+    .set({ closedAt: new Date() })
+    .where(eq(s.exceptionClosure.id, closure.id));
+
+  const agreed = await approve(tx, 'instalment_plan', staff.finance_director, presidentApproves);
+  const plan = one(
+    await tx
+      .insert(s.instalmentPlan)
+      .values({
+        invoiceId: due,
+        totalMinor: fee,
+        currency,
+        reason: `${label} instalments`,
+        approvalRequestId: agreed.id,
+      })
+      .returning(),
+  );
+  await tx.insert(s.instalment).values([
+    { planId: plan.id, position: 1, amountMinor: 600_000n, dueOn: '2025-02-01' },
+    { planId: plan.id, position: 2, amountMinor: 400_000n, dueOn: '2025-03-01' },
+  ]);
+  await agreed.decide();
+  await tx
+    .update(s.instalmentPlan)
+    .set({ approvedAt: new Date() })
+    .where(eq(s.instalmentPlan.id, plan.id));
 
   const amounts = { currency, grossMinor: 2n * fee, deductionMinor: 20_000n, netMinor: 1_980_000n };
   const payout = { provider: 'sample_gateway', settledOn: '2025-01-16', ...amounts };

@@ -31,6 +31,7 @@ describe('parseEnv', () => {
         DIRECTORY_MODE: 'closed',
         INVOICES_MODE: 'closed',
         RENEWALS_MODE: 'closed',
+        CORRECTIONS_MODE: 'closed',
       });
     }
     expect(
@@ -92,6 +93,16 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...base, RENEWALS_MODE: 'open' })).toThrow('needs INVOICES_MODE');
     for (const settings of [staging, production])
       expect(() => parseEnv({ ...settings, ...open })).toThrow('RENEWALS_MODE: must stay closed');
+  });
+
+  it('keeps corrections and instalments closed outside this computer, and without invoices', () => {
+    const open = { INVOICES_MODE: 'open', CORRECTIONS_MODE: 'open' };
+    expect(parseEnv({ ...base, ...open }).CORRECTIONS_MODE).toBe('open');
+    expect(() => parseEnv({ ...base, CORRECTIONS_MODE: 'open' })).toThrow('needs INVOICES_MODE');
+    for (const settings of [staging, production])
+      expect(() => parseEnv({ ...settings, ...open })).toThrow(
+        'CORRECTIONS_MODE: must stay closed',
+      );
   });
 
   it('treats an empty public link as not confirmed', () => {

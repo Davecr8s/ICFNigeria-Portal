@@ -63,13 +63,23 @@ export default async function PaymentPage({
 }
 
 function Status({ payment, returned }: { payment: OwnPayment; returned: boolean }) {
+  const credit = BigInt(payment.creditMinor ?? 0);
   switch (payment.status) {
     case 'verified':
       if (payment.receipt)
         return (
           <Alert tone="success" title="Your payment is recorded">
-            Your receipt number is {payment.receipt}. The payment provider confirmed the payment,
-            and it is on your invoice.
+            Your receipt number is {payment.receipt}. The payment provider confirmed the payment.
+            Your invoice shows the balance.
+            {credit > 0n &&
+              ` ${formatMoney(credit, payment.currency)} was not needed and is kept as credit. Contact ICF Nigeria about it.`}
+          </Alert>
+        );
+      if (payment.posted)
+        return (
+          <Alert tone="info" title="ICF Nigeria received this payment">
+            Your invoice did not need this money, so it is kept as credit. Contact ICF Nigeria about
+            it, and quote the payment reference.
           </Alert>
         );
       if (payment.hold)
