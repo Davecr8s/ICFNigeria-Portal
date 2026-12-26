@@ -13,8 +13,8 @@ approved. How owners accept a case is in [uat.md](uat.md).
 | Blocked       | 4     |
 | Not run       | 0     |
 
-- Run on: 2026-12-26T06:27:55.636Z
-- Build: commit `f6997d4` with changes that were not committed yet, source fingerprint `f20e5d95478ea31d`
+- Run on: 2026-12-26T09:00:22.694Z
+- Build: commit `711d3fc` with changes that were not committed yet, source fingerprint `5ae99dd0bbfcdd1b`
 - Cases with an open blocking defect: 0
 - Evidence: [each test with its result](evidence/p24/results.json)
 
@@ -369,3 +369,21 @@ Every failure of any run of this suite, also after it was corrected.
 | 2026-12-25T19:44:49.888Z | tests/e2e/safety.spec.ts > no address that changes something accepts a request from another website                    | Error: /api/guest-certificate from https://attacker.example                                                |
 | 2026-12-26T06:17:30.319Z | tests/integration/renewals.test.ts > holds only the approved details of unpaid people, and is recorded with its reason | AssertionError: expected '\ufeffName,Email,Phone,Chapter status…' not to match /INV-\|NGN\|20000\|200\.00/ |
 | 2026-12-26T06:17:30.319Z | tests/e2e/payments.spec.ts > a member pays online, and only the provider can confirm it                                | Error: expect(locator).toBeVisible() failed                                                                |
+| 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > makes an address wait after many forged notices, and never a busy provider         | AssertionError: expected Set{ 401, 429 } to deeply equal Set{ 401 }                                        |
+| 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > saves the notice and its job together, so that an interruption loses neither       | AssertionError: expected 429 to be 503 // Object.is equality                                               |
+| 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > never comes from the notice itself                                                 | AssertionError: expected 429 to be 200 // Object.is equality                                               |
+| 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > is a hold when the provider answers wrong_amount                                   | AssertionError: expected [] to deeply equal [ 'held' ]                                                     |
+| 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > is a hold when the provider answers wrong_currency                                 | AssertionError: expected [] to deeply equal [ 'held' ]                                                     |
+| 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > is a hold when the provider answers failed                                         | AssertionError: expected [] to deeply equal [ 'held' ]                                                     |
+| 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > is a hold for a reference that the portal never made                               | AssertionError: expected [] to deeply equal [ 'held' ]                                                     |
+| 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > is a hold for a refund or a dispute, and nothing for what does not matter          | AssertionError: expected 429 to be 200 // Object.is equality                                               |
+| 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > when the person comes back first, and the notice follows                           | AssertionError: expected [] to deeply equal [ 'posted' ]                                                   |
+| 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > when notice, page and worker all come at once                                      | TypeError: Cannot read properties of undefined (reading 'id')                                              |
+| 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > when a success comes after a failure, and the held notice closes by itself         | AssertionError: expected [] to deeply equal [ 'held' ]                                                     |
+| 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > between the answer and the payment leave nothing half done, and are made good      | TypeError: Cannot destructure property 'id' of '(intermediate value)' as it is undefined.                  |
+| 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > of the provider are waited out, and the worker finds a notice whose job gave up    | AssertionError: expected [] to deeply equal [ 'provider_silent' ]                                          |
+| 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > is held when the same invoice was paid twice, also at the same moment              | AssertionError: expected [] to deeply equal [ 'held' ]                                                     |
+| 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > is held when a transfer covered the invoice, or it was cancelled                   | AssertionError: expected [] to deeply equal [ 'held' ]                                                     |
+| 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > only passes on what the provider says, and keeps the reason                        | TypeError: Cannot destructure property 'id' of '(intermediate value)' as it is undefined.                  |
+| 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > is only for the Finance Director, with a reason, and never for a held amount       | TypeError: Cannot destructure property 'id' of '(intermediate value)' as it is undefined.                  |
+| 2026-12-26T08:34:16.514Z | tests/e2e/portal.spec.ts > a member sees their own account and no invented figures                                     | Error: expect(locator).toContainText(expected) failed                                                      |

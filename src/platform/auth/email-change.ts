@@ -9,7 +9,7 @@ import { queueMessage } from '../messages/queue';
 import { getActiveRoles } from '../permissions/active-roles';
 import { needsMfa, recentlyConfirmed, type Actor } from '../permissions/policy';
 import { withinLimit } from './limits';
-import { createPasswordLink } from './links';
+import { createPasswordLink, linksOf } from './links';
 import { isDeployed, isTestIdentity } from './test-identity';
 
 const hours = 24;
@@ -160,14 +160,7 @@ export async function confirmEmailChange(
         .where(eq(session.userId, userId))
         .returning({ id: session.id });
       // Links to choose a password that are still waiting in the old mailbox.
-      await tx
-        .delete(verification)
-        .where(
-          and(
-            eq(verification.value, userId),
-            sql`${verification.identifier} like 'reset-password:%'`,
-          ),
-        );
+      await tx.delete(verification).where(linksOf(userId));
       await recordAudit(tx, {
         actorId: requestId ? null : userId,
         action: 'email.changed',

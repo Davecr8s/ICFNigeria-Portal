@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -123,10 +123,13 @@ const attemptOf = async (reference: string) =>
   (
     await db.select().from(paymentAttempt).where(eq(paymentAttempt.providerReference, reference))
   )[0]!;
+/** An invented sender of its own. */
+const networkAddress = () => `10.${randomBytes(3).join('.')}`;
+
 const send = (
   body: string,
   signature: string | null = signNotice(Buffer.from(body), secret),
-  address: string = randomUUID(),
+  address: string = networkAddress(),
 ) =>
   POST(
     new Request('http://localhost/api/webhooks/payments', {
@@ -268,14 +271,14 @@ describe('the address for notices', () => {
     const times = <T>(count: number, make: () => T) => Array.from({ length: count }, make);
 
     // Ten times the limit, all signed, from one address.
-    const provider = randomUUID();
+    const provider = networkAddress();
     const busy = times(refusedNotices.max * 10, () =>
       send(about(`PAY-${randomUUID()}`), undefined, provider),
     );
     expect(new Set(await statuses(busy))).toEqual(new Set([200]));
 
     const { who, bill, reference } = await begun('succeeded');
-    const attacker = randomUUID();
+    const attacker = networkAddress();
     expect(new Set(await statuses(times(refusedNotices.max, () => forged(attacker))))).toEqual(
       new Set([401]),
     );

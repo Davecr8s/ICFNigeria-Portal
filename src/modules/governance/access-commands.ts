@@ -1,6 +1,7 @@
-import { and, eq, isNull, like, or, sql } from 'drizzle-orm';
+import { and, eq, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordAudit } from '@/platform/audit/record';
+import { linksOf } from '@/platform/auth/links';
 import { isDeployed, isTestIdentity } from '@/platform/auth/test-identity';
 import { getEnv } from '@/platform/config/env';
 import type { Database, Executor, Transaction } from '@/platform/database/client';
@@ -387,7 +388,7 @@ export async function cutOff(tx: Transaction, userId: string, by: string) {
     .returning({ id: session.id });
   const links = await tx
     .delete(verification)
-    .where(and(eq(verification.value, userId), like(verification.identifier, 'reset-password:%')))
+    .where(linksOf(userId))
     .returning({ id: verification.id });
   const addresses = await tx
     .update(emailChange)

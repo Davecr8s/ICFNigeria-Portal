@@ -256,6 +256,24 @@ test('blocked sign-in endpoints do not exist, and cookies are protected', async 
   for (const cookie of cookies) expect(cookie).toMatch(/HttpOnly.*SameSite=Lax/i);
 });
 
+test('the portal and the worker refuse the login that owns the database', () => {
+  for (const command of [
+    ['node_modules/next/dist/bin/next', 'start', '-p', '3197'],
+    ['--import', 'tsx', 'src/worker/index.ts'],
+  ]) {
+    const owner = process.env.DATABASE_MIGRATION_URL!;
+    const result = spawnSync(process.execPath, command, {
+      env: { ...process.env, DATABASE_URL: owner },
+      encoding: 'utf8',
+      timeout: 30_000,
+    });
+    expect(result.status, command.at(-1)).toBe(1);
+    const written = `${result.stdout}${result.stderr}`;
+    expect(written).toContain('too many rights');
+    expect(written.includes(new URL(owner).password)).toBe(false);
+  }
+});
+
 test('staging and production refuse a database that holds test accounts', () => {
   const start = (command: string[]) =>
     spawnSync(process.execPath, command, {
@@ -287,6 +305,7 @@ test('staging and production refuse a database that holds test accounts', () => 
         RESOURCES_MODE: 'closed',
         ZOOM_MODE: 'disabled',
         MEMBERSHIP_ALERT_EMAIL: '',
+        TRUSTED_PROXIES: '10.0.0.0/8',
       },
       encoding: 'utf8',
       timeout: 30_000,

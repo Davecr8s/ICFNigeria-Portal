@@ -123,9 +123,13 @@ export function readCsv(source: string, start?: string | number): CsvFile {
   return { ok: true, headings, headingRow: first.number, rows: rest };
 }
 
-/** One cell for a download. A value that a spreadsheet would run as a formula is made plain text. */
+/** One cell for a download. A value that a spreadsheet may run as a formula is made plain text, also when it is
+ * written with the wide signs of East Asian keyboards. */
 function cellOf(value: string): string {
-  const safe = /^\s*[=+\-@|%]/.test(value) || /^[\t\r\n]/.test(value) ? `'${value}` : value;
+  const safe =
+    /^\s*[=+\-@|%\uff1d\uff0b\uff0d\uff20]/.test(value) || /^[\t\r\n]/.test(value)
+      ? `'${value}`
+      : value;
   return /["',;\r\n\t]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 /** An amount in minor units, such as -1500.50. Only digits, so it needs no protection and a spreadsheet can add it up. */

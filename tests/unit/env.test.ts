@@ -7,7 +7,12 @@ const base = {
   DATABASE_URL: 'postgresql://app:pw@localhost:5432/icf_dev',
   AUTH_SECRET: 'a'.repeat(64),
 };
-const production = { ...base, APP_ENV: 'production', APP_URL: 'https://portal.invalid' };
+const production = {
+  ...base,
+  APP_ENV: 'production',
+  APP_URL: 'https://portal.invalid',
+  TRUSTED_PROXIES: '10.0.0.0/8',
+};
 const staging = { ...production, APP_ENV: 'staging' };
 const opening = {
   ...production,

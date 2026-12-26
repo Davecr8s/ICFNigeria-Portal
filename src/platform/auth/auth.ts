@@ -12,6 +12,7 @@ import * as schema from '../database/schema';
 import { queueMessage } from '../messages/queue';
 import { admitApplicant } from './applicants';
 import { clearLimit, withinLimit } from './limits';
+import { libraryPrefix, storedLink } from './links';
 import { longestSessionHours } from './session-rules';
 import { idleEnd } from './session-time';
 import { isDeployed, isTestIdentity } from './test-identity';
@@ -147,7 +148,7 @@ function createAuth() {
         await db.transaction(async (tx) => {
           await tx
             .delete(verification)
-            .where(eq(verification.identifier, `reset-password:${token}`));
+            .where(eq(verification.identifier, storedLink(`${libraryPrefix}${token}`)));
           await queueMessage(tx, {
             kind: 'auth.password_reset',
             to: person.id,
@@ -179,6 +180,13 @@ function createAuth() {
       },
       afterEmailVerification: async (person) => audit(person.id, 'email.confirmed'),
     },
+    // Links to choose a password are stored as fingerprints. See links.ts.
+    verification: {
+      storeIdentifier: {
+        default: 'plain',
+        overrides: { [libraryPrefix]: { hash: async (name: string) => storedLink(name) } },
+      },
+    },
     session: {
       // The cookie's life. Sessions end sooner without activity: see session-time.ts.
       expiresIn: 60 * 60 * longestSessionHours,
@@ -189,6 +197,8 @@ function createAuth() {
     rateLimit: { enabled: true, storage: 'database' },
     advanced: {
       cookiePrefix: 'icf',
+      // Without this, everybody behind the host's own servers would share one limit.
+      ipAddress: { trustedProxies: env.TRUSTED_PROXIES },
       useSecureCookies: env.APP_URL.startsWith('https://'),
     },
     hooks: { before, after },

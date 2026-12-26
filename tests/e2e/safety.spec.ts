@@ -191,6 +191,19 @@ test('words that look like code stay words', async ({ page }) => {
   await expect(page.locator('main img[src="x"]')).toHaveCount(0);
 });
 
+test('every page has its script protection, also when it is fetched ahead', async ({ request }) => {
+  for (const headers of [{}, { purpose: 'prefetch' }, { 'next-router-prefetch': '1' }] as Record<
+    string,
+    string
+  >[])
+    for (const address of ['/', '/sign-in', '/events', '/nothing-here']) {
+      const answer = await request.get(address, { headers });
+      const policy = answer.headers()['content-security-policy'];
+      expect(policy, address).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic'/);
+      expect(policy, address).not.toContain('unsafe');
+    }
+});
+
 test('damaged requests get a short answer without details of the server', async ({ page }) => {
   await signInAs(page.request, 'finance_director');
   const headers = { origin: ownSite };

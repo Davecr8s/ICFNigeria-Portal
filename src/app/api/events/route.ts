@@ -7,6 +7,7 @@ import {
 } from '@/modules/education';
 import { eventProblems } from '@/app/event-words';
 import { withinLimit } from '@/platform/auth/limits';
+import { networkOf } from '@/platform/auth/network';
 import { getEnv } from '@/platform/config/env';
 import { getDatabase } from '@/platform/database/client';
 
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
   const length = Number(request.headers.get('content-length'));
   if (!length || length > 2048) return answer({ problem: eventProblems.invalid_input }, 400);
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  const network = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const network = networkOf(request);
   const db = getDatabase();
   try {
     if (body?.action === 'ask') await askGuestPlace(db, body, network);

@@ -39,7 +39,7 @@ Every month: restore one backup to an empty place and compare it. A backup that 
 3. **Limit the harm.** Remove a person's access in **Staff access**: every browser of theirs is signed out. Close one feature by its setting and restart: `PAYMENTS_MODE=disabled`,
    `APPLICATIONS_MODE=closed`, `IMPORTS_MODE=closed`. If you are not sure what is exposed, stop the portal.
 4. **Keep the evidence.** Do not delete logs, records or the audit history. Take a backup before any repair.
-5. **Personal data involved?** Tell the privacy lead. Only they decide whom to inform, and when.
+5. **Personal data involved?** Tell the privacy lead. Only they decide whom to inform, and when. **At once, also at a weekend:** the law gives 72 hours to tell the Commission, from the moment we know. Write the breach in the record of breaches. See [privacy](../privacy.md).
 6. **Repair,** check with a second person, and only then open again.
 7. **Afterwards,** write what happened, why, and what will prevent it. Add a test if a fault was in the portal.
 

@@ -4,6 +4,7 @@ import { getEnv } from '@/platform/config/env';
 import { getDatabase } from '@/platform/database/client';
 import { downloadHeader } from '@/platform/files/names';
 import { decide } from '@/platform/permissions/policy';
+import { readForm } from '../form';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
     await auditRefusal(actor, 'permission', 'import:export');
     return goTo('/no-access');
   }
-  const form = await request.formData().catch(() => null);
+  const form = await readForm(request);
   if (!form) return plain('Go back and try again.', 400);
   try {
     const { name, body } = await exportImport(getDatabase(), actor, Object.fromEntries(form));

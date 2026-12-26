@@ -48,11 +48,11 @@ How a person signs in. Only email and password is enabled.
 
 Short-lived codes for email confirmation and password reset.
 
-| Column                      | Meaning                     |
-| --------------------------- | --------------------------- |
-| `id`, `identifier`, `value` | **S** Key, purpose and code |
-| `expires_at`                | When the code stops working |
-| `created_at`, `updated_at`  | Record times                |
+| Column                      | Meaning                                                                             |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| `id`, `identifier`, `value` | **S** Key, purpose and code. A link to choose a password is stored as a fingerprint |
+| `expires_at`                | When the code stops working                                                         |
+| `created_at`, `updated_at`  | Record times                                                                        |
 
 ### `two_factor`
 

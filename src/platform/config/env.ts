@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { z } from 'zod';
 
 const placeholder = /change-me|replace-me|example/i;
@@ -8,12 +9,35 @@ const publicLink = z
   .optional()
   .transform((value) => value || undefined);
 
+/** An address or a range such as 10.0.0.0/8. A range of everything would trust everybody. */
+function isRange(entry: string): boolean {
+  const [address = '', size, ...rest] = entry.split('/');
+  const version = isIP(address);
+  if (!version || rest.length) return false;
+  if (size === undefined) return true;
+  return /^\d{1,3}$/.test(size) && Number(size) >= 1 && Number(size) <= (version === 4 ? 32 : 128);
+}
+
+/** On this computer, or encrypted and with the name of the server checked. */
+export function isPrivateConnection(address: string): boolean {
+  const { hostname, searchParams } = new URL(address);
+  if (['localhost', '127.0.0.1', '[::1]'].includes(hostname)) return true;
+  const modes = searchParams.getAll('sslmode');
+  return modes.length === 1 && modes[0] === 'verify-full' && !searchParams.has('ssl');
+}
+
 const schema = z
   .object({
     APP_ENV: z.enum(['development', 'test', 'staging', 'production']),
     APP_URL: z.url({ protocol: /^https?$/ }),
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     AUTH_SECRET: z.string().min(32),
+    /** The host's own servers that pass requests on. Behind them the real address of a visitor is found. */
+    TRUSTED_PROXIES: z
+      .string()
+      .default('')
+      .transform((value) => value.split(',').flatMap((one) => one.trim() || []))
+      .refine((all) => all.every(isRange), 'must list addresses or ranges, such as 10.0.0.0/8'),
     LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error', 'silent']).default('info'),
     EMAIL_MODE: z.enum(['disabled', 'capture']).default('disabled'),
     STORAGE_MODE: z.enum(['disabled', 'local']).default('disabled'),
@@ -74,6 +98,13 @@ const schema = z
 
     if (deployed) {
       if (!env.APP_URL.startsWith('https://')) reject('APP_URL', 'must use https when deployed');
+      if (!isPrivateConnection(env.DATABASE_URL))
+        reject('DATABASE_URL', 'must use sslmode=verify-full when deployed');
+      if (!env.TRUSTED_PROXIES.length)
+        reject(
+          'TRUSTED_PROXIES',
+          'is required when deployed, or limits for each visitor do not work',
+        );
       if (env.EMAIL_MODE === 'capture') reject('EMAIL_MODE', 'capture is for local use only');
       if (env.STORAGE_MODE === 'local') reject('STORAGE_MODE', 'local is for local use only');
       if (env.SCAN_MODE === 'local') reject('SCAN_MODE', 'local is for local use only');

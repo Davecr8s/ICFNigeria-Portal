@@ -1,5 +1,6 @@
 import { readGuestCertificate } from '@/modules/education';
 import { withinLimit } from '@/platform/auth/limits';
+import { networkOf } from '@/platform/auth/network';
 import { getEnv } from '@/platform/config/env';
 import { getDatabase } from '@/platform/database/client';
 import { downloadHeader } from '@/platform/files/names';
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
     return new Response(null, { status: 403 });
   const length = Number(request.headers.get('content-length'));
   if (!length || length > 2048) return unavailable();
-  const network = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const network = networkOf(request);
   const db = getDatabase();
   if (!(await withinLimit(db, 'guestLink', network))) return unavailable();
   const body = (await request.json().catch(() => null)) as { token?: unknown } | null;

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -764,7 +764,7 @@ describe('who can open what', () => {
           headers: {
             origin: process.env.APP_URL!,
             'content-length': String(form.length),
-            'x-forwarded-for': randomUUID(),
+            'x-forwarded-for': `10.${randomBytes(3).join('.')}`,
           },
         }),
       );

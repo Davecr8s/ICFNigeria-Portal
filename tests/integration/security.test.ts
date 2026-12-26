@@ -12,6 +12,7 @@ import { sessionTime } from '@/platform/auth/session-time';
 import { withinLimit } from '@/platform/auth/limits';
 import { assertNoTestIdentities } from '@/platform/auth/test-identity';
 import { exportRows } from '@/platform/audit/export';
+import { storedLink } from '@/platform/auth/links';
 import { getDatabase } from '@/platform/database/client';
 import * as schema from '@/platform/database/schema';
 import { stopSender } from '@/platform/jobs/client';
@@ -182,7 +183,7 @@ describe('passwords and sessions', () => {
     await db
       .update(schema.verification)
       .set({ expiresAt: new Date(Date.now() - 1000) })
-      .where(eq(schema.verification.identifier, `reset-password:${token}`));
+      .where(eq(schema.verification.identifier, storedLink(`reset-password:${token}`)));
     expect((await browser().post('/reset-password', { token, newPassword: password })).status).toBe(
       400,
     );

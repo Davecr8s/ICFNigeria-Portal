@@ -3,6 +3,7 @@ import { PgBoss, fromDrizzle } from 'pg-boss';
 import { getEnv } from '../config/env';
 import type { Executor } from '../database/client';
 import { logger } from '../logging/logger';
+import { briefError } from '../logging/safe-console';
 import { acceptsJobs, queues, type JobData, type QueueName } from './queues';
 
 /** Queue tables are created by `db:migrate`; the running app has no rights to change them. */
@@ -15,7 +16,7 @@ export function createBoss(role: 'sender' | 'worker'): PgBoss {
     supervise: role === 'worker',
     schedule: role === 'worker',
   });
-  boss.on('error', (error) => logger.error({ err: error.message }, 'job queue error'));
+  boss.on('error', (error) => logger.error(briefError(error), 'job queue error'));
   return boss;
 }
 

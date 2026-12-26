@@ -2,6 +2,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { getEnv } from '../config/env';
 import { logger } from '../logging/logger';
+import { briefError } from '../logging/safe-console';
 import * as schema from './schema';
 
 function connect() {
@@ -11,9 +12,7 @@ function connect() {
     connectionTimeoutMillis: 5_000,
   });
   // Without a listener, a dropped idle connection would crash the process.
-  pool.on('error', (error) =>
-    logger.error({ err: error.message }, 'idle database connection lost'),
-  );
+  pool.on('error', (error) => logger.error(briefError(error), 'idle database connection lost'));
   return drizzle(pool, { schema });
 }
 

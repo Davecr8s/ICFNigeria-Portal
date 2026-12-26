@@ -25,7 +25,8 @@ Local files and emails are kept in `.data`, which Git ignores. Tests use `.data/
 ## Database roles
 
 - `DATABASE_MIGRATION_URL`: owns the tables. Used only while migrating. Never give it to the running app.
-- `DATABASE_URL`: used by the app and worker. It cannot change tables, edit history or delete business records.
+- `DATABASE_URL`: used by the app and worker. It cannot change tables, edit history or delete business records. They refuse to start with a login that can.
+- On a server both must end in `?sslmode=verify-full`, unless the database is on the same computer. The host's certificate must be one that can be checked.
 
 ## Release steps (rehearsed locally, not on a server)
 
@@ -44,6 +45,6 @@ Whether a release may happen at all is in the [go/no-go checklist](release-1a-re
 
 To go back, redeploy the previous build. Migrations only move forward, so each must keep the previous version working.
 
-The reverse proxy must handle TLS and **replace** any incoming `X-Forwarded-For` header with the real client address.
+The reverse proxy must handle TLS and add the real client address at the end of `X-Forwarded-For`, or replace the header. `TRUSTED_PROXIES` names the host's own servers, and nobody else may be able to reach the portal directly.
 Limits on sign-in, on starting an application and on refused payment notices depend on it. Its access log must leave out query strings, because staff searches put
 names in the address. The host must also supply the correct system time and restart failed processes.

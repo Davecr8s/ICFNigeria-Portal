@@ -2,6 +2,34 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 26 December 2026: P34 security and privacy review
+
+**Done, review:** the code and settings of everything up to P33 against the [threat model](security.md). The [register](security-review-p34.md) has nine defects, each with its severity, how to repeat it, its correction and its test. All nine are fixed. The developer did this review, so it is not independent (D16).
+
+**Fixed, the two major ones:**
+
+- Limits for each network address could be passed by claiming another address, unless the host happened to replace a header. The address is now found past the host's own servers.
+- A server could use a database connection without encryption. It now refuses to start.
+
+**Fixed, the others:** a database login with too many rights is refused at the start; unused links to choose a password are stored as fingerprints; requests of any size at sign-in and in six downloads; wide formula signs; pages fetched ahead without script protection; text of errors in the server's console; build steps that were not fixed to one version. See [decision 37](decisions/0037-server-safety-rules.md).
+
+**Done, privacy:** a [draft for the privacy lead](privacy.md), also as a Word pack for ICF Nigeria: the personal data, the steps for requests and deletion, checklists for suppliers and for who decides, and 15 questions. It quotes the Act of 2023 and the directive of 2025 from their official texts. It is not legal advice. No period for deletion was switched on.
+
+**Added:** the setting `TRUSTED_PROXIES`. Staging and production do not start without it. No migration, package or service. Twelve indirect packages moved to newer versions of the same major version.
+
+**Verified on this computer (developer checks only, invented data):** format, lint, type check, 728 unit tests (8 new), 921 database tests (10 new), 164 browser tests (2 new) and build. The Release 1A acceptance suite again: 23 cases passed, 4 blocked, none failed. An axe scan of the same pages as in P33: 824 scans, no violation. `npm audit`: 0 known vulnerabilities. Each correction was broken on purpose, 13 in all, and a test failed each time.
+All files ever committed were searched for secrets, and everything two servers wrote during the browser tests for personal data: none.
+
+**Tests repaired, none weakened:** the tests of payment notices and one of certificates used random words as network addresses. The portal now counts such senders as one unknown sender, so the tests use real shapes of addresses.
+
+**Not verified:** encrypted connections with a real certificate, encryption of the stored database, files and backups, a real scanner, any server, and an attack from outside.
+
+**Open risks, accepted for now:** six in the register. The first: whoever knows an officer's address can keep that account blocked, because three wrong passwords block it for 15 minutes.
+
+**Decisions needed:** **D01 before 1 January 2027.** D21: the privacy lead and the 15 questions. An impact assessment may have to be filed before the first real record. D16: the independent reviewer. D17, D18, D19: host, email, storage and scanning.
+
+**Suggested next step:** P35.
+
 ## 26 December 2026: P33 Board overview, notices to members and member resources
 
 **Done, Board overview:** totals in four parts: Membership, Finance, Education and Governance. New are handovers and decisions that are open or late. Each figure says what it counts and for which days. Read-only, without links to records and without downloads. A percentage about fewer than five people is not shown, also not on the Measures page for Board viewers. See [decision 36](decisions/0036-board-totals-notices-and-resources.md).

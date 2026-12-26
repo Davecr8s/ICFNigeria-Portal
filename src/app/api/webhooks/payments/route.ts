@@ -7,6 +7,7 @@ import {
   refusedNotices,
   signatureHeader,
 } from '@/modules/finance';
+import { networkOf } from '@/platform/auth/network';
 import { getEnv } from '@/platform/config/env';
 import { getDatabase } from '@/platform/database/client';
 import { logger } from '@/platform/logging/logger';
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
   const secret = noticeSecret();
   // The provider tries again later. Meanwhile the worker still asks about open payments.
   if (!secret) return answer(503);
-  const address = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const address = networkOf(request);
   if (noticeLimit.blocked(address))
     return answer(429, { 'Retry-After': String(refusedNotices.seconds) });
   const refuse = (status: number) => {

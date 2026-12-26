@@ -160,13 +160,18 @@ export const items: Item[] = [
     area: 'Security',
     must: 'A qualified person who did not build the portal has reviewed it, and no serious finding is open',
     state: 'Partly met',
-    shown: 'The developer’s own review found four faults. All are corrected and covered by tests',
+    shown:
+      'The developer reviewed the portal twice, at P25 and P34, and found thirteen faults. All are corrected and covered by tests',
     missing:
       'An independent review, encrypted connections and storage on the real server, and a real virus scanner',
     who: 'IT reviewer',
     decisions: ['D16', 'D17', 'D19'],
     requirements: ['SEC-01', 'SEC-02', 'SEC-03', 'SEC-04', 'SEC-05', 'SEC-06', 'SEC-07'],
-    evidence: ['docs/security-review-1a.md', 'tests/e2e/safety.spec.ts'],
+    evidence: [
+      'docs/security-review-1a.md',
+      'docs/security-review-p34.md',
+      'tests/e2e/safety.spec.ts',
+    ],
   },
   {
     id: 'GO-1A-12',
@@ -215,12 +220,12 @@ export const items: Item[] = [
     must: 'A privacy lead approved the notice, the purposes, how long records are kept, and each supplier',
     state: 'Not met',
     shown:
-      'A list of the personal data and the open questions is ready. The notice in the portal is a placeholder',
+      'A draft with the personal data, the steps for requests and deletion, a checklist for suppliers and 15 questions is ready. The notice in the portal is a placeholder',
     missing: 'The privacy lead, and their written decisions',
     who: 'Board, then the privacy lead',
     decisions: ['D21'],
     requirements: ['SEC-08', 'SEC-09'],
-    evidence: ['docs/security-review-1a.md'],
+    evidence: ['docs/privacy.md'],
   },
   {
     id: 'GO-1A-16',

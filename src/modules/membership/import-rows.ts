@@ -280,7 +280,8 @@ export function problemsOf(source: ImportSource, data: Record<string, string>): 
   const { chapterId = '', globalId = '', fullName = '', email = '' } = data;
   const text = Object.entries(data).flatMap(([field, value]) => (field === 'amount' ? [] : value));
   const problems: string[] = [];
-  if (text.some((value) => /^[=+@|]|^-(?!$)/.test(value))) problems.push('formula');
+  if (text.some((value) => /^[=+@|\uff1d\uff0b\uff0d\uff20]|^-(?!$)/.test(value)))
+    problems.push('formula');
   if (importFields[source].fullName?.required && !/\p{L}/u.test(fullName)) problems.push('no_name');
   // A long number that a spreadsheet has shortened, such as 1.23E+11. The real one is lost.
   if ([chapterId, globalId].some((id) => /^\d+([.,]\d+)?E\+?\d+$/i.test(id)))
