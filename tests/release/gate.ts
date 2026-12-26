@@ -42,7 +42,7 @@ export const items: Item[] = [
     must: 'No defect that blocks the release is open',
     state: 'Partly met',
     shown:
-      'No blocking defect is open in the developer’s rehearsal. Two major ones and two minor ones are: a member can stay locked out, the backup command stops on a server without a storage service, a few buttons in phone lists, and one button that breaks a word',
+      'No blocking defect is open in the developer’s rehearsal. One major one and two minor ones are: a member can stay locked out, a few buttons in phone lists, and one button that breaks a word',
     missing:
       'Some cases wait for ICF Nigeria or for a person, and nobody outside the development has looked for defects. Without a Chapter ID format (D06) no new person can become active',
     who: 'IT reviewer and all owners',
@@ -143,7 +143,7 @@ export const items: Item[] = [
     shown:
       'On the development computer an encrypted backup was made by command and restored into an empty place, and every record, rule and file was identical. A wrong key and a damaged backup were refused',
     missing:
-      'The backup command stops while a server has no storage service (DEF-39-02). Also a server with its nightly schedule, another place for the backups, two people who hold the key, and the agreed limits for loss and downtime',
+      'A backup of files from a storage service (D19), a server with its nightly schedule, another place for the backups, two people who hold the key, and the agreed limits for loss and downtime',
     who: 'Board, on the advice of the IT reviewer',
     decisions: ['D17', 'D20'],
     requirements: ['OPS-03'],

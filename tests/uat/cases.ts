@@ -1450,10 +1450,25 @@ export const cases: Case[] = [
       'Make a backup with the command of a server while the portal runs',
       'Restore it into an empty database and folder, and compare every record, rule and file',
       'Try it with another key, a changed part, a missing file, and over existing records',
+      'Make one while no storage service is connected, and restore it',
     ],
     expected: 'The restored copy is identical. The other four are refused and write nothing',
-    observed: 'It was identical, and all four were refused. This was one computer, not a server',
+    observed:
+      'It was identical, also without a storage service, and all four were refused. This was one computer, not a server',
     tests: [
+      ['scripts/rehearse-operations.ts', 'without a storage service the records are backed up'],
+      [
+        'scripts/rehearse-operations.ts',
+        'and that backup restores into the same records and rules',
+      ],
+      [
+        'scripts/rehearse-operations.ts',
+        'files that no storage service holds are said, and the records are kept',
+      ],
+      [
+        data('operations'),
+        'keeps every record without a storage service, and counts the files as missing',
+      ],
       ['scripts/rehearse-operations.ts', 'the backup is made and opened again to check it'],
       ['scripts/rehearse-operations.ts', 'the folder shows no name, address or file name'],
       [
@@ -2036,7 +2051,7 @@ export const defects: Defect[] = [
     owner: 'Product lead',
     found: 'While the member guide was written, in P39',
     problem:
-      'A member who switched on two-step verification and lost both the phone and the backup codes stays locked out. The reset with two approvals is offered for staff and Board accounts only',
+      'A member who switched on two-step verification and lost both the phone and the backup codes stays locked out. The reset with two approvals is offered for staff and Board accounts only. Since 26 December 2026 the sign-in page sends members to Membership. The product lead decided that nothing else changes, so Membership can answer but cannot reset',
     fix: null,
   },
   {
@@ -2047,7 +2062,7 @@ export const defects: Defect[] = [
     found: 'When the staging guide was practised in a clean copy, in P39',
     problem:
       'While no storage service is connected, which is so on every server today, the backup command stops with "unexpected" and saves nothing, not even the records. The rehearsals used the settings of the development computer',
-    fix: null,
+    fix: 'Without a storage service the records are backed up. Files that they name are counted as missing, which ends the command with an error and tells the monitor',
   },
   {
     id: 'DEF-39-03',

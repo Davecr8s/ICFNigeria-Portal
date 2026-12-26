@@ -369,6 +369,14 @@ describe('an encrypted backup', () => {
     await rm(next.folder, { recursive: true });
   }, 60_000);
 
+  it('keeps every record without a storage service, and counts the files as missing', async () => {
+    const next = await make({ storage: null });
+    expect(next.about.files).toBe(0);
+    expect(next.about.missing).toBe(made.about.missing + made.about.files + 2);
+    expect(await checkBackup(next.folder, key)).toEqual(next.about);
+    await rm(next.folder, { recursive: true });
+  }, 60_000);
+
   it('fails, and leaves nothing behind, when storage does not answer', async () => {
     const before = await readdir(directory());
     const down = { ...storage, get: () => Promise.reject(new Error('storage is down')) };

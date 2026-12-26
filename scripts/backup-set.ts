@@ -148,7 +148,8 @@ export async function createBackup(options: {
   key: Buffer;
   /** The login that owns the tables: only it can read everything. */
   ownerUrl: string;
-  storage: PrivateStorage;
+  /** Null while no storage service is connected. The records are kept, and every file they name counts as missing. */
+  storage: PrivateStorage | null;
   now?: Date;
 }): Promise<{ folder: string; about: About }> {
   const { directory, environment, key, ownerUrl, storage, now = new Date() } = options;
@@ -193,7 +194,7 @@ export async function createBackup(options: {
     for (const [index, row] of rows.entries()) {
       const storageKey = row.key ?? quarantineKey(row.id);
       // A name that storage cannot have means that the file is missing. When storage itself fails, so does the backup.
-      const body = isStorageKey(storageKey) ? await storage.get(storageKey) : null;
+      const body = storage && isStorageKey(storageKey) ? await storage.get(storageKey) : null;
       if (!body || sha256(body) !== row.sha256) {
         // It may have been checked, replaced or removed since that moment. Only then is this no fault.
         const { rows: still } = await client.query(

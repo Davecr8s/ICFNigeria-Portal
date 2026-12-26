@@ -8,7 +8,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { getEnv, isPrivateConnection, parseOperations } from '../src/platform/config/env';
-import { createStorage } from '../src/platform/storage/storage';
+import { createStorage, storageReady } from '../src/platform/storage/storage';
 import {
   BackupError,
   checkBackup,
@@ -52,22 +52,28 @@ async function create() {
     const ownerUrl = required('DATABASE_MIGRATION_URL');
     if (!isPrivateConnection(ownerUrl))
       throw new BackupError('DATABASE_MIGRATION_URL must use sslmode=verify-full');
+    // Without a storage service the records still need their backup. Files that they name then count as missing.
+    const env = getEnv();
+    const storage = storageReady(env) ? createStorage(env) : null;
     const made = await createBackup({
       directory,
       environment: settings.APP_ENV,
       key,
       ownerUrl,
-      storage: createStorage(getEnv()),
+      storage,
     });
     await checkBackup(made.folder, key);
     const { id, files, missing, bytes, takenAt } = made.about;
     if (missing) {
       note(directory, { problem: 'files_missing' });
-      throw new BackupError(`${id} was kept, but ${missing} files were missing or changed`);
+      throw new BackupError(
+        `${id} was kept, but ${missing} files were missing or changed${storage ? '' : ': no storage service is connected'}`,
+      );
     }
     const seconds = Math.round((Date.now() - started) / 100) / 10;
     note(directory, { goodAt: takenAt, id, bytes, seconds, problem: null });
     console.log(`${id}: ${files} files, ${bytes} bytes, made and checked in ${seconds} s`);
+    if (!storage) console.log('No storage service is connected, and the records name no file');
     // Only after a good one.
     const gone = await removeOldBackups(directory, settings.APP_ENV, settings.BACKUP_KEEP_DAYS);
     console.log(

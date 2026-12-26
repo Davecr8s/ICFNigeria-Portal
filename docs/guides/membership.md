@@ -126,4 +126,6 @@ You cannot decide about a list you are on. The President stands in.
 | It asks for your password and a code                                     | Normal before a download or an approval that cannot be undone. It holds for ten minutes |
 | A feature is not open yet                                                | ICF Nigeria has not decided its rules. The page names the question                      |
 
+A member who lost both the phone and the backup codes: the sign-in page sends them to you. The portal has no reset for members yet. Do what [support](../runbooks/support.md) says.
+
 Anything else: see [support](../runbooks/support.md).

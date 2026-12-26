@@ -2,6 +2,29 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 26 December 2026: the backup without a storage service, and whom a locked-out member contacts
+
+Nothing was deployed, sent or pushed, and no real data was used. No database change.
+
+**Done:**
+
+- **DEF-39-02 is corrected.** Without a storage service the backup keeps every record. If the records name files that nobody can reach, the backup is kept, the command ends with an error and the number of missing files, and the monitor raises an alert.
+- **DEF-39-01 stays open, by decision.** The sign-in page now tells members who lost the phone and the backup codes to contact Membership, and staff and Board to ask the President or Secretary. The product lead did not approve a reset for members, so Membership can answer but cannot reset. Guides, support runbook and [known limits](handover/known-limits.md) say so.
+
+**Verified on this computer (developer checks only, invented data):** one complete run of `npm run uat`: 2,181 passed, none failed, 5 skipped with reasons. 77 cases passed (among them UAT-1A-70), 18 are blocked and 5 need a person. Both releases stay **No-go**. The P39 build worked on the present database. With the settings of staging a backup was made, checked and restored, and was identical: see the [record](evidence/p39/setup-and-restore.md).
+
+Afterwards 3 of the 924 unit tests failed while the other checks ran beside them: two ran out of time, and one counted what a late one left. Alone, all 924 passed. No limit was changed.
+
+**Rules broken on purpose:** 2, the old behaviour and missing files that are not counted. Tests noticed both.
+
+**Not verified:** a real server, and a backup of files from a storage service (D19).
+
+**Open defects:** DEF-39-01 (major), DEF-39-03 and DEF-35-15 (minor).
+
+**Decisions needed:** **D01 before 1 January 2027**, then as under P39.
+
+**Suggested next step:** P40.
+
 ## 26 December 2026: P39 guides, training and technical handover
 
 **Nobody has been trained, nobody has signed, and no second engineer has followed the papers.** Nothing was deployed, sent or pushed, and no real data was used. How the portal works did not change.

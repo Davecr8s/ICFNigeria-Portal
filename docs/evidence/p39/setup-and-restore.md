@@ -45,9 +45,21 @@ With the settings of development, because of the defect above, and with the same
 
 Each copy got its rights with `node dist/migrate.mjs`, as the paper says. A restore with real files was rehearsed in P37: see [operations](../p36/operations.md). The times say nothing about a server.
 
+## 4. The backup again, after DEF-39-02 was corrected
+
+26 December 2026, later the same day, with the settings of staging, the built commands and databases made for it on the usual local server, not a separate one.
+
+| Step                                | Result                                                                              |
+| ----------------------------------- | ----------------------------------------------------------------------------------- |
+| Backup with `STORAGE_MODE=disabled` | Passed: made and checked in 0.8 s                                                   |
+| Check                               | Passed: every part opens                                                            |
+| Restore into an empty database      | Passed: 49 records, records and files both `yes`. Our own comparison agreed         |
+| `migrate` on the copy               | Passed. It adds one row of its own, so compare before this step                     |
+| The monitor                         | It says nothing about the backup. The portal and worker did not run, and it said so |
+
 ## What was corrected in the papers
 
 - Nobody can sign in on staging without an email service. Before, the settings page promised more.
-- The backup cannot work on a server yet.
+- The backup could not work on a server. It can since the correction in section 4.
 - Which addresses the first officers may have, where the PostgreSQL programs must be, and that the monitor needs two minutes.
 - The label "Invented data" is on the pages behind the sign-in, not on the public ones.

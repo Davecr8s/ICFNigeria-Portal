@@ -6,7 +6,8 @@ Newest first. How each step was tested, and what it left open, is in the [implem
 
 | Step                                                                                         | Day        | Commit       | Database changes |
 | -------------------------------------------------------------------------------------------- | ---------- | ------------ | ---------------- |
-| P39: guides for each role, runbooks, training, technical handover and measurement plan       | 2026-12-26 | The next one | None             |
+| Backup without a storage service, and who a locked-out member contacts                       | 2026-12-26 | The next one | None             |
+| P39: guides for each role, runbooks, training, technical handover and measurement plan       | 2026-12-26 | `15f1bb2`    | None             |
 | P38: the move to the portal, prepared and rehearsed                                          | 2026-12-26 | `5c6a6d8`    | None             |
 | P37: separate environments, encrypted backups, alerts, release checks                        | 2026-12-26 | `1273cea`    | 0027             |
 | P36: an acceptance case for every requirement                                                | 2026-12-26 | `0ec84c8`    | None             |

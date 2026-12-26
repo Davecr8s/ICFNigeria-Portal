@@ -96,7 +96,8 @@ export function SignInForm() {
         </Button>
       </div>
       <p className="text-muted text-sm">
-        Lost both your phone and your backup codes? Ask the President or Secretary for a reset.
+        Lost both your phone and your backup codes? Members: contact Membership. Staff and Board:
+        ask the President or Secretary for a reset.
       </p>
     </>
   );

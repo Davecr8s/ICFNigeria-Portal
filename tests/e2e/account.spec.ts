@@ -49,7 +49,13 @@ test('staff set up two-step verification, then sign in with a code or a backup c
 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await fillSignIn(page, email);
+  // Said at both steps, because a person without a phone may never open the second.
+  const lost = page.getByText(
+    'Lost both your phone and your backup codes? Members: contact Membership. Staff and Board: ask the President or Secretary for a reset.',
+  );
+  await expect(lost).toBeVisible();
   await page.getByRole('button', { name: 'Use a backup code instead' }).click();
+  await expect(lost).toBeVisible();
   await page.getByLabel('Backup code').fill(codes[0]!);
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page).toHaveURL(/\/staff$/);

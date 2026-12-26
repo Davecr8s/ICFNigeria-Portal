@@ -31,7 +31,7 @@ The host's schedule runs this in the portal's folder, with `DATABASE_MIGRATION_U
 node dist/backup.mjs
 ```
 
-**On a server this fails today:** while no storage service is connected the command ends with "The create failed: unexpected" and saves nothing (defect DEF-39-02, D19).
+**Without a storage service** (D19) the command keeps every record. If the records name no file, that is a good backup. If they do name files, the backup is kept, but the command ends with an error, says how many files are missing, and the monitor tells people.
 
 PostgreSQL's own programs, version 17, must be installed. Set `PG_BIN` if they are not on the path. The command makes the backup, opens every part again, and writes the time of the last good one for the monitor. It ends with an error if anything is wrong.
 
@@ -52,11 +52,11 @@ If losing a day of payments is too much, the database needs continuous backups. 
 
 ## An alert came
 
-| Alert                          | What to do                                                                                                      |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| The last backup failed         | Read its message. Correct the cause: the disk, the database or a setting. Run it again                          |
-| Files were missing             | The backup was kept, but storage lacks files that the records name. Do not remove older backups. Find the files |
-| No good backup of the last day | Run it now. Two missed nights are an incident: see [running the portal](operations.md)                          |
+| Alert                          | What to do                                                                                                                                                                                |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The last backup failed         | Read its message. Correct the cause: the disk, the database or a setting. Run it again                                                                                                    |
+| Files were missing             | The backup was kept, but storage lacks files that the records name. Do not remove older backups. Find the files. If it says "no storage service is connected", check `STORAGE_MODE` first |
+| No good backup of the last day | Run it now. Two missed nights are an incident: see [running the portal](operations.md)                                                                                                    |
 
 ## Restore
 

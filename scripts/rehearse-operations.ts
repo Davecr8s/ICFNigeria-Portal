@@ -494,6 +494,43 @@ try {
     2,
   );
 
+  // A server before a storage service is chosen (D19): first with records only, then with files that nobody can reach.
+  const unstored = await create('early');
+  await migrateDatabase(ownerAt(unstored), appAt(unstored));
+  const earlyBackups = path.join(folder, 'early');
+  const noStorage = { STORAGE_MODE: 'disabled', BACKUP_DIR: earlyBackups };
+  const recordsOnly = command('backup', [], {
+    ...noStorage,
+    DATABASE_MIGRATION_URL: ownerAt(unstored),
+  });
+  const earlyId = /^(icf-test-\S+): /m.exec(recordsOnly.text)?.[1] ?? 'none';
+  expectSame(
+    'without a storage service the records are backed up',
+    [recordsOnly.code, /records name no file/.test(recordsOnly.text)],
+    [0, true],
+  );
+  const earlyPlace = await create('early2');
+  const earlyRestore = command(
+    'backup',
+    ['restore', path.join(earlyBackups, earlyId), path.join(folder, 'unstored-files')],
+    { ...noStorage, RESTORE_DATABASE_URL: ownerAt(earlyPlace) },
+  );
+  expectSame(
+    'and that backup restores into the same records and rules',
+    [earlyRestore.code, /rules identical: yes/.test(earlyRestore.text)],
+    [0, true],
+  );
+  const unreachable = command('backup', [], noStorage);
+  expectSame(
+    'files that no storage service holds are said, and the records are kept',
+    [
+      unreachable.code,
+      /was kept, but \d+ files were missing or changed: no storage service/.test(unreachable.text),
+      JSON.parse(readFileSync(path.join(earlyBackups, 'test-status.json'), 'utf8')).problem,
+    ],
+    [1, true, 'files_missing'],
+  );
+
   const partly = command('backup');
   expectSame(
     'a backup without one of its files is kept and says so',

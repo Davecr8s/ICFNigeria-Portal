@@ -25,16 +25,16 @@ Invented people only, on one computer. The commands are the built ones that a se
 | Measured on this computer                        | Value    |
 | ------------------------------------------------ | -------- |
 | Records, private files                           | 384, 120 |
-| Backup, with the check of every part             | 4.6 s    |
-| Restore into an empty place, with the comparison | 4.7 s    |
-| Until the restored portal answered               | 7.0 s    |
+| Backup, with the check of every part             | 4.5 s    |
+| Restore into an empty place, with the comparison | 4.9 s    |
+| Until the restored portal answered               | 7.1 s    |
 
 ## 3. Alerts
 
 Each fault was caused, then the monitor looked. An alert is an email to an invented address, saved on this computer.
 
 - Passed: all is well: nothing is sent
-- Passed: a payment of another amount: Finance is told (notice answered 200, compared after 1.3 s)
+- Passed: a payment of another amount: Finance is told (notice answered 200, compared after 0.8 s)
 - Passed: the next look does not tell it again
 - Passed: nothing was recorded as paid
 - Passed: the portal is stopped
@@ -42,6 +42,9 @@ Each fault was caused, then the monitor looked. An alert is an email to an inven
 - Passed: the worker is stopped, and 20 minutes pass: the worker, the work and the email are late
 - Passed: the worker is back: all three are over without help
 - Passed: invented rows of failed work, a refused email, a notice nobody worked on, an unchecked file and a payment without an answer
+- Passed: without a storage service the records are backed up
+- Passed: and that backup restores into the same records and rules
+- Passed: files that no storage service holds are said, and the records are kept
 - Passed: a backup without one of its files is kept and says so
 - Passed: and is told
 - Passed: without the database the backup fails
@@ -81,7 +84,7 @@ Not caused here: `zoom.failed`, `disk.full`, `certificate.old`. Their rules are 
 - Passed: the old session is over
 - Passed: an officer signs in with the same password and the same app for codes
 
-The portal was away for 5.0 s.
+The portal was away for 4.0 s.
 
 Every check passed.
 

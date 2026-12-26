@@ -4,7 +4,7 @@ For an engineer with a new server. **Nobody has done this on a real server yet**
 
 **Before you start:** the product lead approved this one release, the host is decided, and you hold no production secret. Staging holds invented data only.
 
-**What you can show today:** the public pages and `/api/health`. **A backup cannot be made there yet** (step 6). **Nobody can sign in,** because no email service is connected and the first officers choose their password with an emailed link (D18). Most features are refused as well: see [settings](settings.md).
+**What you can show today:** the public pages and `/api/health`. A backup of the records can be made (step 6). **Nobody can sign in,** because no email service is connected and the first officers choose their password with an emailed link (D18). Most features are refused as well: see [settings](settings.md).
 
 ## What the server needs
 
@@ -73,7 +73,7 @@ There is no command that fills staging with sample records: the sample accounts 
 
 ## 6. Back up, and restore into an empty place
 
-**This stops on every server today.** While `STORAGE_MODE` is `disabled`, the first command ends with "The create failed: unexpected" and saves nothing, not even the records (defect DEF-39-02). Until it is corrected, practise this step on your own computer with the development settings. The steps after it were practised that way.
+While `STORAGE_MODE` is `disabled`, the backup holds the records only and says "No storage service is connected, and the records name no file". That is right for a new staging. Backups of files must be practised again when a storage service is chosen (D19).
 
 The programs of PostgreSQL 17 must be on the path, or `PG_BIN` must name their folder.
 

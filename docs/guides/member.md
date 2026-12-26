@@ -101,5 +101,6 @@ Open **Your privacy** to ask for a copy, a correction, a deletion or a limit on 
 | **This link does not work**             | A link works once and for a short time. Ask for a new one                             |
 | No email arrived                        | Look in the spam folder. Check the address. Then ask again                            |
 | Lost your phone                         | Sign in with a **Backup code**                                                        |
+| Lost your phone and your backup codes   | Contact Membership. They cannot reset it in the portal yet, so keep the codes safe    |
 
 Address and hours of help: **not confirmed** (D20).

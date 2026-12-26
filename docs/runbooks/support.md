@@ -47,7 +47,7 @@ What to do in an incident: [operations](operations.md#an-incident).
 | "I cannot see the directory or events" | Those are for active members in date, and only once ICF Nigeria has opened them                                          |
 | "Page not found" after a click         | The address is wrong, or the page is not for that role. Both look the same on purpose                                    |
 
-**A member who lost the phone and the backup codes cannot be helped in the portal yet.** The reset with two approvals covers staff and Board accounts only. It is on the [list of limits](../handover/known-limits.md).
+**A member who lost the phone and the backup codes is told at sign-in to contact Membership.** Say honestly that the portal has no reset for members yet, and tell the product lead. Never ask for their password. The reset with two approvals covers staff and Board accounts only. It is on the [list of limits](../handover/known-limits.md).
 
 ## What belongs to support, and what does not
 
