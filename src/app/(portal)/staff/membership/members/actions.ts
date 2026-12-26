@@ -1,6 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import type { FormState } from '@/app/action-form';
+import { refused } from '@/app/refused';
 import { accessTo } from '@/app/routes';
 import {
   cancelInvite,
@@ -31,7 +32,7 @@ async function run(
   } catch (error) {
     if (!(error instanceof IdentityError)) throw error;
     revalidatePath(path);
-    return { error: problems[error.code] };
+    return refused(problems[error.code], error.code);
   }
   revalidatePath(path);
   return { done };

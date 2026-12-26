@@ -12,6 +12,7 @@ import {
 } from '@/modules/finance';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
+import { mostShown } from '@/platform/limits';
 import { Card } from '@/ui/card';
 import { Field } from '@/ui/field';
 import { Alert } from '@/ui/status';
@@ -117,6 +118,7 @@ export default async function StatementsPage() {
         caption="Added statements"
         rows={statements}
         rowKey={(row) => row.id}
+        limit={mostShown}
         empty="None yet"
         columns={[
           { header: 'Account', cell: (row) => row.account },

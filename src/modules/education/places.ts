@@ -415,7 +415,7 @@ export async function readPicture(
   db: Database,
   actor: Actor | null,
   id: string,
-  { change = false }: { change?: boolean } = {},
+  { change = false, small = false }: { change?: boolean; small?: boolean } = {},
   storage: PrivateStorage = createStorage(getEnv()),
 ): Promise<Uint8Array | null> {
   if (!z.uuid().safeParse(id).success) return null;
@@ -445,5 +445,5 @@ export async function readPicture(
   const [stored] = await db.select().from(storedFile).where(eq(storedFile.id, file));
   if (stored?.scanStatus !== 'clean' || stored.removedAt) return null;
   const body = await storage.get(stored.storageKey);
-  return body && sha256(body) === stored.releasedSha256 ? wideCopy(body) : null;
+  return body && sha256(body) === stored.releasedSha256 ? wideCopy(body, small ? 800 : 1200) : null;
 }

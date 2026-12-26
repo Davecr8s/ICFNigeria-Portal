@@ -14,6 +14,7 @@ import {
 } from '@/modules/notifications';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
+import { mostShown } from '@/platform/limits';
 import { decide, recentlyConfirmed } from '@/platform/permissions/policy';
 import { roleNames } from '@/platform/permissions/roles';
 import { buttonClass } from '@/ui/button';
@@ -122,6 +123,7 @@ export default async function NoticesPage({
         ]}
         rows={rows}
         rowKey={(row) => row.id}
+        limit={mostShown}
         empty="No notices yet."
       />
     </>

@@ -39,6 +39,7 @@ import {
 import { moveDecisions, openDecisionsOf } from './decisions';
 import { AccessError } from './errors';
 import { today } from './shared';
+import { mostShown } from '@/platform/limits';
 
 /** Closed: nothing can be asked, decided or read, and a handover that waits for its day does not happen. */
 export const handoversOpen = () => getEnv().HANDOVER_MODE !== 'closed';
@@ -597,7 +598,7 @@ export async function listHandovers(db: Database, actor: Actor) {
       sql`case ${status} when 'waiting' then 0 when 'scheduled' then 1 else 2 end`,
       desc(roleHandover.createdAt),
     )
-    .limit(100);
+    .limit(mostShown);
   await recordAudit(db, {
     actorId: actor.userId,
     action: 'handover.listed',

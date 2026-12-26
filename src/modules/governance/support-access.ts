@@ -19,6 +19,7 @@ import { decide, type Actor } from '@/platform/permissions/policy';
 import { authorise, lockAccess, parse, reason } from './access-commands';
 import { AccessError } from './errors';
 import { handoversOpen, mustBeOpen } from './handovers';
+import { mostShown } from '@/platform/limits';
 
 export const supportMinutes = [30, 60, 120] as const;
 export type SupportStatus = 'waiting' | 'returned' | 'withdrawn' | 'open' | 'ended';
@@ -238,7 +239,7 @@ export async function listSupportAccess(db: Database, actor: Actor) {
     .leftJoin(decidedBy, eq(decidedBy.id, approvalDecision.decidedBy))
     .where(approver ? undefined : eq(supportAccess.requestedBy, actor.userId))
     .orderBy(desc(supportAccess.createdAt))
-    .limit(100);
+    .limit(mostShown);
   return rows.map(({ about, askedById, name, ...row }) => {
     const mine = askedById === actor.userId;
     return {

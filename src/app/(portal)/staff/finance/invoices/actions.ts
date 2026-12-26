@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { FormState } from '@/app/action-form';
+import { refused } from '@/app/refused';
 import { financeProblems, invoiceHoldWords } from '@/app/finance-words';
 import { formatDate } from '@/app/format';
 import { accessTo } from '@/app/routes';
@@ -77,7 +78,7 @@ export async function previewInvoiceAction(_: PreviewState, form: FormData): Pro
     };
   } catch (error) {
     if (!(error instanceof FinanceError)) throw error;
-    return { error: financeProblems[error.code] };
+    return refused(financeProblems[error.code], error.code);
   }
 }
 
@@ -88,7 +89,7 @@ export async function issueInvoiceAction(_: FormState, form: FormData): Promise<
     reference = await issueInvoice(getDatabase(), actor, inputFrom(form));
   } catch (error) {
     if (!(error instanceof FinanceError)) throw error;
-    return { error: financeProblems[error.code] };
+    return refused(financeProblems[error.code], error.code);
   }
   revalidatePath(list);
   redirect(`${list}?item=${encodeURIComponent(reference)}`);
@@ -101,7 +102,7 @@ export async function voidInvoiceAction(_: FormState, form: FormData): Promise<F
     await voidInvoice(getDatabase(), actor, Object.fromEntries(form));
   } catch (error) {
     if (!(error instanceof FinanceError)) throw error;
-    return { error: financeProblems[error.code] };
+    return refused(financeProblems[error.code], error.code);
   }
   revalidatePath(list);
   return { done: 'The invoice has been voided.' };
@@ -118,7 +119,7 @@ async function changeExemption(
     return { done };
   } catch (error) {
     if (!(error instanceof FinanceError)) throw error;
-    return { error: financeProblems[error.code] };
+    return refused(financeProblems[error.code], error.code);
   } finally {
     revalidatePath(list);
   }

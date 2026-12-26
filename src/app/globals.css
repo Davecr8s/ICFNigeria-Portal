@@ -11,7 +11,15 @@
     overflow: hidden;
   }
   body {
-    @apply bg-paper text-body font-sans antialiased;
+    @apply bg-paper text-body wrap-break-word font-sans antialiased;
+  }
+  /* One long word or a wide choice list must not push a page wider than a phone. */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* A column of a table must still make room for the labels and buttons in it. */
+  :is(td, th) .grid {
+    grid-template-columns: auto;
   }
   h1,
   h2,

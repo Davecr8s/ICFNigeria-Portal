@@ -43,7 +43,7 @@ export function Watch({ reference, status }: { reference: string; status: string
       </p>
       <Button
         variant="secondary"
-        disabled={asking}
+        busy={asking}
         onClick={async () => {
           setAsking(true);
           await ask();

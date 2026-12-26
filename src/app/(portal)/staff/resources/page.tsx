@@ -103,7 +103,11 @@ export default async function ResourcesPage() {
                 </p>
               )}
               {row.canDecide && ready && (
-                <ActionForm action={decideResourceAction} submit="Record decision">
+                <ActionForm
+                  action={decideResourceAction}
+                  submit="Record decision"
+                  about={`on ${row.title}`}
+                >
                   <input type="hidden" name="resource" value={row.id} />
                   <SelectField
                     id={`decision-${row.id}`}

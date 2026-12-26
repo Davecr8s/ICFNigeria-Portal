@@ -21,7 +21,7 @@ export function GuestForm({ eventId }: { eventId: string }) {
 
   return (
     <>
-      <div role="status" className="empty:hidden">
+      <div role="status" className="empty:sr-only">
         {sent && (
           <Alert tone="success" title="Check your email">
             Use the link we sent within 24 hours. You do not have a place until then. Look in your

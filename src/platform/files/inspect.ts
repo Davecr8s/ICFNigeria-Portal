@@ -88,9 +88,9 @@ export async function rebuildImage(
 }
 
 /** For a wide place on a page. */
-export const wideCopy = (bytes: Uint8Array) =>
+export const wideCopy = (bytes: Uint8Array, size: 800 | 1200 = 1200) =>
   open(bytes)
-    .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
+    .resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true })
     .webp({ quality: 80 })
     .toBuffer();
 

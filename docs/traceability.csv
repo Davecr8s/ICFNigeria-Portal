@@ -64,8 +64,8 @@ MIG-03,"Repeatable dry run with counts, rejects, totals by period, file version 
 MIG-04,"Approved migration: backup, IDs, invitations, protected snapshot, final update and old system read-only",IT reviewer,1A,P38,UAT-MIG-04,Partial,docs/evidence/p25/migration.md,Not run
 MIG-05,January continuity: current renewal channel plus an interim register with unique references,Membership Director,1A,P16,UAT-MIG-05,Partial,docs/runbooks/interim-renewals.md; tests/integration/register.test.ts; tests/e2e/history.spec.ts,Not run
 MIG-06,Import the interim register at cutover; reconcile and mark receipts already issued,Finance Director,1A,"P24, P38",UAT-MIG-06,Partial,tests/integration/register.test.ts; tests/e2e/history.spec.ts; docs/uat-register.md,Not run
-UX-01,"Responsive on phone and desktop, keyboard usable, readable contrast, clear errors",IT reviewer,1A,"P04, P35",UAT-UX-01,Partial,tests/e2e/pages.spec.ts; tests/e2e/design.spec.ts; tests/unit/design.test.ts; tests/e2e/usability.spec.ts,Not run
-UX-02,Usable on slow connections,IT reviewer,1A,P35,UAT-UX-02,Partial,tests/e2e/usability.spec.ts; docs/evidence/p25/usability.md,Not run
+UX-01,"Responsive on phone and desktop, keyboard usable, readable contrast, clear errors",IT reviewer,1A,"P04, P35",UAT-UX-01,Partial,tests/e2e/pages.spec.ts; tests/e2e/design.spec.ts; tests/unit/design.test.ts; tests/e2e/usability.spec.ts; tests/e2e/accessibility.spec.ts; docs/accessibility-review-p35.md,Not run
+UX-02,Usable on slow connections,IT reviewer,1A,P35,UAT-UX-02,Partial,tests/e2e/usability.spec.ts; docs/evidence/p25/usability.md; docs/accessibility-review-p35.md,Not run
 UX-03,Visual match with the public website and approved brand,Board delegate,1A,"P04, P05",UAT-UX-03,Waiting,,Not run
 UX-04,"Join, Renew, Member Login and event links from the public website, without copying member data",IT reviewer,1A,P05,UAT-UX-04,Partial,tests/e2e/entry.spec.ts,Not run
 UX-05,"Separate member, staff and Board workspaces with clear next actions",Board delegate,1A,P06,UAT-UX-05,Partial,tests/e2e/access.spec.ts; tests/e2e/portal.spec.ts; tests/unit/routes.test.ts,Not run
@@ -75,7 +75,7 @@ OPS-03,"Encrypted scheduled backups, agreed recovery targets and a successful re
 OPS-04,"Alerts for errors, failed jobs, payment mismatch, late notifications, integrations and backups",IT reviewer,1A,P37,UAT-OPS-04,Waiting,,Not run
 OPS-05,Reliable background jobs and transactional email,IT reviewer,1A,P09,UAT-OPS-05,Partial,tests/integration/messages.test.ts; tests/integration/database.test.ts; tests/unit/messages.test.ts,Not run
 OPS-06,"Named incident contact, escalation, rollback and support targets; payment outage drill",IT reviewer,1A,"P37, P38",UAT-OPS-06,Partial,docs/evidence/p25/recovery.md; docs/runbooks/operations.md,Not run
-OPS-07,Expected user volume confirmed and tested,IT reviewer,1A,"P35, P37",UAT-OPS-07,Partial,docs/evidence/p25/recovery.md,Not run
+OPS-07,Expected user volume confirmed and tested,IT reviewer,1A,"P35, P37",UAT-OPS-07,Partial,docs/evidence/p25/recovery.md; docs/accessibility-review-p35.md,Not run
 OPS-08,Agreed acceptance suite passes with no release-blocking defect,Board delegate,"1A, 1B","P24, P36",UAT-OPS-08,Partial,docs/uat-register.md; docs/evidence/p24/results.json; tests/unit/uat.test.ts,Not run
 OPS-09,"Formal sign-off by each owner, a qualified IT reviewer and the Board or its delegate",Board delegate,"1A, 1B","P25, P40",UAT-OPS-09,Partial,docs/release-1a-readiness.md; tests/unit/readiness.test.ts,Not run
 OPS-10,Baselines before launch and measures after the first renewal cycle and webinar,Board delegate,"1A, 1B","P22, P39",UAT-OPS-10,Waiting,,Not run

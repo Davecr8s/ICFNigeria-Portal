@@ -17,10 +17,10 @@ export function SignOutButton() {
 
   return (
     <div className="flex items-center gap-3">
-      <span role="status" className="text-danger text-sm font-semibold">
+      <span role="status" className="text-danger text-sm font-semibold empty:sr-only">
         {failed && 'You are still signed in. Try again.'}
       </span>
-      <Button variant="secondary" onClick={signOut}>
+      <Button variant="secondary" onClick={signOut} className="max-sm:px-3">
         Sign out
       </Button>
     </div>

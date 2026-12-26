@@ -23,6 +23,7 @@ import { FinanceError } from './errors';
 import { matchesOf } from './matches';
 import { parseAmount } from './money';
 import { audit, authorise, parse, reason, today, transfersOpen } from './shared';
+import { mostShown } from '@/platform/limits';
 
 export type EvidenceSort = (typeof evidenceSorts)[number];
 const mustBeOpen = () => {
@@ -378,6 +379,6 @@ export async function listEvidence(db: Database, actor: Actor) {
       ),
     )
     .orderBy(desc(transferEvidence.createdAt))
-    .limit(50);
+    .limit(mostShown);
 }
 export type EvidenceItem = Awaited<ReturnType<typeof listEvidence>>[number];

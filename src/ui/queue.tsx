@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Button, buttonClass } from './button';
 import { Field, SelectField } from './field';
 import { PageState } from './page-state';
+import { Pages } from './pages';
 import { queueHref, type QueueState } from './queue-state';
 import { Table, type Column } from './table';
 
@@ -94,29 +95,12 @@ export function Queue<Row>({
             }
           />
         )}
-        {pages > 1 && (
-          <nav aria-label={`${title} pages`} className="flex flex-wrap items-center gap-4">
-            {state.page > 1 && (
-              <Link
-                href={queueHref(path, state, { page: Math.min(state.page - 1, pages) })}
-                className={buttonClass('secondary')}
-              >
-                Previous
-              </Link>
-            )}
-            <span>
-              Page {Math.min(state.page, pages)} of {pages}
-            </span>
-            {state.page < pages && (
-              <Link
-                href={queueHref(path, state, { page: state.page + 1 })}
-                className={buttonClass('secondary')}
-              >
-                Next
-              </Link>
-            )}
-          </nav>
-        )}
+        <Pages
+          label={`${title} pages`}
+          page={state.page}
+          pages={pages}
+          href={(page) => queueHref(path, state, { page })}
+        />
       </div>
       {detail}
     </div>

@@ -13,6 +13,7 @@ import {
 import { chapterStatusNames, globalStatusNames } from '@/modules/identity';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
+import { mostShown } from '@/platform/limits';
 import { decide, recentlyConfirmed } from '@/platform/permissions/policy';
 import { buttonClass } from '@/ui/button';
 import { Card } from '@/ui/card';
@@ -142,7 +143,11 @@ export default async function SupportPage({
                 </Link>
               )}
               {row.canDecide && ready && (
-                <ActionForm action={decideSupportAction} submit="Record decision">
+                <ActionForm
+                  action={decideSupportAction}
+                  submit="Record decision"
+                  about={`on ${row.name}`}
+                >
                   <input type="hidden" name="access" value={row.id} />
                   <SelectField
                     id={`decision-${row.id}`}
@@ -181,6 +186,9 @@ export default async function SupportPage({
             </li>
           ))}
         </ul>
+        {rows.length >= mostShown && (
+          <p className="mt-4">Only the newest {mostShown} are shown here.</p>
+        )}
       </Card>
     </>
   );

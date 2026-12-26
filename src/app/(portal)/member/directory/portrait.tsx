@@ -1,5 +1,3 @@
-import Image from 'next/image';
-
 /** A small photo, or initials. The picture is served only to people who may see it. */
 export function Portrait({
   id,
@@ -29,12 +27,14 @@ export function Portrait({
       </span>
     );
   return (
-    <Image
-      unoptimized
+    // next/image writes inline styles, which the security policy blocks.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
       src={`/api/photo/${id}${version ? `?v=${version}` : ''}`}
       width={400}
       height={400}
       // In a list the name stands beside it.
+      loading="lazy"
       alt={size === 'large' ? `Photo of ${name}` : ''}
       className={`${box} rounded-panel shrink-0 object-cover`}
     />

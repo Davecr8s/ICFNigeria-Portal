@@ -113,6 +113,19 @@ test('the page and its menu work without scripts', async ({ browser }) => {
   await context.close();
 });
 
+test('a phone with a very sharp screen gets no heavier photograph', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 3,
+  });
+  const page = await context.newPage();
+  const files: string[] = [];
+  page.on('request', (request) => files.push(new URL(request.url()).pathname));
+  await page.goto(process.env.APP_URL!, { waitUntil: 'networkidle' });
+  expect(files.filter((file) => file.startsWith('/hero/'))).toEqual(['/hero/networking-768.avif']);
+  await context.close();
+});
+
 test('a phone downloads a phone-sized photograph and each font once', async ({ browser }) => {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },

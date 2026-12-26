@@ -321,18 +321,39 @@ export const canRetry = (row: Pick<CertificateRow, 'status' | 'issuedAt' | 'revo
   (row.status === 'failed' ||
     (row.status === 'waiting' && row.issuedAt.getTime() < Date.now() - 3_600_000));
 
-/** The newest certificates, and first of all those that could not be made. */
-export async function listCertificates(db: Database, actor: Actor, eventId?: string) {
+export const certificatePageSize = 100;
+const ofEvent = (eventId?: string) =>
+  z.uuid().safeParse(eventId).success ? eq(registration.eventId, eventId!) : undefined;
+
+/** One page of certificates: those that could not be made, then the newest. */
+export async function listCertificates(db: Database, actor: Actor, eventId?: string, page = 1) {
   authorise(actor, 'certificate:prepare');
-  const isEvent = z.uuid().safeParse(eventId).success;
   return findRows(db)
-    .where(isEvent ? eq(registration.eventId, eventId!) : undefined)
+    .where(ofEvent(eventId))
     .orderBy(
       sql`${certificate.status} <> 'failed' or ${certificate.revokedAt} is not null`,
       desc(certificate.issuedAt),
       asc(certificate.recipientName),
+      certificate.id,
     )
-    .limit(200);
+    .limit(certificatePageSize)
+    .offset((page - 1) * certificatePageSize);
+}
+export async function countCertificates(
+  db: Database,
+  actor: Actor,
+  eventId?: string,
+): Promise<{ total: number; failed: number }> {
+  authorise(actor, 'certificate:prepare');
+  const [row] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      failed: sql<number>`count(*) filter (where ${certificate.status} = 'failed' and ${certificate.revokedAt} is null)::int`,
+    })
+    .from(certificate)
+    .innerJoin(registration, eq(registration.id, certificate.registrationId))
+    .where(ofEvent(eventId));
+  return row!;
 }
 export async function countFailedCertificates(db: Database, actor: Actor): Promise<number> {
   authorise(actor, 'certificate:prepare');

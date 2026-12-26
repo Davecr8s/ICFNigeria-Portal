@@ -12,6 +12,7 @@ import { createStorage, type PrivateStorage } from '@/platform/storage/storage';
 import { FinanceError } from './errors';
 import { formatMoney, parseAmount } from './money';
 import { audit, authorise, parse, today, transfersOpen } from './shared';
+import { mostShown } from '@/platform/limits';
 
 /** The portal's own layout. For any other file Finance says which column holds what, so nothing is guessed (D09). */
 export const statementHeadings = [
@@ -217,7 +218,7 @@ export async function listStatements(db: Database, actor: Actor) {
     })
     .from(bankStatement)
     .orderBy(desc(bankStatement.endsOn), desc(bankStatement.importedAt))
-    .limit(50);
+    .limit(mostShown);
 }
 
 /** The columns that count for an account today. Null: the portal's own headings. */

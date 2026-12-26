@@ -29,6 +29,7 @@ import {
 import { FinanceError } from './errors';
 import { parseAmount } from './money';
 import { audit, authorise, correctionsOpen, parse, reason, today, violated } from './shared';
+import { mostShown } from '@/platform/limits';
 
 export const correctionKinds = ['refund', 'chargeback', 'reversal'] as const;
 export type CorrectionKind = (typeof correctionKinds)[number];
@@ -572,7 +573,7 @@ export async function listWaitingCorrections(
   authorise(actor, 'correction:approve');
   const rows = await correctionRows(db, filters['Waiting for approval'])
     .orderBy(adjustment.createdAt)
-    .limit(100);
+    .limit(mostShown);
   return rows.map((row) => view(actor, row));
 }
 

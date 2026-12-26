@@ -16,6 +16,7 @@ import { queueMessage } from '@/platform/messages/queue';
 import { decide, type Actor } from '@/platform/permissions/policy';
 import { NoticeError } from './errors';
 import { askApproval, authorise, confirmed, parse, reason, tellOffices, today } from './shared';
+import { mostShown } from '@/platform/limits';
 
 /** preview does every step except sending. */
 export const noticesMode = () => getEnv().NOTICES_MODE;
@@ -510,7 +511,7 @@ export async function listNotices(db: Database, actor: Actor) {
     })
     .from(memberNotice)
     .orderBy(desc(memberNotice.createdAt), memberNotice.id)
-    .limit(100);
+    .limit(mostShown);
 }
 
 /** One notice with what a writer or approver needs. Numbers only: never who got it or read it. */

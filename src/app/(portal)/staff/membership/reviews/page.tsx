@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ActionForm } from '@/app/action-form';
 import { formatDate } from '@/app/format';
+import { MoreWaiting } from '@/app/more-waiting';
 import { accessTo, labelOf } from '@/app/routes';
 import { chapterStatusNames, listReviews, type ReviewView } from '@/modules/identity';
 import { requirePermission } from '@/platform/auth/access';
@@ -92,6 +93,7 @@ export default async function ReviewsPage() {
           )}
         </Card>
       ))}
+      <MoreWaiting shown={open.length} />
       {closed.length > 0 && (
         <Table
           caption="Latest decisions"

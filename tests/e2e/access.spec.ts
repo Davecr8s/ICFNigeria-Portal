@@ -34,8 +34,9 @@ test('a member reaches only the member area, and sign-out ends access', async ({
 
 test('staff without two-step verification are held back', async ({ page }) => {
   await signIn(page, 'finance-director');
-  await expect(page.getByRole('alert')).toBeEmpty();
   await expect(page).toHaveURL(/\/no-access\?reason=mfa$/);
+  // Our own messages only: the framework also reads out the title of each new page.
+  await expect(page.locator('main [role=alert]').filter({ hasText: /\S/ })).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Two-step verification needed');
 });
 

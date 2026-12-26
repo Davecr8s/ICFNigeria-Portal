@@ -25,15 +25,21 @@ export function EventPicture({
   change?: boolean;
 }) {
   if (!alt) return null;
+  const address = `/api/event-picture/${id}${change ? '?change=1' : ''}`;
   return (
-    // next/image writes inline styles, which the security policy blocks.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={`/api/event-picture/${id}${change ? '?change=1' : ''}`}
-      alt={alt}
-      loading="lazy"
-      className="rounded-panel bg-line max-h-96 w-full max-w-2xl object-cover"
-    />
+    <picture>
+      <source media="(max-width: 767px)" srcSet={`${address}${change ? '&' : '?'}small=1`} />
+      {/* next/image writes inline styles, which the security policy blocks. */}
+      <img
+        src={address}
+        alt={alt}
+        width={672}
+        height={378}
+        loading="lazy"
+        // Its place is kept while it loads, and all of it shows: a poster may hold words up to its edges.
+        className="rounded-panel bg-line aspect-video h-auto w-full max-w-2xl object-contain"
+      />
+    </picture>
   );
 }
 

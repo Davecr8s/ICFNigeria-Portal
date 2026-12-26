@@ -16,6 +16,7 @@ import {
 } from '@/modules/governance';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
+import { mostShown } from '@/platform/limits';
 import { recentlyConfirmed } from '@/platform/permissions/policy';
 import { roleNames } from '@/platform/permissions/roles';
 import { buttonClass } from '@/ui/button';
@@ -113,6 +114,7 @@ export default async function HandoversPage({
         ]}
         rows={rows}
         rowKey={(row) => row.id}
+        limit={mostShown}
         empty="No handovers yet."
       />
       {choices && !ready && <Confirm next={path} />}

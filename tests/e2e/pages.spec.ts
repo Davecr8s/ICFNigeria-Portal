@@ -28,10 +28,13 @@ for (const path of [
   });
 }
 
-test('keyboard users can skip to the content', async ({ page }) => {
+test('keyboard users can skip to the content', async ({ page, browserName }) => {
   await page.goto('/');
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
+  const skip = page.getByRole('link', { name: 'Skip to main content' });
+  // Safari passes over links until its owner switches them on, so there the link itself is tried.
+  if (browserName === 'webkit') await skip.focus();
+  else await page.keyboard.press('Tab');
+  await expect(skip).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('#main')).toBeFocused();
 });

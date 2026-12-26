@@ -131,13 +131,13 @@ export function ProfileForm({
         />
         <Checkbox label="Also show my phone" name="showPhone" defaultChecked={fields.showPhone} />
       </fieldset>
-      <div role="alert" className="empty:hidden">
+      <div role="alert" className="empty:sr-only">
         {state.error && <Alert tone="danger" title={state.error} />}
       </div>
-      <div role="status" className="empty:hidden">
+      <div role="status" className="empty:sr-only">
         {state.done && <Alert tone="success" title="Saved." />}
       </div>
-      <Button type="submit" disabled={pending} className="justify-self-start">
+      <Button type="submit" busy={pending} className="justify-self-start">
         {pending ? 'Please wait…' : 'Save your details'}
       </Button>
     </form>

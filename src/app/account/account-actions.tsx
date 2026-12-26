@@ -11,11 +11,11 @@ export async function AccountActions() {
   const actor = await getActor();
   const unread = actor ? await countUnread(getDatabase(), actor) : 0;
   return (
-    <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
-      <Link href="/account/messages" className={buttonClass('quiet')}>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-1 sm:gap-y-2">
+      <Link href="/account/messages" className={`${buttonClass('quiet')} max-sm:px-0`}>
         Messages{unread > 0 && ` (${unread} new)`}
       </Link>
-      <Link href="/account/security" className={buttonClass('quiet')}>
+      <Link href="/account/security" className={`${buttonClass('quiet')} max-sm:px-0`}>
         Account security
       </Link>
       <SignOutButton />

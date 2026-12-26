@@ -7,7 +7,7 @@ export function Skeleton({ label, lines = 3 }: { label: string; lines?: number }
         <span
           key={index}
           aria-hidden="true"
-          className="bg-line rounded-control h-4 animate-pulse last:w-2/3"
+          className="bg-line rounded-control h-4 animate-pulse last:w-2/3 forced-colors:border"
         />
       ))}
     </div>

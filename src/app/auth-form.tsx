@@ -33,10 +33,10 @@ export function AuthForm({
     // method="post" keeps passwords out of the address if scripts have not loaded yet.
     <form method="post" onSubmit={send} className="grid gap-5">
       {children}
-      <div role="alert" className="empty:hidden">
+      <div role="alert" className="empty:sr-only">
         {error && <Alert tone="danger" title={error} />}
       </div>
-      <Button type="submit" disabled={pending || leaving} className="justify-self-start">
+      <Button type="submit" busy={pending || leaving} className="justify-self-start">
         {pending || leaving ? 'Please wait…' : submit}
       </Button>
     </form>

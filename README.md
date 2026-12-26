@@ -26,19 +26,19 @@ To try files, sign in as a member and open http://localhost:3000/style-guide/fil
 
 ## Commands
 
-| Command                                            | Purpose                                                                            |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `npm run dev` / `npm run worker:dev`               | Run the portal / background jobs with reload                                       |
-| `npm run build`                                    | Build the portal, the worker and the migration command                             |
-| `npm start` / `npm run worker`                     | Run the built portal / worker                                                      |
-| `npm run db:generate` / `db:migrate` / `db:seed`   | Write a migration / apply migrations / add invented records                        |
-| `npm run db:reset -- --yes`                        | Erase and rebuild the local development database                                   |
-| `npm run access:first-officers`                    | Set up the first President and Secretary, once per system                          |
-| `npm run lint`, `typecheck`, `format`              | Static checks and formatting                                                       |
-| `npm run test:unit` / `test:integration`           | Fast tests / tests against PostgreSQL                                              |
-| `npm run uat` / `npm run readiness`                | Run the acceptance cases / rewrite the go/no-go checklist                          |
-| `npm run rehearse:migration` / `rehearse:recovery` | Practise a move of records / a busy day, outages, a restore and going back         |
-| `npm run test:e2e`                                 | Browser tests against the last build. First run: `npx playwright install chromium` |
+| Command                                            | Purpose                                                                                   |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `npm run dev` / `npm run worker:dev`               | Run the portal / background jobs with reload                                              |
+| `npm run build`                                    | Build the portal, the worker and the migration command                                    |
+| `npm start` / `npm run worker`                     | Run the built portal / worker                                                             |
+| `npm run db:generate` / `db:migrate` / `db:seed`   | Write a migration / apply migrations / add invented records                               |
+| `npm run db:reset -- --yes`                        | Erase and rebuild the local development database                                          |
+| `npm run access:first-officers`                    | Set up the first President and Secretary, once per system                                 |
+| `npm run lint`, `typecheck`, `format`              | Static checks and formatting                                                              |
+| `npm run test:unit` / `test:integration`           | Fast tests / tests against PostgreSQL                                                     |
+| `npm run uat` / `npm run readiness`                | Run the acceptance cases / rewrite the go/no-go checklist                                 |
+| `npm run rehearse:migration` / `rehearse:recovery` | Practise a move of records / a busy day, outages, a restore and going back                |
+| `npm run test:e2e`                                 | Browser tests against the last build. First run: `npx playwright install chromium webkit` |
 
 Integration and browser tests share `icf_test`, so run them one after the other. Integration tests erase it.
 

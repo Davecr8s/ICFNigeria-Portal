@@ -12,6 +12,7 @@ import {
 import type { Actor } from '@/platform/permissions/policy';
 import { IdentityError } from './errors';
 import { audit, authorise, lockMember, parse, reason } from './shared';
+import { mostShown } from '@/platform/limits';
 
 const rows = (db: Database, wanted: SQL) =>
   db
@@ -50,7 +51,7 @@ export async function listReviews(db: Database, actor: Actor) {
   });
   const open = await rows(db, isNull(membershipReview.closedAt))
     .orderBy(membershipReview.openedAt)
-    .limit(100);
+    .limit(mostShown);
   const closed = await rows(db, isNotNull(membershipReview.closedAt))
     .orderBy(desc(membershipReview.closedAt))
     .limit(20);

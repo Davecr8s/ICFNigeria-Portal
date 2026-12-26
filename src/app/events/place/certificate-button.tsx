@@ -33,10 +33,10 @@ export function CertificateButton({ token, number }: { token: string; number: st
   }
   return (
     <div className="grid justify-items-start gap-3">
-      <Button onClick={open} disabled={pending}>
+      <Button onClick={open} busy={pending}>
         {pending ? 'Please wait…' : 'Download your certificate'}
       </Button>
-      <div role="alert" className="empty:hidden">
+      <div role="alert" className="empty:sr-only">
         {failed && (
           <Alert tone="danger" title="The certificate did not open">
             Load the page again. If you have tried many times, wait an hour.

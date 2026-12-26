@@ -25,6 +25,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 320, height: 640 } },
       testMatch: 'pages.spec.ts',
     },
+    {
+      // The engine of Safari on phones and Macs.
+      name: 'webkit',
+      use: { ...devices['iPhone 13'] },
+      testMatch: ['pages.spec.ts', 'accessibility.spec.ts'],
+    },
   ],
   // Runs the production build, so `npm run build` must come first.
   webServer: [

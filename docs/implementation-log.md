@@ -2,6 +2,32 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 26 December 2026: P35 accessibility, screen sizes and speed
+
+**Done, review:** every page of 11 roles and the public pages, at 320, 390, 768 and 1440 pixels, in Chromium and in WebKit (the engine of Safari). The [review](accessibility-review-p35.md) has 16 defects with their corrections, the measured speeds and what was not checked. 15 are fixed. One minor one is open: a few buttons in phone lists sit on the left.
+
+**Fixed, the most important:**
+
+- After a decision the item left the page, and the message with it. The page now says what happened, and the keyboard goes there.
+- Places for messages exist before there is a message, so that screen readers follow them. A refused form goes to the field that it is about.
+- No page is wider than a 320 pixel phone, also with double text size, wide text spacing and long names.
+- "Loading…" on slow connections, with a way to try again. A lost connection never claims that nothing was saved. An answer that arrives before the page is redrawn is told in words.
+- Long lists have pages, or say where they stop.
+
+**Speed, measured on a simulated phone:** the main content appeared after 0.8 to 1.1 seconds on slow 4G and 1.9 to 3.7 seconds on a very slow connection. The home page went from 5.6 to 3.7 seconds there. With 10,000 invented members the slowest page took 0.3 seconds on the server (middle value). These times are ours: ICF Nigeria has not agreed any (D20).
+
+**Added:** WebKit as a second test browser, a download for developers. No migration, package, service or setting. See [decision 38](decisions/0038-loading-messages-and-caching.md).
+
+**Verified on this computer (developer checks only, invented data):** format, lint, type check, 732 unit tests (4 new), 922 database tests (1 new), 197 browser tests (33 new, most of them in WebKit; one is skipped there, because WebKit cannot imitate high contrast) and build. The Release 1A acceptance suite again: 23 cases passed, 4 blocked, none failed. An axe scan: 824 scans, no violation. `npm audit` found 0 known vulnerabilities earlier the same day, and no package changed since. Its server did not answer at the very end. 15 corrections were broken on purpose, and a test failed for each.
+
+**Tests changed, none weakened:** two tests looked for the only message area of a page and now look for its words. The page after a decision may take 15 seconds to redraw in the test, because WebKit once needed 5.8 beside heavy tests.
+
+**Not verified:** real phones, Firefox, a real slow network, and a screen reader used by a person. A [script](accessibility-script.md) for that person is ready. This is not a certificate of WCAG 2.2. The website of TACE Global was not found, so the comparison used our own written direction only.
+
+**Decisions needed:** **D01 before 1 January 2027.** D20: agreed times and numbers. D16: the independent reviewer. The Board's nominee must approve the screens (UX-03). Someone who uses a screen reader is needed for the script. D21 and D17 to D19 stay open.
+
+**Suggested next step:** P36.
+
 ## 26 December 2026: P34 security and privacy review
 
 **Done, review:** the code and settings of everything up to P33 against the [threat model](security.md). The [register](security-review-p34.md) has nine defects, each with its severity, how to repeat it, its correction and its test. All nine are fixed. The developer did this review, so it is not independent (D16).

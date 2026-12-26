@@ -64,7 +64,7 @@ export function UploadForm({
           form.reset();
           setDone(true);
         }
-        router.refresh();
+        // Every `attach` action already answers with the fresh page. A second request would only repeat it.
       } catch {
         setError(failed);
       }
@@ -84,7 +84,7 @@ export function UploadForm({
           form.reset();
           setDone(true);
         }
-        router.refresh();
+        if (!attach) router.refresh();
       } else {
         const answer = (await response.json().catch(() => ({}))) as { error?: string };
         setError(problems[answer.error ?? ''] ?? failed);
@@ -109,10 +109,10 @@ export function UploadForm({
           .join(',')}
         required={!optional}
       />
-      <div role="status" className="empty:hidden">
+      <div role="status" className="empty:sr-only">
         {done && <Alert tone="success" title={attach ? added : 'Received. It is being checked.'} />}
       </div>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" busy={pending}>
         {pending ? 'Sending…' : submit}
       </Button>
     </form>

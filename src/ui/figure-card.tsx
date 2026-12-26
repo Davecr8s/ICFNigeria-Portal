@@ -50,9 +50,11 @@ export function FigureCard({
       {facts.length > 0 && (
         <dl className="divide-line divide-y">
           {facts.map((fact) => (
-            <div key={fact.label} className="flex justify-between gap-4 py-1.5">
-              <dt>{fact.label}</dt>
-              <dd className="text-ink text-right font-semibold tabular-nums">{fact.value}</dd>
+            <div key={fact.label} className="flex flex-wrap justify-between gap-x-4 py-1.5">
+              <dt className="min-w-0 flex-1 basis-24">{fact.label}</dt>
+              <dd className="text-ink ml-auto text-right font-semibold tabular-nums">
+                {fact.value}
+              </dd>
             </div>
           ))}
         </dl>

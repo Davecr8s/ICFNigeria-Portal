@@ -15,6 +15,7 @@ import { getActiveRoles, holdersOf } from '@/platform/permissions/active-roles';
 import { recentlyConfirmed, type Actor } from '@/platform/permissions/policy';
 import { FinanceError } from './errors';
 import { audit, authorise, parse, reason, today } from './shared';
+import { mostShown } from '@/platform/limits';
 
 export type Cycle = typeof renewalCycle.$inferSelect;
 const approver = 'president' as const;
@@ -298,7 +299,7 @@ export async function listCycles(db: Database, actor: Actor) {
     .leftJoin(approvalRequest, eq(approvalRequest.id, renewalCycle.approvalRequestId))
     .leftJoin(user, eq(user.id, approvalRequest.requestedBy))
     .orderBy(desc(renewalCycle.renewalYear), desc(renewalCycle.version))
-    .limit(100);
+    .limit(mostShown);
   return Promise.all(
     rows.map(async ({ cycle, requestedBy, ...more }) => ({
       ...cycle,

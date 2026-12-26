@@ -37,7 +37,7 @@ export function Dialog({
             type="button"
             onClick={() => ref.current?.close()}
             aria-label="Close"
-            className="rounded-control text-ink hover:bg-line grid size-11 shrink-0 place-items-center"
+            className="rounded-control text-ink hover:bg-line grid size-11 shrink-0 place-items-center forced-colors:border"
           >
             <Icon name="close" />
           </button>

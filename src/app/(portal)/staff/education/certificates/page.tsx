@@ -15,6 +15,8 @@ import {
   canRetry,
   certificatesOpen,
   getCertificate,
+  certificatePageSize,
+  countCertificates,
   listCertificates,
   listDesigns,
   type CertificateRow,
@@ -24,7 +26,8 @@ import { getDatabase } from '@/platform/database/client';
 import { Card } from '@/ui/card';
 import { Field, SelectField } from '@/ui/field';
 import { PageState } from '@/ui/page-state';
-import type { SearchParams } from '@/ui/queue-state';
+import { Pages } from '@/ui/pages';
+import { readQueueState, type SearchParams } from '@/ui/queue-state';
 import { Alert, Chip } from '@/ui/status';
 import { Table } from '@/ui/table';
 import { Fact } from '../../membership/members/request-card';
@@ -45,13 +48,15 @@ export default async function CertificatesPage({
   searchParams: Promise<SearchParams>;
 }) {
   const actor = await requirePermission(...accessTo(path));
-  const { event, certificate: chosen } = await searchParams;
+  const { event, certificate: chosen, page: wantedPage } = await searchParams;
   const db = getDatabase();
   const one = await getCertificate(db, actor, chosen);
   if (one)
     return <One one={one} designs={certificatesOpen() ? await listDesigns(db, actor) : []} />;
-  const rows = await listCertificates(db, actor, typeof event === 'string' ? event : undefined);
-  const failed = rows.filter((row) => row.status === 'failed' && !row.revokedAt).length;
+  const about = typeof event === 'string' ? event : undefined;
+  const { page } = readQueueState({ page: wantedPage }, []);
+  const { total, failed } = await countCertificates(db, actor, about);
+  const rows = await listCertificates(db, actor, about, page);
   return (
     <>
       <p>
@@ -70,11 +75,11 @@ export default async function CertificatesPage({
           They come first in the list. Open one to see why.
         </Alert>
       )}
-      {rows.length === 0 ? (
+      {total === 0 ? (
         <PageState kind="empty" title="No certificates yet" />
       ) : (
         <Table
-          caption={rows.length === 200 ? 'The newest 200 certificates' : 'Certificates'}
+          caption={`Certificates: ${total}`}
           rows={rows}
           rowKey={(row) => row.id}
           empty="None"
@@ -97,6 +102,14 @@ export default async function CertificatesPage({
           ]}
         />
       )}
+      <Pages
+        label="Pages of certificates"
+        page={page}
+        pages={Math.ceil(total / certificatePageSize)}
+        href={(to) =>
+          `${path}?${new URLSearchParams({ ...(about && { event: about }), page: String(to) })}`
+        }
+      />
     </>
   );
 }

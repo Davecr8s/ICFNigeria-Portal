@@ -66,7 +66,11 @@ export default async function MinutesApprovalsPage() {
               </Fact>
             ))}
           </dl>
-          <ActionForm action={standInForMinutesAction} submit="Record the decision">
+          <ActionForm
+            action={standInForMinutesAction}
+            submit="Record the decision"
+            about={`on ${row.title}`}
+          >
             <input type="hidden" name="minutes" value={row.id} />
             <input type="hidden" name="version" value={row.versionId} />
             <p>

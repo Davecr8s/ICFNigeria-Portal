@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { FormState } from '@/app/action-form';
+import { refused } from '@/app/refused';
 import { eventProblems } from '@/app/event-words';
 import { accessTo, type ProtectedPath } from '@/app/routes';
 import {
@@ -70,7 +71,7 @@ async function run<T>(
   } catch (error) {
     if (!(error instanceof EventError)) throw error;
     const words = eventProblems[error.code];
-    return { error: error.detail ? `${words} Missing: ${error.detail}.` : words };
+    return refused(error.detail ? `${words} Missing: ${error.detail}.` : words, error.code);
   } finally {
     revalidatePath('/staff', 'layout');
   }

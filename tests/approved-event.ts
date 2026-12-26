@@ -12,6 +12,7 @@ export async function approvedEvent(
   approverId: string,
   startsAt = eventStart,
   guestsAllowed = false,
+  capacity = 50,
 ): Promise<string> {
   return db.transaction(async (tx) => {
     const [row] = await tx
@@ -25,7 +26,7 @@ export async function approvedEvent(
         timeZone: 'Africa/Lagos',
         visibility: guestsAllowed ? 'public' : 'members',
         guestsAllowed,
-        capacity: 50,
+        capacity,
         createdBy: drafterId,
       })
       .returning();

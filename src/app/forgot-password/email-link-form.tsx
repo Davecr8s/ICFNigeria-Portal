@@ -21,7 +21,7 @@ export function EmailLinkForm({ kind }: { kind: 'password' | 'confirmation' }) {
 
   return (
     <>
-      <div role="status" className="empty:hidden">
+      <div role="status" className="empty:sr-only">
         {sent && (
           <Alert tone="success" title="Check your email">
             If that address has an account, a link is on its way. It works for one hour.

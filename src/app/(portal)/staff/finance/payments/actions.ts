@@ -1,6 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import type { FormState } from '@/app/action-form';
+import { refused } from '@/app/refused';
 import { attemptStateNames, financeProblems, noticeOutcomeNames } from '@/app/finance-words';
 import { accessTo } from '@/app/routes';
 import {
@@ -26,7 +27,7 @@ async function ask(
     return { done };
   } catch (error) {
     if (!(error instanceof FinanceError)) throw error;
-    return { error: financeProblems[error.code] };
+    return refused(financeProblems[error.code], error.code);
   }
 }
 

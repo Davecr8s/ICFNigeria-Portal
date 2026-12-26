@@ -59,7 +59,11 @@ export default async function MemberPage() {
         <Card title="Your membership">
           <p className="wrap-anywhere">
             Chapter status: <strong>{chapterStatusNames[record.status]}</strong>
-            {record.chapterId && `. Chapter ID: ${record.chapterId}`}
+            {record.chapterId && (
+              <>
+                . Chapter ID: <span className="whitespace-nowrap">{record.chapterId}</span>
+              </>
+            )}
           </p>
         </Card>
       )}

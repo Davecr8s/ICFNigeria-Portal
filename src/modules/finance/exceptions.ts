@@ -22,6 +22,7 @@ import { decisionInput, outsideReference, resolveNotices } from './corrections';
 import { FinanceError } from './errors';
 import { postPayment } from './posting';
 import { audit, authorise, correctionsOpen, parse, reason } from './shared';
+import { mostShown } from '@/platform/limits';
 
 export type ClosureFinding = (typeof closureFindings)[number];
 export type ExceptionReason =
@@ -398,7 +399,7 @@ export async function listWaitingClosures(db: Database, actor: Actor) {
   const closures = await closureRows(
     db,
     sql`${exceptionClosure.closedAt} is null and ${approvalState(exceptionClosure.approvalRequestId)} = 'waiting'`,
-  ).limit(100);
+  ).limit(mostShown);
   const found = [];
   for (const { askedById, ...closure } of closures) {
     const [about] = await read(db, sql`x.id = ${closure.attemptId ?? closure.noticeId}::uuid`);

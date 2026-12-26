@@ -1,6 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import type { FormState } from '@/app/action-form';
+import { refused } from '@/app/refused';
 import { accessTo } from '@/app/routes';
 import {
   AccessError,
@@ -53,7 +54,7 @@ async function run(
   try {
     await command(getDatabase(), actor, Object.fromEntries(form));
   } catch (error) {
-    if (error instanceof AccessError) return { error: problems[error.code] };
+    if (error instanceof AccessError) return refused(problems[error.code], error.code);
     throw error;
   } finally {
     revalidatePath('/staff', 'layout');

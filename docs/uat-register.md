@@ -13,8 +13,8 @@ approved. How owners accept a case is in [uat.md](uat.md).
 | Blocked       | 4     |
 | Not run       | 0     |
 
-- Run on: 2026-12-26T09:00:22.694Z
-- Build: commit `711d3fc` with changes that were not committed yet, source fingerprint `5ae99dd0bbfcdd1b`
+- Run on: 2026-12-26T13:44:30.377Z
+- Build: commit `e303015` with changes that were not committed yet, source fingerprint `b92e3e520a1ebdd8`
 - Cases with an open blocking defect: 0
 - Evidence: [each test with its result](evidence/p24/results.json)
 
@@ -387,3 +387,4 @@ Every failure of any run of this suite, also after it was corrected.
 | 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > only passes on what the provider says, and keeps the reason                        | TypeError: Cannot destructure property 'id' of '(intermediate value)' as it is undefined.                  |
 | 2026-12-26T08:34:16.514Z | tests/integration/posting.test.ts > is only for the Finance Director, with a reason, and never for a held amount       | TypeError: Cannot destructure property 'id' of '(intermediate value)' as it is undefined.                  |
 | 2026-12-26T08:34:16.514Z | tests/e2e/portal.spec.ts > a member sees their own account and no invented figures                                     | Error: expect(locator).toContainText(expected) failed                                                      |
+| 2026-12-26T11:26:03.989Z | tests/e2e/access.spec.ts > staff without two-step verification are held back                                           | Error: expect(locator).toBeEmpty() failed                                                                  |

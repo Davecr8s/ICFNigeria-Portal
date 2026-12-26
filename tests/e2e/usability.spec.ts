@@ -25,6 +25,29 @@ const tooWide = (page: Page) =>
     const { scrollWidth, clientWidth } = document.documentElement;
     return scrollWidth - clientWidth;
   });
+/** What a box hides at its edge, or can only show by scrolling sideways. */
+const cutOff = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('main *')]
+      .filter(
+        (one) =>
+          getComputedStyle(one).overflowX !== 'visible' &&
+          one.clientWidth > 2 &&
+          one.scrollWidth > one.clientWidth + 1 &&
+          one.checkVisibility() &&
+          !['INPUT', 'SELECT', 'TEXTAREA', 'PRE'].includes(one.tagName),
+      )
+      .map((one) => `${one.tagName} ${one.textContent?.slice(0, 60)}`),
+  );
+/** WCAG 2.2, 1.4.12: the reader's own spacing between lines, letters and words. */
+const spaced = (page: Page, on: boolean) =>
+  page.evaluate((wanted) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(
+      '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }',
+    );
+    document.adoptedStyleSheets = wanted ? [sheet] : [];
+  }, on);
 /** WCAG 2.2, 2.5.8: at least 24 by 24 pixels, except links inside a sentence. */
 const tooSmall = (page: Page) =>
   page.evaluate(() =>
@@ -61,7 +84,12 @@ for (const role of roles) {
       for (const width of [320, 390, 640, 768, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         expect.soft(await tooWide(page), `${path} at ${width}`).toBeLessThanOrEqual(0);
+        expect.soft(await cutOff(page), `${path} at ${width}`).toEqual([]);
       }
+      await page.setViewportSize({ width: 320, height: 640 });
+      await spaced(page, true);
+      expect.soft(await tooWide(page), `${path} with wide spacing`).toBeLessThanOrEqual(0);
+      await spaced(page, false);
       expect.soft(await tooSmall(page), `${path}: too small to press`).toEqual([]);
       // Someone with one workspace is sent straight to it.
       if (new URL(page.url()).pathname !== path) continue;

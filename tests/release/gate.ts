@@ -244,12 +244,13 @@ export const items: Item[] = [
     area: 'Usability',
     must: 'Members and officers can use it on their own phones, by keyboard and with a screen reader',
     state: 'Partly met',
-    shown: 'Automatic checks passed at five sizes, by keyboard and on a simulated slow connection',
+    shown:
+      'Automatic checks passed at five sizes, by keyboard, on a simulated slow connection and in two browser engines. A script for a person with a screen reader is ready',
     missing: 'A test by people, with real phones and a screen reader',
     who: 'IT reviewer and the pilot group',
     decisions: ['D16', 'D20'],
     requirements: ['UX-01', 'UX-02', 'UX-03'],
-    evidence: ['docs/evidence/p25/usability.md', 'tests/e2e/usability.spec.ts'],
+    evidence: ['docs/accessibility-review-p35.md', 'docs/evidence/p25/usability.md'],
   },
   {
     id: 'GO-1A-18',

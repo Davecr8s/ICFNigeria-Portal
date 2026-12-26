@@ -26,7 +26,7 @@ export function JoinForm() {
 
   return (
     <>
-      <div role="status" className="empty:hidden">
+      <div role="status" className="empty:sr-only">
         {sent && (
           <Alert tone="success" title="Check your email">
             We have sent you a link to continue. It can take a few minutes. Look in your spam folder

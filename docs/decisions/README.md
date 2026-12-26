@@ -39,6 +39,7 @@
 | [0035 Leadership handover, support access and recovery](0035-leadership-handover.md)                     | Policy and architecture | Built as a draft; to ratify (D15). Adds to decision 10                                           |
 | [0036 Board totals, notices to members and member resources](0036-board-totals-notices-and-resources.md) | Policy, scope           | Built as a draft; D21, D23 and D24 open                                                          |
 | [0037 Safety rules for a server](0037-server-safety-rules.md)                                            | Architecture            | Accepted; privacy waits for D21                                                                  |
+| [0038 Loading, messages, long lists and caching](0038-loading-messages-and-caching.md)                   | Architecture            | Accepted; times and numbers wait for D20                                                         |
 
 D22 is partly answered by record 0008, and D10 by record 0013 until the Board confirms it. All other questions, D01 to D33, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from

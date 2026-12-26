@@ -16,6 +16,8 @@ import {
   drawSample,
   getCertificate,
   listAllDesigns,
+  certificatePageSize,
+  countCertificates,
   listCertificates,
   listDesigns,
   listGuestCertificates,
@@ -664,6 +666,33 @@ describe('credit', () => {
   });
 });
 
+describe('a long list', () => {
+  it('comes in pages that together hold every certificate once', async () => {
+    const more = 3;
+    const { eventId } = await attendedEvent(
+      db,
+      { team, director, rule },
+      Array.from({ length: certificatePageSize + more }, (_, i) => ({
+        name: `Guest ${i} Example`,
+        minutes: 60,
+      })),
+    );
+    await send(eventId);
+    await approve(eventId);
+    const first = await listCertificates(db, team, eventId);
+    const second = await listCertificates(db, team, eventId, 2);
+    expect([first.length, second.length]).toEqual([certificatePageSize, more]);
+    expect(new Set([...first, ...second].map((one) => one.id)).size).toBe(
+      certificatePageSize + more,
+    );
+    expect(await listCertificates(db, team, eventId, 3)).toEqual([]);
+    expect(await countCertificates(db, team, eventId)).toEqual({
+      total: certificatePageSize + more,
+      failed: 0,
+    });
+  });
+});
+
 describe('who can open what', () => {
   it('refuses every command and list to every other role', async () => {
     const { one } = await single();
@@ -673,6 +702,7 @@ describe('who can open what', () => {
         for (const work of [
           () => listCertificates(db, actor),
           () => getCertificate(db, actor, one.id),
+          () => countCertificates(db, actor),
           () => countFailedCertificates(db, actor),
           () => retryCertificate(db, actor, {}),
           () => askChange(db, actor, {}),

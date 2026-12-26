@@ -130,7 +130,9 @@ test('a payment goes from the receipt to the payout, the bank line and the repor
   await finance.getByRole('button', { name: 'Show me the result' }).click();
   await expect(finance.getByRole('row', { name: /Invented charge/ })).toContainText(/-.*12\.99/);
   await finance.getByRole('button', { name: `Use them for ${account}` }).click();
-  await expect(card(finance, '3. Keep these columns').getByRole('status')).toBeVisible();
+  await expect(
+    card(finance, '3. Keep these columns').getByRole('status').filter({ hasText: /\S/ }),
+  ).toBeVisible();
   await finance.goto('/staff/finance/statements');
   await add.getByLabel('Account').fill(account);
   await add.getByLabel('First day').fill(earlier!);

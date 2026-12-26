@@ -35,7 +35,7 @@ function StepForm({
     // The server decides, so its messages are the only ones shown.
     <form action={send} noValidate className="grid max-w-lg gap-6">
       {errors.length > 0 && <ErrorSummary errors={errors} />}
-      <div role="alert" className="empty:hidden">
+      <div role="alert" className="empty:sr-only">
         {state.error && <Alert tone="danger" title={state.error} />}
       </div>
       <input type="hidden" name="step" value={step} />
@@ -49,10 +49,10 @@ function StepForm({
         }))}
       </div>
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" name="next" value="step" disabled={pending}>
+        <Button type="submit" name="next" value="step" busy={pending}>
           {pending ? 'Please wait…' : 'Save and continue'}
         </Button>
-        <Button type="submit" name="next" value="later" variant="secondary" disabled={pending}>
+        <Button type="submit" name="next" value="later" variant="secondary" busy={pending}>
           Save and finish later
         </Button>
       </div>

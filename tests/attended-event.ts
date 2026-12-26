@@ -23,7 +23,7 @@ export async function attendedEvent(
 ) {
   const { team, director } = by;
   const startsAt = new Date('2026-03-14T17:00:00Z');
-  const eventId = await approvedEvent(db, title, team.userId, director.userId, startsAt, true);
+  const eventId = await approvedEvent(db, title, team.userId, director.userId, startsAt, true, 200);
   const people = typeof attendees === 'function' ? await attendees(eventId) : attendees;
   const rows = people.map((one) => ({
     ...one,

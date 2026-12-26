@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { FormState } from '@/app/action-form';
+import { refused } from '@/app/refused';
 import { noticeProblems } from '@/app/notice-words';
 import { accessTo } from '@/app/routes';
 import {
@@ -29,7 +30,7 @@ async function run(
   try {
     await command(getDatabase(), actor, input);
   } catch (error) {
-    if (error instanceof NoticeError) return { error: noticeProblems[error.code] };
+    if (error instanceof NoticeError) return refused(noticeProblems[error.code], error.code);
     throw error;
   } finally {
     revalidatePath('/staff', 'layout');

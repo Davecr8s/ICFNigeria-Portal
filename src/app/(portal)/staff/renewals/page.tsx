@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ActionForm } from '@/app/action-form';
 import { formatDate } from '@/app/format';
+import { MoreWaiting } from '@/app/more-waiting';
 import { accessTo, labelOf } from '@/app/routes';
 import { formatMoney, listCycles, listWaitingExemptions, renewalsOpen } from '@/modules/finance';
 import { requirePermission } from '@/platform/auth/access';
@@ -90,6 +91,7 @@ export default async function RenewalApprovalsPage() {
       {approved.map((cycle) => (
         <Cycle key={cycle.id} cycle={cycle} desk="approve" />
       ))}
+      <MoreWaiting shown={exemptions.length} />
     </>
   );
 }

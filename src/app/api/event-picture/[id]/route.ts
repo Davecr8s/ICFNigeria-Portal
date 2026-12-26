@@ -7,8 +7,10 @@ export const dynamic = 'force-dynamic';
 /** The picture of an event, for whoever may see that event. Missing and forbidden look the same. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const change = new URL(request.url).searchParams.has('change');
-  const body = await readPicture(getDatabase(), await getActor(), id, { change });
+  const { searchParams } = new URL(request.url);
+  const change = searchParams.has('change');
+  const small = searchParams.has('small');
+  const body = await readPicture(getDatabase(), await getActor(), id, { change, small });
   if (!body) return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
   return new Response(new Uint8Array(body), {
     headers: {

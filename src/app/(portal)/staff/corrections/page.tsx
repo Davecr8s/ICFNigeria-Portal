@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { ActionForm, type FormState } from '@/app/action-form';
 import { correctionKindNames } from '@/app/finance-words';
 import { formatDate } from '@/app/format';
+import { MoreWaiting } from '@/app/more-waiting';
 import { accessTo, labelOf } from '@/app/routes';
 import {
   correctionsOpen,
@@ -147,6 +148,9 @@ export default async function FinanceApprovalsPage() {
           </Decision>
         </Card>
       ))}
+      <MoreWaiting
+        shown={Math.max(corrections.length, closures.length, plans.length, explanations.length)}
+      />
     </>
   );
 }

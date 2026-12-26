@@ -13,11 +13,11 @@ export function DownloadButton({ fileId, name }: { fileId: string; name: string 
   return (
     <form action={send} className="grid justify-items-start gap-2">
       <input type="hidden" name="file" value={fileId} />
-      <Button type="submit" variant="secondary" disabled={pending}>
+      <Button type="submit" variant="secondary" busy={pending}>
         {pending ? 'Please wait…' : 'Download'}
         <span className="sr-only"> {name}</span>
       </Button>
-      <div role="alert" className="empty:hidden">
+      <div role="alert" className="empty:sr-only">
         {state.error && <Alert tone="danger" title={state.error} />}
       </div>
     </form>

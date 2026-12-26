@@ -52,6 +52,8 @@ export {
   decideCertificateChange,
   drawSample,
   getCertificate,
+  certificatePageSize,
+  countCertificates,
   listCertificates,
   listGuestCertificates,
   listOwnCertificates,

@@ -77,10 +77,10 @@ export function InvoiceForm({
           </>
         )}
       </div>
-      <Button type="submit" variant="secondary" disabled={looking || issuing}>
+      <Button type="submit" variant="secondary" busy={looking || issuing}>
         {looking ? 'Please wait…' : 'Preview'}
       </Button>
-      <div role="alert" className="empty:hidden">
+      <div role="alert" className="empty:sr-only">
         {current && !looking && preview.error && <Alert tone="danger" title={preview.error} />}
         {current && !looking && preview.holds && (
           <Alert tone="warning" title="Held. No invoice can be issued for now.">
@@ -121,7 +121,7 @@ export function InvoiceForm({
           </p>
           <p>Once issued it cannot be changed, only voided and replaced.</p>
           <div>
-            <Button onClick={() => send(bill.token)} disabled={issuing}>
+            <Button onClick={() => send(bill.token)} busy={issuing}>
               {issuing ? 'Please wait…' : 'Issue this invoice'}
             </Button>
           </div>

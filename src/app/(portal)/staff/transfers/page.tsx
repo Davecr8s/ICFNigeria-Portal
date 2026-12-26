@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { ActionForm } from '@/app/action-form';
+import { MoreWaiting } from '@/app/more-waiting';
 import { accessTo, labelOf } from '@/app/routes';
 import { formatMoney, listWaitingMatches, transfersOpen } from '@/modules/finance';
 import { requirePermission } from '@/platform/auth/access';
@@ -74,6 +75,7 @@ export default async function TransferApprovalsPage() {
           </Card>
         );
       })}
+      <MoreWaiting shown={rows.length} />
     </>
   );
 }

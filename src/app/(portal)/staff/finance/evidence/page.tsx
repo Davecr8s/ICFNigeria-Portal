@@ -7,6 +7,7 @@ import { accessTo, labelOf } from '@/app/routes';
 import { formatMoney, listEvidence, transfersOpen } from '@/modules/finance';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
+import { mostShown } from '@/platform/limits';
 import { decide } from '@/platform/permissions/policy';
 import { Card } from '@/ui/card';
 import { Field, SelectField, TextAreaField } from '@/ui/field';
@@ -43,6 +44,7 @@ export default async function EvidencePage() {
         caption="Not used for a recorded transfer yet, newest first"
         rows={rows}
         rowKey={(row) => row.id}
+        limit={mostShown}
         empty="No evidence is waiting"
         columns={[
           { header: 'Number', cell: (row) => row.reference },

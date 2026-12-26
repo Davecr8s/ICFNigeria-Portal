@@ -81,7 +81,7 @@ const show = (value: number | Money[] | Share | Hidden) =>
         : value.length === 0
           ? 'None'
           : value.map((one) => (
-              <span key={one.currency} className="block whitespace-nowrap">
+              <span key={one.currency} className="block">
                 {formatMoney(one.minor, one.currency)}
               </span>
             ));

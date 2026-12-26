@@ -4,6 +4,8 @@ import { getEnv } from '@/platform/config/env';
 import { Shell } from '@/ui/shell';
 import type { MenuItem } from '@/ui/site-menu';
 import { eventsLink } from './events/events-link';
+import { LastAction } from './last-action';
+import { LoadingNotice } from './loading-notice';
 
 /** The standard page frame. Links appear once ICF Nigeria's address for them is configured. */
 export async function PageShell({
@@ -35,6 +37,8 @@ export async function PageShell({
         { label: 'Privacy', href: env.PRIVACY_URL },
       ]}
     >
+      <LoadingNotice />
+      <LastAction />
       {children}
     </Shell>
   );

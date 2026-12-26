@@ -7,6 +7,10 @@ import { PageState } from '@/ui/page-state';
 import { Queue } from '@/ui/queue';
 import { queueHref, readQueueState, type QueueState } from '@/ui/queue-state';
 import { Skeleton } from '@/ui/skeleton';
+import { Button } from '@/ui/button';
+import { Pages } from '@/ui/pages';
+import { Table } from '@/ui/table';
+import { refused } from '@/app/refused';
 
 const html = (node: ReactNode) => renderToStaticMarkup(node);
 const statuses = ['New', 'Reviewed'];
@@ -30,6 +34,51 @@ describe('page states', () => {
     const output = html(createElement(PortalError, { error, retry: vi.fn() }));
     expect(output).toContain('ref-1');
     expect(output).not.toContain('secret');
+  });
+});
+
+describe('a list', () => {
+  const table = (rows: number, limit?: number) =>
+    html(
+      createElement(Table<number>, {
+        caption: 'Things',
+        columns: [{ header: 'Number', cell: (row) => row }],
+        rows: Array.from({ length: rows }, (_, i) => i),
+        rowKey: String,
+        empty: 'None',
+        limit,
+      }),
+    );
+
+  it('that stops at a limit says so, and only then', () => {
+    expect(table(3, 3)).toContain('Only 3 are shown here.');
+    expect(table(2, 3)).not.toContain('are shown here');
+    expect(table(3)).not.toContain('are shown here');
+  });
+
+  it('has steps that never leave its pages', () => {
+    const steps = (page: number, pages: number) =>
+      html(createElement(Pages, { label: 'Pages', page, pages, href: (to) => `/list?page=${to}` }));
+    expect(steps(1, 1)).toBe('');
+    expect(steps(1, 3)).toContain('href="/list?page=2"');
+    expect(steps(1, 3)).not.toContain('Previous');
+    expect(steps(3, 3)).not.toContain('Next');
+    // An address beyond the end leads back to the last page.
+    expect(steps(99, 3)).toContain('href="/list?page=3"');
+  });
+});
+
+describe('a form', () => {
+  it('keeps a busy button in place, where a disabled one would lose the keyboard', () => {
+    const busy = html(createElement(Button, { busy: true, type: 'submit' }, 'Please wait…'));
+    expect(busy).toContain('aria-disabled="true"');
+    expect(busy).not.toMatch(/ disabled=/);
+    expect(html(createElement(Button, {}, 'Save'))).not.toContain('aria-disabled=');
+  });
+
+  it('names a field only when the refusal is about one', () => {
+    expect(refused('Too much', 'too_much')).toEqual({ error: 'Too much', field: 'amount' });
+    expect(refused('No', 'not_allowed').field).toBeUndefined();
   });
 });
 

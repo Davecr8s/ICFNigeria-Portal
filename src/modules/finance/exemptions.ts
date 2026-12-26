@@ -17,6 +17,7 @@ import { recentlyConfirmed, type Actor } from '@/platform/permissions/policy';
 import { closeSettledReview } from './corrections';
 import { FinanceError } from './errors';
 import { audit, authorise, hasPaymentOnItsWay, parse, reason, renewalsOpen } from './shared';
+import { mostShown } from '@/platform/limits';
 
 const approver = 'president' as const;
 
@@ -212,7 +213,7 @@ const query = (db: Database) =>
 /** For the President: exemptions that wait, the oldest first. */
 export async function listWaitingExemptions(db: Database, actor: Actor) {
   authorise(actor, 'exemption:approve');
-  const rows = await query(db).where(undecided).orderBy(adjustment.createdAt).limit(100);
+  const rows = await query(db).where(undecided).orderBy(adjustment.createdAt).limit(mostShown);
   return rows.map(({ requestedBy, beneficiaryUserId, ...row }) => ({
     ...row,
     mayDecide: requestedBy !== actor.userId && beneficiaryUserId !== actor.userId,

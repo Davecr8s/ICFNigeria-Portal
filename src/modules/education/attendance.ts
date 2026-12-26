@@ -35,6 +35,7 @@ import {
   reason,
   type EventRow,
 } from './shared';
+import { mostShown } from '@/platform/limits';
 
 /** Only an approved event that has begun can have attendance. */
 const tookPlace = (row: EventRow, now = new Date()) =>
@@ -58,7 +59,7 @@ export async function listPastEvents(db: Database, actor: Actor) {
     .from(event)
     .where(and(inArray(event.status, ['published', 'completed']), lte(event.startsAt, sql`now()`)))
     .orderBy(desc(event.startsAt))
-    .limit(200);
+    .limit(mostShown);
 }
 
 const shownEntries = 100;

@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { FormState } from '@/app/action-form';
+import { refused } from '@/app/refused';
 import { financeProblems } from '@/app/finance-words';
 import { accessTo } from '@/app/routes';
 import {
@@ -27,7 +28,7 @@ async function run<T>(command: () => Promise<T>): Promise<{ error: string } | { 
     return { result: await command() };
   } catch (error) {
     if (!(error instanceof FinanceError)) throw error;
-    return { error: financeProblems[error.code] };
+    return refused(financeProblems[error.code], error.code);
   } finally {
     revalidatePath(drafts);
     revalidatePath(approvals);

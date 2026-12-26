@@ -42,11 +42,12 @@ function Reason({ id }: { id: string }) {
 }
 
 /** Keeps a form out of the way until it is wanted. */
-function Reveal({ label, children }: { label: string; children: ReactNode }) {
+function Reveal({ label, about, children }: { label: string; about: string; children: ReactNode }) {
   return (
     <details>
       <summary className="text-indigo min-h-11 cursor-pointer py-2 font-semibold underline">
         {label}
+        <span className="sr-only"> {about}</span>
       </summary>
       <div className="pt-3">{children}</div>
     </details>
@@ -103,7 +104,11 @@ export default async function StaffAccessPage() {
                 </p>
               ) : (
                 ready && (
-                  <ActionForm action={decideAction} submit="Record decision">
+                  <ActionForm
+                    action={decideAction}
+                    submit="Record decision"
+                    about={`on ${request.name}, ${request.role ? roleNames[request.role] : 'two-step reset'}`}
+                  >
                     <input type="hidden" name="requestId" value={request.id} />
                     <SelectField
                       id={`decision-${request.id}`}
@@ -147,7 +152,11 @@ export default async function StaffAccessPage() {
                   </p>
                 ) : (
                   ready && (
-                    <ActionForm action={reviewRemovalAction} submit="I have reviewed this">
+                    <ActionForm
+                      action={reviewRemovalAction}
+                      submit="I have reviewed this"
+                      about={`${removal.name}, ${roleNames[removal.role]}`}
+                    >
                       <input type="hidden" name="assignmentId" value={removal.assignmentId} />
                     </ActionForm>
                   )
@@ -210,16 +219,25 @@ export default async function StaffAccessPage() {
               </div>
               {ready && canChange && person.userId !== actor.userId && (
                 <div className="flex flex-wrap gap-x-6">
-                  <Reveal label="Remove access">
-                    <ActionForm action={removeRoleAction} submit="Remove now" variant="danger">
+                  <Reveal label="Remove access" about={person.name}>
+                    <ActionForm
+                      action={removeRoleAction}
+                      submit="Remove now"
+                      about={person.name}
+                      variant="danger"
+                    >
                       <input type="hidden" name="assignmentId" value={person.assignmentId} />
                       <p>They will be signed out everywhere at once.</p>
                       <Reason id={`remove-${person.assignmentId}`} />
                     </ActionForm>
                   </Reveal>
                   {person.twoStep && (
-                    <Reveal label="Lost phone and codes">
-                      <ActionForm action={requestResetAction} submit="Ask for a reset">
+                    <Reveal label="Lost phone and codes" about={person.name}>
+                      <ActionForm
+                        action={requestResetAction}
+                        submit="Ask for a reset"
+                        about={person.name}
+                      >
                         <input type="hidden" name="userId" value={person.userId} />
                         <p>Check who is asking by phone or in person first.</p>
                         <Reason id={`reset-${person.assignmentId}`} />

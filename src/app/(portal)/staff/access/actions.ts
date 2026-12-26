@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { accessTo } from '@/app/routes';
 import type { FormState } from '@/app/action-form';
+import { refused } from '@/app/refused';
 import {
   AccessError,
   decideAccessRequest,
@@ -52,7 +53,7 @@ async function run(
   try {
     await command(getDatabase(), actor, Object.fromEntries(form));
   } catch (error) {
-    if (error instanceof AccessError) return { error: messages[error.code] };
+    if (error instanceof AccessError) return refused(messages[error.code], error.code);
     throw error;
   }
   revalidatePath(page);

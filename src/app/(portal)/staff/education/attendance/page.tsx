@@ -17,6 +17,7 @@ import {
 } from '@/modules/education';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
+import { mostShown } from '@/platform/limits';
 import type { Actor } from '@/platform/permissions/policy';
 import { Button } from '@/ui/button';
 import { Card } from '@/ui/card';
@@ -60,6 +61,7 @@ export default async function AttendancePage({
         caption="Events that have begun"
         rows={events}
         rowKey={(row) => row.id}
+        limit={mostShown}
         empty="None yet"
         columns={[
           {

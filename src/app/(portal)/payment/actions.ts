@@ -1,6 +1,7 @@
 'use server';
 import { redirect } from 'next/navigation';
 import type { FormState } from '@/app/action-form';
+import { refused } from '@/app/refused';
 import { financeProblems } from '@/app/finance-words';
 import { accessTo } from '@/app/routes';
 import {
@@ -31,7 +32,7 @@ export async function startPaymentAction(_: FormState, form: FormData): Promise<
     reference = await startPayment(getDatabase(), createPaymentGateway(getEnv()), actor, input);
   } catch (error) {
     if (!(error instanceof FinanceError)) throw error;
-    return { error: financeProblems[error.code] };
+    return refused(financeProblems[error.code], error.code);
   }
   redirect(`/payment?attempt=${reference}`);
 }

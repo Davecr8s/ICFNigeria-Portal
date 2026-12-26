@@ -17,6 +17,12 @@ energy only; none of its assets, wording or layouts are used.
 - Every status has words and an icon. Colour alone never carries meaning.
 - Space Grotesk is for reading and controls. Inter 900 is for public headlines only. Both are served by us under OFL-1.1.
 - Controls are at least 44 pixels high. Tables become labelled blocks on phones.
+- A table shows as blocks until there is room for all its columns. Never let a page or a table scroll sideways.
+- While something is sent, use `busy` on the button, never `disabled`: the keyboard's position must stay.
+- The place for a message always exists. Hide it with `empty:sr-only`, never with `hidden`.
+- Two buttons on one page never have the same words. Give `ActionForm` an `about`.
+- A long list has pages, or says where it stops ([decision 38](decisions/0038-loading-messages-and-caching.md)).
+- Check new pages at 320 pixels, with text at double size, with a long name and in high contrast.
 - Photographs change only when someone asks. Nothing plays by itself.
 - Write the fewest words that work.
 
@@ -52,8 +58,8 @@ Supply a new hero photograph at 1800 by 1500 pixels, with faces away from the bo
 - The menu and links work before scripts load.
 - There is no analytics. Adding any needs the privacy lead's review (D21).
 - Keep the home page light: on a slow phone connection the photograph should appear within 5 seconds. This is our own target
-  until D20 is settled.
+  until D20 is settled. Phones never get a file wider than 768 pixels.
 
 ## Evidence
 
-Screens at 390, 768 and 1440 pixels: [design system](evidence/p04), [entry page](evidence/p05), [signed-in areas](evidence/p06).
+[Accessibility and speed review](accessibility-review-p35.md), with what was not checked. Screens at 390, 768 and 1440 pixels: [design system](evidence/p04), [entry page](evidence/p05), [signed-in areas](evidence/p06). At 320 to 1440 pixels: [22 pages](evidence/p35).

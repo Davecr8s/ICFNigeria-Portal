@@ -22,6 +22,7 @@ import {
 } from '@/modules/finance';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
+import { mostShown } from '@/platform/limits';
 import { decide } from '@/platform/permissions/policy';
 import { Button, buttonClass } from '@/ui/button';
 import { Card } from '@/ui/card';
@@ -464,6 +465,7 @@ function Propose({
             <fieldset className="grid gap-1">
               <legend className="text-ink font-semibold">Evidence</legend>
               {evidence.length === 0 && <p>No evidence was added yet.</p>}
+              {evidence.length >= mostShown && <p>Only the newest {mostShown} are shown here.</p>}
               {evidence.map((one) => (
                 <Checkbox
                   key={one.id}
