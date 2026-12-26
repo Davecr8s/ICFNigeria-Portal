@@ -1,0 +1,94 @@
+{
+  "0000_foundation.sql": {
+    "sha256": "30a01907adad4daae66b73d2ea7e31363ac8d8c0b4a8fad07e4cde74ccf6419e"
+  },
+  "0001_audit_append_only.sql": {
+    "sha256": "d8603f2817146e12fc417dcf872be8627959af80580460bfe578752730b9d33b"
+  },
+  "0002_business_records.sql": {
+    "sha256": "e6ca7a3420a7f29fc29e1b6a11cdd09b52042a3167877d309975378d80fbd23e"
+  },
+  "0003_business_rules.sql": {
+    "sha256": "ce3df8657be4f74530842988185164999842bd639c2888a22086a6dd147be389"
+  },
+  "0004_access_control.sql": {
+    "sha256": "4fc9fc3e14639281125c1aa8f81367cde81d807949e6ab17da8990c9b8c4db11"
+  },
+  "0005_files_and_messages.sql": {
+    "sha256": "08b1072184b96b213b704463efc38841b956177bece9f8a5c34d0fc8c0541e83"
+  },
+  "0006_applications.sql": {
+    "sha256": "e46067bcb08a97254b7639e5104a950ef1b13fdf0ea6e4ed59807651d7b07729"
+  },
+  "0007_review.sql": {
+    "sha256": "74f7d804e81f13be8a05dd84c6b3a2e3b4e793968ffdae7edad2c67275994a16"
+  },
+  "0008_imports.sql": {
+    "sha256": "f89019dfe6a0c8b868556744f3bedb6dfdf0468504223268df680388f4c38a96"
+  },
+  "0009_identity.sql": {
+    "sha256": "9af988b7c16719b4269ed47460f4e64777df8108a69a48d26c50adbf8cf11894"
+  },
+  "0010_directory.sql": {
+    "sha256": "4d14d401b009aef34725e34b341b2d4361d4da0402029ef02c5d99d5f763fd0e"
+  },
+  "0011_invoicing.sql": {
+    "sha256": "eff059e974a963daeeead0ad6a407c0c63479f24056f727e121693f4a1ff3318"
+  },
+  "0012_renewals.sql": {
+    "sha256": "4364a3aa0050b4cd5f616617bc6e4a7eba1fb67d29a503d77693b7ef7c779b7d"
+  },
+  "0013_online_payments.sql": {
+    "sha256": "049ea79a5fa483004788ad6b55a2bd2be42cfef926ed184d5cd827110db47e14"
+  },
+  "0014_payment_posting.sql": {
+    "sha256": "6b6dd38208b54db8f975eba175f0bdc9a737ba5df852acfbc7dcc12269409c65"
+  },
+  "0015_corrections.sql": {
+    "sha256": "2f67b90e1f235e7747f45067842751714f127ca54ea9c0e3b55da2f9ebc4ccb0"
+  },
+  "0016_transfers.sql": {
+    "sha256": "d5bce227f559d9f2f5fe916498ef793fe89fd269a592a79e91275b637747e9de"
+  },
+  "0017_receipts_and_payouts.sql": {
+    "sha256": "76f224fa04962f971b79b969598a8dcdbc84e23a5cd99ced72545098f1565b92",
+    "risks": ["removes a rule"],
+    "why": "One line per provider reference becomes one per payout, kind and reference (settlement_line_once): the same payment can come back as a refund. Committed before this list existed. No server has ever run it."
+  },
+  "0018_history.sql": {
+    "sha256": "5622a75f2064544cf551d7cee06a0e8f2cf4bfdd838c30a0bf6128c826e94e30"
+  },
+  "0019_register.sql": {
+    "sha256": "d7e46e172bc574387dedd703976d87a383ac1220c8db889621cac8977f4ee111"
+  },
+  "0020_events.sql": {
+    "sha256": "606ffadb2229f3d31bdf0c15818f36fb361bbad9eedd300fcf0c06d40817a95c"
+  },
+  "0021_attendance.sql": {
+    "sha256": "e0744cab2ad5b352f7ea72a882e2d21957c6081dea39a10b69ccd5866194f96e"
+  },
+  "0022_eligibility.sql": {
+    "sha256": "3e52b92d667ad81a36ec6c7bfc803307f038ce62f325d7b7ca6e3fbd6c3f25ad",
+    "risks": ["removes a rule"],
+    "why": "The name of a rule may repeat with another version (attendance_rule_version). Committed before this list existed. No server has ever run it."
+  },
+  "0023_certificates.sql": {
+    "sha256": "a2a11b0a579796ffb23205ea510f824b9509542afb0a9654bb8ba4dd20aeead8",
+    "risks": ["removes a rule"],
+    "why": "One certificate per person becomes one first certificate (certificate_first), so that a correction can replace it. Committed before this list existed. No server has ever run it."
+  },
+  "0024_minutes.sql": {
+    "sha256": "a79801fd241c727528efef8081feda9bb9d6f9500a7b942b1ad027ec05451111",
+    "risks": ["changes rows that exist", "makes an existing column required", "switches rules off"],
+    "why": "Copies the title, date and author into versions that exist. Its two guards are off for that one statement and on again in the same transaction. The copied columns are then required. Committed before this list existed. No server has ever run it."
+  },
+  "0025_handover.sql": {
+    "sha256": "599a81d3293b8c712b2aa26af777af1c1b1bd09d1b8a10fe86dd9a3a6c235a42"
+  },
+  "0026_member_notices.sql": {
+    "sha256": "6f082b4466d5d0c1cf1ada34cf4acdb18faa5f372d5de16f134ea2fb59739841"
+  },
+  "0027_environment_mark.sql": {
+    "sha256": "f5d0c5fc430f1ff021a052f87c546c75c1f2521ccffb5ab0585a2ea8d272aa7c"
+  }
+}

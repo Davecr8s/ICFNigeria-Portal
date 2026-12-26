@@ -12,6 +12,8 @@ const sensitive = [
   'text',
   'DATABASE_URL',
   'AUTH_SECRET',
+  'NEW_AUTH_SECRET',
+  'BACKUP_KEY',
   'PAYSTACK_SECRET_KEY',
   'PAYMENTS_WEBHOOK_SECRET',
   'signature',

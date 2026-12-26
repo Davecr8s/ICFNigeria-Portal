@@ -16,6 +16,8 @@ one on our own server for cost, backups and location during the review.
 **Why:** the portal needs an always-running worker, PostgreSQL 17 and control of backups. The invoice already allows for a
 virtual server. Keeping it off the website's account limits damage if either is compromised.
 
+**Compared on 26 December 2026:** [three options with prices](../hosting-options.md), for the Board.
+
 **Rejected:** running inside WordPress (weak separation from a public site with plugins), and the website's shared plan (no
 worker).
 

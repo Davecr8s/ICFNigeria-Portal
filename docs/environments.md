@@ -13,31 +13,53 @@
 | Applications | Open, placeholder notice | Open; closed on a second test server | Closed unless switched on | Closed until every service and the notice are ready |
 | Earlier records | Open, invented files only | Open | Closed unless switched on | Refuses to start if open, until P38 |
 
-Staging and production **do not exist yet**. Each needs its own database, storage, secrets and provider accounts.
+Staging and production **do not exist yet**. Their settings are prepared in `deploy/staging.env.example` and `deploy/production.env.example`, without any value that is secret. Each needs its own database, storage, secrets and provider accounts.
 Nothing is copied from production to another environment.
 
 The app and worker check their settings at startup and stop if any are missing or unsafe. For example, a live Paystack
 key is refused outside production. On staging and production they, and the migration command, also stop if the database holds any
 account whose address ends in `.test`. All settings are described in `.env.example`.
 
+Each database also holds the name of its environment. The portal, worker, migration, backup and monitor refuse a database of another one, so a copy of production cannot be started elsewhere. See [decision 39](decisions/0039-environments-backups-and-alerts.md).
+
 Local files and emails are kept in `.data`, which Git ignores. Tests use `.data/test`. The app and worker must share the same storage.
 
-## Database roles
+## Database logins
 
 - `DATABASE_MIGRATION_URL`: owns the tables. Used only while migrating. Never give it to the running app.
 - `DATABASE_URL`: used by the app and worker. It cannot change tables, edit history or delete business records. They refuse to start with a login that can.
 - On a server both must end in `?sslmode=verify-full`, unless the database is on the same computer. The host's certificate must be one that can be checked.
 
-## Release steps (rehearsed locally, not on a server)
+## Who may release
+
+| To         | Needs                                                                                                        | How                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| Staging    | The product lead's approval of this one release, once D17 is decided                                         | A person follows the steps below |
+| Production | The Board's or its delegate's approval, a **Go** in the [checklist](release-1a-readiness.md), a fresh backup | A person follows the steps below |
+
+**Nothing releases by itself.** CI has no access to any server and holds no secret. Before each release run, with the settings of that server:
+
+```
+RELEASE_APPROVED_BY="name" RELEASE_COMMIT=<whole commit number> npm run check:release -- 1A
+```
+
+It says every reason against the release, and changes nothing.
+
+## Steps for staging (rehearsed locally, not on a server)
+
+First time only: create the server, the database with its two logins, and the secrets, all made for staging. Fill in `deploy/staging.env.example` in the host's secret store. Put the server's address in the [domain](runbooks/web-address.md). Use invented data only.
 
 1. `npm ci`, `npm run build`, then `npm prune --omit=dev`.
-2. Back up the database.
+2. Run `node dist/backup.mjs`. It must end without an error. See [backups](runbooks/backups.md). On an empty new server there is nothing to back up.
 3. With both database URLs set, run `node dist/migrate.mjs` from the project folder (it reads `db/migrations`).
 4. Restart the app (`npm start`) and worker (`npm run worker`) under a process manager.
 5. Check that `/api/health` returns 200.
-6. On a new system only, set up the first two officers. See the [access runbook](runbooks/staff-access.md).
+6. On the host's schedule: the backup every night, and `node dist/monitor.mjs` every five minutes. Ask the host to check `/api/health` from outside too.
+7. On a new system only, set up the first two officers. See the [access runbook](runbooks/staff-access.md).
 
 Practise a move of existing records, its rollback and its recovery with `npm run rehearse:migration`. It works only on this computer's own databases: see [existing records](migration.md).
+
+Practise the encrypted backup, the restore, the alerts and a change of the secret with `npm run rehearse:operations`, after `npm run build`.
 
 Practise the busy day, outages, a restore and going back with `npm run rehearse:recovery`, after `npm run build`. It also uses only databases of its own on this computer.
 

@@ -80,6 +80,12 @@ export const fixtures: { id: string; what: string; source: string; sign: RegExp 
     source: 'scripts/rehearse-recovery.ts',
     sign: /const membersWanted/,
   },
+  {
+    id: 'FX-14',
+    what: 'Sixty members, 120 private files, faults and an address for alerts, made for the practice of backups',
+    source: 'scripts/rehearse-operations.ts',
+    sign: /alerts@example\.test/,
+  },
 ];
 
 /** The invented records that one test file uses, read from the file itself. */

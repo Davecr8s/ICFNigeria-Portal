@@ -12,7 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { roles } from '../../permissions/roles';
-import { createdAt, instant, updatedAt } from './columns';
+import { createdAt, instant, oneOf, updatedAt } from './columns';
 
 // Tables required by Better Auth. Property names must match its field names.
 export const user = pgTable(
@@ -176,5 +176,25 @@ export const auditEvent = pgTable(
   (t) => [
     index('audit_event_target_idx').on(t.targetType, t.targetId),
     index('audit_event_actor_idx').on(t.actorId, t.occurredAt),
+  ],
+);
+
+export const environments = ['development', 'test', 'staging', 'production'] as const;
+
+/**
+ * One row that says which environment this database belongs to. The first migration run writes it, and nobody can
+ * change it. The portal, the worker and the next migration refuse a database of another environment, so a restored
+ * copy of production cannot send emails or take payments by mistake.
+ */
+export const environmentMark = pgTable(
+  'environment_mark',
+  {
+    only: boolean('only').primaryKey().default(true),
+    name: text('name', { enum: environments }).notNull(),
+    markedAt: instant('marked_at').notNull().defaultNow(),
+  },
+  (t) => [
+    check('environment_mark_one', sql`${t.only}`),
+    oneOf('environment_mark_name', t.name, environments),
   ],
 );

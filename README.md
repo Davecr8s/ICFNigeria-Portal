@@ -38,6 +38,10 @@ To try files, sign in as a member and open http://localhost:3000/style-guide/fil
 | `npm run test:unit` / `test:integration`           | Fast tests / tests against PostgreSQL                                                     |
 | `npm run uat` / `npm run readiness`                | Run every test on databases of its own / rewrite the go/no-go lists                       |
 | `npm run rehearse:migration` / `rehearse:recovery` | Practise a move of records / a busy day, outages, a restore and going back                |
+| `npm run rehearse:operations`                      | Practise an encrypted backup, a restore, every alert and a change of the secret           |
+| `npm run check:migrations` / `check:secrets`       | Stop a risky database change / find secrets and real addresses                            |
+| `npm run check:release`                            | Say what speaks against a release. It deploys nothing                                     |
+| `npm run backup` / `monitor` / `secret:change`     | The commands that a server runs on a schedule or by hand                                  |
 | `npm run test:e2e`                                 | Browser tests against the last build. First run: `npx playwright install chromium webkit` |
 
 Integration and browser tests share `icf_test`, so run them one after the other. Integration tests erase it.
@@ -47,6 +51,7 @@ Integration and browser tests share `icf_test`, so run them one after the other.
 - [Rules for contributors and agents](AGENTS.md)
 - [Architecture](docs/architecture.md) and [decisions](docs/decisions/)
 - [Environments and deployment](docs/environments.md)
+- [Where the portal could run, a comparison for the Board](docs/hosting-options.md)
 - [Design](docs/design.md)
 - [Contracts](docs/contracts.md), [operations plan](docs/operations.md) and [dependencies](docs/dependencies.md)
 - [Security and threat model](docs/security.md)
@@ -57,5 +62,5 @@ Integration and browser tests share `icf_test`, so run them one after the other.
 - [Acceptance testing](docs/uat.md), the go/no-go checklists of [Release 1A](docs/release-1a-readiness.md) and [Release 1B](docs/release-1b-readiness.md), and the [security review and defects](docs/security-review-p34.md)
 - [Privacy, a draft for the privacy lead](docs/privacy.md)
 - [Data dictionary](docs/data-dictionary.md)
-- Runbooks: [local problems](docs/runbooks/local-development.md) , [staff access](docs/runbooks/staff-access.md), [interim renewals](docs/runbooks/interim-renewals.md) and [operations (draft)](docs/runbooks/operations.md)
+- Runbooks: [local problems](docs/runbooks/local-development.md) , [staff access](docs/runbooks/staff-access.md), [interim renewals](docs/runbooks/interim-renewals.md), [backups](docs/runbooks/backups.md), [secrets](docs/runbooks/secrets.md), [web address](docs/runbooks/web-address.md) and [operations (draft)](docs/runbooks/operations.md)
 - [Implementation log](docs/implementation-log.md)

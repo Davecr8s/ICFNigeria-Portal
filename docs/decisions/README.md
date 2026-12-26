@@ -40,6 +40,7 @@
 | [0036 Board totals, notices to members and member resources](0036-board-totals-notices-and-resources.md) | Policy, scope           | Built as a draft; D21, D23 and D24 open                                                          |
 | [0037 Safety rules for a server](0037-server-safety-rules.md)                                            | Architecture            | Accepted; privacy waits for D21                                                                  |
 | [0038 Loading, messages, long lists and caching](0038-loading-messages-and-caching.md)                   | Architecture            | Accepted; times and numbers wait for D20                                                         |
+| [0039 Environments, backups, alerts and a change of the secret](0039-environments-backups-and-alerts.md) | Architecture            | Accepted; host, limits, contacts and periods wait for D17, D20 and D21                           |
 
 D22 is partly answered by record 0008, and D10 by record 0013 until the Board confirms it. All other questions, D01 to D33, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from

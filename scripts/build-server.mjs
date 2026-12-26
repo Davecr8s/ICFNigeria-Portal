@@ -1,4 +1,4 @@
-// Bundles the worker and the migration command so a server needs no dev dependencies.
+// Bundles the worker and the commands that a server runs, so a server needs no dev dependencies.
 import { build } from 'esbuild';
 
 await build({
@@ -6,6 +6,9 @@ await build({
     worker: 'src/worker/index.ts',
     migrate: 'scripts/migrate.ts',
     'first-officers': 'scripts/first-officers.ts',
+    backup: 'scripts/backup.ts',
+    monitor: 'scripts/monitor.ts',
+    'new-secret': 'scripts/new-secret.ts',
   },
   outdir: 'dist',
   outExtension: { '.js': '.mjs' },

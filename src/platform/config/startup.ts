@@ -1,8 +1,9 @@
 import { sql } from 'drizzle-orm';
 import { assertNoTestIdentities } from '../auth/test-identity';
 import { getDatabase, type Executor } from '../database/client';
+import { environmentMark } from '../database/schema';
 import { logger } from '../logging/logger';
-import { getEnv } from './env';
+import { getEnv, type Env } from './env';
 
 /**
  * The rules in the database hold only for the limited login. The one that owns the tables could switch them off, so the
@@ -21,12 +22,25 @@ export async function assertLimitedLogin(executor: Executor): Promise<void> {
     throw new Error('Refusing to run: the login in DATABASE_URL has too many rights');
 }
 
+/** A copy of production that is restored elsewhere must not send its emails or take payments there. */
+export async function assertOwnDatabase(
+  executor: Executor,
+  environment: Env['APP_ENV'],
+): Promise<void> {
+  const [mark] = await executor.select({ name: environmentMark.name }).from(environmentMark);
+  if (mark?.name !== environment)
+    throw new Error(
+      `Refusing to run in ${environment}: the database belongs to ${mark?.name ?? 'no environment'}`,
+    );
+}
+
 /** Runs before the app or worker accepts work. Any problem stops the process. */
 export async function checkStartup(): Promise<void> {
   try {
     const { APP_ENV } = getEnv();
     await assertLimitedLogin(getDatabase());
     await assertNoTestIdentities(getDatabase(), APP_ENV);
+    await assertOwnDatabase(getDatabase(), APP_ENV);
     logger.info({ environment: APP_ENV }, 'settings validated');
   } catch (error) {
     // Written directly so the message is flushed before the process ends.

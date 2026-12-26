@@ -2,6 +2,38 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 26 December 2026: P37 environments, checks, backups and alerts
+
+**Nothing was deployed, bought, pushed or sent.** No staging address exists. CI has never run on a server.
+
+**Done:**
+
+- **Environments:** each database names the environment it belongs to, and the portal, worker, migration, backup and monitor refuse another one (migration 0027, applied to the development and test databases here). Settings for staging and production are prepared without secrets. Every practice switch was tried in production and refused.
+- **Backups:** one command makes an encrypted copy of every record and private file and checks it. Another restores it into an empty place only. Nothing old is removed until ICF Nigeria sets a period.
+- **Alerts:** 17 kinds, each with what to do first and who does it. They hold no personal details.
+- **Secrets:** `AUTH_SECRET` can be changed without locking officers out. It needs a short stop.
+- **CI:** now also stops a database change that can lose records until a person has written why it is safe, searches for secrets and real addresses, and practises a backup and restore. See the [record of its steps](evidence/p36/ci-steps.md).
+- **Releases:** no program deploys. `npm run check:release` lists what speaks against a release.
+- **For ICF Nigeria:** a [comparison of hosts](hosting-options.md) with prices, and guides for [backups](runbooks/backups.md), [secrets](runbooks/secrets.md) and the [web address](runbooks/web-address.md). See [decision 39](decisions/0039-environments-backups-and-alerts.md).
+
+**Rehearsed on this computer, invented data:** a restore into an empty place, with every record, rule and file identical; four bad restores, all refused; 14 of the 17 alerts, each caused and then over; a change of the secret; the outage of the payment provider and the database; and the P36 build on the present database. Reports: [backups and alerts](evidence/p36/operations.md), [recovery](evidence/p36/recovery.md).
+
+**Faults found and fixed:** a broken database address stopped the start without naming the setting (minor), and the new monitor at first missed errors that the web framework writes in its own form (major, never released). An alert about a full disk fired with 1.1 TB free, so it now also needs little space left.
+
+**Verified on this computer (developer checks only, invented data):** three complete runs of `npm run uat`, all kept in the [register](uat-register.md). The third passed: 820 unit, 959 database and 200 browser tests and 66 rehearsal checks, none failed, 4 skipped with reasons. 71 cases passed, 17 are blocked and 5 need a person. Both releases stay **No-go**. The papers' own tests passed right after it. Format, lint, types, build, the two new checks and `npm audit` (0 known vulnerabilities) are clean, also in a clean copy with a fresh install.
+
+**The failures of the first two runs:** the first had 3. A list of protected tables did not know the new one. A test of invented accounts on a server was stopped earlier by the new environment rule, so that rule now has its own proof with a database of staging. A test in WebKit ran out of time. The second had 2, both out of time, with every check inside them passed: the whole computer was slower, by 30% in tests that never open a page. A browser test may now take 60 seconds instead of 30 as a whole. The limits of its single checks did not change, except one wait for a redrawn page, now 15 seconds as in the others. Between the runs one more fault was found and fixed: a record with an impossible file name made the whole backup fail (major, never released).
+
+**Rules broken on purpose:** 17, each in a copy. Tests noticed 15 at once. For the other two the tests were too weak: a part taken from another backup, and an old incomplete backup while there are fewer than three whole ones. Both tests were strengthened and now notice.
+
+**Needs a person's look:** four older migrations (0017, 0022, 0023, 0024) remove or bypass a rule while they run. They are recorded with the reasons in `db/reviewed-migrations.json`, written by the developer. No server has run them.
+
+**Not verified:** a real server, its schedule, TLS, a backup in another place, a real email or an alert that reaches a person, and real storage, whose files the backup does not cover yet. The step `setup:local` of CI was not run here, because it would replace the passwords of the local databases. The alerts for Zoom, the disk and the certificate were tested apart, not in the rehearsal.
+
+**Decisions needed:** **D01 before 1 January 2027.** D17: the host, the address and who may change the domain. D18 and D19: email, storage and scanning. D20: how much may be lost, how long the portal may be away, who gets the alerts, and **two people who keep the backup key**. D21: how long backups are kept, and data outside Nigeria. D16: the independent reviewer.
+
+**Suggested next step:** P38, the authorised move of real records. It cannot start with real data before D06, D16, D17 and D21. A plan and a rehearsal can.
+
 ## 26 December 2026: P36 acceptance tests for every requirement
 
 **Done:** each of the 81 requirements has at least one acceptance case. A case runs, or says in plain words why it cannot and who must act. There are 88 cases, 69 for Release 1A and 19 for Release 1B. See the [register](uat-register.md).

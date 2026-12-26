@@ -22,13 +22,14 @@ Hours of support, longest acceptable downtime and longest acceptable loss of dat
 
 ## Every day
 
-| Look at                                          | Good                               | If not                                                             |
-| ------------------------------------------------ | ---------------------------------- | ------------------------------------------------------------------ |
-| `/api/health`                                    | Says `ok` twice                    | "The portal does not answer", below                                |
-| **Background jobs** (IT)                         | Nothing failed, nothing waits long | [Failed jobs](failed-jobs.md)                                      |
-| **Payment notices**, "Needs checking" (Finance)  | Empty                              | [Payment notices](payment-notices.md)                              |
-| **Money to check** and **Differences** (Finance) | Nothing older than a few days      | [Corrections](corrections.md), [reconciliation](reconciliation.md) |
-| Last backup                                      | Finished last night                | Run it again today. Two missed nights are an incident              |
+| Look at                                          | Good                               | If not                                                                       |
+| ------------------------------------------------ | ---------------------------------- | ---------------------------------------------------------------------------- |
+| `/api/health`                                    | Says `ok` twice                    | "The portal does not answer", below                                          |
+| **Background jobs** (IT)                         | Nothing failed, nothing waits long | [Failed jobs](failed-jobs.md)                                                |
+| **Payment notices**, "Needs checking" (Finance)  | Empty                              | [Payment notices](payment-notices.md)                                        |
+| **Money to check** and **Differences** (Finance) | Nothing older than a few days      | [Corrections](corrections.md), [reconciliation](reconciliation.md)           |
+| Last backup                                      | Finished last night                | Run it again today: [backups](backups.md). Two missed nights are an incident |
+| Alerts                                           | None open                          | Each says what to do first and who does it                                   |
 
 Every month: restore one backup to an empty place and compare it. A backup that was never restored is not a backup.
 
@@ -70,9 +71,9 @@ Restoring loses everything after the backup. If members have used the portal sin
 
 1. Stop the portal and the worker. Tell the contacts.
 2. Keep a copy of the present database and files, even if they are damaged.
-3. Restore the database into a **new** one: `pg_restore --exit-on-error`. Restore the private files of the same night.
-4. Compare the number of records with the note of the backup.
-5. Point `DATABASE_URL` at the new database. Start the portal, then the worker. Check `/api/health`.
+3. Restore into a **new**, empty database and folder with the command in [backups](backups.md). It never writes over anything.
+4. It compares every record, rule and file by itself. Both answers must be `yes`.
+5. Point `DATABASE_URL` at the new database and the portal at the new files. Start the portal, then the worker. Check `/api/health`.
 6. Sign in as one test person. Open a receipt and a file.
 7. Payments made after the backup: Finance compares the provider's list with **Online payments**, and does not enter any by hand before two people agree how.
 8. Write down how long it took and what was lost.

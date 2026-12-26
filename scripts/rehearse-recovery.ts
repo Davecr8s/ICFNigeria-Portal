@@ -5,14 +5,13 @@
  *
  * npm run rehearse:recovery -- [report.md] [folder of the previous build]
  */
-import { spawn, type ChildProcess } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { hashPassword } from 'better-auth/crypto';
 import { escapeIdentifier } from 'pg';
 import type { Role } from '../src/platform/permissions/roles';
-import { totp } from '../tests/totp';
+import { createStage, pause } from './stage';
 import { createReport, throwawayDatabases } from './throwaway';
 
 const { admin, nameOf, ownerAt, appAt, create, postgres, pictureOf, dropAll } =
@@ -41,16 +40,7 @@ mkdirSync('.data', { recursive: true });
 const folder = path.resolve(mkdtempSync('.data/recovery-'));
 const data = path.join(folder, '.data/test');
 mkdirSync(data, { recursive: true });
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const seconds = (since: number) => Number(((Date.now() - since) / 1000).toFixed(1));
-async function until(what: string, limit: number, done: () => Promise<boolean>) {
-  const start = Date.now();
-  while (!(await done())) {
-    if (Date.now() - start > limit * 1000) throw new Error(`${what}: not within ${limit} seconds`);
-    await pause(250);
-  }
-  return seconds(start);
-}
 /** Works through a list with a few at a time, as a few busy people would. */
 async function inTurns<T, R>(items: T[], width: number, work: (item: T) => Promise<R>) {
   const results: R[] = [];
@@ -64,74 +54,10 @@ async function inTurns<T, R>(items: T[], width: number, work: (item: T) => Promi
   return results;
 }
 
-const running = new Set<ChildProcess>();
-/** Everything that the programs wrote. It must hold no personal data, also when something fails. */
-let written = '';
-/** The files of the portal are kept under the current folder, so each program starts in the temporary one. */
-function start(args: string[], database: string, cwd = folder) {
-  const child = spawn(process.execPath, args, {
-    cwd,
-    env: { ...process.env, DATABASE_URL: appAt(database), NODE_ENV: 'production' },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  for (const stream of [child.stdout, child.stderr])
-    stream.on('data', (part: Buffer) => (written += part.toString()));
-  running.add(child);
-  child.once('exit', () => running.delete(child));
-  return child;
-}
+const stage = createStage({ root, folder, port, appAt });
+const { start, startApp, startWorker, end, health, healthy, browser, signIn, until, password } =
+  stage;
 const next = 'node_modules/next/dist/bin/next';
-const startApp = (database: string) =>
-  start([path.join(root, next), 'start', path.relative(folder, root), '-p', port], database);
-const startWorker = (database: string) => start([path.join(root, 'dist/worker.mjs')], database);
-async function end(child: ChildProcess) {
-  if (child.exitCode !== null || child.signalCode !== null) return;
-  const gone = new Promise((resolve) => child.once('exit', resolve));
-  child.kill('SIGKILL');
-  await gone;
-}
-const health = () =>
-  fetch(`${site}/api/health`, { signal: AbortSignal.timeout(8_000) }).then(
-    (answer) => answer.status,
-    () => 0,
-  );
-const healthy = async () => (await health()) === 200;
-
-const password = `invented-${randomUUID()}`;
-type Browser = (address: string, body?: object) => Promise<{ status: number; text: string }>;
-/** One invented browser with its own cookies and its own network address. */
-function browser(number: number): Browser {
-  const cookies = new Map<string, string>();
-  return async (address, body) => {
-    const answer = await fetch(`${site}${address}`, {
-      method: body ? 'POST' : 'GET',
-      redirect: 'manual',
-      signal: AbortSignal.timeout(30_000),
-      headers: {
-        origin: site,
-        cookie: [...cookies].map(([name, value]) => `${name}=${value}`).join('; '),
-        'x-forwarded-for': `10.50.${Math.floor(number / 250)}.${(number % 250) + 1}`,
-        ...(body && { 'content-type': 'application/json' }),
-      },
-      body: body && JSON.stringify(body),
-    });
-    for (const line of answer.headers.getSetCookie()) {
-      const [, name, value] = /^([^=]+)=([^;]*)/.exec(line)!;
-      cookies.set(name!, value!);
-    }
-    return { status: answer.status, text: await answer.text() };
-  };
-}
-async function signIn(number: number, email: string, staff = false) {
-  const visit = browser(number);
-  const { status } = await visit('/api/auth/sign-in/email', { email, password });
-  if (status !== 200) throw new Error(`Sign-in answered ${status}`);
-  if (staff) {
-    const { text } = await visit('/api/auth/two-factor/enable', { password });
-    await visit('/api/auth/two-factor/verify-totp', { code: totp(JSON.parse(text).totpURI) });
-  }
-  return visit;
-}
 
 let stop: () => Promise<void> = async () => {};
 try {
@@ -446,7 +372,10 @@ try {
   await pause(500);
   expectSame(
     'the server wrote that it failed, without an address, a name or the values of a query',
-    [/a database query failed/.test(written), /example\.test|params|Person \d/i.test(written)],
+    [
+      /a database query failed/.test(stage.written()),
+      /example\.test|params|Person \d/i.test(stage.written()),
+    ],
     [true, false],
   );
   await admin.query(`alter database ${quoted} with allow_connections true`);
@@ -541,14 +470,14 @@ try {
     '**Not shown here:** a real server and its speed, encrypted and scheduled backups in another place, real file storage, a real payment provider, and an alert that reaches a person.',
   );
 } catch (error) {
-  console.error(written.slice(-4_000));
+  console.error(stage.written().slice(-4_000));
   throw error;
 } finally {
-  for (const child of [...running]) await end(child);
+  await stage.endAll();
   await stop().catch(() => undefined);
   await dropAll();
   rmSync(folder, { recursive: true, force: true });
 }
 if (reportFile) writeFileSync(reportFile, `${lines.join('\n')}\n`);
-if (failures.length) console.error(`${failures.join('\n')}\n${written.slice(-4_000)}`);
+if (failures.length) console.error(`${failures.join('\n')}\n${stage.written().slice(-4_000)}`);
 process.exit(failures.length ? 1 : 0);

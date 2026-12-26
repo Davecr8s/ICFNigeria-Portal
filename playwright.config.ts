@@ -17,6 +17,8 @@ export default defineConfig({
   globalSetup: './tests/e2e/global-setup.ts',
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
+  // For a whole test. Some open many pages, and a busy computer needs longer. Each check keeps its own, shorter limit.
+  timeout: 60_000,
   use: { baseURL: process.env.APP_URL, trace: 'retain-on-failure' },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },

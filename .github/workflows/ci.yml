@@ -21,12 +21,14 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run check:migrations
+      - run: npm run check:secrets
       - run: npm run test:unit
       - run: npm audit --audit-level=moderate
 
   database-and-browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:17
@@ -37,13 +39,20 @@ jobs:
           --health-timeout 5s --health-retries 10
     env:
       POSTGRES_ADMIN_URL: postgresql://postgres:ci-only@localhost:5432/postgres
+      PG_BIN: /usr/lib/postgresql/17/bin
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
+      # The programs that make and restore a backup must not be older than the database.
+      - run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
       - run: npm run setup:local
       - run: npm run test:integration
       - run: npm run build
+      # Makes an encrypted backup, restores it into an empty place, and causes each alert. Invented data only.
+      - run: npm run rehearse:operations
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e

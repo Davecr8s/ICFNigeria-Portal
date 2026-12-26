@@ -1439,6 +1439,159 @@ export const cases: Case[] = [
       ],
     ],
   },
+  {
+    id: 'UAT-1A-70',
+    area: 'Recovery',
+    title:
+      'An encrypted backup is made, and restored only when it is whole and into an empty place',
+    owner: 'IT reviewer',
+    requirements: ['OPS-03', 'SEC-04'],
+    steps: [
+      'Make a backup with the command of a server while the portal runs',
+      'Restore it into an empty database and folder, and compare every record, rule and file',
+      'Try it with another key, a changed part, a missing file, and over existing records',
+    ],
+    expected: 'The restored copy is identical. The other four are refused and write nothing',
+    observed: 'It was identical, and all four were refused. This was one computer, not a server',
+    tests: [
+      ['scripts/rehearse-operations.ts', 'the backup is made and opened again to check it'],
+      ['scripts/rehearse-operations.ts', 'the folder shows no name, address or file name'],
+      [
+        'scripts/rehearse-operations.ts',
+        'the command says that every record, rule and file is identical',
+      ],
+      ['scripts/rehearse-operations.ts', 'our own count of the restored database agrees'],
+      ['scripts/rehearse-operations.ts', 'our own check of every file agrees'],
+      ['scripts/rehearse-operations.ts', 'another key is refused'],
+      ['scripts/rehearse-operations.ts', 'a backup with one changed bit is refused'],
+      ['scripts/rehearse-operations.ts', 'a backup without one of its files is refused'],
+      ['scripts/rehearse-operations.ts', 'a database that holds records is never overwritten'],
+      ['scripts/rehearse-operations.ts', 'after these four nothing was written anywhere'],
+      [
+        'scripts/rehearse-operations.ts',
+        'a member signs in to the restored portal and opens their file',
+      ],
+      [data('operations'), 'notices a part that was changed, cut short, longer, exchanged or lost'],
+      [
+        data('operations'),
+        'is removed only after the agreed period, and three whole ones always stay',
+      ],
+    ],
+  },
+  {
+    id: 'UAT-1A-71',
+    area: 'Operations',
+    title: 'Each kind of fault leads to an alert that says what to do first',
+    owner: 'IT reviewer',
+    requirements: ['OPS-04', 'OPS-05'],
+    steps: [
+      'Stop the portal, the worker and the database, and let a backup fail',
+      'Let a payment differ, and let work, emails, notices and files wait or fail',
+      'Correct each fault',
+    ],
+    expected:
+      'One alert for each, without personal details, not repeated at every look, and one when it is over',
+    observed:
+      'Each alert was written to a file on this computer. No person received one, which is UAT-1A-55',
+    tests: [
+      ['scripts/rehearse-operations.ts', 'all is well: nothing is sent'],
+      ['scripts/rehearse-operations.ts', 'a payment of another amount: *'],
+      ['scripts/rehearse-operations.ts', 'the next look does not tell it again'],
+      ['scripts/rehearse-operations.ts', 'the portal is stopped'],
+      ['scripts/rehearse-operations.ts', 'the worker is stopped, and 20 minutes pass: *'],
+      ['scripts/rehearse-operations.ts', 'the worker is back: all three are over without help'],
+      ['scripts/rehearse-operations.ts', 'invented rows of failed work, *'],
+      ['scripts/rehearse-operations.ts', 'the database does not answer: *'],
+      ['scripts/rehearse-operations.ts', 'the database is back: *'],
+      ['scripts/rehearse-operations.ts', '27 hours pass without a backup'],
+      ['scripts/rehearse-operations.ts', 'no alert, and nothing that the commands wrote, *'],
+      [unit('operations'), 'says for each what to do first, who does it and where it is written'],
+      [data('operations'), '*'],
+    ],
+  },
+  {
+    id: 'UAT-1A-72',
+    area: 'Security',
+    title: 'The secret of the portal is changed, and nobody is locked out',
+    owner: 'IT reviewer',
+    requirements: ['SEC-04', 'OPS-01'],
+    steps: [
+      'Try to change it while the portal runs',
+      'Stop the portal, change it, start again, and sign in as an officer',
+    ],
+    expected:
+      'It is refused while the portal runs. Afterwards old sessions are over, and the same password and codes work',
+    observed: 'The officer signed in with the same app for codes. Everyone had to sign in again',
+    tests: [
+      [
+        'scripts/rehearse-operations.ts',
+        'while the portal runs it is refused, and nothing changes',
+      ],
+      ['scripts/rehearse-operations.ts', 'a weak new secret is refused'],
+      ['scripts/rehearse-operations.ts', 'the old session is over'],
+      [
+        'scripts/rehearse-operations.ts',
+        'an officer signs in with the same password and the same app for codes',
+      ],
+      [data('operations'), 'keeps the codes of everyone, ends every session and is recorded'],
+      [data('operations'), 'is refused while the portal or the worker runs'],
+    ],
+  },
+  {
+    id: 'UAT-1A-73',
+    area: 'Security',
+    title: 'Environments stay apart, and nothing for practice works in production',
+    owner: 'IT reviewer',
+    requirements: ['OPS-01', 'SEC-04'],
+    steps: [
+      'Start, move and back up a database with the settings of another environment',
+      'Try every practice switch of development in production',
+    ],
+    expected: 'Each is refused before anything changes',
+    observed: 'Each was refused. No real server exists yet, which is UAT-1A-43',
+    tests: [
+      [
+        'scripts/rehearse-operations.ts',
+        'a program of another environment refuses the restored database',
+      ],
+      [
+        'scripts/rehearse-operations.ts',
+        'a database of staging is refused by the portal, the worker and the migration once it holds an invented account',
+      ],
+      [data('operations'), 'is written once, and nobody changes it'],
+      [data('operations'), 'stops the portal and the migration of any other environment'],
+      [
+        data('operations'),
+        'is refused for a database of another environment, and leaves nothing behind',
+      ],
+      [unit('operations'), 'refuses *'],
+      [unit('operations'), 'holds no secret for *'],
+    ],
+  },
+  {
+    id: 'UAT-1A-74',
+    area: 'Operations',
+    title: 'A release needs a named approval, a fresh backup and a reviewed database change',
+    owner: 'IT reviewer',
+    requirements: ['OPS-06', 'MIG-04'],
+    steps: [
+      'Ask for a release without an approval, for another commit, without a backup, and while the go/no-go says no',
+      'Add a database change that deletes something',
+    ],
+    expected: 'Every one is stopped, and no program can release by itself',
+    observed: 'Every one was stopped',
+    tests: [
+      [unit('operations'), 'has nothing against it only when everything is there'],
+      [unit('operations'), 'is stopped by *'],
+      [unit('operations'), 'needs no go/no-go for staging, but the same approval and backup'],
+      [unit('operations'), 'is never started by a program: CI holds no deployment and no secret'],
+      [
+        unit('operations'),
+        'stops one that is new, risky, changed or gone, until a person has written why',
+      ],
+      [unit('operations'), 'finds every migration of the project recorded'],
+    ],
+  },
   ...cases1B,
 ];
 
@@ -1611,5 +1764,35 @@ export const defects: Defect[] = [
     problem:
       'The register did not count that failure as blocking, because an older minor defect about something else was open for the same case',
     fix: 'Only a defect that is written down as the reason of the failure can rate it',
+  },
+  {
+    id: 'DEF-37-01',
+    case: 'UAT-1A-42',
+    severity: 'Minor',
+    owner: 'Developer',
+    found: 'Tests of the settings for a server, in P37',
+    problem:
+      'A database address that is empty or cannot be read stopped the start with "Invalid URL" only. It did not name the setting, and the error carried the address itself',
+    fix: 'The setting is named, without its value. Covered by tests/unit/operations.test.ts',
+  },
+  {
+    id: 'DEF-37-02',
+    case: 'UAT-1A-71',
+    severity: 'Major',
+    owner: 'Developer',
+    found: 'First rehearsal of the alerts, in P37',
+    problem:
+      'The new monitor did not count errors that the web framework writes in its own form, so a failing database led to no alert about errors',
+    fix: 'Both forms are counted. The rehearsal causes it with a database that is switched off',
+  },
+  {
+    id: 'DEF-37-03',
+    case: 'UAT-1A-70',
+    severity: 'Major',
+    owner: 'Developer',
+    found: 'After the first complete run of P37, when the tests of the backup followed others',
+    problem:
+      'One record whose file has a name that storage cannot have made the whole backup fail, so nobody would have had one',
+    fix: 'That file is counted as missing, the rest is kept, and the alert says so. When storage itself does not answer, the backup still fails',
   },
 ];

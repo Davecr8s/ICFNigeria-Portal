@@ -20,6 +20,8 @@ function isRange(entry: string): boolean {
 
 /** On this computer, or encrypted and with the name of the server checked. */
 export function isPrivateConnection(address: string): boolean {
+  // The error of an address that cannot be read would carry the address, with its password.
+  if (!URL.canParse(address)) return false;
   const { hostname, searchParams } = new URL(address);
   if (['localhost', '127.0.0.1', '[::1]'].includes(hostname)) return true;
   const modes = searchParams.getAll('sslmode');
@@ -251,4 +253,44 @@ let cached: Env | undefined;
 export function getEnv(): Env {
   cached ??= parseEnv(process.env);
   return cached;
+}
+
+const optional = z
+  .string()
+  .optional()
+  .transform((value) => value || undefined);
+const operations = z.object({
+  APP_ENV: z.enum(['development', 'test', 'staging', 'production']),
+  APP_URL: z.url({ protocol: /^https?$/ }),
+  BACKUP_DIR: optional,
+  /** Kept away from the portal itself: only the backup and restore commands get it. */
+  BACKUP_KEY: optional.pipe(
+    z
+      .string()
+      .regex(/^[0-9a-f]{64}$/, 'must be 64 characters from: openssl rand -hex 32')
+      .refine((key) => new Set(key).size > 8, 'is not random')
+      .optional(),
+  ),
+  /** Undecided (D20, D21). Empty means that no backup is ever removed. */
+  BACKUP_KEEP_DAYS: optional.pipe(
+    z
+      .string()
+      .regex(/^\d{1,4}$/)
+      .transform(Number)
+      .pipe(z.number().min(7).max(3650))
+      .optional(),
+  ),
+  ALERT_EMAIL: optional.pipe(z.email().optional()),
+  /** A file with the output of the portal and the worker, if the host writes one. */
+  ERROR_LOG: optional,
+  MONITOR_STATE: optional.transform((file) => file ?? '.data/monitor.json'),
+});
+export type OperationsEnv = z.infer<typeof operations>;
+
+/** Settings of the backup and monitoring commands. The portal does not read them. Never shows a value. */
+export function parseOperations(source: Record<string, string | undefined>): OperationsEnv {
+  const result = operations.safeParse(source);
+  if (result.success) return result.data;
+  const problems = result.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`);
+  throw new Error(`Invalid operations settings:\n${problems.join('\n')}`);
 }

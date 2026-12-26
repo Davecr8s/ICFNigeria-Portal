@@ -41,6 +41,7 @@ import type { Actor } from '@/platform/permissions/policy';
 import { roles, type Role } from '@/platform/permissions/roles';
 import { keepHouse } from '@/worker/housekeeping';
 import { actorWith } from '../actor';
+import { checkDatabase } from '../../scripts/checks';
 import { createPerson } from './people';
 
 // No test here reaches Zoom. Every event and person is invented.
@@ -333,7 +334,11 @@ describe('a registration', () => {
     expect(await getMemberEvent(db, seat.person, id)).toMatchObject({ hasPlace: true });
     expect(await refusal(work(id, seat.id))).toBe('zoom_unavailable');
     expect(await refusal(work(id, seat.id))).toBe('zoom_unavailable');
+    const told = async () => (await checkDatabase(db))['zoom.failed']!;
+    const before = await told();
     expect(await work(id, seat.id)).toBe('failed');
+    // The monitor tells Education (P37).
+    expect(await told()).toBe(before + 1);
     const task = await taskOf(id, seat.id);
     expect(task).toMatchObject({ status: 'failed', attempts: 3, lastError: 'unavailable' });
     expect((await listZoomTasks(db, team)).find((row) => row.id === task.id)).toMatchObject({

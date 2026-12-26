@@ -64,6 +64,13 @@
     "uat": "tsx scripts/uat.ts",
     "rehearse:migration": "tsx scripts/rehearse-migration.ts",
     "rehearse:recovery": "tsx scripts/rehearse-recovery.ts",
+    "rehearse:operations": "tsx scripts/rehearse-operations.ts",
+    "check:migrations": "tsx scripts/check-migrations.ts",
+    "check:secrets": "tsx scripts/check-secrets.ts",
+    "check:release": "tsx scripts/check-release.ts",
+    "backup": "tsx scripts/backup.ts",
+    "monitor": "tsx scripts/monitor.ts",
+    "secret:change": "tsx scripts/new-secret.ts",
     "readiness": "tsx scripts/readiness.ts",
     "db:reset": "tsx scripts/reset-local.ts"
   },

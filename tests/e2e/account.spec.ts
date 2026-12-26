@@ -310,13 +310,15 @@ test('staging and production refuse a database that holds test accounts', () => 
       encoding: 'utf8',
       timeout: 30_000,
     });
-  for (const command of [
-    ['node_modules/next/dist/bin/next', 'start', '-p', '3198'],
-    ['--import', 'tsx', 'src/worker/index.ts'],
-    ['--import', 'tsx', 'scripts/migrate.ts'],
-  ]) {
-    const result = start(command);
+  // The migration also looks for test accounts, but this database belongs to the tests, and that stops it first.
+  // `npm run rehearse:operations` tries all three with a database that belongs to staging.
+  for (const [reason, command] of [
+    ['test account exists', ['node_modules/next/dist/bin/next', 'start', '-p', '3198']],
+    ['test account exists', ['--import', 'tsx', 'src/worker/index.ts']],
+    ['this database belongs to test', ['--import', 'tsx', 'scripts/migrate.ts']],
+  ] as const) {
+    const result = start([...command]);
     expect(result.status, command.at(-1)).toBe(1);
-    expect(result.stderr).toContain('test account exists');
+    expect(result.stderr).toContain(reason);
   }
 });

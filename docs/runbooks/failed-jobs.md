@@ -19,4 +19,4 @@ For the super admin (IT). Open **Background jobs** in the staff menu. It shows c
 - An attempt is repeated up to 12 times over about six hours. Failed jobs then wait 90 days.
 - Reset and confirmation emails older than 24 hours are dropped, because they would only confuse. The person asks again.
 - After a long outage the worker finds forgotten work within three minutes of starting.
-- Failed jobs do not alert anyone yet. That needs a monitoring service (OPS-04). Until then, look at the page daily.
+- The monitor sends an alert when work has failed or waits too long. No server runs it yet and nobody is named to receive it (OPS-04, D20). Until then, look at the page daily.

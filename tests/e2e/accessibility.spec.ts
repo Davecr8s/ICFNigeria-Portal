@@ -139,6 +139,7 @@ test('an answer that arrives before the page is redrawn is told in words', async
   page,
   browser,
 }) => {
+  test.slow();
   const { director, item, send } = await readyDecision(page, browser);
   // The server sends the outcome first and the new page after it. Here the end is kept back.
   await director.evaluate(() => {
@@ -164,9 +165,9 @@ test('an answer that arrives before the page is redrawn is told in words', async
   const late = item.getByRole('status').filter({ hasText: 'This page does not show it yet.' });
   await expect(late).toContainText('Your decision has been recorded.', { timeout: 10_000 });
   await expect(late.getByRole('link', { name: 'Reload the page' })).toBeVisible();
-  // It goes when the page catches up.
+  // It goes when the page catches up. WebKit needs seconds for that beside other tests.
   await director.evaluate(() => window.dispatchEvent(new Event('test:rest')));
-  await expect(item.getByLabel('Decision')).toHaveCount(0);
+  await expect(item.getByLabel('Decision')).toHaveCount(0, { timeout: 15_000 });
   await expect(late).toHaveCount(0);
   // However late that was, the top of the page then says what happened, and the keyboard is there.
   const said = director.getByRole('main').getByRole('status').filter({ hasText: /\w/ });

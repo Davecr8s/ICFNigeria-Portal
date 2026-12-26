@@ -180,9 +180,10 @@ describe('structure', () => {
         'allocation',
         'bank_entry',
         'approval_decision',
+        'environment_mark',
       ]),
     );
-    expect(fixed.length).toBe(56);
+    expect(fixed.length).toBe(57);
   });
 
   it('protects history from the owner role too', async () => {

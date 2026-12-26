@@ -72,6 +72,16 @@ Limits per network address, and per account. For an account, the key is a one-wa
 | `id`, `key`             | **P** Key made from the client address and path                             |
 | `count`, `last_request` | Requests in the current window, and the last one in milliseconds since 1970 |
 
+### `environment_mark`
+
+One row: the environment that this database belongs to. The first migration writes it. The database refuses any change, and the portal refuses a database of another environment. Serves OPS-01. See [decision 39](decisions/0039-environments-backups-and-alerts.md).
+
+| Column      | Meaning                                          |
+| ----------- | ------------------------------------------------ |
+| `only`      | Always true, so that there can be only one row   |
+| `name`      | `development`, `test`, `staging` or `production` |
+| `marked_at` | Record time                                      |
+
 ### `role_assignment`
 
 Role history. A role is ended by filling in the revocation. The database refuses deletion and any other change.
@@ -180,10 +190,10 @@ Append-only. The database refuses changes and deletion.
 | `reason`                   | Required by the business rule for decisions     |
 | `metadata`                 | IDs, statuses and counts only                   |
 
-| Events                                                                                                                                                                                       | Seen by          |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `session.created`, `session.ended`, `sign_in.failed`, `email.confirmed`, `password.reset`, `password.changed`, `identity.confirmed`, `two_step.*`, `job.retried`, `access.refused`           | President and IT |
-| `role.*`, `access_request.*`, `access.viewed`, `audit.viewed`, `file.*`, `export.created`, `sample_data.created`, `handover.*`, `support_access.*`, `notice.*`, `resource.*`, and all others | President        |
+| Events                                                                                                                                                                                                         | Seen by          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `session.created`, `session.ended`, `sign_in.failed`, `email.confirmed`, `password.reset`, `password.changed`, `identity.confirmed`, `two_step.*`, `job.retried`, `access.refused`                             | President and IT |
+| `role.*`, `access_request.*`, `access.viewed`, `audit.viewed`, `file.*`, `export.created`, `sample_data.created`, `handover.*`, `support_access.*`, `secret.changed`, `notice.*`, `resource.*`, and all others | President        |
 
 An unknown email address is recorded as "unknown", never as typed. Repeated refusals of one page are recorded once a minute.
 

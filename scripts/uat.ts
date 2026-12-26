@@ -207,7 +207,7 @@ function addRehearsal(script: string, report: string, { code, written }: Ran) {
 const databases = throwawayDatabases();
 const settings: Record<string, Record<string, string>> = {};
 const shards = [1, 2, 3];
-const rehearsals = ['migration', 'recovery'] as const;
+const rehearsals = ['migration', 'recovery', 'operations'] as const;
 const rehearse = async (name: (typeof rehearsals)[number], more: string[] = []) => {
   const script = `scripts/rehearse-${name}.ts`;
   const report = inFolder(`${name}.md`);
@@ -257,8 +257,9 @@ try {
     ),
     rehearse('migration'),
   ]);
-  // The next two measure times or wait for pages, so nothing runs beside them.
+  // The next three measure times or wait for pages, so nothing runs beside them.
   await rehearse('recovery', previousBuild ? [previousBuild] : []);
+  await rehearse('operations');
   const report = inFolder('browser.json');
   const browser = await run(
     'Browser tests',

@@ -11,9 +11,15 @@ import {
 
 /**
  * Applies migrations as the owner role, creates job queues, then grants the app role
- * only the rights it needs. Safe to run repeatedly.
+ * only the rights it needs. Safe to run repeatedly. The first run says which environment the database belongs to, and
+ * a run for another environment stops before it changes anything.
  */
-export async function migrateDatabase(ownerUrl: string, appUrl: string): Promise<void> {
+export async function migrateDatabase(
+  ownerUrl: string,
+  appUrl: string,
+  environment = process.env.APP_ENV,
+): Promise<void> {
+  if (!environment) throw new Error('APP_ENV is not set');
   const appRole = decodeURIComponent(new URL(appUrl).username);
   const ownerRole = decodeURIComponent(new URL(ownerUrl).username);
   if (!appRole || appRole === ownerRole)
@@ -24,7 +30,20 @@ export async function migrateDatabase(ownerUrl: string, appUrl: string): Promise
   try {
     // One migration run at a time, even if two deployments overlap.
     await client.query('select pg_advisory_lock(72419001)');
+    const { rows: known } = await client.query<{ marked: boolean }>(
+      `select to_regclass('public.environment_mark') is not null as marked`,
+    );
+    if (known[0]!.marked) {
+      const { rows } = await client.query<{ name: string }>('select name from environment_mark');
+      if (rows[0] && rows[0].name !== environment)
+        throw new Error(
+          `Refusing to migrate for ${environment}: this database belongs to ${rows[0].name}`,
+        );
+    }
     await migrate(drizzle(client), { migrationsFolder: 'db/migrations' });
+    await client.query('insert into environment_mark (name) values ($1) on conflict do nothing', [
+      environment,
+    ]);
 
     const boss = new PgBoss({ connectionString: ownerUrl, supervise: false, schedule: false });
     boss.on('error', (error) => console.error(error.message));
@@ -60,6 +79,7 @@ export async function migrateDatabase(ownerUrl: string, appUrl: string): Promise
       where p.proname in ('reject_change', 'reject_audit_change') and t.tgtype & 16 = 16
     `);
     for (const { name } of rows) await client.query(`revoke update on ${name} from ${role}`);
+    await client.query(`revoke insert on environment_mark from ${role}`);
     await client.query('commit');
   } finally {
     await client.end();

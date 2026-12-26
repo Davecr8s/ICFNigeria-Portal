@@ -135,22 +135,27 @@ export const items: Item[] = [
     must: 'Encrypted backups run by themselves, and one was restored within the agreed time',
     state: 'Partly met',
     shown:
-      'On the development computer, records and private files were restored and were identical',
+      'On the development computer an encrypted backup was made by command and restored into an empty place, and every record, rule and file was identical. A wrong key and a damaged backup were refused',
     missing:
-      'A server, scheduled and encrypted backups in another place, and the agreed limits for loss and downtime',
+      'A server with its nightly schedule, another place for the backups, two people who hold the key, and the agreed limits for loss and downtime',
     who: 'Board, on the advice of the IT reviewer',
     decisions: ['D17', 'D20'],
     requirements: ['OPS-03'],
-    evidence: ['docs/evidence/p36/recovery.md', 'docs/runbooks/operations.md'],
+    evidence: [
+      'docs/evidence/p36/operations.md',
+      'docs/evidence/p36/recovery.md',
+      'docs/runbooks/backups.md',
+    ],
   },
   {
     id: 'GO-1A-10',
     area: 'Monitoring',
     must: 'A fault reaches a named person, and this was tried',
-    state: 'Not met',
+    state: 'Partly met',
     shown:
-      'The signals are chosen, and the portal has a health address and pages that show failed work',
-    missing: 'A monitoring service, and a person who receives its alerts',
+      'A monitor was tried on the development computer: each fault led to an alert that says what to do first',
+    missing:
+      'A server that runs it every five minutes, a real email service, and a named person who receives the alerts',
     who: 'Board, on the advice of the IT reviewer',
     decisions: ['D17', 'D20'],
     requirements: ['OPS-04'],
@@ -196,12 +201,12 @@ export const items: Item[] = [
     must: 'A staging copy runs the build that is proposed for release, and all checks ran there',
     state: 'Not started',
     shown:
-      'No server, address or hosting account exists. The automatic checks have run on one computer only',
+      'No server, address or hosting account exists. The settings, the steps and a comparison of hosts are written. The automatic checks have run on one computer only',
     missing: 'A decision on hosting and the portal address, in accounts that belong to ICF Nigeria',
     who: 'Board, on the advice of the IT reviewer',
     decisions: ['D17'],
     requirements: ['OPS-01', 'OPS-02', 'OPS-07'],
-    evidence: ['docs/environments.md', 'docs/decisions/0005-hosting.md'],
+    evidence: ['docs/environments.md', 'docs/hosting-options.md', 'docs/decisions/0005-hosting.md'],
   },
   {
     id: 'GO-1A-14',
