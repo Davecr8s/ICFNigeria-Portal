@@ -64,6 +64,8 @@ const schema = z
       .transform((value) => value || undefined),
     IMPORTS_MODE: z.enum(['closed', 'open']).default('closed'),
     HISTORY_MODE: z.enum(['closed', 'open']).default('closed'),
+    /** Lets Membership invite people to records that already exist. */
+    INVITATIONS_MODE: z.enum(['closed', 'open']).default('closed'),
     STATUS_CHANGES_MODE: z.enum(['closed', 'open']).default('closed'),
     DIRECTORY_MODE: z.enum(['closed', 'open']).default('closed'),
     INVOICES_MODE: z.enum(['closed', 'open']).default('closed'),
@@ -211,6 +213,9 @@ const schema = z
     // Staging rehearses with invented files. Real history waits for the authorised migration (P38).
     if (env.APP_ENV === 'production' && env.HISTORY_MODE === 'open')
       reject('HISTORY_MODE', 'must stay closed until the authorised migration');
+    // Nobody is invited to a record before both directors have signed the totals (P38, decision 40).
+    if (deployed && env.INVITATIONS_MODE === 'open')
+      reject('INVITATIONS_MODE', 'must stay closed until the totals of the move are signed');
     if (env.HISTORY_MODE === 'open' && env.IMPORTS_MODE === 'closed')
       reject('HISTORY_MODE', 'needs IMPORTS_MODE to be open');
 

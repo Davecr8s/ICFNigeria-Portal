@@ -96,12 +96,18 @@ export const items: Item[] = [
     area: 'Data import',
     must: 'A protected dry run with approved, anonymised samples gave the totals that the sources state',
     state: 'Partly met',
-    shown: 'The import, a repeat, the rollback and the recovery were rehearsed with invented files',
+    shown:
+      'The whole day of the move was rehearsed with invented files: the import, a stop, the way back, the second attempt and the totals',
     missing: 'Approved samples, private storage with a real scanner, and a dry run on staging',
     who: 'Membership Director, Finance Director and privacy lead',
     decisions: ['D04', 'D19', 'D21'],
     requirements: ['MIG-01', 'MIG-02', 'MIG-03', 'MIG-04'],
-    evidence: ['docs/evidence/p36/migration.md', 'docs/runbooks/cutover.md'],
+    evidence: [
+      'docs/evidence/p36/migration.md',
+      'docs/evidence/p36/cutover.md',
+      'docs/cutover-readiness.md',
+      'docs/runbooks/cutover.md',
+    ],
   },
   {
     id: 'GO-1A-07',

@@ -18,6 +18,7 @@ export type IdentityProblem =
   | 'has_account'
   | 'no_chapter_id'
   | 'invite_open'
+  | 'invitations_closed'
   | 'account_has_record'
   | 'changed'
   | 'too_many'

@@ -207,7 +207,7 @@ function addRehearsal(script: string, report: string, { code, written }: Ran) {
 const databases = throwawayDatabases();
 const settings: Record<string, Record<string, string>> = {};
 const shards = [1, 2, 3];
-const rehearsals = ['migration', 'recovery', 'operations'] as const;
+const rehearsals = ['migration', 'recovery', 'operations', 'cutover'] as const;
 const rehearse = async (name: (typeof rehearsals)[number], more: string[] = []) => {
   const script = `scripts/rehearse-${name}.ts`;
   const report = inFolder(`${name}.md`);
@@ -257,9 +257,10 @@ try {
     ),
     rehearse('migration'),
   ]);
-  // The next three measure times or wait for pages, so nothing runs beside them.
+  // The next four measure times or wait for pages, so nothing runs beside them.
   await rehearse('recovery', previousBuild ? [previousBuild] : []);
   await rehearse('operations');
+  await rehearse('cutover');
   const report = inFolder('browser.json');
   const browser = await run(
     'Browser tests',
@@ -307,7 +308,7 @@ try {
   await pretty(register, writeRegister(results, undefined, undefined, requirements), 'markdown');
   if ((await run('Go or no-go', ['--import', 'tsx', 'scripts/readiness.ts'])).code)
     process.exitCode = 1;
-  const papers = ['scripts/test.mjs', '--project', 'unit', 'uat', 'readiness'];
+  const papers = ['scripts/test.mjs', '--project', 'unit', 'uat', 'readiness', 'cutover'];
   if ((await run('The papers agree with the results', papers)).code) process.exitCode = 1;
 } finally {
   await databases.dropAll();

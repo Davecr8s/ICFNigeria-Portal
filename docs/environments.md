@@ -12,6 +12,7 @@
 
 | Applications | Open, placeholder notice | Open; closed on a second test server | Closed unless switched on | Closed until every service and the notice are ready |
 | Earlier records | Open, invented files only | Open | Closed unless switched on | Refuses to start if open, until P38 |
+| Invitations | Open | Open; closed on a second test server | Refuses to start if open | Refuses to start if open, until the totals of the move are signed |
 
 Staging and production **do not exist yet**. Their settings are prepared in `deploy/staging.env.example` and `deploy/production.env.example`, without any value that is secret. Each needs its own database, storage, secrets and provider accounts.
 Nothing is copied from production to another environment.
@@ -58,6 +59,8 @@ First time only: create the server, the database with its two logins, and the se
 7. On a new system only, set up the first two officers. See the [access runbook](runbooks/staff-access.md).
 
 Practise a move of existing records, its rollback and its recovery with `npm run rehearse:migration`. It works only on this computer's own databases: see [existing records](migration.md).
+
+Practise the whole day of the move, with a stop, the way back and the first invitations, with `npm run rehearse:cutover`, after `npm run build`. `npm run check:cutover` says what speaks against each step on a server: see the [cutover runbook](runbooks/cutover.md).
 
 Practise the encrypted backup, the restore, the alerts and a change of the secret with `npm run rehearse:operations`, after `npm run build`.
 

@@ -41,6 +41,7 @@
 | [0037 Safety rules for a server](0037-server-safety-rules.md)                                            | Architecture            | Accepted; privacy waits for D21                                                                  |
 | [0038 Loading, messages, long lists and caching](0038-loading-messages-and-caching.md)                   | Architecture            | Accepted; times and numbers wait for D20                                                         |
 | [0039 Environments, backups, alerts and a change of the secret](0039-environments-backups-and-alerts.md) | Architecture            | Accepted; host, limits, contacts and periods wait for D17, D20 and D21                           |
+| [0040 The move to the portal](0040-the-move-to-the-portal.md)                                            | Architecture and policy | Accepted for preparation and rehearsal; the move itself is not approved                          |
 
 D22 is partly answered by record 0008, and D10 by record 0013 until the Board confirms it. All other questions, D01 to D33, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from

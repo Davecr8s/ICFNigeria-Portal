@@ -226,3 +226,15 @@ test('member records fit every screen size', async ({ page }) => {
     }
   }
 });
+
+test('nobody can be invited while invitations are closed, and the page says why', async ({
+  page,
+}) => {
+  const closed = 'http://localhost:3211';
+  const record = await createRecord(`Early ${tag()} Example`);
+  await signInAs(page.request, 'membership_director');
+  await page.goto(`${closed}${members}?item=${record.id.toUpperCase()}`);
+  await expect(page.getByText('Invitations are not open yet')).toBeVisible();
+  await expect(page.getByText('Invite the member to this record')).toHaveCount(0);
+  await expect(page.getByText('Offer to an existing account')).toHaveCount(0);
+});

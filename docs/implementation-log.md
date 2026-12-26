@@ -2,6 +2,35 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 26 December 2026: P38 the move to the portal, prepared and rehearsed
+
+**No real record was used. Nothing was imported, sent, opened, deployed or changed at a domain.** Every step of the move is a No-go today, and nobody has signed anything.
+
+**Done:**
+
+- **[Cutover runbook](runbooks/cutover.md),** rewritten: the order of the day with a person and a reason to stop at each step, who holds which account, rows that wait, invitations in small groups, watching, when and how to go back, and what members do without the portal. Names, days and limits say "to agree".
+- **Four permissions:** address, import, invitations and live payment each have their own items and signature. See [what is confirmed](cutover-readiness.md): 13 items, none met.
+- **`npm run check:cutover`** reads a database and says what speaks against a step, prints the totals to compare, and says whether going back would lose what people did. It changes nothing. Once Release 1A is in use it refuses each of its parts by name.
+- **Invitations are closed by default,** and staging and production refuse to open them. Before, somebody could be invited before the totals were signed.
+- **For ICF Nigeria:** a Word paper with the checklist, the way back and the go or no-go, in `docs/migration-pack/` (not in Git). Unsigned.
+- See [decision 40](decisions/0040-the-move-to-the-portal.md).
+
+**Rehearsed on this computer, invented data:** [the whole day](evidence/p36/cutover.md): first import, encrypted backup and test restore, final files with new, changed and missing people, a total that is one naira wrong, the way back, a second attempt with the same result, the January register, totals worked out by hand, two invitations, a fault found too late, and refused repeats.
+
+**Corrected:** the old runbook said that a setting opens the import in production. It does not: the code refuses it, and that stays so until a change of its own is approved. The portal also did not tell anyone about a member who is missing from the newest Master List. The totals now do. An alert right after a start says that the worker has stopped, because it marks itself once a minute: the runbooks now say to wait two minutes.
+
+**Verified on this computer (developer checks only, invented data):** two complete runs of `npm run uat`, both kept in the [register](uat-register.md). The second passed: 851 unit, 964 database and 201 browser tests and 98 rehearsal checks, none failed, 5 skipped with reasons. 76 cases passed, 18 are blocked and 5 need a person. The P37 build worked on the present database. The papers' own tests passed right after it.
+
+**The failures of the first run:** 3. Two tests asked for the report of the new rehearsal, which that same run wrote only later. In the third, two renewal tests had chosen the same invented year by chance, and the database rightly refused a second set of approved dues. Each now has years of its own. No check was weakened.
+
+**Rules broken on purpose:** 12, each in a copy. Tests noticed all of them at once.
+
+**Not verified:** a real server and its times, real lists, locking the old lists (none is known), real email, Paystack (its connection is not built, D09), Zoom, and the domain. Staging cannot practise invitations until the approved change exists. No owner has performed a case.
+
+**Decisions needed:** **D01 before 1 January 2027:** without it there is no approved route to fall back to. For the import: D04, D06, D16, D17, D18, D19, D20, D21 and D32. For live payment: D09. For the screens: the Board's nominee.
+
+**Suggested next step:** ICF Nigeria reads the Word paper and answers the decisions. No real move can start before that.
+
 ## 26 December 2026: P37 environments, checks, backups and alerts
 
 **Nothing was deployed, bought, pushed or sent.** No staging address exists. CI has never run on a server.

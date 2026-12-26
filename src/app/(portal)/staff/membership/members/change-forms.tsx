@@ -3,6 +3,7 @@ import { ActionForm } from '@/app/action-form';
 import { UploadForm } from '@/app/files/upload-form';
 import {
   chapterStatusNames,
+  invitationsOpen,
   statusChoices,
   statusChangesOpen,
   type MemberView,
@@ -155,6 +156,7 @@ export function ChangeForms({ person, actor }: { person: MemberView; actor: Acto
           )}
           {!person.accountEmail &&
             person.chapterId &&
+            invitationsOpen() &&
             ask(
               'link_account',
               'Offer to an existing account',
@@ -221,6 +223,11 @@ export function ChangeForms({ person, actor }: { person: MemberView; actor: Acto
               <input type="hidden" name="member" value={person.id} />
             </ActionForm>
           </Reveal>
+        ) : !invitationsOpen() ? (
+          <p className="border-line text-muted border-t py-3">
+            Invitations are not open yet. They open after both directors have signed the totals of
+            the move to the portal.
+          </p>
         ) : (
           <Reveal label="Invite the member to this record">
             <p className="max-w-prose">

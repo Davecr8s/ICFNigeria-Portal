@@ -25,9 +25,9 @@ Invented people only, on one computer. The commands are the built ones that a se
 | Measured on this computer                        | Value    |
 | ------------------------------------------------ | -------- |
 | Records, private files                           | 384, 120 |
-| Backup, with the check of every part             | 4.2 s    |
-| Restore into an empty place, with the comparison | 5.0 s    |
-| Until the restored portal answered               | 7.2 s    |
+| Backup, with the check of every part             | 4.5 s    |
+| Restore into an empty place, with the comparison | 4.8 s    |
+| Until the restored portal answered               | 7.0 s    |
 
 ## 3. Alerts
 
@@ -81,7 +81,7 @@ Not caused here: `zoom.failed`, `disk.full`, `certificate.old`. Their rules are 
 - Passed: the old session is over
 - Passed: an officer signs in with the same password and the same app for codes
 
-The portal was away for 3.8 s.
+The portal was away for 3.9 s.
 
 Every check passed.
 

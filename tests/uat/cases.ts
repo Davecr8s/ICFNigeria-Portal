@@ -1592,6 +1592,198 @@ export const cases: Case[] = [
       [unit('operations'), 'finds every migration of the project recorded'],
     ],
   },
+  {
+    id: 'UAT-1A-75',
+    area: 'Migration',
+    title: 'The day of the move: backup, final files, totals and one register',
+    owner: 'Finance Director',
+    requirements: ['MIG-04', 'MIG-06', 'OPS-03'],
+    steps: [
+      'Import, back up, and restore the backup somewhere else',
+      'Send the final files, and compare every total with the one worked out by hand',
+      'Add the January register with two approvals',
+    ],
+    expected: 'Every total agrees, rows that do not fit wait by name, and nothing counts twice',
+    observed: 'Every total agreed. The files were invented, so no real balance was checked',
+    tests: [
+      ['scripts/rehearse-cutover.ts', 'the encrypted backup is made, and opens'],
+      [
+        'scripts/rehearse-cutover.ts',
+        'restored somewhere else, every record, rule and file is identical',
+      ],
+      [
+        'scripts/rehearse-cutover.ts',
+        'the three new Chapter IDs came in, and the one that the new list lost is still here',
+      ],
+      ['scripts/rehearse-cutover.ts', 'a name that differs did not change the record'],
+      ['scripts/rehearse-cutover.ts', 'the January register goes in once, after both directors'],
+      ['scripts/rehearse-cutover.ts', 'earlier payments, for each year and currency'],
+      [
+        'scripts/rehearse-cutover.ts',
+        'the command gives the same sums, and those of the balances and the register',
+      ],
+      [
+        'scripts/rehearse-cutover.ts',
+        'it names one record that the newest list no longer has, and how many people can be invited',
+      ],
+      ['scripts/rehearse-cutover.ts', 'no live payment, receipt, invoice or membership was made'],
+      ['scripts/rehearse-cutover.ts', 'every source file is kept and unchanged'],
+      [data('cutover'), 'writes counts and record numbers, never a name or an address'],
+    ],
+  },
+  {
+    id: 'UAT-1A-76',
+    area: 'Migration',
+    title: 'The move is stopped and undone, and works the second time',
+    owner: 'IT reviewer',
+    requirements: ['MIG-04', 'OPS-06'],
+    steps: [
+      'State one naira too many for a file',
+      'Go back to the backup, start the portal and begin again',
+      'Find a fault after people were invited',
+    ],
+    expected:
+      'The file is not added, the restored portal works, and the second attempt gives the same result. After an invitation the whole restore is refused',
+    observed: 'All of this was seen on one computer',
+    tests: [
+      [
+        'scripts/rehearse-cutover.ts',
+        'a source that states one naira more than its file is not added',
+      ],
+      ['scripts/rehearse-cutover.ts', 'a file that waits is named, so that nobody forgets it'],
+      ['scripts/rehearse-cutover.ts', 'the check finds nothing that a restore would lose'],
+      [
+        'scripts/rehearse-cutover.ts',
+        'the backup gives back exactly what was there when the window opened',
+      ],
+      ['scripts/rehearse-cutover.ts', 'the portal runs on the restored records'],
+      [
+        'scripts/rehearse-cutover.ts',
+        'the same file gives the same result and fingerprint as before the way back',
+      ],
+      [
+        'scripts/rehearse-cutover.ts',
+        'going back as a whole is refused, and it says what people would lose',
+      ],
+      [unit('cutover'), 'refuses the way back as soon as anybody did something'],
+    ],
+  },
+  {
+    id: 'UAT-1A-77',
+    area: 'Migration',
+    title: 'Nobody is invited before the totals are signed',
+    owner: 'Membership Director',
+    requirements: ['MIG-04', 'MEM-11'],
+    steps: [
+      'Try to invite somebody while invitations are closed',
+      'Open them for the first group, and let one person sign in',
+    ],
+    expected:
+      'The first is refused. Then only the first group gets an email, and each opens only their own record',
+    observed: 'As expected. The emails stayed on this computer',
+    tests: [
+      ['scripts/rehearse-cutover.ts', 'nobody can be invited while the totals are not signed'],
+      [
+        'scripts/rehearse-cutover.ts',
+        'only the first group got one, kept as a file on this computer',
+      ],
+      [
+        'scripts/rehearse-cutover.ts',
+        'the invited person chooses a password, signs in and sees their own record offered',
+      ],
+      ['scripts/rehearse-cutover.ts', 'they open that record and nobody else’s'],
+      [
+        'scripts/rehearse-cutover.ts',
+        'an invitation that is not used yet can be taken back by itself',
+      ],
+      [
+        'scripts/rehearse-cutover.ts',
+        'two minutes after the start the monitor has nothing to report',
+      ],
+      [
+        data('identity'),
+        'invites nobody while invitations are closed, and still ends the ones that were sent',
+      ],
+      [
+        'tests/e2e/identity.spec.ts',
+        'nobody can be invited while invitations are closed, and the page says why',
+      ],
+      [data('cutover'), 'counts who can be invited, and who must be contacted another way'],
+    ],
+  },
+  {
+    id: 'UAT-1A-78',
+    area: 'Migration',
+    title: 'When Release 1A is in use, none of it is moved again',
+    owner: 'Finance Director',
+    requirements: ['MIG-04', 'MIG-06'],
+    steps: [
+      'Ask for the first move again, and for its payments and register',
+      'Add a part that was never moved',
+    ],
+    expected: 'Each repeat is refused by name, and the new part changes no money',
+    observed: 'As expected',
+    tests: [
+      ['scripts/rehearse-cutover.ts', 'the first move is refused'],
+      ['scripts/rehearse-cutover.ts', 'so are its payments and its register, each by name'],
+      ['scripts/rehearse-cutover.ts', 'a part that was never moved is not refused for that reason'],
+      [
+        'scripts/rehearse-cutover.ts',
+        'the portal itself refuses the same payments and the same register',
+      ],
+      [
+        'scripts/rehearse-cutover.ts',
+        'old forms and a new Global report come in, and no money changes',
+      ],
+      [
+        unit('cutover'),
+        'never repeats a part of Release 1A once it is in use, except a new Global report',
+      ],
+    ],
+  },
+  {
+    id: 'UAT-1A-79',
+    area: 'Migration',
+    title: 'Address, import, invitations and live payment each need their own permission',
+    owner: 'IT reviewer',
+    requirements: ['MIG-04', 'OPS-06'],
+    steps: ['Ask for each step while items are open', 'Sign one, and ask for the others'],
+    expected:
+      'Each is a No-go until its own items are met and its own paper is signed. No program does any of them',
+    observed: 'All four are a No-go today',
+    tests: [
+      [
+        'scripts/rehearse-cutover.ts',
+        'the check says no: a rehearsal is not the move, and the checklist is open',
+      ],
+      [unit('cutover'), 'has nothing against it only when everything is there'],
+      [unit('cutover'), 'is stopped by *'],
+      [
+        unit('cutover'),
+        'lets a step go on only when its items are met and its own permission is signed',
+      ],
+      [
+        unit('cutover'),
+        'claims nothing that the other records do not support, and permits nothing today',
+      ],
+      [unit('cutover'), 'names everything that has to be confirmed'],
+      [unit('cutover'), 'is never carried out by a program'],
+    ],
+  },
+  {
+    id: 'UAT-1A-80',
+    area: 'Migration',
+    title: 'The real move, with signed totals and the old lists locked',
+    owner: 'Finance Director',
+    requirements: ['MIG-04', 'MIG-06'],
+    steps: ['Follow the cutover runbook on the real server'],
+    expected:
+      'Both directors sign the totals, the old lists refuse a change, and the first group signs in',
+    tests: [],
+    blocked:
+      'Nothing is approved, and there is no server, no real file and no service account (D01, D04, D06, D16 to D21)',
+    acts: 'Board, both directors and the IT reviewer',
+  },
   ...cases1B,
 ];
 
@@ -1794,5 +1986,25 @@ export const defects: Defect[] = [
     problem:
       'One record whose file has a name that storage cannot have made the whole backup fail, so nobody would have had one',
     fix: 'That file is counted as missing, the rest is kept, and the alert says so. When storage itself does not answer, the backup still fails',
+  },
+  {
+    id: 'DEF-38-01',
+    case: 'UAT-1A-06',
+    severity: 'Minor',
+    owner: 'Developer',
+    found: 'First complete run of P38',
+    problem:
+      'Two tests of renewals each chose a year by chance out of the same 14. When both chose one year, the database refused a second set of approved dues, as it should, and the test failed',
+    fix: 'Each test has years of its own. The rule of the database and the checks did not change',
+  },
+  {
+    id: 'DEF-38-02',
+    case: 'UAT-1A-77',
+    severity: 'Major',
+    owner: 'Developer',
+    found: 'Reading the code for the plan of P38',
+    problem:
+      'A Membership Director could invite a person to a record at any time, also before the totals of a move were signed. The runbook alone forbade it',
+    fix: 'Invitations are closed unless a setting opens them, and staging and production refuse that setting for now',
   },
 ];

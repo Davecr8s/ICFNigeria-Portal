@@ -53,6 +53,7 @@ export default defineConfig({
         ...publicLinks('https://www.example.test'),
         APP_URL: 'http://localhost:3211',
         APPLICATIONS_MODE: 'closed',
+        INVITATIONS_MODE: 'closed',
         EVENTS_MODE: 'closed',
         ATTENDANCE_MODE: 'closed',
         ELIGIBILITY_MODE: 'closed',

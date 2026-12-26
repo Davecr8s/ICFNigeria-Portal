@@ -84,7 +84,13 @@ export const fixtures: { id: string; what: string; source: string; sign: RegExp 
     id: 'FX-14',
     what: 'Sixty members, 120 private files, faults and an address for alerts, made for the practice of backups',
     source: 'scripts/rehearse-operations.ts',
-    sign: /alerts@example\.test/,
+    sign: /const alertMails/,
+  },
+  {
+    id: 'FX-15',
+    what: 'A final Master List and a Global report, with a new, a changed, a missing and two people of one email',
+    source: 'tests/fixtures/cutover',
+    sign: /folder: 'cutover'/,
   },
 ];
 

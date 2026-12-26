@@ -33,6 +33,7 @@ describe('parseEnv', () => {
         APPLICATIONS_MODE: 'closed',
         IMPORTS_MODE: 'closed',
         HISTORY_MODE: 'closed',
+        INVITATIONS_MODE: 'closed',
         STATUS_CHANGES_MODE: 'closed',
         DIRECTORY_MODE: 'closed',
         INVOICES_MODE: 'closed',
@@ -71,6 +72,11 @@ describe('parseEnv', () => {
     const open = { IMPORTS_MODE: 'open', HISTORY_MODE: 'open' };
     expect(parseEnv({ ...base, ...open }).HISTORY_MODE).toBe('open');
     expect(() => parseEnv({ ...base, HISTORY_MODE: 'open' })).toThrow('needs IMPORTS_MODE');
+    expect(parseEnv({ ...base, INVITATIONS_MODE: 'open' }).INVITATIONS_MODE).toBe('open');
+    for (const settings of [staging, production])
+      expect(() => parseEnv({ ...settings, INVITATIONS_MODE: 'open' })).toThrow(
+        'INVITATIONS_MODE: must stay closed until the totals of the move are signed',
+      );
     expect(() => parseEnv({ ...production, ...open })).toThrow('HISTORY_MODE: must stay closed');
   });
 

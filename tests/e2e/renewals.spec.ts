@@ -54,7 +54,8 @@ test('a renewal year runs from its dates to a renewed member, and the unpaid lis
   await dueMember(heldPage!, `Held ${id} Example`, director.id, 'unclear');
   await dueMember(latePage!, `Late ${id} Example`, director.id, 'expired');
   const fees = `Invented fees ${id}`;
-  const year = randomInt(2010, 2024);
+  // Two tests never share a year: one year has one approved set of dues.
+  const year = randomInt(2010, 2017);
   await approvedDues(fees, year, 'renewal', 'expired');
 
   // The Membership Director prepares the dates. Nothing is filled in.
@@ -186,7 +187,7 @@ test('an existing member claims their record, renews, pays and keeps the Chapter
     recordedBy: director.id,
     recordedAt: new Date(),
   });
-  const [fees, year] = [`Invented fees ${id}`, randomInt(2010, 2024)];
+  const [fees, year] = [`Invented fees ${id}`, randomInt(2017, 2024)];
   await approvedDues(fees, year, 'renewal', 'valid');
 
   const renewals = '/staff/membership/renewals';

@@ -75,6 +75,8 @@ export const problems: Record<IdentityProblem, string> = {
   has_account: 'This record already has an account.',
   no_chapter_id: 'Only a record with a Chapter ID can be offered.',
   invite_open: 'That account has another record to answer first.',
+  invitations_closed:
+    'Invitations are closed until both directors have signed the totals of the move to the portal.',
   account_has_record: 'That account already has a member record.',
   changed: 'Something changed at the same moment. Reload the page and look again.',
   too_many: 'You have sent many requests. Try again in an hour.',

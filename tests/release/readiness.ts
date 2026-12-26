@@ -115,9 +115,9 @@ export function decide(list: Item[], people: SignOff[], facts: Facts): 'Go' | 'N
 
 const cell = (text: string) => text.replaceAll('|', '\\|').replace(/\s*\n\s*/g, ' ');
 const row = (cells: string[]) => `| ${cells.map(cell).join(' | ')} |`;
-const table = (heads: string[], rows: string[][]) =>
+export const table = (heads: string[], rows: string[][]) =>
   [row(heads), row(heads.map(() => '---')), ...rows.map(row)].join('\n');
-const link = (file: string) =>
+export const link = (file: string) =>
   `[${file.split('/').at(-1)}](${file.startsWith('docs/') ? file.slice(5) : `../${file}`})`;
 
 const whileNoGo: Record<Release, string[]> = {

@@ -41,7 +41,7 @@ import {
 import type { Role } from '@/platform/permissions/roles';
 import { decideOwnInStanding } from '@/platform/permissions/standing';
 import { IdentityError } from './errors';
-import { cancelOpenInvites, createInvite, invitationProblem } from './invites';
+import { cancelOpenInvites, createInvite, invitationProblem, invitationsOpen } from './invites';
 import {
   mergeHolds,
   refusedStep,
@@ -181,6 +181,7 @@ export async function requestMemberChange(
   const kind = readKind(input);
   authorise(actor, rules[kind].prepare);
   if (kind === 'chapter_status' && !statusChangesOpen()) throw new IdentityError('closed');
+  if (kind === 'link_account' && !invitationsOpen()) throw new IdentityError('invitations_closed');
   const { member: memberId } = parse(z.looseObject({ member: z.uuid() }), input);
   return run(db, actor, kind, input, async (tx) => {
     const row = await lockMember(tx, memberId);

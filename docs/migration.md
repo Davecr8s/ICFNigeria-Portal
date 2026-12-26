@@ -1,7 +1,7 @@
 # Existing records: sources, fields and rules
 
 For MIG-01 to MIG-03. **No real file has been seen.** Every heading below is a guess until samples arrive (D04, D09). Decisions: [14](decisions/0014-imports.md) and
-[25](decisions/0025-earlier-records.md). Steps of the move: [cutover runbook](runbooks/cutover.md).
+[25](decisions/0025-earlier-records.md). Steps of the move: [cutover runbook](runbooks/cutover.md). What is confirmed for it: [cutover readiness](cutover-readiness.md).
 
 ## Sources
 

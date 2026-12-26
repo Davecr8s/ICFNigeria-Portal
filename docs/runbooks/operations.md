@@ -86,4 +86,6 @@ Restoring loses everything after the backup. If members have used the portal sin
 4. Check `/api/health`, sign in, and open one page of each area.
 5. If records were damaged, going back does not repair them. See "Restore a backup".
 
+**Alerts right after a start:** wait two minutes. The worker marks itself once a minute, so an earlier look says that it has stopped.
+
 An import that was approved is undone only as the [cutover runbook](cutover.md) says.

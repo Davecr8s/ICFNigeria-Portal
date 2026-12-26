@@ -13,7 +13,7 @@ export {
   type RenewalHold,
   type RenewalResult,
 } from './renewals';
-export { answerInvite, cancelInvite, getOwnInvite, inviteMember } from './invites';
+export { answerInvite, cancelInvite, getOwnInvite, invitationsOpen, inviteMember } from './invites';
 export {
   chapterStatusNames,
   exportMembers,

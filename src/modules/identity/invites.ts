@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { emailAddress, findAccount, isUsableAddress } from '@/platform/auth/email-change';
+import { getEnv } from '@/platform/config/env';
 import type { Database, Executor, Transaction } from '@/platform/database/client';
 import { account, member, memberInvite, user } from '@/platform/database/schema';
 import { queueMessage } from '@/platform/messages/queue';
@@ -23,6 +24,8 @@ import {
 
 /** A technical default, not an ICF Nigeria decision. */
 const inviteDays = 14;
+
+export const invitationsOpen = () => getEnv().INVITATIONS_MODE === 'open';
 
 /** Why this record cannot be offered to this account. */
 export async function invitationProblem(
@@ -64,6 +67,7 @@ export async function createInvite(
   why: string,
   requestId: string | null,
 ) {
+  if (!invitationsOpen()) throw new IdentityError('invitations_closed');
   // Whatever is still open for either side has expired or is replaced by this one.
   await cancelOpenInvites(tx, row.id);
   await tx
@@ -100,6 +104,7 @@ export async function createInvite(
  */
 export async function inviteMember(db: Database, actor: Actor, input: unknown) {
   authorise(actor, 'identity:approve');
+  if (!invitationsOpen()) throw new IdentityError('invitations_closed');
   const data = parse(z.object({ member: z.uuid(), email: emailAddress, reason }), input);
   if (!recentlyConfirmed(actor)) throw new IdentityError('confirmation_needed');
   if (!isUsableAddress(data.email)) throw new IdentityError('invalid_input');

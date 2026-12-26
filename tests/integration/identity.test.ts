@@ -78,7 +78,7 @@ beforeAll(async () => {
   await createSampleRecords(db);
 });
 beforeEach(async () => {
-  settings.current = { STATUS_CHANGES_MODE: 'open' };
+  settings.current = { STATUS_CHANGES_MODE: 'open', INVITATIONS_MODE: 'open' };
   [director, support, president] = await Promise.all([
     as('membership_director'),
     as('membership_support'),
@@ -750,6 +750,34 @@ describe('invitations', () => {
     expect(await names(row.id)).toEqual(['member.invited', 'member.invite_accepted']);
     // The account is no longer free, and the record has its owner.
     await expect(invite(row.id, `${tag()}@example.test`)).rejects.toEqual(refused('has_account'));
+  });
+
+  it('invites nobody while invitations are closed, and still ends the ones that were sent', async () => {
+    const [sent, other] = [await person(), await person()];
+    const email = `${tag().toLowerCase()}@example.test`;
+    await invite(sent.id, email);
+    const known = await createPerson();
+    const waiting = await ask(other.id, 'link_account', { value: known.email });
+    const invites = await db.$count(memberInvite);
+    settings.current = { INVITATIONS_MODE: 'closed' };
+    const closed = refused('invitations_closed');
+    const unknown = `${tag().toLowerCase()}@example.test`;
+    await expect(invite(other.id, unknown)).rejects.toEqual(closed);
+    await expect(ask(other.id, 'link_account', { value: known.email })).rejects.toEqual(closed);
+    await expect(decide(waiting)).rejects.toEqual(closed);
+    // A wrong role learns nothing about the setting.
+    await expect(
+      inviteMember(db, support, { member: other.id, email: unknown, reason }),
+    ).rejects.toEqual(refused('not_allowed'));
+    expect(await accountOf(unknown)).toBeUndefined();
+    expect(await messagesTo(known.id)).toEqual([]);
+    expect(await db.$count(memberInvite)).toBe(invites);
+    await cancelInvite(db, director, { member: sent.id });
+    expect(await offered((await accountOf(email)).id)).toBeNull();
+    // Nothing was decided, so the same request can be approved later.
+    settings.current = { INVITATIONS_MODE: 'open' };
+    await decide(waiting);
+    expect(await messagesTo(known.id)).toContain('member.offered');
   });
 
   it('refuses an expired, cancelled or declined invitation, and can be sent again', async () => {
