@@ -54,6 +54,9 @@ const schema = z
     MINUTES_MODE: z.enum(['closed', 'open']).default('closed'),
     /** with_recovery also lets an empty office be filled when nobody is left to ask in the usual way. */
     HANDOVER_MODE: z.enum(['closed', 'open', 'with_recovery']).default('closed'),
+    /** preview does every step of a notice to members except sending it. */
+    NOTICES_MODE: z.enum(['closed', 'preview', 'open']).default('closed'),
+    RESOURCES_MODE: z.enum(['closed', 'open']).default('closed'),
     WEBSITE_URL: publicLink,
     JOIN_URL: publicLink,
     RENEW_URL: publicLink,
@@ -155,6 +158,13 @@ const schema = z
     // Who agrees to a handover, to support access and to a recovery is undecided.
     if (deployed && env.HANDOVER_MODE !== 'closed')
       reject('HANDOVER_MODE', 'must stay closed until its rules are approved (D15)');
+    // Who approves a notice, and which wording and consent apply, is undecided. Staging never sends to many people.
+    if (env.APP_ENV === 'staging' && env.NOTICES_MODE === 'open')
+      reject('NOTICES_MODE', 'may only be closed or preview on staging: nothing is sent there');
+    if (env.APP_ENV === 'production' && env.NOTICES_MODE !== 'closed')
+      reject('NOTICES_MODE', 'must stay closed until its rules are approved (D21, D24)');
+    if (deployed && env.RESOURCES_MODE === 'open')
+      reject('RESOURCES_MODE', 'must stay closed until ICF Nigeria chooses the resources (D23)');
     if (deployed && env.ZOOM_MODE === 'mock')
       reject('ZOOM_MODE', 'mock is only for development and test');
 

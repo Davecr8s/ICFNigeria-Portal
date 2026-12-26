@@ -15,7 +15,12 @@ import {
 import { createCertificateMaker, createZoom, createZoomSync, zoomReady } from '@/modules/education';
 import { applyDueHandovers } from '@/modules/governance';
 import { createImportRun } from '@/modules/membership';
-import { queueReminders, reminderStillNeeded } from '@/modules/notifications';
+import {
+  noticeStillNeeded,
+  queueReminders,
+  reminderStillNeeded,
+  sendDueNotices,
+} from '@/modules/notifications';
 import { getEnv } from '@/platform/config/env';
 import { checkStartup } from '@/platform/config/startup';
 import { getDatabase } from '@/platform/database/client';
@@ -54,7 +59,11 @@ const notConfigured = async (): Promise<string> => {
 await runQueue(
   boss,
   'message.send',
-  createDelivery(db, ready.email ? sender : null, (target) => reminderStillNeeded(db, target)),
+  createDelivery(db, ready.email ? sender : null, (target) =>
+    target.type === 'member_notice'
+      ? noticeStillNeeded(db, target)
+      : reminderStillNeeded(db, target),
+  ),
 );
 await runQueue(
   boss,
@@ -120,6 +129,10 @@ async function housekeeping() {
     const reminders = await queueReminders(db);
     if (renewed || lapsed || reminders)
       logger.info({ renewed, lapsed, reminders }, 'renewals checked');
+    const notices = await sendDueNotices(db);
+    if (notices.failed) logger.error(notices, 'a notice to members could not be sent');
+    else if (notices.sent || notices.rehearsed || notices.stopped || notices.reminded)
+      logger.info(notices, 'notices to members checked');
     if (counts.messagesFailed) logger.error(counts, 'messages failed after all retries');
     else logger.debug(counts, 'housekeeping done');
   } catch (error) {

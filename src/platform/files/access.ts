@@ -24,6 +24,7 @@ import {
   member,
   memberProfile,
   memberRequest,
+  memberResource,
   minutesAttachment,
   minutesVersion,
   paymentMatch,
@@ -55,6 +56,8 @@ type Link = {
   find: (db: Executor, fileId: string) => Promise<Owner[]>;
   /** What the owner of the record needs. */
   own?: Permission;
+  /** Members read it although it is nobody's own. Their Chapter status must open it too. */
+  shared?: { permission: Permission; when: (db: Executor, fileId: string) => Promise<boolean> };
   /** What a member of staff needs. */
   staff: Permission;
 };
@@ -373,6 +376,30 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
         ).map(() => ({ ownerId: null })),
     },
   ],
+  member_resource: [
+    {
+      shared: {
+        permission: 'member_resource:view',
+        when: async (db, id) =>
+          (await db.$count(
+            memberResource,
+            and(
+              eq(memberResource.fileId, id),
+              isNotNull(memberResource.publishedAt),
+              isNull(memberResource.removedAt),
+            ),
+          )) > 0,
+      },
+      staff: 'resource:view',
+      find: async (db, id) =>
+        (
+          await db
+            .select({ id: memberResource.id })
+            .from(memberResource)
+            .where(eq(memberResource.fileId, id))
+        ).map(() => ({ ownerId: null })),
+    },
+  ],
 };
 
 type FileRow = typeof storedFile.$inferSelect;
@@ -394,6 +421,8 @@ export async function decideFile(
   if (file.kind === 'minutes' && getEnv().MINUTES_MODE !== 'open') return { decision: 'denied' };
   if (file.kind === 'handover_evidence' && getEnv().HANDOVER_MODE === 'closed')
     return { decision: 'denied' };
+  if (file.kind === 'member_resource' && getEnv().RESOURCES_MODE !== 'open')
+    return { decision: 'denied' };
 
   const answers: Decision[] = [];
   let linked = false;
@@ -404,6 +433,10 @@ export async function decideFile(
     for (const { ownerId } of link.own ? owners : [])
       if ((await decideOwnInStanding(db, actor, link.own!, ownerId)) === 'allowed')
         return { decision: 'allowed', file, as: 'owner' };
+    if (link.shared && (await link.shared.when(db, file.id)))
+      answers.push(
+        await decideOwnInStanding(db, actor, link.shared.permission, actor?.userId ?? null),
+      );
     answers.push(decide(actor, link.staff));
   }
   // Not used by any record yet: only the person who added it, and only while they may add such files.

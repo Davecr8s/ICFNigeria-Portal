@@ -54,7 +54,8 @@ export async function newFile(
     | 'headshot'
     | 'finance_evidence'
     | 'bank_statement'
-    | 'handover_evidence' = 'credential',
+    | 'handover_evidence'
+    | 'member_resource' = 'credential',
   // Give each file its own where a test cares whether two are the same.
   sha256 = '0'.repeat(64),
 ) {

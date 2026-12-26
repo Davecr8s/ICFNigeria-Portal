@@ -35,6 +35,7 @@ import {
   approvalRequest,
   auditEvent,
   bankEntry,
+  bankStatement,
   decision,
   delegation,
   emailChange,
@@ -400,20 +401,32 @@ describe('a leadership handover', () => {
 
   it('moves bank transfers of Finance support that nobody has recorded', async () => {
     const old = await ready(db, 'finance_support');
-    await createSampleAccounts(db, 'x');
-    await createSampleRecords(db);
     const finance = await ready(db, 'finance_director');
+    const [statement] = await db
+      .insert(bankStatement)
+      .values({
+        fileSha256: randomUUID().replaceAll('-', '').repeat(2),
+        accountLabel: 'Invented',
+        currency: 'NGN',
+        startsOn: '2026-02-01',
+        endsOn: '2026-02-28',
+        openingMinor: 0n,
+        closingMinor: 1_000n,
+        importedBy: finance.userId,
+      })
+      .returning();
     const [entry] = await db
-      .select({ id: bankEntry.id })
-      .from(bankEntry)
-      .where(
-        sql`${bankEntry.amountMinor} > 0 and not exists (select 1 from payment p where p.bank_entry_id = ${bankEntry.id})
-          and not exists (select 1 from payment_match m where m.bank_entry_id = ${bankEntry.id})
-          and not exists (select 1 from bank_entry_mark k where k.bank_entry_id = ${bankEntry.id})
-          and not exists (select 1 from settlement s where s.bank_entry_id = ${bankEntry.id})
-          and bank_entry_register(${bankEntry.id}) is null`,
-      )
-      .limit(1);
+      .insert(bankEntry)
+      .values({
+        statementId: statement!.id,
+        lineNumber: 1,
+        externalKey: randomUUID(),
+        bookedOn: '2026-02-03',
+        amountMinor: 1_000n,
+        currency: 'NGN',
+        narration: 'Invented',
+      })
+      .returning();
     await assignTransfer(db, finance, {
       transfer: entry!.id,
       person: old.userId,

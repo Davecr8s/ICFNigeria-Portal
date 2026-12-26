@@ -2,6 +2,42 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 26 December 2026: P33 Board overview, notices to members and member resources
+
+**Done, Board overview:** totals in four parts: Membership, Finance, Education and Governance. New are handovers and decisions that are open or late. Each figure says what it counts and for which days. Read-only, without links to records and without downloads. A percentage about fewer than five people is not shown, also not on the Measures page for Board viewers. See [decision 36](decisions/0036-board-totals-notices-and-resources.md).
+
+**Done, notices:** Membership writes a notice for active, lapsed or pending members. The writer sees the exact words, how many would get it and who is left out. The President or the Secretary approves, never somebody who worked on it. It goes out on approval or on a chosen day, and can be cancelled until then. The list of people is made again when it goes out, and each person is checked once more before their email. It stops itself if over a tenth more people would get it than were approved. One optional reminder goes only to people who have not opened it.
+
+**Done, resources:** a PDF or a web address for members whose membership is current, after somebody else approved it. Members see no link until there is one. No content was added.
+
+**Scope:** general notices were held out of the proposal's scope. The product lead approved them with the P33 plan, and decision 36 records it.
+
+**Not built, on purpose:** news or promotion, a choice for optional messages, and notices to people who have not paid (dues reminders exist).
+
+**Added:** migration `0026` with two tables, applied to the local development and test databases; the settings `NOTICES_MODE` and `RESOURCES_MODE`; seven permissions, one kind of private file, six messages and three pages. No package or service. Staging can rehearse a notice but never sends one. Production refuses to start with either setting open until D21, D23 and D24 are answered. No message went to a real person.
+
+**Verified on this computer (developer checks only, invented data):** format, lint, type check, 720 unit tests (17 new), 911 database tests (24 new), 162 browser tests (3 new) and build. The dependency audit found 0 vulnerabilities. The Release 1A acceptance suite again: 23 cases passed, 4 blocked, none failed. An axe scan of every page of ten roles and the new pages at four sizes: 824 scans, no violation. Screenshots are in `docs/evidence/p33`.
+Seven rules were broken on purpose, one at a time (own approval, the stop when it grew, the check before the email, two workers, a removed document, the reminder, small percentages), and tests failed each time. A notice to 2,000 invented members was made in about 3 seconds.
+
+**Repaired, payment page (from P18):** a member who came back in the moment between the provider's confirmation and our record read "confirmed" and the page then stood still. The payment itself was recorded. The page now looks again for up to a minute. One run of the acceptance suite failed on this. No test forces that moment.
+
+**Tests repaired, none weakened:**
+
+- The dashboard test that ran out of time in P32 did so again. The repair in P32 had no effect: PostgreSQL skips a refresh of its statistics for a role that does not own the tables. The owner now does it. With the records of all other tests in place it takes 9 seconds of its 30.
+- The test of failed jobs waited behind all messages that other tests had left. Its message now goes first.
+- Three tests passed only if other files ran before them, and one asked for a list that another answer had just closed. All 31 files of database tests now also pass one at a time.
+- One test failed when a random address began with "20000", which it took for an amount.
+
+**Upgrade from P32, rehearsed:** the migration left every existing row unchanged. The code of P32 then ran on the new database, and all 887 of its tests passed.
+
+**Not verified:** acceptance by the President, the Secretary, the Membership Director or the Board, any server, a real email service, a real phone, and browsers other than Chromium.
+
+**Limits:** a notice needs the background worker and goes out within a few minutes. It cannot be recalled. Addresses that no longer work are not known until there is an email provider (D18). "Opened" includes "marked as read".
+
+**Decisions needed:** **D01 before 1 January 2027.** D24: who approves notices, and may lapsed and pending members get them. D21: purposes and words for consent. D23: which resources, who allowed their use and who looks after them.
+
+**Suggested next step:** P34.
+
 ## 26 December 2026: P32 leadership handover, support access and recovery
 
 **Done, handover:** two of the President, the Membership Director and the Secretary agree that a role passes to a named person, with a day, a reason and where the approval is written down. Nobody takes part in their own. On the day, in one step, the old role, sessions, unused links and delegations end, the new role starts and the open cases move. See [decision 35](decisions/0035-leadership-handover.md) and the [runbook](runbooks/staff-access.md).

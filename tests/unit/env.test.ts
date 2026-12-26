@@ -182,6 +182,22 @@ describe('parseEnv', () => {
     }
   });
 
+  it('lets staging rehearse notices to members, never send them, and keeps production closed', () => {
+    expect(parseEnv(base).NOTICES_MODE).toBe('closed');
+    for (const mode of ['preview', 'open']) {
+      expect(parseEnv({ ...base, NOTICES_MODE: mode }).NOTICES_MODE).toBe(mode);
+      expect(() => parseEnv({ ...production, NOTICES_MODE: mode })).toThrow('D24');
+    }
+    expect(parseEnv({ ...staging, NOTICES_MODE: 'preview' }).NOTICES_MODE).toBe('preview');
+    expect(() => parseEnv({ ...staging, NOTICES_MODE: 'open' })).toThrow('nothing is sent');
+  });
+
+  it('keeps resources for members closed outside this computer until ICF Nigeria chooses them', () => {
+    expect(parseEnv(base).RESOURCES_MODE).toBe('closed');
+    for (const settings of [staging, production])
+      expect(() => parseEnv({ ...settings, RESOURCES_MODE: 'open' })).toThrow('D23');
+  });
+
   it('keeps events closed outside this computer until the rules are confirmed in writing', () => {
     expect(parseEnv(base).EVENTS_MODE).toBe('closed');
     expect(parseEnv({ ...base, EVENTS_MODE: 'open' }).EVENTS_MODE).toBe('open');

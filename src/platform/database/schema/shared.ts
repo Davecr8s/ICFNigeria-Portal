@@ -151,6 +151,8 @@ export const approvalKinds = [
   'certificate_change',
   'role_handover',
   'support_access',
+  'member_notice',
+  'member_resource',
 ] as const;
 
 /** Asks for approval of one exact version. Changed evidence needs a new request. */

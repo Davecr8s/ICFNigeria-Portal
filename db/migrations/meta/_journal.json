@@ -183,6 +183,13 @@
       "when": 1798248734980,
       "tag": "0025_handover",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798261196239,
+      "tag": "0026_member_notices",
+      "breakpoints": true
     }
   ]
 }

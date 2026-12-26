@@ -11,6 +11,7 @@ import { Card } from '@/ui/card';
 import { PageState } from '@/ui/page-state';
 import type { SearchParams } from '@/ui/queue-state';
 import { Alert } from '@/ui/status';
+import { RefreshWhileChecking } from '../application/form/refresh';
 import { Watch } from './watch';
 
 export const metadata: Metadata = { title: labelOf('/payment') };
@@ -98,6 +99,7 @@ function Status({ payment, returned }: { payment: OwnPayment; returned: boolean 
       return (
         <Alert tone="info" title="The payment provider confirmed this payment">
           It will be on your invoice in a few minutes. Do not pay again. This is not a receipt.
+          <RefreshWhileChecking />
         </Alert>
       );
     case 'mismatched':

@@ -239,8 +239,8 @@ describe('optional messages', () => {
 describe('failed jobs', () => {
   it('wait for the super admin, who queues one again with a reason', async () => {
     const { id, person } = await newMessage('access.invited');
-    // The real queue, with this message on its last attempt.
-    await db.execute(sql`update pgboss.job set retry_limit = 0 where id = ${id}`);
+    // The real queue, with this message on its last attempt and ahead of what the other tests left there.
+    await db.execute(sql`update pgboss.job set retry_limit = 0, priority = 100 where id = ${id}`);
     const boss: PgBoss = createBoss('worker');
     await boss.start();
     const down = createDelivery(db, {

@@ -1,6 +1,6 @@
 import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { Database } from '@/platform/database/client';
-import { notification, storedFile } from '@/platform/database/schema';
+import { member, memberNotice, notification, storedFile } from '@/platform/database/schema';
 import { refusals, type Refusal } from '@/platform/files/kinds';
 import { isMessageKind, messageKind } from '@/platform/messages/kinds';
 import type { Actor } from '@/platform/permissions/policy';
@@ -19,6 +19,7 @@ export async function getInbox(db: Database, actor: Actor) {
       readAt: notification.readAt,
       fileName: storedFile.originalName,
       refusal: storedFile.refusal,
+      notice: memberNotice.title,
     })
     .from(notification)
     .leftJoin(
@@ -27,6 +28,16 @@ export async function getInbox(db: Database, actor: Actor) {
         eq(notification.targetType, 'file'),
         eq(sql`${storedFile.id}::text`, notification.targetId),
         eq(storedFile.uploadedBy, actor.userId),
+      ),
+    )
+    // The words of a notice open only while the person has a membership that notices are for.
+    .leftJoin(
+      memberNotice,
+      and(
+        eq(notification.kind, 'notice.published'),
+        eq(sql`${memberNotice.id}::text`, notification.targetId),
+        sql`exists (select 1 from ${member} where ${member.userId} = ${actor.userId}
+          and ${member.chapterStatus} not in ('suspended', 'closed'))`,
       ),
     )
     .where(mine(actor))

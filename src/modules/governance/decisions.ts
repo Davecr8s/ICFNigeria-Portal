@@ -339,6 +339,8 @@ export type ApprovalArea = (typeof approvalAreas)[number];
 const areaOf: Record<string, ApprovalArea> = {
   application: 'Membership',
   member_change: 'Membership',
+  member_notice: 'Membership',
+  member_resource: 'Membership',
   fee_schedule: 'Finance',
   payment_match: 'Finance',
   adjustment: 'Finance',

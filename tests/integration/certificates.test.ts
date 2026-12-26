@@ -285,9 +285,15 @@ describe('issuing', () => {
       { name: 'Ada Example', minutes: 60 },
     ]);
     await send(eventId);
+    // Both have the page open before either answers.
+    const answer = {
+      request: (await listOf(eventId)).request.id,
+      decision: 'approved',
+      reason: why,
+    };
     const answers = await Promise.all([
-      refusal(approve(eventId)),
-      refusal(approve(eventId, president, { away: 'On leave this week' })),
+      refusal(decideList(db, director, answer)),
+      refusal(decideList(db, president, { ...answer, away: 'On leave this week' })),
     ]);
     expect(answers.sort()).toEqual(['accepted', 'not_open']);
     const [one, ...more] = await issuedFor(eventId);

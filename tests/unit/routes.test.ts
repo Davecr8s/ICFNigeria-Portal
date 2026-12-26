@@ -96,6 +96,8 @@ describe('menus', () => {
       '/staff/events',
       '/staff/minutes',
       '/staff/governance',
+      '/staff/notices',
+      '/staff/resources',
       '/staff/access',
       '/staff/handovers',
       '/staff/support',

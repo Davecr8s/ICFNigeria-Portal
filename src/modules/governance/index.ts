@@ -24,6 +24,7 @@ export {
   type HandoverStatus,
   type HandoverView,
 } from './handovers';
+export { getGovernanceTotals } from './totals';
 export {
   countSupportToDecide,
   decideSupportAccess,

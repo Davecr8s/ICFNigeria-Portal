@@ -25,6 +25,14 @@ export const permissions = [
   'own_certificate:view',
   // Other members, but only what each of them chose to show
   'directory:view',
+  'member_resource:view',
+  // Notices to many members, and what members can read. Who approves is a default (D23, D24).
+  'notice:view',
+  'notice:draft',
+  'notice:approve',
+  'resource:view',
+  'resource:draft',
+  'resource:approve',
   'application_queue:view',
   'application:prepare',
   'application:decide',
@@ -157,6 +165,21 @@ const authoriser = [
   'support_access:approve',
 ] as const satisfies Permission[];
 
+/** Writes to members. Somebody from another office approves it (decision 36). */
+const memberEditor = [
+  'notice:view',
+  'notice:draft',
+  'resource:view',
+  'resource:draft',
+] as const satisfies Permission[];
+
+const memberApprover = [
+  'notice:view',
+  'notice:approve',
+  'resource:view',
+  'resource:approve',
+] as const satisfies Permission[];
+
 const recordReader = [
   'minutes:view',
   'minutes:close',
@@ -195,6 +218,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'own_registration:change',
     'own_certificate:view',
     'directory:view',
+    'member_resource:view',
     'credential_file:upload',
     'headshot_file:upload',
   ],
@@ -231,8 +255,12 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     // Only minutes that wait for a decision, never the register.
     'minutes:stand_in',
     ...authoriser,
+    ...memberEditor,
+    // What Membership support added. Their own needs another office.
+    'resource:approve',
   ],
   membership_support: [
+    ...memberEditor,
     'membership_workspace:view',
     'application_queue:view',
     'application:prepare',
@@ -337,6 +365,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'eligibility:approve',
     ...officer,
     ...authoriser,
+    ...memberApprover,
   ],
   vice_president: ['board_overview:view', 'measure:view', 'minutes_shared:view'],
   board_member: ['board_overview:view', 'measure:view', 'minutes_shared:view'],
@@ -351,6 +380,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'decision:export',
     ...officer,
     ...authoriser,
+    ...memberApprover,
   ],
   // Also the super admin: approves only what concerns the President or the Secretary.
   it_admin: [

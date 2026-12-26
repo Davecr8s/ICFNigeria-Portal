@@ -2,10 +2,13 @@ import { getEducationMeasures } from '@/modules/education';
 import { getFinanceMeasures, type Period } from '@/modules/finance';
 import { getMembershipMeasures, getRenewalMeasure } from '@/modules/identity';
 import type { Database } from '@/platform/database/client';
-import type { Actor } from '@/platform/permissions/policy';
+import { decide, type Actor } from '@/platform/permissions/policy';
+import { fewestPeople } from './figures';
 
 export type Measured =
-  { kind: 'share'; part: number; whole: number } | { kind: 'days'; days: number; of: number };
+  | { kind: 'share'; part: number; whole: number }
+  | { kind: 'few' }
+  | { kind: 'days'; days: number; of: number };
 /** Undefined: the portal cannot measure this. Null: it can, but there are no records yet. */
 export type MeasureValue = Measured | null | undefined;
 
@@ -131,7 +134,7 @@ export async function readMeasures(
     getRenewalMeasure(db, actor),
     getEducationMeasures(db, actor, period),
   ]);
-  return {
+  const values: Record<string, MeasureValue> = {
     identified: share(money.identified),
     unmatched: share(money.unmatched),
     resolution: days(money.resolution),
@@ -141,4 +144,9 @@ export async function readMeasures(
     certificates: days(events.issuing),
     attendance: share(events.rows),
   };
+  // The same rule as on the Board overview, or this page would show what that one hides.
+  if (decide(actor, 'board_overview:view') === 'allowed')
+    for (const [key, value] of Object.entries(values))
+      if (value?.kind === 'share' && value.whole < fewestPeople) values[key] = { kind: 'few' };
+  return values;
 }

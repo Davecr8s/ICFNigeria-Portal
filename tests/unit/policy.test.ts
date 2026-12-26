@@ -43,6 +43,9 @@ const authoriser = [
   'handover:authorise',
   'support_access:approve',
 ];
+// Membership writes to members, and another office approves it (D23, D24).
+const memberEditor = ['notice:view', 'notice:draft', 'resource:view', 'resource:draft'];
+const memberApprover = ['notice:view', 'notice:approve', 'resource:view', 'resource:approve'];
 const matrix: Record<Role, string[]> = {
   applicant: [
     'application_area:view',
@@ -68,6 +71,7 @@ const matrix: Record<Role, string[]> = {
     'own_registration:change',
     'own_certificate:view',
     'directory:view',
+    'member_resource:view',
     ...ownFiles,
   ],
   membership_director: [
@@ -90,8 +94,10 @@ const matrix: Record<Role, string[]> = {
     ...eventApprover,
     'minutes:stand_in',
     ...authoriser,
+    ...memberEditor,
+    'resource:approve',
   ],
-  membership_support: membership,
+  membership_support: [...membership, ...memberEditor],
   finance_director: [
     'finance_workspace:view',
     'measure:view',
@@ -179,6 +185,7 @@ const matrix: Record<Role, string[]> = {
     'eligibility:approve',
     ...officer,
     ...authoriser,
+    ...memberApprover,
   ],
   vice_president: ['board_overview:view', 'measure:view', 'minutes_shared:view'],
   board_member: ['board_overview:view', 'measure:view', 'minutes_shared:view'],
@@ -193,6 +200,7 @@ const matrix: Record<Role, string[]> = {
     'decision:export',
     ...officer,
     ...authoriser,
+    ...memberApprover,
   ],
   it_admin: [
     'system_workspace:view',

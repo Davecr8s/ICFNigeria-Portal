@@ -50,6 +50,7 @@ export const standingNeeded: Partial<Record<Permission, readonly Standing[]>> = 
   'own_registration:change': ['current'],
   'own_certificate:view': ['current'],
   'directory:view': ['current'],
+  'member_resource:view': ['current'],
 };
 
 /** The owner of a record, who must also have a Chapter status that opens it. */

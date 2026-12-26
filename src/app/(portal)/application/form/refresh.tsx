@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-/** Looks for the result of a file check every few seconds, for up to a minute. */
+/** Looks again every few seconds, for up to a minute: for a file check, or a confirmed payment not recorded yet. */
 export function RefreshWhileChecking() {
   const router = useRouter();
   useEffect(() => {

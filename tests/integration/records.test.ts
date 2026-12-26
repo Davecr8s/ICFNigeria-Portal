@@ -94,6 +94,8 @@ describe('sample data', () => {
     const empty: string[] = [];
     // Written by the sign-in library when people use the portal.
     const skipped = ['session', 'verification', 'two_factor', 'rate_limit'];
+    // Exists only after a handover took place, which needs people with two-step verification: see handovers.test.ts.
+    skipped.push('handover_case');
     for (const table of Object.values(schema)) {
       if (!(table instanceof PgTable) || skipped.includes(getTableName(table))) continue;
       if (
@@ -184,6 +186,13 @@ describe('structure', () => {
   });
 
   it('protects history from the owner role too', async () => {
+    // The sample handover still waits, so the case is put there past its rule. The rule under test is on again below.
+    await owner.query('alter table handover_case disable trigger user');
+    await owner.query(
+      `insert into handover_case (handover_id, kind, record_id, outcome)
+       select id, 'decision', 'T-' || id, 'moved' from role_handover limit 1 on conflict do nothing`,
+    );
+    await owner.query('alter table handover_case enable trigger user');
     for (const statement of [
       'update payment set amount_minor = 1',
       'delete from allocation',
@@ -195,6 +204,9 @@ describe('structure', () => {
       'delete from delegation',
       `update role_handover set evidence = 'other'`,
       'delete from handover_case',
+      'delete from member_notice',
+      `update member_notice set created_at = now() where status = 'sent'`,
+      `update member_resource set title = 'other'`,
       'update support_access set minutes = 120',
       'truncate chapter_status_change',
       'truncate receipt cascade',

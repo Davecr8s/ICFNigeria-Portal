@@ -26,6 +26,7 @@ import {
   countMinutesToStandIn,
   countSupportToDecide,
   countWaitingMinutes,
+  getGovernanceTotals,
   minutesOpen,
 } from '@/modules/governance';
 import {
@@ -42,13 +43,16 @@ import {
   getApplicationTotals,
   listApplications,
 } from '@/modules/membership';
+import { countNoticesToDecide, countResourcesToDecide } from '@/modules/notifications';
 import type { Database } from '@/platform/database/client';
 import { decide, type Actor, type Permission } from '@/platform/permissions/policy';
 
 export type Money = { currency: string; minor: bigint };
 /** `part` of `whole`. Shown as a percentage together with both numbers. */
 export type Share = { part: number; whole: number };
-export type Fact = { label: string; value: number | Money[] | Share };
+/** A Board total that is not shown, because it would say something about very few people, or its feature is closed. */
+export type Hidden = 'few' | 'closed';
+export type Fact = { label: string; value: number | Money[] | Share | Hidden };
 /** What a figure says now. `count` is the number of records its link lists. */
 export type Reading = {
   count?: number;
@@ -62,6 +66,12 @@ export class ReportingError extends Error {
     this.name = 'ReportingError';
   }
 }
+export const boardParts = ['Membership', 'Finance', 'Education', 'Governance'] as const;
+/** The Board sees a share only when it is about at least this many people. */
+export const fewestPeople = 5;
+const forBoard = (share: Share): Share | Hidden =>
+  share.whole > 0 && share.whole < fewestPeople ? 'few' : share;
+
 export type Area = 'membership' | 'finance' | 'approvals' | 'board';
 
 /**
@@ -73,6 +83,8 @@ export interface Figure {
   area: Area;
   /** Something to do comes before how things stand. */
   group: 'todo' | 'standing';
+  /** The part of the Board overview that it stands in. */
+  part?: (typeof boardParts)[number];
   label: string;
   means: string;
   /** "now" counts what is open at this moment, whatever the chosen period is. */
@@ -665,6 +677,26 @@ const register: readonly Figure[] = [
     permission: 'support_access:approve',
     draft: 'D15',
   }),
+  waiting('/staff/notices', countNoticesToDecide, {
+    key: 'approve_notices',
+    label: 'Notices to decide',
+    means: 'Notices to members that wait for a decision and that you did not work on.',
+    source: 'Member notices',
+    owner: membership,
+    next: 'Read the words and the number of people, then decide.',
+    permission: 'notice:approve',
+    draft: 'D24',
+  }),
+  waiting('/staff/resources', countResourcesToDecide, {
+    key: 'approve_resources',
+    label: 'Resources to decide',
+    means: 'Documents and web pages for members that wait for you.',
+    source: 'Member resources',
+    owner: membership,
+    next: 'Open it as members will, then decide.',
+    permission: 'resource:approve',
+    draft: 'D23',
+  }),
   waiting('/staff/fees', countWaitingSchedules, {
     key: 'approve_fees',
     label: 'Fees to approve',
@@ -679,6 +711,7 @@ const register: readonly Figure[] = [
   {
     key: 'board_members',
     area: 'board',
+    part: 'Membership',
     group: 'standing',
     label: 'Members now',
     means:
@@ -702,6 +735,7 @@ const register: readonly Figure[] = [
   {
     key: 'board_growth',
     area: 'board',
+    part: 'Membership',
     group: 'standing',
     label: 'Growth',
     means:
@@ -726,6 +760,7 @@ const register: readonly Figure[] = [
   {
     key: 'board_applications',
     area: 'board',
+    part: 'Membership',
     group: 'standing',
     label: 'Membership applications',
     means:
@@ -744,6 +779,7 @@ const register: readonly Figure[] = [
   {
     key: 'board_owed',
     area: 'board',
+    part: 'Finance',
     group: 'standing',
     label: 'Dues and balances',
     means: 'Issued invoices with a balance, and what is owed on them. Dues are part of the whole.',
@@ -765,6 +801,7 @@ const register: readonly Figure[] = [
   {
     key: 'board_received',
     area: 'board',
+    part: 'Finance',
     group: 'standing',
     label: 'Money received',
     means:
@@ -796,6 +833,7 @@ const register: readonly Figure[] = [
   {
     key: 'board_exceptions',
     area: 'board',
+    part: 'Finance',
     group: 'standing',
     label: 'Open finance exceptions',
     means:
@@ -819,10 +857,11 @@ const register: readonly Figure[] = [
   {
     key: 'board_participation',
     area: 'board',
+    part: 'Education',
     group: 'standing',
     label: 'Event participation',
     means:
-      'Events that start in the period. Someone with a place at two events counts twice. The attendance rate is the people with a place who came, out of everyone who kept their place. It covers only events whose attendance is settled. People who came without a place are not in it.',
+      'Events that start in the period. Someone with a place at two events counts twice. The attendance rate is the people with a place who came, out of everyone who kept their place. It covers only events whose attendance is settled. People who came without a place are not in it. It is hidden when it is about fewer than five people.',
     period: 'chosen',
     source: 'Places and attendance reports',
     owner: education,
@@ -835,7 +874,7 @@ const register: readonly Figure[] = [
           { label: 'Of which attendance not known yet', value: sums.notKnown },
           { label: 'Events still to come', value: sums.upcoming },
           { label: 'Places held', value: sums.held },
-          { label: 'Attendance rate', value: sums.attendance },
+          { label: 'Attendance rate', value: forBoard(sums.attendance) },
         ],
       };
     },
@@ -843,10 +882,11 @@ const register: readonly Figure[] = [
   {
     key: 'board_certificates',
     area: 'board',
+    part: 'Education',
     group: 'standing',
     label: 'Certificate completion',
     means:
-      'For events that start in the period: people with a valid, finished certificate, out of everyone on an approved list. A withdrawn certificate counts as not complete, and a corrected one counts once.',
+      'For events that start in the period: people with a valid, finished certificate, out of everyone on an approved list. A withdrawn certificate counts as not complete, and a corrected one counts once. Hidden when it is about fewer than five people.',
     period: 'chosen',
     source: 'Approved lists and certificates',
     owner: education,
@@ -857,8 +897,58 @@ const register: readonly Figure[] = [
       return {
         facts: [
           { label: 'On approved lists', value: sums.completion.whole },
-          { label: 'Waiting for a first certificate', value: sums.waiting },
-          { label: 'Completion', value: sums.completion },
+          // With very few people, this and the number on the lists would give the share away.
+          {
+            label: 'Waiting for a first certificate',
+            value: forBoard(sums.completion) === 'few' ? 'few' : sums.waiting,
+          },
+          { label: 'Completion', value: forBoard(sums.completion) },
+        ],
+      };
+    },
+  },
+  {
+    key: 'board_handovers',
+    area: 'board',
+    part: 'Governance',
+    group: 'standing',
+    label: 'Handovers of an office',
+    means:
+      'Requests to pass a role on that nobody has decided, and approved ones whose day has not come. Which role and who stays with the people who decide.',
+    period: 'now',
+    source: 'Handovers',
+    owner: 'President, Membership Director and Secretary',
+    permission: 'board_overview:view',
+    draft: 'D15',
+    load: async (db, actor) => {
+      const { handovers } = await getGovernanceTotals(db, actor);
+      return {
+        facts: [
+          { label: 'Waiting for a decision', value: handovers?.waiting ?? 'closed' },
+          { label: 'Approved, waiting for their day', value: handovers?.scheduled ?? 'closed' },
+        ],
+      };
+    },
+  },
+  {
+    key: 'board_decisions',
+    area: 'board',
+    part: 'Governance',
+    group: 'standing',
+    label: 'Decisions to carry out',
+    means:
+      'Recorded decisions whose newest version is open or in progress, and those of them whose last day has passed. Also from meetings that are not open to every Board member, so it can be more than you can read.',
+    period: 'now',
+    source: 'Decision register',
+    owner: 'Secretary',
+    permission: 'board_overview:view',
+    draft: 'D14',
+    load: async (db, actor) => {
+      const { decisions } = await getGovernanceTotals(db, actor);
+      return {
+        facts: [
+          { label: 'Not finished', value: decisions?.open ?? 'closed' },
+          { label: 'Of which late', value: decisions?.overdue ?? 'closed' },
         ],
       };
     },

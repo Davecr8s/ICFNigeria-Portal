@@ -67,7 +67,12 @@ export function createDelivery(
   db: Database,
   sender: EmailSender | null,
   /** Whether a message that is sent only if needed still is. Platform code cannot know that by itself. */
-  stillNeeded: (target: { type: string; id: string }) => Promise<boolean> = async () => false,
+  stillNeeded: (target: {
+    type: string;
+    id: string;
+    kind: string;
+    userId: string | null;
+  }) => Promise<boolean> = async () => false,
 ) {
   return async ({ notificationId }: { notificationId: string }): Promise<string> => {
     const settle = async (
@@ -155,7 +160,12 @@ export function createDelivery(
     // The last thing before sending: the dues may have been settled since this was queued.
     if (
       kind.onlyIfNeeded &&
-      !(await stillNeeded({ type: message.targetType, id: message.targetId }))
+      !(await stillNeeded({
+        type: message.targetType,
+        id: message.targetId,
+        kind: message.kind,
+        userId: message.recipientUserId,
+      }))
     )
       return settle('cancelled', 'not_needed');
 

@@ -180,10 +180,10 @@ Append-only. The database refuses changes and deletion.
 | `reason`                   | Required by the business rule for decisions     |
 | `metadata`                 | IDs, statuses and counts only                   |
 
-| Events                                                                                                                                                                             | Seen by          |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `session.created`, `session.ended`, `sign_in.failed`, `email.confirmed`, `password.reset`, `password.changed`, `identity.confirmed`, `two_step.*`, `job.retried`, `access.refused` | President and IT |
-| `role.*`, `access_request.*`, `access.viewed`, `audit.viewed`, `file.*`, `export.created`, `sample_data.created`, `handover.*`, `support_access.*`, and all others                 | President        |
+| Events                                                                                                                                                                                       | Seen by          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `session.created`, `session.ended`, `sign_in.failed`, `email.confirmed`, `password.reset`, `password.changed`, `identity.confirmed`, `two_step.*`, `job.retried`, `access.refused`           | President and IT |
+| `role.*`, `access_request.*`, `access.viewed`, `audit.viewed`, `file.*`, `export.created`, `sample_data.created`, `handover.*`, `support_access.*`, `notice.*`, `resource.*`, and all others | President        |
 
 An unknown email address is recorded as "unknown", never as typed. Repeated refusals of one page are recorded once a minute.
 
@@ -211,7 +211,7 @@ Details of a private file. The file itself lives in private storage. A file is c
 | Column                                              | Meaning                                                                         |
 | --------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `id`, `storage_key`                                 | Key, and the unique place in storage                                            |
-| `kind`                                              | One of the fifteen kinds. Empty for rows made before P09, which nobody can open |
+| `kind`                                              | One of the sixteen kinds. Empty for rows made before P09, which nobody can open |
 | `original_name`                                     | **P** Name when uploaded                                                        |
 | `content_type`, `byte_size`, `sha256`               | Type, size and fingerprint                                                      |
 | `scan_status`                                       | pending, clean or rejected                                                      |
@@ -1373,6 +1373,41 @@ Joins a decision to one answered approval in Membership, Finance or Education. I
 | `linked_by`, `linked_at`                       | Who and when                                            |
 | `ended_at`, `ended_by`, `end_reason`           | When it was taken off, by whom and why. The row stays   |
 
+## Member communication
+
+### `member_notice`
+
+One message about membership from the chapter to many members. The words are frozen when it is sent for approval. Who got it and who read it
+is in `notification`. Never deleted. Serves GOV-02, MEM-12. See [decision 36](decisions/0036-board-totals-notices-and-resources.md).
+
+| Column                                       | Meaning                                                                                         |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `id`, `status`                               | Key, and draft, waiting, scheduled, sent, rehearsed (all steps done, nothing sent) or cancelled |
+| `title`, `body`                              | The words. Only the title goes in the portal list; the email says that a notice waits           |
+| `audience`                                   | Chapter statuses: active, lapsed, pending. Never suspended or closed                            |
+| `send_on`, `remind_on`                       | Days in Lagos. No first day means on approval. No reminder day means no reminder                |
+| `drafted_by`, `editors`                      | Who began it, and everyone who worked on it. None of them can approve it                        |
+| `created_at`, `updated_at`                   | When it was made, and when it last changed                                                      |
+| `approval_request_id`                        | The approval it waits for or has                                                                |
+| `expected_count`                             | How many people it would reach when it was sent for approval                                    |
+| `stopped_count`                              | How many it would have reached when it was stopped for having grown too much                    |
+| `settled_at`, `sent_count`, `left_out_count` | When it went out or was cancelled, how many it reached and how many had no confirmed account    |
+| `reminded_at`, `reminder_count`              | The one reminder, and to how many who had not opened it                                         |
+| `cancelled_by`, `cancel_reason`              | Who stopped it and why                                                                          |
+
+### `member_resource`
+
+A document or web page for current members. Members see it only after somebody else approved it. Never deleted. Serves MEM-19.
+
+| Column                                      | Meaning                                                                                         |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `id`, `approval_request_id`                 | Key, and the approval it waits for or has                                                       |
+| `title`, `description`                      | What members read about it                                                                      |
+| `url`, `file_id`                            | A web address or a private PDF: exactly one of the two                                          |
+| `added_by`, `added_as`                      | Who added it, and as membership_director or membership_support. This decides who may approve it |
+| `created_at`, `published_at`                | When it was added, and when members could first open it                                         |
+| `removed_at`, `removed_by`, `remove_reason` | When it was taken away from members, by whom and why                                            |
+
 ## Views
 
 Worked out each time they are read, so they cannot go out of date.
@@ -1387,23 +1422,25 @@ Worked out each time they are read, so they cannot go out of date.
 
 These hold even if a screen or job has a mistake. The app cannot delete anything except in the sign-in library's own tables.
 
-| Record              | Allowed steps                                                                                                                                                   |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Chapter status      | pending to active or closed; active to lapsed, suspended or closed; lapsed to active or closed; suspended to active or closed                                   |
-| Application         | draft to submitted or withdrawn; submitted to information_requested, approved, declined or withdrawn; information_requested to submitted, declined or withdrawn |
-| Fee schedule        | draft to approved to retired. An approved one can only be shortened. Two in force never price the same fee on the same day                                      |
-| Invoice             | draft to issued to void, or draft to void. Never void while money or an online payment attempt is on it. Once all the money went back, it can be                |
-| Refund              | asked, approved, then recorded as made, or stopped. A chargeback or reversal is recorded when it is approved                                                    |
-| Instalments         | asked, approved, ended. An attempt to pay a part needs one in force                                                                                             |
-| Held notice         | held to resolved only through an approved correction or closure                                                                                                 |
-| Activation          | pending to active only together with an activation: approved application, evidence that still fits the tier, dues fully settled                                 |
-| Event               | draft to published to completed; draft or published to cancelled. Never published without a number of places, or approved by its drafter                        |
-| Event change        | waiting to applied, returned or withdrawn. Published details change only through an approved change                                                             |
-| Registration        | registered to cancelled. Registering again is a new row                                                                                                         |
-| Certificate         | valid to revoked                                                                                                                                                |
-| Minutes             | draft to waiting to approved, returned or withdrawn. Only the newest version can be sent; never approved by someone who drafted any version                     |
-| Decision            | only from approved minutes. A version is never changed; the next one follows it                                                                                 |
-| Papers of a meeting | never removed, until a retention rule is approved (D14)                                                                                                         |
+| Record              | Allowed steps                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chapter status      | pending to active or closed; active to lapsed, suspended or closed; lapsed to active or closed; suspended to active or closed                                                                                                                                                                                                                                         |
+| Application         | draft to submitted or withdrawn; submitted to information_requested, approved, declined or withdrawn; information_requested to submitted, declined or withdrawn                                                                                                                                                                                                       |
+| Fee schedule        | draft to approved to retired. An approved one can only be shortened. Two in force never price the same fee on the same day                                                                                                                                                                                                                                            |
+| Invoice             | draft to issued to void, or draft to void. Never void while money or an online payment attempt is on it. Once all the money went back, it can be                                                                                                                                                                                                                      |
+| Refund              | asked, approved, then recorded as made, or stopped. A chargeback or reversal is recorded when it is approved                                                                                                                                                                                                                                                          |
+| Instalments         | asked, approved, ended. An attempt to pay a part needs one in force                                                                                                                                                                                                                                                                                                   |
+| Held notice         | held to resolved only through an approved correction or closure                                                                                                                                                                                                                                                                                                       |
+| Activation          | pending to active only together with an activation: approved application, evidence that still fits the tier, dues fully settled                                                                                                                                                                                                                                       |
+| Event               | draft to published to completed; draft or published to cancelled. Never published without a number of places, or approved by its drafter                                                                                                                                                                                                                              |
+| Event change        | waiting to applied, returned or withdrawn. Published details change only through an approved change                                                                                                                                                                                                                                                                   |
+| Registration        | registered to cancelled. Registering again is a new row                                                                                                                                                                                                                                                                                                               |
+| Certificate         | valid to revoked                                                                                                                                                                                                                                                                                                                                                      |
+| Minutes             | draft to waiting to approved, returned or withdrawn. Only the newest version can be sent; never approved by someone who drafted any version                                                                                                                                                                                                                           |
+| Decision            | only from approved minutes. A version is never changed; the next one follows it                                                                                                                                                                                                                                                                                       |
+| Member notice       | draft to waiting to scheduled to sent (or rehearsed where sending is off). Waiting goes back to draft when returned or withdrawn, scheduled when many more people would get it. A draft or scheduled one can be cancelled. Words, audience and days change only in a draft; never approved by anyone who worked on it. No message to members exists before it is sent |
+| Member resource     | asked to published, returned or withdrawn; published to removed. Published only after somebody else approved it and its file was checked                                                                                                                                                                                                                              |
+| Papers of a meeting | never removed, until a retention rule is approved (D14)                                                                                                                                                                                                                                                                                                               |
 
 Handover: asked, approved, then done on its day, or returned, withdrawn or cancelled. Two people of two offices agree, neither of them leaving
 or coming in. The old role must have ended before the new one counts, and somebody who can authorise access must remain. Support access runs only

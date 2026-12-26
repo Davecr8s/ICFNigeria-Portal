@@ -13,6 +13,7 @@ const member = [
   '/member/directory',
   '/member/events',
   '/member/certificates',
+  '/member/resources',
   ...paying,
 ];
 const allowed: Record<Role, string[]> = {
@@ -20,6 +21,8 @@ const allowed: Record<Role, string[]> = {
   member,
   membership_director: [
     '/staff/minutes',
+    '/staff/notices',
+    '/staff/resources',
     '/staff/handovers',
     '/staff/support',
     '/staff',
@@ -37,6 +40,8 @@ const allowed: Record<Role, string[]> = {
   ],
   membership_support: [
     '/staff',
+    '/staff/notices',
+    '/staff/resources',
     '/staff/membership',
     '/staff/membership/imports',
     '/staff/membership/members',
@@ -122,6 +127,8 @@ const allowed: Record<Role, string[]> = {
     '/staff/fees',
     '/staff/renewals',
     '/staff/attendance',
+    '/staff/notices',
+    '/staff/resources',
     '/staff/access',
     '/staff/handovers',
     '/staff/support',
@@ -135,6 +142,8 @@ const allowed: Record<Role, string[]> = {
     '/staff/governance',
     '/staff/governance/decisions',
     '/staff/governance/approvals',
+    '/staff/notices',
+    '/staff/resources',
     '/staff/access',
     '/staff/handovers',
     '/staff/support',
@@ -215,14 +224,16 @@ test('the Board page holds totals and no names', async ({ page }) => {
     'Open finance exceptions',
     'Event participation',
     'Certificate completion',
+    'Handovers of an office',
+    'Decisions to carry out',
   ])
     await expect(page.getByRole('article').filter({ hasText: name }).first()).toBeVisible();
-  // Every visible value is a number, an amount, a share with both of its numbers, or says that there is none.
+  // Every visible value is a number, an amount, a share with both of its numbers, or says that there is none or too few.
   const totals = page.locator('article > dl > div > dd');
-  await expect(totals).toHaveCount(29);
+  await expect(totals).toHaveCount(33);
   for (const total of await totals.allInnerTexts())
     expect(total).toMatch(
-      /^(-?\d[\d,]*|None|No records yet|[\d.]+% \(\d+ of \d+\)|([A-Z]{3} [\d,]+\.\d\d\s*)+)$/,
+      /^(-?\d[\d,]*|None|No records yet|Too few to show|[\d.]+% \(\d+ of \d+\)|([A-Z]{3} [\d,]+\.\d\d\s*)+)$/,
     );
   // Nothing that points to one person: no name, address, reference or link.
   await expect(page.getByRole('main')).not.toContainText(/@|Synthetic|Example|APP-/);
@@ -262,6 +273,8 @@ test('protected pages fit every screen size', async ({ page }) => {
       '/staff/governance/decisions',
       '/staff/governance/approvals',
       '/staff/access',
+      '/staff/notices',
+      '/staff/resources',
       '/staff/handovers',
       '/staff/support',
       '/staff/status',

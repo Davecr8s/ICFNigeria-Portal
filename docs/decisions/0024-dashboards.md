@@ -4,6 +4,7 @@ Status: accepted for invented data. Several rules behind the figures are drafts 
 Date: 25 December 2026
 Type: policy and architecture
 Answers: MEM-16, FIN-14, GOV-01, the rest of MEM-17, FIN-12 and SEC-05, and prepares OPS-10. Builds on decisions 13, 15, 17, 18, 20, 21, 22 and 23
+Changed by: [decision 36](0036-board-totals-notices-and-resources.md), which groups the Board figures, adds governance and hides percentages about very few people
 Decided by: product lead on 25 December 2026, by approving the P22 plan. The meaning of each draft figure still belongs to the owner shown beside it
 
 **Decision, one register:** every figure is defined once, in `src/modules/reporting/figures.ts`, with its meaning, period, source, owner, next action and permission. The page shows all of it under

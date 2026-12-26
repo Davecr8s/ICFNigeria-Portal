@@ -69,6 +69,7 @@ export async function createSampleRecords(db: Database): Promise<boolean> {
     await sampleEvents(tx, staff, members);
     await sampleGovernance(tx, staff);
     await sampleAccess(tx, staff, members);
+    await sampleNotices(tx, staff);
     await tx.insert(s.notification).values({
       dedupeKey: `${label}-welcome-1`,
       kind: 'membership.welcome',
@@ -1935,6 +1936,74 @@ async function sampleGovernance(tx: Transaction, staff: Staff) {
     note: `${label} note for Membership`,
     linkedBy: staff.secretary,
   });
+}
+
+/** One notice that went to the sample member, one that waits, and two resources. */
+async function sampleNotices(tx: Transaction, staff: Staff) {
+  const words = {
+    body: `${label} words that nobody in ICF Nigeria wrote or approved.`,
+    audience: ['active' as const],
+    draftedBy: staff.membership_support,
+    editors: [staff.membership_support],
+  };
+  const make = async (title: string, approvers: [string, Role][]) => {
+    const { id } = one(
+      await tx
+        .insert(s.memberNotice)
+        .values({ ...words, title, body: `${words.body} (${title})` })
+        .returning(),
+    );
+    const request = await approve(tx, 'member_notice', staff.membership_support, approvers);
+    await tx
+      .update(s.memberNotice)
+      .set({ status: 'waiting', approvalRequestId: request.id, expectedCount: 1 })
+      .where(eq(s.memberNotice.id, id));
+    await request.decide();
+    return id;
+  };
+  await make(`${label} notice that waits`, []);
+  const sent = await make(`${label} notice`, [[staff.secretary, 'secretary']]);
+  await tx.update(s.memberNotice).set({ status: 'scheduled' }).where(eq(s.memberNotice.id, sent));
+  await tx
+    .update(s.memberNotice)
+    .set({ status: 'sent', settledAt: new Date(), sentCount: 1, leftOutCount: 0 })
+    .where(eq(s.memberNotice.id, sent));
+  await tx.insert(s.notification).values({
+    dedupeKey: `notice.published:${staff.member}:${sent}`,
+    kind: 'notice.published',
+    recipientUserId: staff.member,
+    targetType: 'member_notice',
+    targetId: sent,
+    inPortal: true,
+    status: 'sent',
+    settledAt: new Date(),
+  });
+
+  for (const [title, approvers] of [
+    [`${label} resource`, [[staff.membership_director, 'membership_director']]],
+    [`${label} resource that waits`, []],
+  ] as [string, [string, Role][]][]) {
+    const request = await approve(tx, 'member_resource', staff.membership_support, approvers);
+    const { id } = one(
+      await tx
+        .insert(s.memberResource)
+        .values({
+          title,
+          description: `${label} page that does not exist.`,
+          url: 'https://resources.example.test/page',
+          addedBy: staff.membership_support,
+          addedAs: 'membership_support',
+          approvalRequestId: request.id,
+        })
+        .returning(),
+    );
+    await request.decide();
+    if (approvers.length)
+      await tx
+        .update(s.memberResource)
+        .set({ publishedAt: new Date() })
+        .where(eq(s.memberResource.id, id));
+  }
 }
 
 async function sampleAccess(tx: Transaction, staff: Staff, members: Members) {

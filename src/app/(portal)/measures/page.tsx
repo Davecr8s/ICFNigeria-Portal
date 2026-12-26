@@ -13,6 +13,7 @@ export const metadata: Metadata = { title: labelOf(path) };
 
 function show(value: MeasureValue) {
   if (!value) return 'No records yet';
+  if (value.kind === 'few') return 'Too few to show';
   if (value.kind === 'days')
     return `${value.days} ${value.days === 1 ? 'day' : 'days'}, from ${value.of} ${value.of === 1 ? 'record' : 'records'}`;
   return shareWords(value);

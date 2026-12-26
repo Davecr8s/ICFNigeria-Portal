@@ -283,6 +283,8 @@ test('staging and production refuse a database that holds test accounts', () => 
         CERTIFICATES_MODE: 'closed',
         MINUTES_MODE: 'closed',
         HANDOVER_MODE: 'closed',
+        NOTICES_MODE: 'closed',
+        RESOURCES_MODE: 'closed',
         ZOOM_MODE: 'disabled',
         MEMBERSHIP_ALERT_EMAIL: '',
       },

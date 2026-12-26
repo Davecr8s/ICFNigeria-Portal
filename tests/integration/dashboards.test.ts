@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { Client } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -120,6 +120,9 @@ let board: Actor;
 let rule: string;
 beforeAll(async () => {
   await owner.connect();
+  // The other files filled the tables in seconds. PostgreSQL would refresh its statistics by itself, but later.
+  // Only the owner of the tables can: for the app's own role it is skipped with no more than a warning.
+  await owner.query('analyze');
   finance = await as('finance_director');
   president = await as('president');
   director = await as('membership_director');
@@ -602,8 +605,6 @@ describe('every figure', () => {
   });
 
   it('equals the records on every page of the list that it opens', async () => {
-    // The other files filled the tables in seconds. PostgreSQL would refresh its statistics by itself, but later.
-    await db.execute(sql`analyze`);
     let compared = 0;
     for (const figure of figures.filter((one) => ['membership', 'finance'].includes(one.area))) {
       const actor = figure.area === 'finance' ? finance : director;
@@ -807,8 +808,11 @@ describe('measures (OPS-10)', () => {
     const empty = await readMeasures(db, board, { from: '2003-01-01', to: '2003-01-31' });
     expect([empty.identified, empty.resolution, empty.onboarding]).toEqual([null, null, null]);
     // 3 payments of the invented month above, all on an invoice, and no transfer without an owner.
-    const values = await readMeasures(db, board, { from: '2004-03-01', to: '2004-03-31' });
+    const march = { from: '2004-03-01', to: '2004-03-31' };
+    const values = await readMeasures(db, finance, march);
     expect(values.identified).toEqual({ kind: 'share', part: 3, whole: 3 });
+    // The Board reads the same page, without a share about so few.
+    expect((await readMeasures(db, board, march)).identified).toEqual({ kind: 'few' });
     const active = (await everyRow('/staff/membership/members', director, 'Active')).size;
     expect(values.profiles).toEqual({
       kind: 'share',

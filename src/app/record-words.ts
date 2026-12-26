@@ -74,6 +74,8 @@ export const approvalKindNames: Record<string, string> = {
   certificate_template: 'Certificate design',
   certificate_release: 'List of people who qualify',
   certificate_change: 'Correction or withdrawal of a certificate',
+  member_notice: 'Notice to members',
+  member_resource: 'Resource for members',
 };
 export const approvalResults: Record<ApprovalRow['result'], [Tone, string]> = {
   approved: ['success', 'Approved'],

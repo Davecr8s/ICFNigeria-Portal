@@ -31,6 +31,7 @@ export const protectedRoutes = [
   { path: '/member/directory', label: 'Member directory', anyOf: member, inMenu: false },
   { path: '/member/events', label: 'Learning and events', anyOf: member, inMenu: false },
   { path: '/member/certificates', label: 'Your certificates', anyOf: member, inMenu: false },
+  { path: '/member/resources', label: 'Resources for members', anyOf: member, inMenu: false },
   {
     path: '/payment',
     label: 'Your online payment',
@@ -331,6 +332,8 @@ export const protectedRoutes = [
     anyOf: ['decision:view'],
     inMenu: false,
   },
+  { path: '/staff/notices', label: 'Member notices', anyOf: ['notice:view'], inMenu: true },
+  { path: '/staff/resources', label: 'Member resources', anyOf: ['resource:view'], inMenu: true },
   { path: '/staff/access', label: 'Staff access', anyOf: ['access:view'], inMenu: true },
   { path: '/staff/handovers', label: 'Handovers', anyOf: ['handover:view'], inMenu: true },
   {

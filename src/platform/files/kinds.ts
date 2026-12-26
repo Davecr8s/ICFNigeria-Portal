@@ -17,6 +17,7 @@ export const fileKinds = [
   'certificate_signature',
   'credit_evidence',
   'handover_evidence',
+  'member_resource',
 ] as const;
 export type FileKind = (typeof fileKinds)[number];
 
@@ -101,6 +102,12 @@ export const kindRules: Readonly<Record<FileKind, KindRule>> = {
     maxBytes: 10 * megabyte,
     types: documents,
     upload: 'handover:request',
+  },
+  member_resource: {
+    label: 'Document for members',
+    maxBytes: 10 * megabyte,
+    types: ['application/pdf'],
+    upload: 'resource:draft',
   },
   import_source: {
     label: 'File to import',

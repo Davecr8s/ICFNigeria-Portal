@@ -1085,7 +1085,8 @@ describe('the unpaid list', () => {
     );
     expect(line(part)).toMatch(/,Part paid$/);
     for (const who of [paid, suspended, affiliate]) expect(line(who)).toBeUndefined();
-    expect(body).not.toMatch(/INV-|NGN|20000|200\.00/);
+    // Whole numbers only: an invented address can begin with the same digits.
+    expect(body).not.toMatch(/INV-|NGN|\b20000\b|20,000|200\.00/);
     const others = await exportUnpaid(db, director, { ...ask, who: 'affiliates' });
     expect(others.body).toContain(affiliate.name);
     expect(others.body).not.toContain(owes.name);

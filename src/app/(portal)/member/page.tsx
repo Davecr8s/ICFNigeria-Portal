@@ -14,6 +14,7 @@ import {
   mayUseDirectory,
 } from '@/modules/identity';
 import { getOwnRenewal, listOwnInvoices, listOwnReceipts, paymentsOpen } from '@/modules/finance';
+import { listMemberResources } from '@/modules/notifications';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { getStanding } from '@/platform/permissions/standing';
@@ -39,6 +40,8 @@ export default async function MemberPage() {
   const certificates = isCurrent
     ? (await listOwnCertificates(db, actor)).filter((one) => one.state === 'valid').length
     : 0;
+  // Nothing is said about resources until there is one to open.
+  const resources = ((await listMemberResources(db, actor)) ?? []).length;
   const booked = events?.some((event) => event.hasPlace && event.state !== 'cancelled');
   const unpaid = invoices.filter(
     ({ billing }) => billing === 'due' || billing === 'part_paid',
@@ -122,6 +125,22 @@ export default async function MemberPage() {
             {certificates === 1
               ? 'You have one certificate.'
               : `You have ${certificates} certificates.`}
+          </p>
+        </Card>
+      )}
+      {resources > 0 && (
+        <Card
+          title={labelOf('/member/resources')}
+          action={
+            <Link href="/member/resources" className={buttonClass('secondary')}>
+              See the resources
+            </Link>
+          }
+        >
+          <p>
+            {resources === 1
+              ? 'There is one document or web page for you.'
+              : `There are ${resources} documents and web pages for you.`}
           </p>
         </Card>
       )}

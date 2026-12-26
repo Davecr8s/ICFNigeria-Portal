@@ -17,7 +17,7 @@ MEM-15,Member-only directory of approved professional details with contact priva
 MEM-16,"Membership dashboard: outstanding dues, status, renewals, applications, growth",Membership Director,1A,P22,UAT-MEM-16,Partial,tests/integration/dashboards.test.ts; tests/e2e/dashboards.spec.ts,Not run
 MEM-17,"Targeted export of unpaid members for follow-up, including WhatsApp checks",Membership Director,1A,"P16, P22",UAT-MEM-17,Partial,tests/integration/dashboards.test.ts; tests/integration/renewals.test.ts; tests/e2e/renewals.spec.ts,Not run
 MEM-18,Progressive completion of incomplete legacy profiles,Membership Director,1A,"P14, P23",UAT-MEM-18,Partial,tests/unit/profile.test.ts; tests/integration/directory.test.ts; tests/integration/history.test.ts; tests/e2e/directory.spec.ts,Not run
-MEM-19,Access to relevant member resources,Membership Director,1B,P33,UAT-MEM-19,Waiting,,Not run
+MEM-19,Access to relevant member resources,Membership Director,1B,P33,UAT-MEM-19,Partial,tests/integration/notices.test.ts; tests/e2e/notices.spec.ts,Not run
 FIN-01,"Versioned, approved fee schedule",Finance Director,1A,P15,UAT-FIN-01,Partial,tests/unit/invoicing.test.ts; tests/integration/invoicing.test.ts; tests/e2e/invoicing.spec.ts,Not run
 FIN-02,"Unchangeable invoice with rate, year, currency, amount and unique reference",Finance Director,1A,P15,UAT-FIN-02,Partial,tests/unit/invoicing.test.ts; tests/integration/invoicing.test.ts; tests/e2e/invoicing.spec.ts,Not run
 FIN-03,"Configurable, itemised payment purposes besides dues",Finance Director,1A,P15,UAT-FIN-03,Partial,tests/unit/invoicing.test.ts; tests/integration/invoicing.test.ts; tests/e2e/invoicing.spec.ts,Not run
@@ -44,7 +44,7 @@ EDU-09,"Controlled certificate correction, reissue and revocation",Education Dir
 EDU-10,"Reports for registration, attendance, eligibility and issued certificates",Education Director,1B,P30,UAT-EDU-10,Partial,tests/unit/education-reports.test.ts; tests/integration/webinar.test.ts; tests/e2e/education-reports.spec.ts,Not run
 EDU-11,Never infer or award continuing coach education (CCE) credit automatically,Education Director,1B,P29,UAT-EDU-11,Waiting,,Not run
 GOV-01,"Essential Board totals: growth, active and lapsed, backlog, dues, balances, exceptions",President,1A,P22,UAT-GOV-01,Partial,tests/integration/dashboards.test.ts; tests/e2e/dashboards.spec.ts,Not run
-GOV-02,Board totals for event participation and certificate completion,President,1B,P33,UAT-GOV-02,Ready,,Not run
+GOV-02,Board totals for event participation and certificate completion,President,1B,P33,UAT-GOV-02,Partial,tests/integration/webinar.test.ts; tests/integration/notices.test.ts; tests/e2e/notices.spec.ts,Not run
 GOV-03,"Restricted minutes register with date, owner, status and version",Secretary,1B,P31,UAT-GOV-03,Partial,tests/integration/minutes.test.ts; tests/integration/files.test.ts; tests/e2e/minutes.spec.ts,Not run
 GOV-04,Decision register for membership and other approvals,Secretary,1B,P31,UAT-GOV-04,Partial,tests/integration/minutes.test.ts; tests/e2e/minutes.spec.ts,Not run
 GOV-05,"Approve and revoke staff access, ending sessions at once",President,1A,P08,UAT-GOV-05,Partial,tests/integration/access.test.ts; tests/e2e/account.spec.ts,Not run

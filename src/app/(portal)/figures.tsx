@@ -6,6 +6,7 @@ import {
   figuresFor,
   type Area,
   type Figure,
+  type Hidden,
   type Money,
   type Reading,
   type Share,
@@ -66,18 +67,24 @@ export function PeriodForm({
 export const shareWords = ({ part, whole }: Share) =>
   whole > 0 ? `${Math.round((part / whole) * 1000) / 10}% (${part} of ${whole})` : 'No records yet';
 
-const show = (value: number | Money[] | Share) =>
+const hiddenWords: Record<Hidden, string> = {
+  few: 'Too few to show',
+  closed: 'Not open yet',
+};
+const show = (value: number | Money[] | Share | Hidden) =>
   typeof value === 'number'
     ? value.toLocaleString('en-GB')
-    : !Array.isArray(value)
-      ? shareWords(value)
-      : value.length === 0
-        ? 'None'
-        : value.map((one) => (
-            <span key={one.currency} className="block whitespace-nowrap">
-              {formatMoney(one.minor, one.currency)}
-            </span>
-          ));
+    : typeof value === 'string'
+      ? hiddenWords[value]
+      : !Array.isArray(value)
+        ? shareWords(value)
+        : value.length === 0
+          ? 'None'
+          : value.map((one) => (
+              <span key={one.currency} className="block whitespace-nowrap">
+                {formatMoney(one.minor, one.currency)}
+              </span>
+            ));
 
 /** The figures of one area and group. Each loads by itself, so a slow or broken one never holds back the others. */
 export function Figures({
@@ -85,15 +92,19 @@ export function Figures({
   area,
   group,
   title,
+  part,
   period = readPeriod('', '')!,
 }: {
   actor: Actor;
   area: Area;
   group: Figure['group'];
   title: string;
+  part?: Figure['part'];
   period?: Period;
 }) {
-  const own = figuresFor(actor, area).filter((figure) => figure.group === group);
+  const own = figuresFor(actor, area).filter(
+    (figure) => figure.group === group && (!part || figure.part === part),
+  );
   if (!own.length) return null;
   return (
     <section className="grid gap-4">

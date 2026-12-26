@@ -13,8 +13,8 @@ approved. How owners accept a case is in [uat.md](uat.md).
 | Blocked       | 4     |
 | Not run       | 0     |
 
-- Run on: 2026-12-26T02:43:48.676Z
-- Build: commit `efb04fb` with changes that were not committed yet, source fingerprint `1c103d65e20aee0e`
+- Run on: 2026-12-26T06:27:55.636Z
+- Build: commit `f6997d4` with changes that were not committed yet, source fingerprint `f20e5d95478ea31d`
 - Cases with an open blocking defect: 0
 - Evidence: [each test with its result](evidence/p24/results.json)
 
@@ -358,12 +358,14 @@ The severities are explained in [uat.md](uat.md).
 
 Every failure of any run of this suite, also after it was corrected.
 
-| Run                      | Test                                                                                                           | What it said                                                |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| 2026-12-25T13:10:23.667Z | tests/integration/register.test.ts > sends no invoice, reminder or unpaid line to somebody in the register     | Error: overlaps                                             |
-| 2026-12-25T13:10:23.667Z | tests/integration/register.test.ts > refuses a register with somebody who already has an invoice for that year | Error: overlaps                                             |
-| 2026-12-25T13:10:23.667Z | tests/e2e/portal.spec.ts > membership_director opens only its own pages, and its menu matches                  | Error: membership_director /staff                           |
-| 2026-12-25T13:10:23.667Z | tests/e2e/portal.spec.ts > finance_support opens only its own pages, and its menu matches                      | Error: finance_support /staff                               |
-| 2026-12-25T13:18:24.217Z | tests/integration/security.test.ts > are refused for every role and kind, and the owner is allowed by role     | TestTimeoutError: Test timed out in 5000ms.                 |
-| 2026-12-25T19:44:49.888Z | tests/e2e/payments.spec.ts > nothing can be paid where online payment is switched off                          | Error: expect(locator).toBeVisible() failed                 |
-| 2026-12-25T19:44:49.888Z | tests/e2e/safety.spec.ts > no address that changes something accepts a request from another website            | Error: /api/guest-certificate from https://attacker.example |
+| Run                      | Test                                                                                                                   | What it said                                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 2026-12-25T13:10:23.667Z | tests/integration/register.test.ts > sends no invoice, reminder or unpaid line to somebody in the register             | Error: overlaps                                                                                            |
+| 2026-12-25T13:10:23.667Z | tests/integration/register.test.ts > refuses a register with somebody who already has an invoice for that year         | Error: overlaps                                                                                            |
+| 2026-12-25T13:10:23.667Z | tests/e2e/portal.spec.ts > membership_director opens only its own pages, and its menu matches                          | Error: membership_director /staff                                                                          |
+| 2026-12-25T13:10:23.667Z | tests/e2e/portal.spec.ts > finance_support opens only its own pages, and its menu matches                              | Error: finance_support /staff                                                                              |
+| 2026-12-25T13:18:24.217Z | tests/integration/security.test.ts > are refused for every role and kind, and the owner is allowed by role             | TestTimeoutError: Test timed out in 5000ms.                                                                |
+| 2026-12-25T19:44:49.888Z | tests/e2e/payments.spec.ts > nothing can be paid where online payment is switched off                                  | Error: expect(locator).toBeVisible() failed                                                                |
+| 2026-12-25T19:44:49.888Z | tests/e2e/safety.spec.ts > no address that changes something accepts a request from another website                    | Error: /api/guest-certificate from https://attacker.example                                                |
+| 2026-12-26T06:17:30.319Z | tests/integration/renewals.test.ts > holds only the approved details of unpaid people, and is recorded with its reason | AssertionError: expected '\ufeffName,Email,Phone,Chapter status…' not to match /INV-\|NGN\|20000\|200\.00/ |
+| 2026-12-26T06:17:30.319Z | tests/e2e/payments.spec.ts > a member pays online, and only the provider can confirm it                                | Error: expect(locator).toBeVisible() failed                                                                |
