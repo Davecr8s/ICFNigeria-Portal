@@ -42,7 +42,7 @@ export const items: Item[] = [
     must: 'No defect that blocks the release is open',
     state: 'Partly met',
     shown:
-      'No blocking or major defect is open in the developer’s rehearsal. One minor one is: a few buttons in phone lists',
+      'No blocking defect is open in the developer’s rehearsal. Two major ones and two minor ones are: a member can stay locked out, the backup command stops on a server without a storage service, a few buttons in phone lists, and one button that breaks a word',
     missing:
       'Some cases wait for ICF Nigeria or for a person, and nobody outside the development has looked for defects. Without a Chapter ID format (D06) no new person can become active',
     who: 'IT reviewer and all owners',
@@ -143,7 +143,7 @@ export const items: Item[] = [
     shown:
       'On the development computer an encrypted backup was made by command and restored into an empty place, and every record, rule and file was identical. A wrong key and a damaged backup were refused',
     missing:
-      'A server with its nightly schedule, another place for the backups, two people who hold the key, and the agreed limits for loss and downtime',
+      'The backup command stops while a server has no storage service (DEF-39-02). Also a server with its nightly schedule, another place for the backups, two people who hold the key, and the agreed limits for loss and downtime',
     who: 'Board, on the advice of the IT reviewer',
     decisions: ['D17', 'D20'],
     requirements: ['OPS-03'],
@@ -244,12 +244,13 @@ export const items: Item[] = [
     area: 'Support and incidents',
     must: 'Members know whom to ask, and a named person deals with an incident at any agreed hour',
     state: 'Not met',
-    shown: 'A runbook is drafted. Every contact in it says "Not confirmed", so it is not published',
+    shown:
+      'An incident runbook, a support runbook and a guide for each role are drafted. Every contact in them says "Not confirmed", so they are not published',
     missing: 'Names, hours, and a support address',
     who: 'Board',
     decisions: ['D20'],
     requirements: ['OPS-06', 'OPS-11'],
-    evidence: ['docs/runbooks/operations.md'],
+    evidence: ['docs/runbooks/operations.md', 'docs/runbooks/support.md', 'docs/guides/README.md'],
   },
   {
     id: 'GO-1A-17',

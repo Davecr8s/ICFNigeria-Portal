@@ -149,7 +149,7 @@ Steps are playbook steps. Every acceptance scenario uses synthetic data.
 | OPS-08 | Agreed acceptance suite passes with no release-blocking defect                                 | §10 p11, §11 p12, DE | All directorates | D16         | 1A, 1B  | P24, P36 | Each requirement has recorded evidence; unrun tests are shown as unrun                   | Partial |
 | OPS-09 | Formal sign-off by each owner, a qualified IT reviewer and the Board or its delegate           | §11 p12, DM          | Board            | OPS-08, D16 | 1A, 1B  | P25, P40 | No live date is set until every named sign-off is recorded                               | Partial |
 | OPS-10 | Baselines before launch and measures after the first renewal cycle and webinar                 | §11 p12              | Directors        | D16, D29    | 1A, 1B  | P22, P39 | Each measure in §11 has a baseline, owner and review date                                | Waiting |
-| OPS-11 | Guides, role training, technical handover and support arrangements                             | §12 p13              | All              | OPS-08      | 1A, 1B  | P39      | Another engineer rebuilds staging from the documents; staff complete their tasks unaided | Ready   |
+| OPS-11 | Guides, role training, technical handover and support arrangements                             | §12 p13              | All              | OPS-08      | 1A, 1B  | P39      | Another engineer rebuilds staging from the documents; staff complete their tasks unaided | Partial |
 
 ## 3. Pain points mapped to controls
 

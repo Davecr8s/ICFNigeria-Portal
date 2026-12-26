@@ -78,5 +78,5 @@ OPS-06,"Named incident contact, escalation, rollback and support targets; paymen
 OPS-07,Expected user volume confirmed and tested,IT reviewer,1A,"P35, P37",UAT-OPS-07,Partial,docs/evidence/p36/recovery.md; docs/accessibility-review-p35.md,Not run
 OPS-08,Agreed acceptance suite passes with no release-blocking defect,Board delegate,"1A, 1B","P24, P36",UAT-OPS-08,Partial,docs/uat-register.md; docs/evidence/p36/results.json; tests/unit/uat.test.ts,Not run
 OPS-09,"Formal sign-off by each owner, a qualified IT reviewer and the Board or its delegate",Board delegate,"1A, 1B","P25, P40",UAT-OPS-09,Partial,docs/release-1a-readiness.md; docs/release-1b-readiness.md; tests/unit/readiness.test.ts,Not run
-OPS-10,Baselines before launch and measures after the first renewal cycle and webinar,Board delegate,"1A, 1B","P22, P39",UAT-OPS-10,Waiting,,Not run
-OPS-11,"Guides, role training, technical handover and support arrangements",IT reviewer,"1A, 1B",P39,UAT-OPS-11,Ready,,Not run
+OPS-10,Baselines before launch and measures after the first renewal cycle and webinar,Board delegate,"1A, 1B","P22, P39",UAT-OPS-10,Waiting,docs/handover/measures.md,Not run
+OPS-11,"Guides, role training, technical handover and support arrangements",IT reviewer,"1A, 1B",P39,UAT-OPS-11,Partial,tests/unit/guides.test.ts; docs/guides/README.md; docs/training/README.md; docs/handover/README.md; docs/evidence/p39/setup-and-restore.md,Not run

@@ -43,6 +43,9 @@ handlers must tolerate repeats.
 See [contracts](contracts.md) for commands, queries, endpoints and transactions, the [operations plan](operations.md) for
 topology, monitoring and ownership, and [dependencies](dependencies.md) for packages.
 
+The state of each connection and feature is in [settings](handover/settings.md). An engineer who is new here starts with the
+[technical handover](handover/README.md).
+
 ## Not decided yet
 
 Hosting provider, email provider, file storage and malware scanning, monitoring service, and expected user volumes.

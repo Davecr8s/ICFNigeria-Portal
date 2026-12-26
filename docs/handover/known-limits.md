@@ -1,0 +1,56 @@
+# Known limits and open matters
+
+As of 26 December 2026. Work through it at each release. A line leaves this page only with evidence.
+
+## What the portal cannot do yet
+
+| No.  | Limit                                                                                       | What it means                                                                                                                                                                                        | Who can end it                   |
+| ---- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| L-01 | No server, address or hosted copy of the code                                               | Nobody but the developer can use it. A fault of one computer could lose the private papers                                                                                                           | Board (D17)                      |
+| L-02 | No email service is connected                                                               | No link, receipt or reminder reaches anybody. **So nobody can sign in on a server at all:** the first officers choose their password with an emailed link. Found while writing [staging](staging.md) | IT (D18), then a build           |
+| L-03 | No storage or virus scanner is connected                                                    | A server refuses every upload. The backup does not cover a storage service yet                                                                                                                       | IT (D19), then a build           |
+| L-04 | Paystack is not connected                                                                   | Online payment works with a practice provider only                                                                                                                                                   | Finance (D09), then a build      |
+| L-05 | Zoom is not connected                                                                       | Attendance comes from a file. A real file was never seen                                                                                                                                             | Education (D13)                  |
+| L-06 | No format for the Chapter ID                                                                | A new person cannot become active, also when they have paid                                                                                                                                          | Membership (D06)                 |
+| L-07 | Real records are refused by the code in production                                          | The move needs an approved change of its own                                                                                                                                                         | Board, then a build              |
+| L-08 | Nearly every feature is refused on staging                                                  | Owners cannot perform most acceptance tests there: see [settings](settings.md)                                                                                                                       | Product lead and owners          |
+| L-09 | **A member who loses the phone and the backup codes stays locked out**                      | The reset with two approvals covers staff and Board accounts only. Found while writing the guides. It touches members who switched on two-step verification                                          | Product lead, a change to decide |
+| L-10 | No list of support questions                                                                | Open questions cannot be counted (OPS-10)                                                                                                                                                            | Board (D20)                      |
+| L-11 | The privacy notice is a placeholder, and nothing is ever deleted by age                     | No real person may be asked for data                                                                                                                                                                 | Privacy lead (D21)               |
+| L-12 | One person of each kind can block work: a director who prepared something cannot approve it | Absence stops money: no stand-in is agreed for transfers, refunds and fees                                                                                                                           | Board (D08)                      |
+| L-13 | **No backup can be made on a server**                                                       | Without a storage service the command stops before it saves the records. Found while practising [staging](staging.md)                                                                                | Product lead, a change to decide |
+
+## Not proven
+
+| No.  | What                                                                               | How it can be proven                                          |
+| ---- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| N-01 | Any work on a real server: speed, encryption, schedule, alerts that reach a person | [Staging from nothing](staging.md), then the rehearsals there |
+| N-02 | That another engineer can do it with these papers                                  | They do it alone, and write down where they had to ask        |
+| N-03 | That officers can do their tasks with the guides                                   | [Training](../training/README.md), with a signature           |
+| N-04 | Real phones, a screen reader used by a person, Firefox                             | [Script](../accessibility-script.md)                          |
+| N-05 | The checks of the hosted project (CI)                                              | The first approved push                                       |
+| N-06 | An independent view of security and privacy                                        | The reviewer of D16, and an attack from outside               |
+| N-07 | Real files of the bank, the payment provider, ICF Global and the Master List       | Samples without real names (D04, D09)                         |
+
+## Open defects and accepted risks
+
+- Defect DEF-39-01, major: a member can stay locked out (L-09).
+- Defect DEF-39-02, major: no backup on a server (L-13).
+- Defect DEF-39-03, minor: on "Minutes and decisions" the button breaks the word "Download" over two lines. Seen in a picture of the Board guide.
+- Defect DEF-35-15, minor: a few buttons in phone lists sit on the left. In the [UAT register](../uat-register.md).
+- Six risks accepted for now, P34-R1 to P34-R6, wait for the independent reviewer: [security review](../security-review-p34.md). The first: whoever knows an officer's address can keep that account blocked.
+- Four older database changes need a second person's look before a server runs them: 0017, 0022, 0023 and 0024, with the reasons in `db/reviewed-migrations.json`.
+- The number of tests that wait for the job queue grows, so a slow computer can make one run out of time. Run it again alone before you look for a fault.
+
+## Decisions that ICF Nigeria still owes
+
+All of them are in the [requirements register](../requirements.md#5-decisions-needed). In this order they hold up the most:
+
+1. **D01, before 1 January 2027:** how members renew without the portal. Until it is made there is no approved route at all.
+2. D17: the host, the address and who owns them. Nothing can be shown to anybody before that.
+3. D16 and D20: who signs, who is called at night, who keeps the backup key.
+4. D02, D03 and D06: fees, dates and the Chapter ID.
+5. D21: the privacy lead.
+6. D18, D19 and D09: email, storage, scanning and Paystack.
+7. D05, D07, D08, D11 to D15, D22 to D25 and D27 to D33: the rules of each department.
+8. D04, D10 and D26: samples of the lists, and what was said but not yet written.

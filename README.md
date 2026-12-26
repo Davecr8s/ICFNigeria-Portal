@@ -1,8 +1,14 @@
 # ICF Nigeria Membership and Operations Portal
 
-The chapter's portal for membership, dues, professional development and governance. This repository currently holds
-the **foundation, sign-in, staff access, private files, messages, membership applications with their review, and reviewed imports**. Payments, events and
-certificates are not built yet.
+The chapter's portal for membership, dues, professional development and governance. **It is built, tested with invented
+data, and used by nobody yet:** there is no server, and most features stay switched off until ICF Nigeria decides their rules.
+
+| You are                                | Start here                                                     |
+| -------------------------------------- | -------------------------------------------------------------- |
+| A member, an officer or a Board member | [Guides](docs/guides/README.md)                                |
+| An engineer who takes over             | [Technical handover](docs/handover/README.md)                  |
+| Somebody who asks what is still open   | [Known limits and open matters](docs/handover/known-limits.md) |
+| A contributor or coding agent          | [Rules](AGENTS.md), then the [log](docs/implementation-log.md) |
 
 ## Set up on your computer
 
@@ -43,6 +49,7 @@ To try files, sign in as a member and open http://localhost:3000/style-guide/fil
 | `npm run check:migrations` / `check:secrets`       | Stop a risky database change / find secrets and real addresses                            |
 | `npm run check:release`                            | Say what speaks against a release. It deploys nothing                                     |
 | `npm run check:cutover`                            | Say what speaks against a step of the move, and print the totals. It changes nothing      |
+| `npm run guides:pictures`                          | Take the pictures of the guides again, from a throwaway copy with invented people         |
 | `npm run backup` / `monitor` / `secret:change`     | The commands that a server runs on a schedule or by hand                                  |
 | `npm run test:e2e`                                 | Browser tests against the last build. First run: `npx playwright install chromium webkit` |
 
@@ -51,6 +58,9 @@ Integration and browser tests share `icf_test`, so run them one after the other.
 ## Documentation
 
 - [Rules for contributors and agents](AGENTS.md)
+- [Guides for each role](docs/guides/README.md) and the [training plan](docs/training/README.md)
+- [Technical handover](docs/handover/README.md): [staging](docs/handover/staging.md), [settings](docs/handover/settings.md), [accounts and owners](docs/handover/accounts-and-owners.md), [known limits](docs/handover/known-limits.md) and [measures](docs/handover/measures.md)
+- [Change log](CHANGELOG.md)
 - [Architecture](docs/architecture.md) and [decisions](docs/decisions/)
 - [Environments and deployment](docs/environments.md)
 - [Where the portal could run, a comparison for the Board](docs/hosting-options.md)
@@ -64,5 +74,6 @@ Integration and browser tests share `icf_test`, so run them one after the other.
 - [Acceptance testing](docs/uat.md), the go/no-go checklists of [Release 1A](docs/release-1a-readiness.md) and [Release 1B](docs/release-1b-readiness.md), and the [security review and defects](docs/security-review-p34.md)
 - [Privacy, a draft for the privacy lead](docs/privacy.md)
 - [Data dictionary](docs/data-dictionary.md)
-- Runbooks: [local problems](docs/runbooks/local-development.md) , [staff access](docs/runbooks/staff-access.md), [interim renewals](docs/runbooks/interim-renewals.md), [backups](docs/runbooks/backups.md), [secrets](docs/runbooks/secrets.md), [web address](docs/runbooks/web-address.md) and [operations (draft)](docs/runbooks/operations.md)
+- Runbooks for the departments: [checking applications and records](docs/runbooks/verification.md), [dues and receipts](docs/runbooks/dues-and-receipts.md), [bank transfers](docs/runbooks/bank-transfers.md), [corrections](docs/runbooks/corrections.md), [payouts and reports](docs/runbooks/reconciliation.md), [attendance](docs/runbooks/attendance.md), [certificates](docs/runbooks/certificates.md), [minutes](docs/runbooks/minutes.md), [staff access and handover](docs/runbooks/staff-access.md), [support](docs/runbooks/support.md) and [interim renewals](docs/runbooks/interim-renewals.md)
+- Runbooks for IT: [local problems](docs/runbooks/local-development.md), [operations and incidents](docs/runbooks/operations.md), [backups](docs/runbooks/backups.md), [secrets](docs/runbooks/secrets.md), [web address](docs/runbooks/web-address.md), [failed jobs](docs/runbooks/failed-jobs.md), [payment notices](docs/runbooks/payment-notices.md) and [the move](docs/runbooks/cutover.md)
 - [Implementation log](docs/implementation-log.md)

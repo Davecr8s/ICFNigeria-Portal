@@ -2,6 +2,43 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 26 December 2026: P39 guides, training and technical handover
+
+**Nobody has been trained, nobody has signed, and no second engineer has followed the papers.** Nothing was deployed, sent or pushed, and no real data was used. How the portal works did not change.
+
+**Done:**
+
+- **[Guides](guides/README.md)** for members, Membership, Finance, Education, Secretary, President, Board and super admin, with 31 pictures of invented people. `npm run guides:pictures` takes them again.
+- **Six new runbooks:** [verification](runbooks/verification.md), [dues and receipts](runbooks/dues-and-receipts.md), [attendance](runbooks/attendance.md), [certificates](runbooks/certificates.md), [minutes](runbooks/minutes.md) and [support](runbooks/support.md). The older ones stay.
+- **[Technical handover](handover/README.md):** where to start, [staging from nothing](handover/staging.md), [settings](handover/settings.md), [accounts and owners](handover/accounts-and-owners.md) by name of service only, [known limits](handover/known-limits.md), and a [change log](../CHANGELOG.md). README, contracts and architecture were out of date and are corrected.
+- **[Training](training/README.md):** 26 scenarios with a trap in each, a trainer's plan and an empty sign-off sheet.
+- **[Measures](handover/measures.md):** 11 measures with owner, source and day of comparison. Every starting figure says "Not recorded".
+- **For ICF Nigeria:** ten Word copies in `docs/handbook-pack/` (not in Git).
+- See [decision 41](decisions/0041-guides-and-handover.md).
+
+**Practised in clean copies, with database servers of their own:** the README, staging from nothing, a backup and a restore. See the [record](evidence/p39/setup-and-restore.md).
+
+**Found, and not changed, because each changes how the portal works:**
+
+1. **DEF-39-02, major: no backup can be made on a server.** Without a storage service the command stops before it saves the records. The rehearsals of P37 used the settings of this computer.
+2. **DEF-39-01, major: a member can stay locked out** after losing the phone and the backup codes. The reset covers staff and Board accounts only.
+3. **Nobody can sign in on a server before an email service is connected** (D18), because the first officers get their password by an emailed link.
+4. DEF-39-03, minor: a button on "Minutes and decisions" breaks the word "Download".
+
+**Verified on this computer (developer checks only, invented data):** two complete runs of `npm run uat`, both kept in the [register](uat-register.md). The second passed: 914 unit, 964 database and 201 browser tests and 98 rehearsal checks, none failed, 5 skipped with reasons. 77 cases passed, 18 are blocked and 5 need a person. Both releases stay **No-go**. The P38 build worked on the present database.
+
+**The failure of the first run:** 1. A test that loads the whole lint program ran out of its 30 seconds while the Word papers were made on the same computer. Alone it passed three times out of three. Its limit did not change.
+
+**Also corrected during the work:** the new picture command did not pass the build in a clean copy, which the practice found.
+
+**Rules broken on purpose:** 12, in a copy: a renamed button, a wrong word, a missing page, one page too many, a wrong role, an unused picture, two dead links, a forgotten endpoint, a forgotten setting, an invented starting figure and a new permission. Tests noticed all of them.
+
+**Not verified:** a real server, a second engineer, any person using a guide, and the picture command on staging (it was tried against another address on this computer). The test finds a word anywhere in the program, not on the right page.
+
+**Decisions needed:** **D01 before 1 January 2027.** For the first staging: D17 and D18. For training and support: D16 and D20. For the starting figures: D16 and D29. From the product lead: whether to correct the two major defects.
+
+**Suggested next step:** correct DEF-39-02 and DEF-39-01, then P40.
+
 ## 26 December 2026: P38 the move to the portal, prepared and rehearsed
 
 **No real record was used. Nothing was imported, sent, opened, deployed or changed at a domain.** Every step of the move is a No-go today, and nobody has signed anything.

@@ -1,0 +1,56 @@
+# Super admin handbook
+
+> DRAFT. For the super admin (IT). Contacts and hours of support are not confirmed (D20). Work on the server is in the [technical handover](../handover/README.md).
+
+You keep the portal running and help people. You see no money, minutes, applications or member records, and you approve nothing in their place, with one exception: you may stand in for the Membership Director with events.
+
+## Your pages
+
+| Page            | What it is for                                                 |
+| --------------- | -------------------------------------------------------------- |
+| Staff home      | What waits for your decision                                   |
+| Background jobs | Work that the portal does by itself, and what failed           |
+| Audit history   | Sign-ins, sessions and refused access                          |
+| Staff access    | Approving a role or a reset for the President or the Secretary |
+| Handovers       | Second person when only one of the three offices is free       |
+| Support access  | Asking to read a few facts of one member record                |
+| Event approvals | Standing in while the Membership Director is away              |
+
+## Each day
+
+1. Open **Background jobs**. Nothing should be under **Failed**, and nothing should wait long. What each message means: [failed jobs runbook](../runbooks/failed-jobs.md).
+2. Look at the backup of last night: [backups](../runbooks/backups.md).
+3. Read the alerts. Each says what to do first.
+
+**Try again** needs a reason. It cannot send a message twice.
+
+![Background jobs](pictures/super-admin-jobs.webp)
+
+## Help a person
+
+1. Ask what they see, word for word, and when it happened. Never ask for a password or a code. Never ask for a picture that shows somebody else's details.
+2. Look in the table of the [support runbook](../runbooks/support.md). Most questions belong to a department, not to you.
+3. Do you need the record? Open **Support access**, enter the Chapter ID or email address, a time and what it is for. Somebody from the three offices approves.
+4. Read what you need. Every view is recorded. Choose the shortest time that will do.
+
+You cannot open files, payments or minutes this way. If you believe that you need them, the case goes to the department.
+
+![Asking to read a record](pictures/super-admin-support.webp)
+
+## Your approvals
+
+- A role or a reset for the President or the Secretary: speak to the person yourself, by phone or face to face, on a number you already had.
+- A handover: only when no other of the three offices is free. Check the minute that names the person.
+- An event: only while the Membership Director is away. Say why. They get a message.
+
+## Something looks like an attack
+
+1. Look in **Audit history** for sign-ins that the person did not make.
+2. Ask the President or the Secretary to **Remove access** at once.
+3. Follow "An incident" in the [operations runbook](../runbooks/operations.md). Personal data involved: the privacy lead hears it at once.
+
+![Audit history](pictures/super-admin-audit.webp)
+
+## When you leave
+
+Your access ends through **Handovers** like that of anybody else. Before that, go through the [inventory of accounts](../handover/accounts-and-owners.md) with the person who comes in. Nothing may depend on your own email address or phone.

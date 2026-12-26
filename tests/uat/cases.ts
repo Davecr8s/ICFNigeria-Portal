@@ -1343,7 +1343,7 @@ export const cases: Case[] = [
     expected: 'Both succeed without help',
     tests: [],
     blocked:
-      'The guides belong to step P39 and are not written yet, and there is no staging server (D17)',
+      'The guides are drafted, but nobody has been trained, and there is no staging server (D17)',
     acts: 'Developer for the guides, the Board for the server',
   },
   {
@@ -1784,6 +1784,28 @@ export const cases: Case[] = [
       'Nothing is approved, and there is no server, no real file and no service account (D01, D04, D06, D16 to D21)',
     acts: 'Board, both directors and the IT reviewer',
   },
+  {
+    id: 'UAT-1A-81',
+    area: 'Handover',
+    title: 'The guides and the technical papers agree with the portal',
+    owner: 'IT reviewer',
+    requirements: ['OPS-11'],
+    steps: [
+      'Compare the words, pages and pictures of each guide with the portal',
+      'Follow every link, and compare the list of endpoints and settings with the program',
+    ],
+    expected: 'Each guide names real buttons and exactly the pages of its reader. No link is dead',
+    observed: 'They agreed. Whether people manage with them alone is case UAT-1A-65',
+    tests: [
+      [unit('guides'), '* prints in bold only words that the portal shows'],
+      [unit('guides'), '* lists exactly the pages that its reader can open'],
+      [unit('guides'), 'uses every picture once, and has a file and words for each'],
+      [unit('guides'), '* has no dead link'],
+      [unit('guides'), 'describe every endpoint, and none that is gone'],
+      [unit('guides'), 'give the state of every feature that can be switched'],
+      [unit('guides'), 'name an owner for every measure, and invent no starting figure'],
+    ],
+  },
   ...cases1B,
 ];
 
@@ -2006,5 +2028,35 @@ export const defects: Defect[] = [
     problem:
       'A Membership Director could invite a person to a record at any time, also before the totals of a move were signed. The runbook alone forbade it',
     fix: 'Invitations are closed unless a setting opens them, and staging and production refuse that setting for now',
+  },
+  {
+    id: 'DEF-39-01',
+    case: 'UAT-1A-16',
+    severity: 'Major',
+    owner: 'Product lead',
+    found: 'While the member guide was written, in P39',
+    problem:
+      'A member who switched on two-step verification and lost both the phone and the backup codes stays locked out. The reset with two approvals is offered for staff and Board accounts only',
+    fix: null,
+  },
+  {
+    id: 'DEF-39-02',
+    case: 'UAT-1A-70',
+    severity: 'Major',
+    owner: 'Product lead',
+    found: 'When the staging guide was practised in a clean copy, in P39',
+    problem:
+      'While no storage service is connected, which is so on every server today, the backup command stops with "unexpected" and saves nothing, not even the records. The rehearsals used the settings of the development computer',
+    fix: null,
+  },
+  {
+    id: 'DEF-39-03',
+    case: 'UAT-1B-12',
+    severity: 'Minor',
+    owner: 'Developer',
+    found: 'In a picture of the Board guide, in P39',
+    problem:
+      'On "Minutes and decisions" the button breaks the word "Download" over two lines on a screen of middle width',
+    fix: null,
   },
 ];

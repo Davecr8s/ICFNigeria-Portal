@@ -25,8 +25,8 @@ Invented people only, on one computer. The commands are the built ones that a se
 | Measured on this computer                        | Value    |
 | ------------------------------------------------ | -------- |
 | Records, private files                           | 384, 120 |
-| Backup, with the check of every part             | 4.5 s    |
-| Restore into an empty place, with the comparison | 4.8 s    |
+| Backup, with the check of every part             | 4.6 s    |
+| Restore into an empty place, with the comparison | 4.7 s    |
 | Until the restored portal answered               | 7.0 s    |
 
 ## 3. Alerts
@@ -34,7 +34,7 @@ Invented people only, on one computer. The commands are the built ones that a se
 Each fault was caused, then the monitor looked. An alert is an email to an invented address, saved on this computer.
 
 - Passed: all is well: nothing is sent
-- Passed: a payment of another amount: Finance is told (notice answered 200, compared after 0.8 s)
+- Passed: a payment of another amount: Finance is told (notice answered 200, compared after 1.3 s)
 - Passed: the next look does not tell it again
 - Passed: nothing was recorded as paid
 - Passed: the portal is stopped
@@ -81,7 +81,7 @@ Not caused here: `zoom.failed`, `disk.full`, `certificate.old`. Their rules are 
 - Passed: the old session is over
 - Passed: an officer signs in with the same password and the same app for codes
 
-The portal was away for 3.9 s.
+The portal was away for 5.0 s.
 
 Every check passed.
 

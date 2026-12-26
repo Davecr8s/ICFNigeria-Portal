@@ -31,6 +31,8 @@ The host's schedule runs this in the portal's folder, with `DATABASE_MIGRATION_U
 node dist/backup.mjs
 ```
 
+**On a server this fails today:** while no storage service is connected the command ends with "The create failed: unexpected" and saves nothing (defect DEF-39-02, D19).
+
 PostgreSQL's own programs, version 17, must be installed. Set `PG_BIN` if they are not on the path. The command makes the backup, opens every part again, and writes the time of the last good one for the monitor. It ends with an error if anything is wrong.
 
 - **`BACKUP_DIR` must be in another place than the database,** and nobody should be able to delete from it with the login of the portal. A backup on the same server is lost with the server.
