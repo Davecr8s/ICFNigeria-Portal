@@ -15,6 +15,8 @@ export {
   getApplicationForReview,
   getApplicationTotals,
   listApplications,
+  moveApplications,
+  openApplicationsOf,
   queueFilters,
   queuePageSize,
   requestInformation,

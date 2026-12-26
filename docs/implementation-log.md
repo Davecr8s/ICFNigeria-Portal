@@ -2,6 +2,39 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 26 December 2026: P32 leadership handover, support access and recovery
+
+**Done, handover:** two of the President, the Membership Director and the Secretary agree that a role passes to a named person, with a day, a reason and where the approval is written down. Nobody takes part in their own. On the day, in one step, the old role, sessions, unused links and delegations end, the new role starts and the open cases move. See [decision 35](decisions/0035-leadership-handover.md) and the [runbook](runbooks/staff-access.md).
+
+**Done, new person:** their own account, their own password by link, and two-step verification before the role works. The page shows if both exist. Nobody sees or passes on a password.
+
+**Done, history:** a handover, its approval and the list of moved cases cannot be changed or deleted. Past actions keep the old name. A case about the new person stays behind and is listed.
+
+**Done, support access:** the super admin reads a few facts of one member record for at most two hours, after one of the three offices agreed. Every view is recorded.
+
+**Done, recovery:** an office that nobody can fill in the usual way. Built and tested, with its own switch, because the Board has not approved it.
+
+**Changed:** giving someone a case and ending a role now wait for each other, so a case cannot slip to a person who is leaving. Removing a role also ends unused links, email changes and delegations.
+
+**Added:** migration `0025` with three tables, applied to the local development and test databases; the setting `HANDOVER_MODE`; six permissions, one kind of private file, seven messages and two pages. No package or service. Staging and production refuse to start with the setting open until D15 is answered. No real person received any access.
+
+**Verified on this computer (developer checks only, invented data):** format, lint, type check, 703 unit tests (17 new), 887 database tests (25 new), 159 browser tests (2 new) and build. The dependency audit found 0 vulnerabilities. The Release 1A acceptance suite again: 23 cases passed, 4 blocked, none failed. An axe scan of every page of ten roles and the new pages at four sizes: 736 scans, no violation. Screenshots are in `docs/evidence/p32`.
+Five rules were broken on purpose, one at a time (links of the leaver, the end of support access, who the second person is, and both waits), and tests failed each time. The first test for the waits did not notice, so it was rewritten.
+
+**A test that ran out of time:** one dashboard test needed more than its 30 seconds in one full run, and in the rehearsal below. It reads every page of every list right after the other tests filled the tables, when PostgreSQL still plans with old statistics. The renewals list then took 0.7 seconds a page, and 0.06 seconds with fresh statistics. The test now refreshes them first. Its limit and its checks are the same.
+
+**Open, tests only:** the test of failed jobs waits up to 20 seconds for its message, behind all messages that the other tests left. It passed, but that wait now takes nearly as long, so it could run out as more tests are added.
+
+**Upgrade from P31, rehearsed:** the migration left every existing row unchanged. The code before P32 then ran on the new database: 860 of its 862 tests passed. One counts the protected tables, and there is one more. The other is the dashboard test above, which passed when it ran alone.
+
+**Not verified:** acceptance by the President, the Secretary or the Board, their interviews (C7), any server, CI on GitHub, a real phone, and browsers other than Chromium.
+
+**Limits:** a planned handover needs the background worker, and happens a few minutes after midnight in Lagos. Mailboxes, bank mandates, Zoom and WhatsApp are changed by hand. If officers still hold office but cannot be reached, the portal offers no recovery. If all three offices and the super admin are gone, nobody can act in the portal.
+
+**Decisions needed:** **D01 before 1 January 2027.** D15: whether the Membership Director takes part in handovers, whether the super admin is second person when only one office is free, support access, the recovery, and officers who cannot be reached. D14: minutes.
+
+**Suggested next step:** P33.
+
 ## 26 December 2026: stand-ins for approving minutes (follow-up to P31)
 
 **Why:** in P31 nobody could approve minutes while the President was away or had helped to write them. The product lead asked that the Membership Director or the Secretary take over.

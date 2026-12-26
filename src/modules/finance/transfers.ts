@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
-import type { Database } from '@/platform/database/client';
+import type { Database, Executor, Transaction } from '@/platform/database/client';
 import {
   bankEntry,
   bankEntryMark,
@@ -15,7 +15,7 @@ import {
   user,
 } from '@/platform/database/schema';
 import { queueMessage } from '@/platform/messages/queue';
-import { getActiveRoles, holdersOf } from '@/platform/permissions/active-roles';
+import { getActiveRoles, holdersOf, holdRoles } from '@/platform/permissions/active-roles';
 import type { Actor } from '@/platform/permissions/policy';
 import { checkFile } from './approvals';
 import { assigneeOf, entryFacts, entryState, lockEntry } from './bank-lines';
@@ -175,6 +175,7 @@ export async function assignTransfer(db: Database, actor: Actor, raw: unknown) {
     raw,
   );
   await db.transaction(async (tx) => {
+    await holdRoles(tx);
     const entry = await lockEntry(tx, data.transfer);
     if (['recorded', 'payout', 'register'].includes(entry.state))
       throw new FinanceError('not_open');
@@ -203,6 +204,45 @@ export async function assignTransfer(db: Database, actor: Actor, raw: unknown) {
       metadata: { to: data.person },
     });
   });
+}
+
+const settled = ['recorded', 'payout', 'register'];
+/** Bank transfers without an answer that somebody looks after. */
+export async function openTransfersOf(db: Executor, from: string) {
+  const rows = await db
+    .select({ id: bankEntry.id, state: entryFacts.state })
+    .from(bankEntry)
+    .where(
+      sql`${from} = (select t.assigned_to from transfer_assignment t
+        where t.bank_entry_id = ${bankEntry.id} order by t.created_at desc, t.id desc limit 1)`,
+    )
+    .orderBy(bankEntry.bookedOn, bankEntry.id);
+  return rows
+    .filter((row) => !settled.includes(row.state))
+    .map((row) => ({ id: row.id, reference: null, stays: false }));
+}
+
+/** At a handover. The caller has already changed the roles and holds the lock on them. */
+export async function moveTransfers(
+  tx: Transaction,
+  { from, to, by, handover }: { from: string; to: string; by: string; handover: string },
+) {
+  const moved = [];
+  for (const one of await openTransfersOf(tx, from)) {
+    if (settled.includes((await lockEntry(tx, one.id)).state)) continue; // Recorded a moment ago.
+    await tx.insert(transferAssignment).values({
+      bankEntryId: one.id,
+      assignedTo: to,
+      assignedBy: by,
+      reason: 'Handover of the role',
+      createdAt: sql`clock_timestamp()` as unknown as Date,
+    });
+    await audit(tx, by, ['bank_transfer', one.id], 'transfer.assigned', {
+      metadata: { to, handover },
+    });
+    moved.push(one);
+  }
+  return moved;
 }
 
 /** A payout of the payment provider holds money that is already recorded, payment by payment. */

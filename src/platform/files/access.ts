@@ -30,6 +30,7 @@ import {
   paymentMatchEvidence,
   receipt,
   registration,
+  roleHandover,
   settlement,
   storedFile,
   transferEvidence,
@@ -360,6 +361,18 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
         ).map(() => ({ ownerId: null })),
     },
   ],
+  handover_evidence: [
+    {
+      staff: 'handover:view',
+      find: async (db, id) =>
+        (
+          await db
+            .select({ id: roleHandover.id })
+            .from(roleHandover)
+            .where(eq(roleHandover.evidenceFileId, id))
+        ).map(() => ({ ownerId: null })),
+    },
+  ],
 };
 
 type FileRow = typeof storedFile.$inferSelect;
@@ -379,6 +392,8 @@ export async function decideFile(
   if (!file?.kind || file.scanStatus !== 'clean' || file.removedAt) return { decision: 'denied' };
   // While minutes are closed, their papers open for nobody, not even for the person who added them.
   if (file.kind === 'minutes' && getEnv().MINUTES_MODE !== 'open') return { decision: 'denied' };
+  if (file.kind === 'handover_evidence' && getEnv().HANDOVER_MODE === 'closed')
+    return { decision: 'denied' };
 
   const answers: Decision[] = [];
   let linked = false;

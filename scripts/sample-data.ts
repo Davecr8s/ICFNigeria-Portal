@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import type { Database, Transaction } from '../src/platform/database/client';
 import * as s from '../src/platform/database/schema';
 import { roles, type Role } from '../src/platform/permissions/roles';
@@ -68,7 +68,7 @@ export async function createSampleRecords(db: Database): Promise<boolean> {
     await sampleFinance(tx, staff, members);
     await sampleEvents(tx, staff, members);
     await sampleGovernance(tx, staff);
-    await sampleAccess(tx, staff);
+    await sampleAccess(tx, staff, members);
     await tx.insert(s.notification).values({
       dedupeKey: `${label}-welcome-1`,
       kind: 'membership.welcome',
@@ -1937,7 +1937,7 @@ async function sampleGovernance(tx: Transaction, staff: Staff) {
   });
 }
 
-async function sampleAccess(tx: Transaction, staff: Staff) {
+async function sampleAccess(tx: Transaction, staff: Staff, members: Members) {
   const request = await approve(tx, 'access_change', staff.secretary, [], 1);
   await tx.insert(s.accessRequest).values({
     action: 'grant_role',
@@ -1946,6 +1946,35 @@ async function sampleAccess(tx: Transaction, staff: Staff) {
     targetName: 'New Example',
     targetEmail: 'new-officer@example.test',
     role: 'education_team',
+  });
+  // Both wait for somebody else's decision (D15).
+  const [leaving] = await tx
+    .select()
+    .from(s.roleAssignment)
+    .where(
+      and(
+        eq(s.roleAssignment.userId, staff.board_member),
+        eq(s.roleAssignment.role, 'board_member'),
+      ),
+    );
+  const handover = await approve(tx, 'role_handover', staff.secretary, [], 1);
+  await tx.insert(s.roleHandover).values({
+    kind: 'handover',
+    approvalRequestId: handover.id,
+    requestedAs: 'secretary',
+    role: 'board_member',
+    outgoingUserId: staff.board_member,
+    outgoingAssignmentId: leaving!.id,
+    incomingName: 'Incoming Example',
+    incomingEmail: 'incoming-board@example.test',
+    evidence: `${label} minute 12`,
+  });
+  const support = await approve(tx, 'support_access', staff.it_admin, [], 1);
+  await tx.insert(s.supportAccess).values({
+    approvalRequestId: support.id,
+    requestedBy: staff.it_admin,
+    memberId: members.ada,
+    minutes: 30,
   });
   // Ended, and without effect in any case: ICF Nigeria has not decided on delegation (D15).
   await tx.insert(s.delegation).values({

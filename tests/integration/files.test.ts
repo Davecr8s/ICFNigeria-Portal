@@ -77,6 +77,7 @@ describe('adding a file', () => {
       attendance_report: ['education_director', 'education_team'],
       certificate_signature: ['education_director', 'education_team'],
       credit_evidence: ['education_director'],
+      handover_evidence: ['president', 'membership_director', 'secretary'],
     };
     for (const kind of fileKinds)
       for (const role of roles) {

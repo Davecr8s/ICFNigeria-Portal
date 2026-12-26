@@ -20,6 +20,8 @@ const allowed: Record<Role, string[]> = {
   member,
   membership_director: [
     '/staff/minutes',
+    '/staff/handovers',
+    '/staff/support',
     '/staff',
     '/staff/membership',
     '/staff/membership/imports',
@@ -121,6 +123,8 @@ const allowed: Record<Role, string[]> = {
     '/staff/renewals',
     '/staff/attendance',
     '/staff/access',
+    '/staff/handovers',
+    '/staff/support',
     '/staff/audit',
   ],
   vice_president: ['/board', '/board/minutes', '/measures'],
@@ -132,8 +136,18 @@ const allowed: Record<Role, string[]> = {
     '/staff/governance/decisions',
     '/staff/governance/approvals',
     '/staff/access',
+    '/staff/handovers',
+    '/staff/support',
   ],
-  it_admin: ['/staff', '/staff/access', '/staff/audit', '/staff/jobs', '/staff/events'],
+  it_admin: [
+    '/staff',
+    '/staff/access',
+    '/staff/handovers',
+    '/staff/support',
+    '/staff/audit',
+    '/staff/jobs',
+    '/staff/events',
+  ],
 };
 
 test('visitors are refused every protected page', async ({ request }) => {
@@ -248,6 +262,8 @@ test('protected pages fit every screen size', async ({ page }) => {
       '/staff/governance/decisions',
       '/staff/governance/approvals',
       '/staff/access',
+      '/staff/handovers',
+      '/staff/support',
       '/staff/status',
       '/staff/audit',
       '/account/security',

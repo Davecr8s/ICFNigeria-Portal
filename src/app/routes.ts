@@ -332,6 +332,13 @@ export const protectedRoutes = [
     inMenu: false,
   },
   { path: '/staff/access', label: 'Staff access', anyOf: ['access:view'], inMenu: true },
+  { path: '/staff/handovers', label: 'Handovers', anyOf: ['handover:view'], inMenu: true },
+  {
+    path: '/staff/support',
+    label: 'Support access',
+    anyOf: ['support_access:request', 'support_access:approve'],
+    inMenu: true,
+  },
   {
     path: '/staff/audit',
     label: 'Audit history',

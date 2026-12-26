@@ -13,6 +13,7 @@ import {
   renewWaiting,
 } from '@/modules/identity';
 import { createCertificateMaker, createZoom, createZoomSync, zoomReady } from '@/modules/education';
+import { applyDueHandovers } from '@/modules/governance';
 import { createImportRun } from '@/modules/membership';
 import { queueReminders, reminderStillNeeded } from '@/modules/notifications';
 import { getEnv } from '@/platform/config/env';
@@ -101,6 +102,14 @@ await runQueue(boss, 'email.send', async ({ to, subject, text }, jobId) => {
 });
 
 async function housekeeping() {
+  // First and on its own, so that nothing else can delay the end of somebody's access.
+  try {
+    const handed = await applyDueHandovers(db);
+    if (handed.done) logger.info(handed, 'handovers done');
+    if (handed.held) logger.error(handed, 'handovers held back: nobody would be left to authorise');
+  } catch (error) {
+    logger.error({ err: (error as Error).name }, 'handovers not checked');
+  }
   try {
     const counts = await keepHouse(db, ready);
     const activated = await activateWaiting(db);

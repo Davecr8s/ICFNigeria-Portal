@@ -21,7 +21,13 @@ import {
   listWaitingPlans,
   type Period,
 } from '@/modules/finance';
-import { countMinutesToStandIn, countWaitingMinutes, minutesOpen } from '@/modules/governance';
+import {
+  countHandoversToDecide,
+  countMinutesToStandIn,
+  countSupportToDecide,
+  countWaitingMinutes,
+  minutesOpen,
+} from '@/modules/governance';
 import {
   countReviews,
   getMembershipTotals,
@@ -637,6 +643,28 @@ const register: readonly Figure[] = [
       draft: 'D14',
     },
   ),
+  ...(['handover:authorise', 'handover:stand_in'] as const).map((permission) =>
+    waiting('/staff/handovers', countHandoversToDecide, {
+      key: permission === 'handover:authorise' ? 'approve_handovers' : 'stand_in_handovers',
+      label: 'Handovers to decide',
+      means: 'Requests to hand a role over that wait for you as the second person.',
+      source: 'Handovers',
+      owner: 'President, Membership Director and Secretary',
+      next: 'Check the proof and the cases that will move, then decide.',
+      permission,
+      draft: 'D15',
+    }),
+  ),
+  waiting('/staff/support', countSupportToDecide, {
+    key: 'approve_support',
+    label: 'Support access to decide',
+    means: 'Requests by IT to read one member record for a short time.',
+    source: 'Support access',
+    owner: 'President, Membership Director and Secretary',
+    next: 'Ask IT what it is for if you do not know, then decide.',
+    permission: 'support_access:approve',
+    draft: 'D15',
+  }),
   waiting('/staff/fees', countWaitingSchedules, {
     key: 'approve_fees',
     label: 'Fees to approve',

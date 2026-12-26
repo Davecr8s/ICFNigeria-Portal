@@ -32,6 +32,14 @@ const messages: Record<AccessErrorCode, string> = {
   requester_left: 'The person who asked no longer holds that office. Return this request.',
   not_open: 'This has already been dealt with. Reload the page.',
   no_two_step: 'This person has not set up two-step verification.',
+  // Handovers and support access. Their pages say these in more detail.
+  closed: 'This is not open yet.',
+  not_found: 'Nothing matches.',
+  same_person: 'Choose two different people.',
+  file_not_ready: 'The file has not been checked yet.',
+  nobody_left: 'Nobody would be left to authorise access.',
+  not_vacant: 'Somebody can still do this in the usual way.',
+  too_many: 'Too many requests. Try again in an hour.',
 };
 
 async function run(

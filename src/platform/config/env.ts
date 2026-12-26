@@ -52,6 +52,8 @@ const schema = z
     CERTIFICATES_MODE: z.enum(['closed', 'open', 'with_credit']).default('closed'),
     ZOOM_MODE: z.enum(['disabled', 'mock']).default('disabled'),
     MINUTES_MODE: z.enum(['closed', 'open']).default('closed'),
+    /** with_recovery also lets an empty office be filled when nobody is left to ask in the usual way. */
+    HANDOVER_MODE: z.enum(['closed', 'open', 'with_recovery']).default('closed'),
     WEBSITE_URL: publicLink,
     JOIN_URL: publicLink,
     RENEW_URL: publicLink,
@@ -150,6 +152,9 @@ const schema = z
     // Who reads and approves minutes, and how long they are kept, is undecided.
     if (deployed && env.MINUTES_MODE === 'open')
       reject('MINUTES_MODE', 'must stay closed until its rules are approved (D14, D21)');
+    // Who agrees to a handover, to support access and to a recovery is undecided.
+    if (deployed && env.HANDOVER_MODE !== 'closed')
+      reject('HANDOVER_MODE', 'must stay closed until its rules are approved (D15)');
     if (deployed && env.ZOOM_MODE === 'mock')
       reject('ZOOM_MODE', 'mock is only for development and test');
 

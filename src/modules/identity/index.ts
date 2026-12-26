@@ -74,6 +74,8 @@ export {
   getPrivacy,
   listOwnPrivacy,
   listPrivacy,
+  movePrivacy,
+  openPrivacyOf,
   privacyFilters,
   privacyKindNames,
   privacyPageSize,
@@ -89,4 +91,5 @@ export {
   type ActivationHold,
   type ActivationResult,
 } from './activation';
+export { findMemberForSupport, readMemberForSupport } from './support';
 export { closeReview, countReviews, listReviews, type ReviewView } from './reviews';

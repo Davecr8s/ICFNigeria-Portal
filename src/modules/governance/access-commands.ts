@@ -1,21 +1,25 @@
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, isNull, like, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordAudit } from '@/platform/audit/record';
 import { isDeployed, isTestIdentity } from '@/platform/auth/test-identity';
 import { getEnv } from '@/platform/config/env';
-import type { Database, Transaction } from '@/platform/database/client';
+import type { Database, Executor, Transaction } from '@/platform/database/client';
 import {
   accessRequest,
   account,
   approvalDecision,
   approvalRequest,
+  authoriserRoles,
+  delegation,
+  emailChange,
   roleAssignment,
   session,
   twoFactor,
   user,
+  verification,
 } from '@/platform/database/schema';
 import { queueMessage } from '@/platform/messages/queue';
-import { getActiveRoles } from '@/platform/permissions/active-roles';
+import { getActiveRoles, lockRoles } from '@/platform/permissions/active-roles';
 import {
   decide,
   recentlyConfirmed,
@@ -43,49 +47,54 @@ export const requestableRoles = [
 ] as const satisfies readonly Role[];
 const removableRoles: readonly Role[] = requestableRoles;
 
-const reason = z.string().trim().min(5).max(500);
+export const reason = z.string().trim().min(5).max(500);
 const day = z.iso.date();
-const email = z.email().trim().toLowerCase().max(254);
-const grantInput = z.object({
+/** Somebody who gets an account of their own. */
+export const person = z.object({
   name: z.string().trim().min(2).max(120),
-  email: z.string().trim().toLowerCase().pipe(email),
+  email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+});
+const grantInput = person.extend({
   role: z.enum(requestableRoles),
   startsOn: z.union([z.literal(''), day]),
   endsOn: z.union([z.literal(''), day]),
   reason,
 });
 
-function parse<T>(schema: z.ZodType<T>, input: unknown): T {
+export function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
   if (!result.success) throw new AccessError('invalid_input');
   return result.data;
 }
 
 /** Every command checks for itself, whatever the page has already checked. */
-function authorise(actor: Actor, ...anyOf: Permission[]): void {
+export function authorise(actor: Actor, ...anyOf: Permission[]): void {
   if (!anyOf.some((permission) => decide(actor, permission) === 'allowed'))
     throw new AccessError('not_allowed');
   if (!recentlyConfirmed(actor)) throw new AccessError('confirmation_needed');
 }
 
+const isAuthoriser = (role: Role) => authoriserRoles.some((one) => one === role);
 const isOffice = (role: Role | null) => officers.includes(role as Officer);
 const officesOf = (actor: Actor) => officers.filter((office) => actor.roles.includes(office));
 
 /** One change to access at a time, so that two officers cannot cross each other. */
-async function lockAccess(tx: Transaction, actor?: Actor) {
-  await tx.execute(sql`select pg_advisory_xact_lock(72419002)`);
+export async function lockAccess(tx: Transaction, actor?: Actor) {
+  await lockRoles(tx);
   if (!actor) return;
   // The actor may have been removed while this request waited.
   const held = await getActiveRoles(tx, actor.userId);
-  const used = actor.roles.filter((role) => isOffice(role) || role === 'it_admin');
+  const used = actor.roles.filter(
+    (role) => isAuthoriser(role) || isOffice(role) || role === 'it_admin',
+  );
   if (!used.every((role) => held.includes(role))) throw new AccessError('not_allowed');
 }
 
 /** Midnight in Lagos, which has no daylight saving. An end date includes that whole day. */
-const startOf = (date: string) => new Date(`${date}T00:00:00+01:00`);
+export const startOf = (date: string) => new Date(`${date}T00:00:00+01:00`);
 const endOf = (date: string) => new Date(startOf(date).getTime() + 86_400_000);
 
-async function findUser(tx: Transaction, address: string) {
+export async function findUser(tx: Executor, address: string) {
   const [found] = await tx
     .select({ id: user.id, name: user.name })
     .from(user)
@@ -194,7 +203,7 @@ export async function requestTwoStepReset(
 
 type AccessRequestRow = typeof accessRequest.$inferSelect;
 
-async function hasPassword(tx: Transaction, userId: string) {
+export async function hasPassword(tx: Executor, userId: string) {
   const rows = await tx
     .select({ id: account.id })
     .from(account)
@@ -203,7 +212,7 @@ async function hasPassword(tx: Transaction, userId: string) {
 }
 
 /** Finds the account or creates one that has no password, so nobody else ever knows it. */
-async function findOrCreateUser(tx: Transaction, address: string, name: string) {
+export async function findOrCreateUser(tx: Transaction, address: string, name: string) {
   const found = await findUser(tx, address);
   if (found) return found.id;
   const id = crypto.randomUUID();
@@ -367,6 +376,41 @@ export async function decideAccessRequest(db: Database, actor: Actor, input: unk
   });
 }
 
+/**
+ * Signs somebody out everywhere, cancels the links they have not used, and ends what was delegated to or by them.
+ * Their account stays, because they may still be a member.
+ */
+export async function cutOff(tx: Transaction, userId: string, by: string) {
+  const sessions = await tx
+    .delete(session)
+    .where(eq(session.userId, userId))
+    .returning({ id: session.id });
+  const links = await tx
+    .delete(verification)
+    .where(and(eq(verification.value, userId), like(verification.identifier, 'reset-password:%')))
+    .returning({ id: verification.id });
+  const addresses = await tx
+    .update(emailChange)
+    .set({ result: 'cancelled', settledAt: new Date() })
+    .where(and(eq(emailChange.userId, userId), isNull(emailChange.settledAt)))
+    .returning({ id: emailChange.id });
+  const delegations = await tx
+    .update(delegation)
+    .set({ revokedAt: new Date(), revokedBy: by })
+    .where(
+      and(
+        or(eq(delegation.fromUserId, userId), eq(delegation.toUserId, userId)),
+        isNull(delegation.revokedAt),
+      ),
+    )
+    .returning({ id: delegation.id });
+  return {
+    sessions: sessions.length,
+    links: links.length + addresses.length,
+    delegations: delegations.length,
+  };
+}
+
 /** Takes effect at once and signs the person out everywhere. Someone else reviews it later. */
 export async function removeRole(db: Database, actor: Actor, input: unknown) {
   authorise(actor, 'access:remove');
@@ -384,17 +428,14 @@ export async function removeRole(db: Database, actor: Actor, input: unknown) {
       .update(roleAssignment)
       .set({ revokedAt: new Date(), revokedBy: actor.userId, revokeReason: details.reason })
       .where(eq(roleAssignment.id, assignment.id));
-    const ended = await tx
-      .delete(session)
-      .where(eq(session.userId, assignment.userId))
-      .returning({ id: session.id });
+    const ended = await cutOff(tx, assignment.userId, actor.userId);
     await recordAudit(tx, {
       actorId: actor.userId,
       action: 'role.revoked',
       targetType: 'user',
       targetId: assignment.userId,
       reason: details.reason,
-      metadata: { role: assignment.role, assignment: assignment.id, sessions: ended.length },
+      metadata: { role: assignment.role, assignment: assignment.id, ...ended },
     });
   });
 }
@@ -429,10 +470,6 @@ export async function reviewRemoval(db: Database, actor: Actor, input: unknown) 
   });
 }
 
-const person = z.object({
-  name: z.string().trim().min(2).max(120),
-  email: z.string().trim().toLowerCase().pipe(email),
-});
 const firstOfficersInput = z
   .object({ president: person, secretary: person, approval: z.string().trim().min(5).max(500) })
   .refine((value) => value.president.email !== value.secretary.email);

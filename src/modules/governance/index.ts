@@ -10,6 +10,31 @@ export {
 export { auditPageSize, getAccessOverview, getAuditHistory } from './access-queries';
 export { AccessError, type AccessErrorCode } from './errors';
 export {
+  applyDueHandovers,
+  countHandoversToDecide,
+  decideHandover,
+  getHandover,
+  getHandoverChoices,
+  handoversOpen,
+  listHandovers,
+  requestHandover,
+  requestRecovery,
+  stopHandover,
+  type CaseKind,
+  type HandoverStatus,
+  type HandoverView,
+} from './handovers';
+export {
+  countSupportToDecide,
+  decideSupportAccess,
+  endSupportAccess,
+  listSupportAccess,
+  readSupportRecord,
+  requestSupportAccess,
+  supportMinutes,
+  type SupportStatus,
+} from './support-access';
+export {
   closeToBoard,
   countMinutesToStandIn,
   countWaitingMinutes,

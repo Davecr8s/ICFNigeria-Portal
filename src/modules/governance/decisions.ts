@@ -1,8 +1,9 @@
-import { and, asc, desc, eq, ilike, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { exportRows } from '@/platform/audit/export';
-import type { Database, Executor } from '@/platform/database/client';
+import { recordAudit } from '@/platform/audit/record';
+import type { Database, Executor, Transaction } from '@/platform/database/client';
 import {
   application,
   applicationChange,
@@ -16,6 +17,7 @@ import {
   user,
 } from '@/platform/database/schema';
 import { writeCsv } from '@/platform/files/csv';
+import { holdRoles } from '@/platform/permissions/active-roles';
 import {
   decide,
   recentlyConfirmed,
@@ -63,6 +65,7 @@ export async function recordDecision(db: Database, actor: Actor, input: unknown)
   authorise(actor, 'decision:record');
   const data = parse(words, input);
   return db.transaction(async (tx) => {
+    await holdRoles(tx);
     const [before] = data.decision
       ? await tx.select().from(decision).where(eq(decision.id, data.decision))
       : [];
@@ -115,6 +118,56 @@ export async function recordDecision(db: Database, actor: Actor, input: unknown)
     return reference;
   });
 }
+const unfinished: DecisionStatus[] = ['open', 'in_progress'];
+/** Unfinished decisions that somebody has to carry out. */
+export async function openDecisionsOf(db: Executor, from: string) {
+  const rows = await db
+    .select({ id: decision.id, reference: decision.reference })
+    .from(decision)
+    .where(and(eq(decision.ownerId, from), inArray(decision.status, unfinished), isNewest))
+    .orderBy(decision.reference);
+  return rows.map((row) => ({ ...row, stays: false }));
+}
+
+/** At a handover. A new version names the new owner, so the earlier one keeps the name it had. */
+export async function moveDecisions(
+  tx: Transaction,
+  { from, to, by, handover }: { from: string; to: string; by: string; handover: string },
+) {
+  const moved = [];
+  for (const one of await openDecisionsOf(tx, from)) {
+    await lockRecord(tx, one.reference);
+    const [before] = await tx
+      .select()
+      .from(decision)
+      .where(and(eq(decision.reference, one.reference), isNewest));
+    if (before!.ownerId !== from || !unfinished.includes(before!.status)) continue; // Changed a moment ago.
+    const { id, version } = before!;
+    await tx.insert(decision).values({
+      reference: one.reference,
+      summary: before!.summary,
+      decidedOn: before!.decidedOn,
+      dueOn: before!.dueOn,
+      status: before!.status,
+      minutesVersionId: before!.minutesVersionId,
+      version: version + 1,
+      supersedesId: id,
+      ownerId: to,
+      changeNote: 'Handover of the role',
+      recordedBy: by,
+    });
+    await recordAudit(tx, {
+      actorId: by,
+      action: 'decision.changed',
+      targetType: 'decision',
+      targetId: one.reference,
+      metadata: { version: version + 1, status: before!.status, handover },
+    });
+    moved.push(one);
+  }
+  return moved;
+}
+
 const requireOwnerIfAny = async (
   db: Executor,
   actor: Actor,

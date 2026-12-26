@@ -19,6 +19,7 @@ import {
   user,
 } from '@/platform/database/schema';
 import { queueMessage } from '@/platform/messages/queue';
+import { holdRoles } from '@/platform/permissions/active-roles';
 import { decide, type Actor, type Permission } from '@/platform/permissions/policy';
 import { ApplicationError, documentsOf, membershipTeam, versionOf } from './applications';
 import { incompleteSteps, needsDocument } from './fields';
@@ -80,6 +81,7 @@ export async function assignApplication(db: Database, actor: Actor, input: unkno
   authorise(actor, 'application:prepare');
   const data = parse(target.extend({ owner: z.string().max(100) }), input);
   await db.transaction(async (tx) => {
+    await holdRoles(tx);
     const row = await lockSent(tx, actor, data);
     if (!isOpen(row)) throw new ApplicationError('not_open');
     const owner = data.owner || null;
@@ -94,6 +96,57 @@ export async function assignApplication(db: Database, actor: Actor, input: unkno
     await touch(tx, row);
     await audit(tx, actor, row, 'application.assigned', { metadata: { assignedTo: owner } });
   });
+}
+
+/** Open applications that somebody looks after. What is about `to` cannot go to them. */
+export async function openApplicationsOf(db: Executor, from: string, to: string | null) {
+  const rows = await db
+    .select({
+      id: application.id,
+      reference: application.reference,
+      applicant: application.applicantUserId,
+    })
+    .from(application)
+    .where(
+      and(
+        inArray(application.status, ['submitted', 'information_requested']),
+        sql`${from} = (select x.assigned_to from application_assignment x
+          where x.application_id = ${application.id} order by x.assigned_at desc limit 1)`,
+      ),
+    )
+    .orderBy(asc(application.reference));
+  return rows.map(({ applicant, ...row }) => ({ ...row, stays: applicant === to }));
+}
+
+/** At a handover. The caller has already changed the roles and holds the lock on them. */
+export async function moveApplications(
+  tx: Transaction,
+  { from, to, by, handover }: { from: string; to: string; by: string; handover: string },
+) {
+  const cases = await openApplicationsOf(tx, from, to);
+  const moved = [];
+  for (const one of cases) {
+    const [row] = await tx
+      .select()
+      .from(application)
+      .where(eq(application.id, one.id))
+      .for('update');
+    if (!row || !isOpen(row)) continue; // Decided a moment ago.
+    moved.push(one);
+    if (one.stays) continue;
+    await tx
+      .insert(applicationAssignment)
+      .values({ applicationId: row.id, assignedTo: to, assignedBy: by, assignedAt: new Date() });
+    await touch(tx, row);
+    await recordAudit(tx, {
+      actorId: by,
+      action: 'application.assigned',
+      targetType: 'application',
+      targetId: row.id,
+      metadata: { assignedTo: to, handover },
+    });
+  }
+  return moved;
 }
 
 /** Records what a document shows. It does not verify the person's credential or Global ID (P13). */

@@ -97,6 +97,8 @@ describe('menus', () => {
       '/staff/minutes',
       '/staff/governance',
       '/staff/access',
+      '/staff/handovers',
+      '/staff/support',
     ]);
     expect(menuFor(both).map(({ href }) => href)).toContain('/staff');
   });

@@ -4,6 +4,7 @@ Status: accepted for the design. The roles and limits in it wait for D15
 Date: 24 December 2026
 Type: architecture
 Answers: SEC-01, SEC-02, SEC-03, GOV-05. Prepares D15, does not answer it
+Changed by: [decision 35](0035-leadership-handover.md), which adds a handover in one step and a recovery
 Decided by: product lead, with the P08 plan
 
 **Decision:**

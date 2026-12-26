@@ -158,23 +158,24 @@ Owners: President and Secretary. Requirements GOV-05, GOV-06. Proposal §7.
 
 ```mermaid
 flowchart TD
-  A[Leadership change confirmed by the Board] --> B[Secretary opens a handover with dates and roles]
-  B --> C{President and Secretary authorise? D15}
+  A[Leadership change confirmed by the Board] --> B[One of the three offices asks, with day, reason and minute]
+  B --> C{Another of them agrees? D15}
   C -->|No| B
-  C -->|Yes| D[New officer gets their own account]
-  D --> E{Two-step verification set up?}
-  E -->|No| D
-  E -->|Yes| F[New role starts on its approved date]
-  C -->|Yes| G[Open cases listed and reassigned]
-  F --> H[Outgoing role revoked and sessions ended]
-  G --> H
-  H --> I[Secretary confirms the old access is refused]
-  I --> J[Handover closed. History keeps every name]
+  C -->|Yes| D[New officer gets a link to their own account]
+  C -->|Yes| F{First day reached?}
+  F -->|Yes| H[In one step: old role, sessions and links end, new role starts, open cases move]
+  D --> E[Own password and two-step verification]
+  H --> I[Role works once two-step verification is on]
+  E --> I
+  H --> J[The old access is refused. History keeps every name]
 ```
 
-- Passwords are never handed over. Immediate removal does not wait for a successor.
+- The three offices are President, Membership Director and Secretary. Nobody takes part in their own handover. If only one is free, the super admin is the second person. To be ratified (D15).
+- Built in P32, closed outside development and test until D15. See [decision 35](decisions/0035-leadership-handover.md) and the [runbook](runbooks/staff-access.md).
+- Passwords are never handed over. The old role ends on its day, also when the successor is not ready.
+- A case about the new person stays behind and is listed.
+- A recovery fills an office when nobody is left who can. It has its own switch until the Board approves the procedure.
 - Built in P31, closed outside development and test until D14 and D21: minutes and decisions belong to the office, so a new Secretary sees every version, and the names of those before stay on them. See [decision 33](decisions/0033-minutes-and-decisions.md).
-- If the President or Secretary is the person changing, the super admin (IT) authorises it. To be ratified (D15).
 
 ## Three separate statuses
 

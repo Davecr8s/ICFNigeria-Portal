@@ -12,7 +12,7 @@ import {
   user,
 } from '@/platform/database/schema';
 import { queueMessage } from '@/platform/messages/queue';
-import { getActiveRoles } from '@/platform/permissions/active-roles';
+import { getActiveRoles, holdRoles } from '@/platform/permissions/active-roles';
 import { recentlyConfirmed, type Actor } from '@/platform/permissions/policy';
 import { IdentityError } from './errors';
 import { authorise, holdersOf, isUniqueViolation, parse } from './shared';
@@ -271,6 +271,7 @@ export async function assignPrivacy(db: Database, actor: Actor, input: unknown) 
     input,
   );
   await db.transaction(async (tx) => {
+    await holdRoles(tx);
     const row = await lockOpen(tx, data.request);
     if (row.userId === actor.userId) throw new IdentityError('own_request');
     if (data.owner === row.userId || !(await teamOf(tx)).includes(data.owner))
@@ -288,6 +289,46 @@ export async function assignPrivacy(db: Database, actor: Actor, input: unknown) 
     });
     await audit(tx, actor, row, 'privacy_request.assigned', { assignedTo: data.owner });
   });
+}
+
+/** Open requests that somebody looks after. A request by `to` cannot go to them. */
+export async function openPrivacyOf(db: Executor, from: string, to: string | null) {
+  const rows = await db
+    .select({ id: privacyRequest.id, userId: privacyRequest.userId })
+    .from(privacyRequest)
+    .where(and(eq(privacyRequest.assignedTo, from), isNull(privacyRequest.settledAt)))
+    .orderBy(asc(privacyRequest.createdAt));
+  return rows.map((row) => ({ id: row.id, reference: null, stays: row.userId === to }));
+}
+
+/** At a handover. The caller has already changed the roles and holds the lock on them. */
+export async function movePrivacy(
+  tx: Transaction,
+  { from, to, by, handover }: { from: string; to: string; by: string; handover: string },
+) {
+  const moved = [];
+  for (const one of await openPrivacyOf(tx, from, to)) {
+    const [row] = await tx
+      .select()
+      .from(privacyRequest)
+      .where(eq(privacyRequest.id, one.id))
+      .for('update');
+    if (!row || row.settledAt) continue; // Answered a moment ago.
+    moved.push(one);
+    if (one.stays) continue;
+    await tx.update(privacyRequest).set({ assignedTo: to }).where(eq(privacyRequest.id, row.id));
+    await tx
+      .insert(privacyRequestStep)
+      .values({ requestId: row.id, status: 'assigned', assignedTo: to, actorId: by });
+    await recordAudit(tx, {
+      actorId: by,
+      action: 'privacy_request.assigned',
+      targetType: 'privacy_request',
+      targetId: row.id,
+      metadata: { assignedTo: to, handover },
+    });
+  }
+  return moved;
 }
 
 /** Records what was done and tells the person. The portal deletes and changes nothing by itself. */

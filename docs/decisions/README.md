@@ -36,6 +36,7 @@
 | [0032 Education reports](0032-education-reports.md)                                       | Policy and architecture | Built as a draft; the Education Director has to review the definitions. D11, D13 and D29 open    |
 | [0033 Board minutes and the decision register](0033-minutes-and-decisions.md)             | Policy and architecture | Built as a draft; D14 and D21 open                                                               |
 | [0034 Who approves minutes when the President cannot](0034-minutes-stand-ins.md)          | Policy                  | Built as a draft; to ratify (D14, D15). Changes one part of decision 33                          |
+| [0035 Leadership handover, support access and recovery](0035-leadership-handover.md)      | Policy and architecture | Built as a draft; to ratify (D15). Adds to decision 10                                           |
 
 D22 is partly answered by record 0008, and D10 by record 0013 until the Board confirms it. All other questions, D01 to D33, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from

@@ -50,6 +50,7 @@ export default defineConfig({
         ELIGIBILITY_MODE: 'closed',
         CERTIFICATES_MODE: 'closed',
         MINUTES_MODE: 'closed',
+        HANDOVER_MODE: 'closed',
         ZOOM_MODE: 'disabled',
         PAYMENTS_MODE: 'disabled',
       },

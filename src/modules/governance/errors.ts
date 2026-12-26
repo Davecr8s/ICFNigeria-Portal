@@ -11,7 +11,15 @@ export type AccessErrorCode =
   | 'needs_other_officer'
   | 'requester_left'
   | 'not_open'
-  | 'no_two_step';
+  | 'no_two_step'
+  // Handovers and support access
+  | 'closed'
+  | 'not_found'
+  | 'same_person'
+  | 'file_not_ready'
+  | 'nobody_left'
+  | 'not_vacant'
+  | 'too_many';
 
 export class AccessError extends Error {
   constructor(readonly code: AccessErrorCode) {

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { Client } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -602,6 +602,8 @@ describe('every figure', () => {
   });
 
   it('equals the records on every page of the list that it opens', async () => {
+    // The other files filled the tables in seconds. PostgreSQL would refresh its statistics by itself, but later.
+    await db.execute(sql`analyze`);
     let compared = 0;
     for (const figure of figures.filter((one) => ['membership', 'finance'].includes(one.area))) {
       const actor = figure.area === 'finance' ? finance : director;

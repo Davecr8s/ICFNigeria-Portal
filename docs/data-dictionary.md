@@ -118,6 +118,53 @@ It never counts if the giver no longer holds the permission. Serves SEC-02.
 | `reason`, `approved_by`                  | Why, and who approved. Not the person receiving it |
 | `created_at`, `revoked_at`, `revoked_by` | Record time, and an early end                      |
 
+### `role_handover`
+
+One office passes from one person to the next, or an empty office is filled (a recovery). Two people agree first. On its day the old role
+ends and the new one starts in one step. Nothing in it can be changed or deleted. Serves GOV-06. See [decision 35](decisions/0035-leadership-handover.md).
+
+| Column                                          | Meaning                                                                      |
+| ----------------------------------------------- | ---------------------------------------------------------------------------- |
+| `id`, `approval_request_id`                     | Key, and the approval it waits for                                           |
+| `kind`                                          | handover, or recovery when nobody leaves                                     |
+| `requested_as`                                  | The office of the person asking: president, membership_director or secretary |
+| `role`                                          | The role that passes on                                                      |
+| `outgoing_user_id`, `outgoing_assignment_id`    | Who leaves, and the exact period of office that ends. Empty for a recovery   |
+| `incoming_user_id`                              | The account of the new person, once there is one                             |
+| `incoming_name`, `incoming_email`               | **P** Who comes in. Never the address of the person who leaves               |
+| `effective_at`                                  | The start of the agreed day in Lagos. Empty means on approval                |
+| `evidence`, `evidence_file_id`                  | Where the approval is written down, and a private file of it if there is one |
+| `created_at`, `applied_at`                      | When asked, and when it took effect                                          |
+| `role_assignment_id`                            | The new period of office                                                     |
+| `cancelled_at`, `cancelled_by`, `cancel_reason` | Stopped after approval and before its day                                    |
+
+### `handover_case`
+
+Append-only. What happened to each open case of the person who left. Serves GOV-06.
+
+| Column              | Meaning                                                                |
+| ------------------- | ---------------------------------------------------------------------- |
+| `id`, `handover_id` | Keys                                                                   |
+| `kind`, `record_id` | application, privacy_request, bank_transfer or decision, and which one |
+| `reference`         | The number of the application or decision. Empty for the others        |
+| `outcome`           | moved, or left because the case is about the new person                |
+| `created_at`        | When it happened                                                       |
+
+### `support_access`
+
+The super admin may read a few facts of one member record for a short time, after somebody else agreed. Every view is an audit event. Serves
+GOV-06, SEC-02.
+
+| Column                      | Meaning                                                     |
+| --------------------------- | ----------------------------------------------------------- |
+| `id`, `approval_request_id` | Key, and the approval it waits for                          |
+| `requested_by`              | Who may read. Nobody else can use it                        |
+| `member_id`                 | The one record                                              |
+| `minutes`                   | How long it lasts, 120 at most                              |
+| `created_at`                | When asked                                                  |
+| `starts_at`, `ends_at`      | The time that runs from the approval. Cannot be made longer |
+| `ended_at`, `ended_by`      | An early end                                                |
+
 ## Audit
 
 ### `audit_event`
@@ -136,7 +183,7 @@ Append-only. The database refuses changes and deletion.
 | Events                                                                                                                                                                             | Seen by          |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
 | `session.created`, `session.ended`, `sign_in.failed`, `email.confirmed`, `password.reset`, `password.changed`, `identity.confirmed`, `two_step.*`, `job.retried`, `access.refused` | President and IT |
-| `role.*`, `access_request.*`, `access.viewed`, `audit.viewed`, `file.*`, `export.created`, `sample_data.created`                                                                   | President        |
+| `role.*`, `access_request.*`, `access.viewed`, `audit.viewed`, `file.*`, `export.created`, `sample_data.created`, `handover.*`, `support_access.*`, and all others                 | President        |
 
 An unknown email address is recorded as "unknown", never as typed. Repeated refusals of one page are recorded once a minute.
 
@@ -161,17 +208,17 @@ Unsent jobs are kept for 14 days and finished ones for a day. After the last att
 
 Details of a private file. The file itself lives in private storage. A file is checked once, and the row is never deleted. Serves SEC-07.
 
-| Column                                              | Meaning                                                                        |
-| --------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `id`, `storage_key`                                 | Key, and the unique place in storage                                           |
-| `kind`                                              | One of the twelve kinds. Empty for rows made before P09, which nobody can open |
-| `original_name`                                     | **P** Name when uploaded                                                       |
-| `content_type`, `byte_size`, `sha256`               | Type, size and fingerprint                                                     |
-| `scan_status`                                       | pending, clean or rejected                                                     |
-| `uploaded_by`, `created_at`                         | Who and when                                                                   |
-| `checked_at`, `refusal`                             | When it was checked, and why it was refused                                    |
-| `released_type`, `released_size`, `released_sha256` | The file people can open. A redrawn headshot differs from the upload           |
-| `removed_at`, `remove_reason`                       | The file was refused, or removed for a reason given. This row stays            |
+| Column                                              | Meaning                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `id`, `storage_key`                                 | Key, and the unique place in storage                                            |
+| `kind`                                              | One of the fifteen kinds. Empty for rows made before P09, which nobody can open |
+| `original_name`                                     | **P** Name when uploaded                                                        |
+| `content_type`, `byte_size`, `sha256`               | Type, size and fingerprint                                                      |
+| `scan_status`                                       | pending, clean or rejected                                                      |
+| `uploaded_by`, `created_at`                         | Who and when                                                                    |
+| `checked_at`, `refusal`                             | When it was checked, and why it was refused                                     |
+| `released_type`, `released_size`, `released_sha256` | The file people can open. A redrawn headshot differs from the upload            |
+| `removed_at`, `remove_reason`                       | The file was refused, or removed for a reason given. This row stays             |
 
 ### `notification`
 
@@ -200,12 +247,12 @@ Append-only. Each answer about optional messages. The latest counts, and no answ
 
 Asks for approval of one exact version. Serves SEC-03, FIN-08, EDU-07.
 
-| Column                                 | Meaning                                                      |
-| -------------------------------------- | ------------------------------------------------------------ |
-| `id`, `kind`                           | Key, and what is being approved                              |
-| `required_approvals`                   | 1 or 2. A payment match and a January register always need 2 |
-| `requested_by`, `reason`, `created_at` | Who asked, why and when                                      |
-| `withdrawn_at`                         | Cancelled by the requester. Not possible once decided        |
+| Column                                 | Meaning                                                                                                        |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `id`, `kind`                           | Key, and what is being approved                                                                                |
+| `required_approvals`                   | 1 or 2. A payment match and a January register always need 2, a handover always 1 besides the person who asked |
+| `requested_by`, `reason`, `created_at` | Who asked, why and when                                                                                        |
+| `withdrawn_at`                         | Cancelled by the requester. Not possible once decided                                                          |
 
 ### `approval_decision`
 
@@ -1358,6 +1405,10 @@ These hold even if a screen or job has a mistake. The app cannot delete anything
 | Decision            | only from approved minutes. A version is never changed; the next one follows it                                                                                 |
 | Papers of a meeting | never removed, until a retention rule is approved (D14)                                                                                                         |
 
+Handover: asked, approved, then done on its day, or returned, withdrawn or cancelled. Two people of two offices agree, neither of them leaving
+or coming in. The old role must have ended before the new one counts, and somebody who can authorise access must remain. Support access runs only
+after an approval and never longer than two hours.
+
 Chapter and application steps are a draft until D03, D10 and D28 are decided. Content is frozen when sent for approval. The
 steps that belong in one transaction are in [contracts](contracts.md#transactions).
 
@@ -1366,7 +1417,6 @@ steps that belong in one transaction are in [contracts](contracts.md#transaction
 | Record                                                                 | Step     |
 | ---------------------------------------------------------------------- | -------- |
 | Global report and Master List holding areas (MEM-07, MIG-01 to MIG-06) | P12, P23 |
-| Leadership handover (GOV-06)                                           | P32      |
 
 ## Sources of truth
 

@@ -49,7 +49,12 @@ export const messagesAbout = (id: string) =>
 export async function newFile(
   uploadedBy: string,
   state: 'clean' | 'pending' | 'rejected' = 'clean',
-  kind: 'credential' | 'headshot' | 'finance_evidence' | 'bank_statement' = 'credential',
+  kind:
+    | 'credential'
+    | 'headshot'
+    | 'finance_evidence'
+    | 'bank_statement'
+    | 'handover_evidence' = 'credential',
   // Give each file its own where a test cares whether two are the same.
   sha256 = '0'.repeat(64),
 ) {

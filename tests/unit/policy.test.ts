@@ -36,6 +36,13 @@ const membership = [
 const recordReader = ['minutes:view', 'minutes:close', 'decision:view'];
 // The Membership Director approves events. The other directors and the super admin step in (D12).
 const eventApprover = ['event:view', 'event:approve'];
+// Any two of three offices agree to a handover (D15). The super admin only fills a gap.
+const authoriser = [
+  'handover:view',
+  'handover:request',
+  'handover:authorise',
+  'support_access:approve',
+];
 const matrix: Record<Role, string[]> = {
   applicant: [
     'application_area:view',
@@ -82,6 +89,7 @@ const matrix: Record<Role, string[]> = {
     'eligibility:approve',
     ...eventApprover,
     'minutes:stand_in',
+    ...authoriser,
   ],
   membership_support: membership,
   finance_director: [
@@ -170,6 +178,7 @@ const matrix: Record<Role, string[]> = {
     'difference:approve',
     'eligibility:approve',
     ...officer,
+    ...authoriser,
   ],
   vice_president: ['board_overview:view', 'measure:view', 'minutes_shared:view'],
   board_member: ['board_overview:view', 'measure:view', 'minutes_shared:view'],
@@ -183,12 +192,16 @@ const matrix: Record<Role, string[]> = {
     'decision:record',
     'decision:export',
     ...officer,
+    ...authoriser,
   ],
   it_admin: [
     'system_workspace:view',
     'audit_technical:view',
     'access:view',
     'access:authorise_officer',
+    'handover:view',
+    'handover:stand_in',
+    'support_access:request',
     'jobs:manage',
     ...eventApprover,
   ],

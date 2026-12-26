@@ -113,6 +113,15 @@ export const permissions = [
   'access:authorise',
   'access:authorise_officer',
   'access:remove',
+  // Handover of an office, by any two of three offices. A default until ICF Nigeria decides (D15).
+  'handover:view',
+  'handover:request',
+  'handover:authorise',
+  // The super admin as the second person, only while no other of the three is free
+  'handover:stand_in',
+  // A few facts of one member record, for a short time and after someone else agreed (D15)
+  'support_access:request',
+  'support_access:approve',
   'audit:view',
   'audit_technical:view',
   'jobs:manage',
@@ -138,6 +147,14 @@ const officer = [
   'access:request',
   'access:authorise',
   'access:remove',
+] as const satisfies Permission[];
+
+/** Any two of the President, the Membership Director and the Secretary (decision 35). */
+const authoriser = [
+  'handover:view',
+  'handover:request',
+  'handover:authorise',
+  'support_access:approve',
 ] as const satisfies Permission[];
 
 const recordReader = [
@@ -213,6 +230,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'headshot_file:view',
     // Only minutes that wait for a decision, never the register.
     'minutes:stand_in',
+    ...authoriser,
   ],
   membership_support: [
     'membership_workspace:view',
@@ -318,6 +336,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     // Stands in for the Membership Director, by default (D11).
     'eligibility:approve',
     ...officer,
+    ...authoriser,
   ],
   vice_president: ['board_overview:view', 'measure:view', 'minutes_shared:view'],
   board_member: ['board_overview:view', 'measure:view', 'minutes_shared:view'],
@@ -331,6 +350,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'decision:record',
     'decision:export',
     ...officer,
+    ...authoriser,
   ],
   // Also the super admin: approves only what concerns the President or the Secretary.
   it_admin: [
@@ -338,6 +358,9 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'audit_technical:view',
     'access:view',
     'access:authorise_officer',
+    'handover:view',
+    'handover:stand_in',
+    'support_access:request',
     'jobs:manage',
     // Steps in for events only, as the product lead asked. To ratify (D12, D15).
     ...eventApprover,

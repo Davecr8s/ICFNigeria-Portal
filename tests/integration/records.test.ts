@@ -180,7 +180,7 @@ describe('structure', () => {
         'approval_decision',
       ]),
     );
-    expect(fixed.length).toBe(55);
+    expect(fixed.length).toBe(56);
   });
 
   it('protects history from the owner role too', async () => {
@@ -193,6 +193,9 @@ describe('structure', () => {
       `update role_assignment set role = 'president'`,
       'delete from access_request',
       'delete from delegation',
+      `update role_handover set evidence = 'other'`,
+      'delete from handover_case',
+      'update support_access set minutes = 120',
       'truncate chapter_status_change',
       'truncate receipt cascade',
       'delete from stored_file',
