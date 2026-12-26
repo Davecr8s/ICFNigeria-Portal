@@ -51,6 +51,7 @@ const schema = z
     /** with_credit also lets the Education Director enter credit wording that someone authorised. */
     CERTIFICATES_MODE: z.enum(['closed', 'open', 'with_credit']).default('closed'),
     ZOOM_MODE: z.enum(['disabled', 'mock']).default('disabled'),
+    MINUTES_MODE: z.enum(['closed', 'open']).default('closed'),
     WEBSITE_URL: publicLink,
     JOIN_URL: publicLink,
     RENEW_URL: publicLink,
@@ -146,6 +147,9 @@ const schema = z
       reject('CERTIFICATES_MODE', 'must stay closed until its rules are approved (D11, D22)');
     if (env.CERTIFICATES_MODE !== 'closed' && env.ELIGIBILITY_MODE === 'closed')
       reject('CERTIFICATES_MODE', 'needs ELIGIBILITY_MODE to be open');
+    // Who reads and approves minutes, and how long they are kept, is undecided.
+    if (deployed && env.MINUTES_MODE === 'open')
+      reject('MINUTES_MODE', 'must stay closed until its rules are approved (D14, D21)');
     if (deployed && env.ZOOM_MODE === 'mock')
       reject('ZOOM_MODE', 'mock is only for development and test');
 

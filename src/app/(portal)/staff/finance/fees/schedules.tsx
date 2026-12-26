@@ -23,6 +23,7 @@ import { PageState } from '@/ui/page-state';
 import { readQueueState, type SearchParams } from '@/ui/queue-state';
 import { Alert, Chip } from '@/ui/status';
 import { Table } from '@/ui/table';
+import { LinkedDecisions } from '../../../linked-decisions';
 import { day, Fact } from '../../membership/members/request-card';
 import {
   addFeeAction,
@@ -241,6 +242,7 @@ function Schedule({
           {schedule.requestReason && <Fact label="Why it was sent">{schedule.requestReason}</Fact>}
         </dl>
       </Card>
+      <LinkedDecisions actor={actor} kind="fee_schedule" id={schedule.id} />
 
       <Table
         caption="Fees"

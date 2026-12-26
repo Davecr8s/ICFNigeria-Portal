@@ -18,3 +18,26 @@ export class AccessError extends Error {
     super(code);
   }
 }
+
+export type RecordProblem =
+  | 'not_allowed'
+  | 'closed'
+  | 'confirmation_needed'
+  | 'invalid_input'
+  | 'not_found'
+  | 'not_open'
+  | 'changed'
+  | 'waiting'
+  | 'file_not_ready'
+  | 'file_used'
+  | 'own_minutes'
+  | 'not_shared'
+  | 'needs_approved_minutes'
+  | 'approval_not_found'
+  | 'already_linked';
+
+export class RecordError extends Error {
+  constructor(readonly code: RecordProblem) {
+    super(code);
+  }
+}

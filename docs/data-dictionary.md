@@ -1260,34 +1260,71 @@ A correction or withdrawal that waits for a second person. Append-only. One wait
 
 ### `minutes`
 
-One meeting. Serves GOV-03.
+One meeting, as it was first entered. What counts now, also the title and the day, is in `minutes_version`. Serves GOV-03.
 
-| Column                                           | Meaning      |
-| ------------------------------------------------ | ------------ |
-| `id`, `reference`, `meeting_title`, `meeting_on` | The meeting  |
-| `created_by`, `created_at`                       | Who and when |
+| Column                        | Meaning                                   |
+| ----------------------------- | ----------------------------------------- |
+| `id`, `reference`             | Key, and the number people use, MIN-00001 |
+| `meeting_title`, `meeting_on` | The first title and day                   |
+| `created_by`, `created_at`    | Who and when                              |
 
 ### `minutes_version`
 
-A new version never replaces an approved one.
+Every save is a new version. A new version never replaces an approved one.
 
-| Column                               | Meaning                       |
-| ------------------------------------ | ----------------------------- |
-| `id`, `minutes_id`, `version`        | Keys                          |
-| `file_id`, `change_note`             | The document and what changed |
-| `drafted_by`, `created_at`           | Who and when                  |
-| `approval_request_id`, `approved_at` | The approval                  |
+| Column                               | Meaning                                                                          |
+| ------------------------------------ | -------------------------------------------------------------------------------- |
+| `id`, `minutes_id`, `version`        | Keys                                                                             |
+| `meeting_title`, `meeting_on`        | The title and day of this version                                                |
+| `owner_id`                           | Who answers for the minutes. Gives no access                                     |
+| `audience`                           | officers (Secretary and President) or board. Counts once the version is approved |
+| `file_id`, `change_note`             | The document and what changed                                                    |
+| `drafted_by`, `created_at`           | Who and when                                                                     |
+| `approval_request_id`, `approved_at` | The approval                                                                     |
+
+### `minutes_attachment`
+
+Papers of one version. The next version gets rows of its own. Never changed. Serves GOV-03.
+
+| Column                                | Meaning                                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `id`, `minutes_version_id`, `file_id` | Keys. A file belongs to one meeting                                                         |
+| `label`                               | Its name on the page                                                                        |
+| `is_private`                          | True: only for the Secretary and the President, also when the minutes are open to the Board |
+| `created_at`                          | When                                                                                        |
+
+### `minutes_closure`
+
+Ends what the Board may read of one approved version. Append-only; only a new approved version opens the meeting again.
+
+| Column                             | Meaning                    |
+| ---------------------------------- | -------------------------- |
+| `id`, `minutes_version_id`         | Keys. One for each version |
+| `reason`, `closed_by`, `closed_at` | Why, who and when          |
 
 ### `decision`
 
 Append-only register. A change is a new version. Serves GOV-04.
 
-| Column                                        | Meaning                                                      |
-| --------------------------------------------- | ------------------------------------------------------------ |
-| `id`, `reference`, `version`, `supersedes_id` | Keys, and the version before                                 |
-| `summary`, `decided_on`, `minutes_version_id` | What, when and where it was minuted                          |
-| `owner_id`, `due_on`, `status`                | Who acts, by when, and open, in_progress, done or superseded |
-| `recorded_by`, `recorded_at`                  | Who and when                                                 |
+| Column                                        | Meaning                                                        |
+| --------------------------------------------- | -------------------------------------------------------------- |
+| `id`, `reference`, `version`, `supersedes_id` | Keys, the number people use, DEC-00001, and the version before |
+| `summary`, `decided_on`, `minutes_version_id` | What, when and the approved minutes it comes from              |
+| `owner_id`, `due_on`, `status`                | Who acts, by when, and open, in_progress, done or superseded   |
+| `change_note`                                 | Why this version differs from the one before                   |
+| `recorded_by`, `recorded_at`                  | Who and when                                                   |
+
+### `decision_link`
+
+Joins a decision to one answered approval in Membership, Finance or Education. It changes neither.
+
+| Column                                         | Meaning                                                 |
+| ---------------------------------------------- | ------------------------------------------------------- |
+| `id`, `decision_id`                            | Keys                                                    |
+| `application_change_id`, `approval_request_id` | The approval: exactly one of the two                    |
+| `note`                                         | Words for the staff of that record. No private evidence |
+| `linked_by`, `linked_at`                       | Who and when                                            |
+| `ended_at`, `ended_by`, `end_reason`           | When it was taken off, by whom and why. The row stays   |
 
 ## Views
 
@@ -1303,20 +1340,23 @@ Worked out each time they are read, so they cannot go out of date.
 
 These hold even if a screen or job has a mistake. The app cannot delete anything except in the sign-in library's own tables.
 
-| Record         | Allowed steps                                                                                                                                                   |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Chapter status | pending to active or closed; active to lapsed, suspended or closed; lapsed to active or closed; suspended to active or closed                                   |
-| Application    | draft to submitted or withdrawn; submitted to information_requested, approved, declined or withdrawn; information_requested to submitted, declined or withdrawn |
-| Fee schedule   | draft to approved to retired. An approved one can only be shortened. Two in force never price the same fee on the same day                                      |
-| Invoice        | draft to issued to void, or draft to void. Never void while money or an online payment attempt is on it. Once all the money went back, it can be                |
-| Refund         | asked, approved, then recorded as made, or stopped. A chargeback or reversal is recorded when it is approved                                                    |
-| Instalments    | asked, approved, ended. An attempt to pay a part needs one in force                                                                                             |
-| Held notice    | held to resolved only through an approved correction or closure                                                                                                 |
-| Activation     | pending to active only together with an activation: approved application, evidence that still fits the tier, dues fully settled                                 |
-| Event          | draft to published to completed; draft or published to cancelled. Never published without a number of places, or approved by its drafter                        |
-| Event change   | waiting to applied, returned or withdrawn. Published details change only through an approved change                                                             |
-| Registration   | registered to cancelled. Registering again is a new row                                                                                                         |
-| Certificate    | valid to revoked                                                                                                                                                |
+| Record              | Allowed steps                                                                                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chapter status      | pending to active or closed; active to lapsed, suspended or closed; lapsed to active or closed; suspended to active or closed                                   |
+| Application         | draft to submitted or withdrawn; submitted to information_requested, approved, declined or withdrawn; information_requested to submitted, declined or withdrawn |
+| Fee schedule        | draft to approved to retired. An approved one can only be shortened. Two in force never price the same fee on the same day                                      |
+| Invoice             | draft to issued to void, or draft to void. Never void while money or an online payment attempt is on it. Once all the money went back, it can be                |
+| Refund              | asked, approved, then recorded as made, or stopped. A chargeback or reversal is recorded when it is approved                                                    |
+| Instalments         | asked, approved, ended. An attempt to pay a part needs one in force                                                                                             |
+| Held notice         | held to resolved only through an approved correction or closure                                                                                                 |
+| Activation          | pending to active only together with an activation: approved application, evidence that still fits the tier, dues fully settled                                 |
+| Event               | draft to published to completed; draft or published to cancelled. Never published without a number of places, or approved by its drafter                        |
+| Event change        | waiting to applied, returned or withdrawn. Published details change only through an approved change                                                             |
+| Registration        | registered to cancelled. Registering again is a new row                                                                                                         |
+| Certificate         | valid to revoked                                                                                                                                                |
+| Minutes             | draft to waiting to approved, returned or withdrawn. Only the newest version can be sent; never approved by someone who drafted any version                     |
+| Decision            | only from approved minutes. A version is never changed; the next one follows it                                                                                 |
+| Papers of a meeting | never removed, until a retention rule is approved (D14)                                                                                                         |
 
 Chapter and application steps are a draft until D03, D10 and D28 are decided. Content is frozen when sent for approval. The
 steps that belong in one transaction are in [contracts](contracts.md#transactions).

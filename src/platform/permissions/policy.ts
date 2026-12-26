@@ -95,6 +95,16 @@ export const permissions = [
   'certificate:credit',
   'education_report:view',
   'education_report:export',
+  // Minutes and decisions. Who reads and approves them is a default until ICF Nigeria decides (D14).
+  'minutes:view',
+  'minutes:prepare',
+  'minutes:approve',
+  'minutes:close',
+  // Only what was approved and opened to the Board
+  'minutes_shared:view',
+  'decision:view',
+  'decision:record',
+  'decision:export',
   // Staff and Board access
   'access:view',
   'access:request',
@@ -126,6 +136,12 @@ const officer = [
   'access:request',
   'access:authorise',
   'access:remove',
+] as const satisfies Permission[];
+
+const recordReader = [
+  'minutes:view',
+  'minutes:close',
+  'decision:view',
 ] as const satisfies Permission[];
 
 const eventApprover = ['event:view', 'event:approve'] as const satisfies Permission[];
@@ -283,6 +299,8 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'governance_workspace:view',
     'audit:view',
     'minutes_file:view',
+    ...recordReader,
+    'minutes:approve',
     'match_evidence:view',
     'chapter_status:approve',
     // As the Board's delegate, until ICF Nigeria names the approver (D02)
@@ -297,9 +315,18 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'eligibility:approve',
     ...officer,
   ],
-  vice_president: ['board_overview:view', 'measure:view'],
-  board_member: ['board_overview:view', 'measure:view'],
-  secretary: ['governance_workspace:view', 'minutes_file:upload', 'minutes_file:view', ...officer],
+  vice_president: ['board_overview:view', 'measure:view', 'minutes_shared:view'],
+  board_member: ['board_overview:view', 'measure:view', 'minutes_shared:view'],
+  secretary: [
+    'governance_workspace:view',
+    'minutes_file:upload',
+    'minutes_file:view',
+    ...recordReader,
+    'minutes:prepare',
+    'decision:record',
+    'decision:export',
+    ...officer,
+  ],
   // Also the super admin: approves only what concerns the President or the Secretary.
   it_admin: [
     'system_workspace:view',

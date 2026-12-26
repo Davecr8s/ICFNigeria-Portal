@@ -26,6 +26,7 @@ import { PageState } from '@/ui/page-state';
 import type { SearchParams } from '@/ui/queue-state';
 import { Alert, Chip } from '@/ui/status';
 import { Table } from '@/ui/table';
+import { LinkedDecisions } from '../../../linked-decisions';
 import {
   discardEventAction,
   proposeChangeAction,
@@ -172,6 +173,7 @@ async function OneEvent({ actor, id }: { actor: Actor; id: string }) {
           </p>
         )}
       </Card>
+      <LinkedDecisions actor={actor} kind="event" id={event.id} />
 
       {event.state === 'draft' && (
         <>

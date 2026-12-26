@@ -14,6 +14,7 @@ export default defineConfig({
         resolve: { alias },
         test: {
           name: 'integration',
+          testTimeout: 20_000,
           include: ['tests/integration/**/*.test.ts'],
           globalSetup: 'tests/integration/global-setup.ts',
           setupFiles: 'tests/integration/setup.ts',

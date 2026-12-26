@@ -11,7 +11,8 @@ const dayOf = (offset: number) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(
     new Date(Date.now() + offset * 86_400_000),
   );
-const [yesterday, today] = [dayOf(-1), dayOf(0)];
+// Two days back: a provider may count in UTC, so for an hour after midnight in Lagos yesterday is no difference.
+const [earlier, today] = [dayOf(-2), dayOf(0)];
 
 /** Sends a CSV file and waits until the worker has checked it. */
 async function sendCsv(page: Page, label: RegExp, submit: string, name: string, text: string) {
@@ -95,11 +96,11 @@ test('a payment goes from the receipt to the payout, the bank line and the repor
     /^Payout report/,
     'Send the report',
     `payout-${tag()}.csv`,
-    `Reference,Paid on,Kind,Currency,Gross,Fees,Net\n${reference},${yesterday},Payment,NGN,2500.50,37.51,2462.99\n`,
+    `Reference,Paid on,Kind,Currency,Gross,Fees,Net\n${reference},${earlier},Payment,NGN,2500.50,37.51,2462.99\n`,
   );
   await report.getByLabel('Provider').selectOption('mock');
   await report.getByLabel('Payout reference').fill(payout);
-  await report.getByLabel('Day of the payout').fill(yesterday!);
+  await report.getByLabel('Day of the payout').fill(earlier!);
   await report.getByLabel('Total before fees').fill('2500.50');
   await report.getByLabel('Total fees').fill('37.51');
   await report.getByLabel('Total paid out').fill('2463');
@@ -118,7 +119,7 @@ test('a payment goes from the receipt to the payout, the bank line and the repor
     /^Bank statement/,
     'Send the statement',
     file,
-    `Value date,Details,Movement,Balance\n${yesterday},Settlement ${payout},"2,462.99",x\n${yesterday},Invented charge,-12.99,y\n`,
+    `Value date,Details,Movement,Balance\n${earlier},Settlement ${payout},"2,462.99",x\n${earlier},Invented charge,-12.99,y\n`,
   );
   await add.getByRole('link', { name: /^Choose the columns/ }).click();
   await expect(finance.getByRole('heading', { name: /^1\. The columns of/ })).toBeVisible();
@@ -132,8 +133,8 @@ test('a payment goes from the receipt to the payout, the bank line and the repor
   await expect(card(finance, '3. Keep these columns').getByRole('status')).toBeVisible();
   await finance.goto('/staff/finance/statements');
   await add.getByLabel('Account').fill(account);
-  await add.getByLabel('First day').fill(yesterday!);
-  await add.getByLabel('Last day').fill(yesterday!);
+  await add.getByLabel('First day').fill(earlier!);
+  await add.getByLabel('Last day').fill(earlier!);
   await add.getByLabel('Opening balance, in naira').fill('0');
   await add.getByLabel('Closing balance, in naira').fill('2450');
   await add.getByRole('button', { name: /^Check and add/ }).click();

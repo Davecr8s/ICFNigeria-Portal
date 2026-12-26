@@ -34,6 +34,7 @@
 | [0030 Who qualifies](0030-who-qualifies.md)                                               | Policy and architecture | Built as a draft; D11 open. Changes when a report of decision 29 can be replaced                 |
 | [0031 Certificates](0031-certificates.md)                                                 | Policy and architecture | Built as a draft; D11, D22 and D33 open. Approving a list of decision 30 now issues certificates |
 | [0032 Education reports](0032-education-reports.md)                                       | Policy and architecture | Built as a draft; the Education Director has to review the definitions. D11, D13 and D29 open    |
+| [0033 Board minutes and the decision register](0033-minutes-and-decisions.md)             | Policy and architecture | Built as a draft; D14 and D21 open                                                               |
 
 D22 is partly answered by record 0008, and D10 by record 0013 until the Board confirms it. All other questions, D01 to D33, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from

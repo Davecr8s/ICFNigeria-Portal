@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { and, eq, isNull, or } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordAudit } from '../audit/record';
 import { getEnv } from '../config/env';
@@ -24,6 +24,7 @@ import {
   member,
   memberProfile,
   memberRequest,
+  minutesAttachment,
   minutesVersion,
   paymentMatch,
   paymentMatchEvidence,
@@ -56,6 +57,21 @@ type Link = {
   /** What a member of staff needs. */
   staff: Permission;
 };
+
+/** Meetings that use a file, as the minutes or as an attachment, under one condition. */
+const inMinutes =
+  (which: SQL, paper?: SQL): Link['find'] =>
+  async (db, id) => {
+    const used = await db
+      .select({ id: minutesVersion.id })
+      .from(minutesVersion)
+      .leftJoin(
+        minutesAttachment,
+        and(eq(minutesAttachment.minutesVersionId, minutesVersion.id), paper),
+      )
+      .where(and(or(eq(minutesVersion.fileId, id), eq(minutesAttachment.fileId, id)), which));
+    return used.length ? [{ ownerId: null }] : [];
+  };
 
 /** The whole list of who may open what. A file linked to anything else opens for nobody. */
 const links: Readonly<Record<FileKind, readonly Link[]>> = {
@@ -117,15 +133,16 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
     },
   ],
   minutes: [
+    // The Secretary opens every version. Drafts are theirs alone.
+    { staff: 'minutes:prepare', find: inMinutes(sql`true`) },
+    { staff: 'minutes_file:view', find: inMinutes(isNotNull(minutesVersion.approvalRequestId)!) },
     {
-      staff: 'minutes_file:view',
-      find: async (db, id) =>
-        (
-          await db
-            .select({ id: minutesVersion.id })
-            .from(minutesVersion)
-            .where(eq(minutesVersion.fileId, id))
-        ).map(() => ({ ownerId: null })),
+      // The Board: the version that is open to it now, without the private attachments.
+      staff: 'minutes_shared:view',
+      find: inMinutes(
+        sql`${minutesVersion.id} = minutes_shared_version(${minutesVersion.minutesId})`,
+        eq(minutesAttachment.isPrivate, false),
+      ),
     },
   ],
   finance_evidence: [
@@ -354,6 +371,8 @@ export async function decideFile(
   if (!z.uuid().safeParse(fileId).success) return { decision: 'denied' };
   const [file] = await db.select().from(storedFile).where(eq(storedFile.id, fileId));
   if (!file?.kind || file.scanStatus !== 'clean' || file.removedAt) return { decision: 'denied' };
+  // While minutes are closed, their papers open for nobody, not even for the person who added them.
+  if (file.kind === 'minutes' && getEnv().MINUTES_MODE !== 'open') return { decision: 'denied' };
 
   const answers: Decision[] = [];
   let linked = false;

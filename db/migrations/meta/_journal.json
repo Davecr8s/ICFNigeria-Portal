@@ -169,6 +169,13 @@
       "when": 1798226412416,
       "tag": "0023_certificates",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798241256332,
+      "tag": "0024_minutes",
+      "breakpoints": true
     }
   ]
 }

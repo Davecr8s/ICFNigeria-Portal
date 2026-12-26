@@ -21,6 +21,7 @@ import {
   listWaitingPlans,
   type Period,
 } from '@/modules/finance';
+import { countWaitingMinutes, minutesOpen } from '@/modules/governance';
 import {
   countReviews,
   getMembershipTotals,
@@ -608,6 +609,20 @@ const register: readonly Figure[] = [
     permission: 'eligibility:approve',
     draft: 'D11',
   }),
+  waiting(
+    '/staff/governance',
+    async (db, actor) => (minutesOpen() ? countWaitingMinutes(db, actor) : 0),
+    {
+      key: 'approve_minutes',
+      label: 'Minutes to approve',
+      means: 'Versions of minutes that the Secretary sent and nobody has decided.',
+      source: 'Governance',
+      owner: 'President',
+      next: 'Read the document and its attachments, then decide.',
+      permission: 'minutes:approve',
+      draft: 'D14',
+    },
+  ),
   waiting('/staff/fees', countWaitingSchedules, {
     key: 'approve_fees',
     label: 'Fees to approve',

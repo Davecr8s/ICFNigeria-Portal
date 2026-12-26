@@ -173,6 +173,7 @@ flowchart TD
 ```
 
 - Passwords are never handed over. Immediate removal does not wait for a successor.
+- Built in P31, closed outside development and test until D14 and D21: minutes and decisions belong to the office, so a new Secretary sees every version, and the names of those before stay on them. See [decision 33](decisions/0033-minutes-and-decisions.md).
 - If the President or Secretary is the person changing, the super admin (IT) authorises it. To be ratified (D15).
 
 ## Three separate statuses

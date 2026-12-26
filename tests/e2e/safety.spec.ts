@@ -206,6 +206,7 @@ test('damaged requests get a short answer without details of the server', async 
     '/api/files',
     '/api/finance-reports',
     '/api/education-reports',
+    '/api/decision-register',
     '/api/imports',
     '/api/renewals',
     '/api/member-list',

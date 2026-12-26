@@ -45,8 +45,8 @@ EDU-10,"Reports for registration, attendance, eligibility and issued certificate
 EDU-11,Never infer or award continuing coach education (CCE) credit automatically,Education Director,1B,P29,UAT-EDU-11,Waiting,,Not run
 GOV-01,"Essential Board totals: growth, active and lapsed, backlog, dues, balances, exceptions",President,1A,P22,UAT-GOV-01,Partial,tests/integration/dashboards.test.ts; tests/e2e/dashboards.spec.ts,Not run
 GOV-02,Board totals for event participation and certificate completion,President,1B,P33,UAT-GOV-02,Ready,,Not run
-GOV-03,"Restricted minutes register with date, owner, status and version",Secretary,1B,P31,UAT-GOV-03,Waiting,,Not run
-GOV-04,Decision register for membership and other approvals,Secretary,1B,P31,UAT-GOV-04,Waiting,,Not run
+GOV-03,"Restricted minutes register with date, owner, status and version",Secretary,1B,P31,UAT-GOV-03,Partial,tests/integration/minutes.test.ts; tests/integration/files.test.ts; tests/e2e/minutes.spec.ts,Not run
+GOV-04,Decision register for membership and other approvals,Secretary,1B,P31,UAT-GOV-04,Partial,tests/integration/minutes.test.ts; tests/e2e/minutes.spec.ts,Not run
 GOV-05,"Approve and revoke staff access, ending sessions at once",President,1A,P08,UAT-GOV-05,Partial,tests/integration/access.test.ts; tests/e2e/account.spec.ts,Not run
 GOV-06,"Leadership handover: new individual accounts, transferred cases, preserved history",Secretary,1B,P32,UAT-GOV-06,Waiting,,Not run
 SEC-01,"Individual accounts, verified email, strong reset, secure sessions, rate limits, two-step verification for staff and Board",IT reviewer,1A,P08,UAT-SEC-01,Partial,tests/integration/auth.test.ts; tests/e2e/access.spec.ts; tests/integration/security.test.ts; tests/e2e/account.spec.ts; tests/e2e/safety.spec.ts,Not run

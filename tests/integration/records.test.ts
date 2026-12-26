@@ -180,7 +180,7 @@ describe('structure', () => {
         'approval_decision',
       ]),
     );
-    expect(fixed.length).toBe(52);
+    expect(fixed.length).toBe(55);
   });
 
   it('protects history from the owner role too', async () => {
@@ -1203,12 +1203,14 @@ describe('events and certificates', () => {
 });
 
 describe('governance and messages', () => {
-  const approveMinutes = `update minutes_version set approved_at = now() where version = 2`;
-  const attach = `update minutes_version set approval_request_id = '${id}' where version = 2`;
+  // The sample meeting only: other test files add meetings to the same database.
+  const meeting = `minutes_id = (select id from minutes where reference = 'SAMPLE-MIN-1')`;
+  const approveMinutes = `update minutes_version set approved_at = now() where version = 2 and ${meeting}`;
+  const attach = `update minutes_version set approval_request_id = '${id}' where version = 2 and ${meeting}`;
   const ask = request(id, 'minutes', 'secretary');
   const follow = (reference: string, version: number) =>
     `insert into decision (reference, version, summary, decided_on, supersedes_id, recorded_by)
-     select '${reference}', ${version}, 'x', now(), id, recorded_by from decision where version = 2`;
+     select '${reference}', ${version}, 'x', now(), id, recorded_by from decision where version = 2 and reference = 'SAMPLE-DEC-1'`;
   cases([
     ['approved minutes', 'accepted', ask, attach, decide(id, 'president'), approveMinutes],
     ['minutes without approval', 'approval is not complete', ask, attach, approveMinutes],
@@ -1223,6 +1225,60 @@ describe('governance and messages', () => {
       `insert into minutes_version (minutes_id, version, file_id, drafted_by) select minutes_id, version, file_id, drafted_by from minutes_version limit 1`,
     ],
     ['the next version of a decision', 'accepted', follow('SAMPLE-DEC-1', 3)],
+    [
+      'a decision from minutes that nobody approved',
+      'only from approved minutes',
+      `insert into decision (reference, summary, decided_on, minutes_version_id, recorded_by)
+       select 'T', 'x', now(), v.id, v.drafted_by from minutes_version v where v.version = 2 and v.${meeting}`,
+    ],
+    ['a meeting changed in place', 'permission denied', `update minutes set meeting_title = 'x'`],
+    ['deleted minutes', 'permission denied', `delete from minutes_version`],
+    [
+      'the file of a meeting removed',
+      'until a retention rule is approved',
+      `update stored_file set removed_at = now(), remove_reason = 'x' where id = (select file_id from minutes_version limit 1)`,
+    ],
+    [
+      'the attachment of a meeting removed',
+      'until a retention rule is approved',
+      `update stored_file set removed_at = now(), remove_reason = 'x' where id = (select file_id from minutes_attachment limit 1)`,
+    ],
+    [
+      'a file used by another meeting',
+      'belongs to one meeting',
+      `insert into minutes_version (minutes_id, version, file_id, drafted_by)
+       select m.id, 9, v.file_id, v.drafted_by from minutes m, minutes_version v where m.id <> v.minutes_id limit 1`,
+    ],
+    [
+      'an attachment added after sending',
+      'keeps its attachments',
+      ask,
+      attach,
+      `insert into minutes_attachment (minutes_version_id, file_id, label, is_private)
+       select v.id, a.file_id, 'x', false from minutes_version v, minutes_attachment a where v.version = 2 and v.${meeting} limit 1`,
+    ],
+    [
+      'minutes approved by someone who helped to write them',
+      'helped to write',
+      ask,
+      `insert into minutes_version (minutes_id, version, file_id, drafted_by)
+       select minutes_id, 3, file_id, ${person('president')} from minutes_version where version = 2 and ${meeting}`,
+      `update minutes_version set approval_request_id = '${id}' where version = 3 and ${meeting}`,
+      decide(id, 'president'),
+      `update minutes_version set approved_at = now() where version = 3 and ${meeting}`,
+    ],
+    [
+      'officers-only minutes closed to the Board',
+      'opened to the Board',
+      `insert into minutes_closure (minutes_version_id, reason, closed_by) select id, 'x', drafted_by from minutes_version where version = 2 and ${meeting}`,
+    ],
+    [
+      'a decision joined to a request that waits',
+      'only to an answered request',
+      ask,
+      `insert into decision_link (decision_id, approval_request_id, note, linked_by) select id, '${id}', 'x', recorded_by from decision limit 1`,
+    ],
+    ['a rewritten link', 'cannot be changed', `update decision_link set note = 'x'`],
     ['a decision that follows another one', 'own previous version', follow('OTHER', 3)],
     [
       'the same message queued twice',

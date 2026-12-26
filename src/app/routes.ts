@@ -313,6 +313,18 @@ export const protectedRoutes = [
     anyOf: ['governance_workspace:view'],
     inMenu: true,
   },
+  {
+    path: '/staff/governance/decisions',
+    label: 'Decision register',
+    anyOf: ['decision:view'],
+    inMenu: false,
+  },
+  {
+    path: '/staff/governance/approvals',
+    label: 'Approvals in the portal',
+    anyOf: ['decision:view'],
+    inMenu: false,
+  },
   { path: '/staff/access', label: 'Staff access', anyOf: ['access:view'], inMenu: true },
   {
     path: '/staff/audit',
@@ -322,6 +334,12 @@ export const protectedRoutes = [
   },
   { path: '/staff/jobs', label: 'Background jobs', anyOf: ['jobs:manage'], inMenu: true },
   { path: '/board', label: 'Board overview', anyOf: ['board_overview:view'], inMenu: true },
+  {
+    path: '/board/minutes',
+    label: 'Minutes and decisions',
+    anyOf: ['minutes_shared:view'],
+    inMenu: true,
+  },
   // Reached from each workspace and from the Board overview.
   { path: '/measures', label: 'Measures', anyOf: ['measure:view'], inMenu: false },
 ] as const satisfies readonly Route[];
@@ -357,6 +375,7 @@ export const openRoutes = [
   '/api/renewals',
   '/api/finance-reports',
   '/api/education-reports',
+  '/api/decision-register',
   '/api/member-list',
   '/api/webhooks/payments',
   '/api/join',

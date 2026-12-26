@@ -33,6 +33,7 @@ const membership = [
   'credential_file:view',
   'headshot_file:view',
 ];
+const recordReader = ['minutes:view', 'minutes:close', 'decision:view'];
 // The Membership Director approves events. The other directors and the super admin step in (D12).
 const eventApprover = ['event:view', 'event:approve'];
 const matrix: Record<Role, string[]> = {
@@ -155,6 +156,8 @@ const matrix: Record<Role, string[]> = {
     'governance_workspace:view',
     'audit:view',
     'minutes_file:view',
+    ...recordReader,
+    'minutes:approve',
     'match_evidence:view',
     'chapter_status:approve',
     'fee_schedule:view',
@@ -167,9 +170,18 @@ const matrix: Record<Role, string[]> = {
     'eligibility:approve',
     ...officer,
   ],
-  vice_president: ['board_overview:view', 'measure:view'],
-  board_member: ['board_overview:view', 'measure:view'],
-  secretary: ['governance_workspace:view', 'minutes_file:upload', 'minutes_file:view', ...officer],
+  vice_president: ['board_overview:view', 'measure:view', 'minutes_shared:view'],
+  board_member: ['board_overview:view', 'measure:view', 'minutes_shared:view'],
+  secretary: [
+    'governance_workspace:view',
+    'minutes_file:upload',
+    'minutes_file:view',
+    ...recordReader,
+    'minutes:prepare',
+    'decision:record',
+    'decision:export',
+    ...officer,
+  ],
   it_admin: [
     'system_workspace:view',
     'audit_technical:view',

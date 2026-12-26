@@ -277,6 +277,14 @@ describe('opening a file', () => {
   const idOf = (role: Role) => `(select id from "user" where email = '${email(role)}')`;
   const ada = `(select id from member where chapter_id = 'SAMPLE-0001')`;
 
+  const minutesDraft = `insert into minutes_version (minutes_id, version, file_id, drafted_by) select id, 99, '$file', ${idOf('secretary')} from minutes limit 1`;
+  const boardMinutes = minutesDraft
+    .replace('drafted_by)', 'drafted_by, audience)')
+    .replace(' from minutes', `, 'board' from minutes`);
+  const minutesRequest = '00000000-0000-4000-8000-0000000000a1';
+  const sendMinutes = `insert into approval_request (id, kind, required_approvals, requested_by, reason) values ('${minutesRequest}', 'minutes', 1, ${idOf('secretary')}, 'x');update minutes_version set approval_request_id = '${minutesRequest}' where version = 99`;
+  const approveMinutes = `insert into approval_decision (request_id, decided_by, acting_role, decision, reason) values ('${minutesRequest}', ${idOf('president')}, 'president', 'approved', 'x');update minutes_version set approved_at = now() where version = 99`;
+
   // Written by hand from docs/role-matrix.md. The first name is the owner of the record.
   const cases: [string, FileKind, string, Role[]][] = [
     [
@@ -303,10 +311,36 @@ describe('opening a file', () => {
       `update member_profile set photo_file_id = '$file' where member_id = ${ada}`,
       ['member', 'membership_director', 'membership_support'],
     ],
+    // Drafts are the Secretary's alone. The President reads a version once it was sent.
+    ['minutes, a draft', 'minutes', minutesDraft, ['secretary']],
     [
+      'minutes that were sent',
       'minutes',
+      `${minutesDraft};${sendMinutes}`,
+      ['secretary', 'president'],
+    ],
+    [
+      'approved minutes for the officers',
       'minutes',
-      `insert into minutes_version (minutes_id, version, file_id, drafted_by) select id, 99, '$file', ${idOf('secretary')} from minutes limit 1`,
+      `${minutesDraft};${sendMinutes};${approveMinutes}`,
+      ['secretary', 'president'],
+    ],
+    [
+      'approved minutes for the Board',
+      'minutes',
+      `${boardMinutes};${sendMinutes};${approveMinutes}`,
+      ['secretary', 'president', 'vice_president', 'board_member'],
+    ],
+    [
+      'minutes for the Board that wait for approval',
+      'minutes',
+      `${boardMinutes};${sendMinutes}`,
+      ['secretary', 'president'],
+    ],
+    [
+      'minutes that were closed to the Board',
+      'minutes',
+      `${boardMinutes};${sendMinutes};${approveMinutes};insert into minutes_closure (minutes_version_id, reason, closed_by) select id, 'x', drafted_by from minutes_version where version = 99`,
       ['secretary', 'president'],
     ],
     [

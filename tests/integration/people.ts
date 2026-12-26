@@ -105,12 +105,18 @@ export const sessionsOf = (userId: string) =>
 const delivered = new Map<string, string>();
 
 /** Delivers the person's newest email to memory, as the worker would, and returns its words. */
-export async function lastEmailTo(address: string): Promise<string> {
+export async function lastEmailTo(address: string, kind?: string): Promise<string> {
   const [newest] = await db
     .select({ id: notification.id })
     .from(notification)
     .innerJoin(user, eq(user.id, notification.recipientUserId))
-    .where(and(eq(user.email, address), eq(notification.byEmail, true)))
+    .where(
+      and(
+        eq(user.email, address),
+        eq(notification.byEmail, true),
+        kind ? eq(notification.kind, kind) : undefined,
+      ),
+    )
     .orderBy(desc(notification.createdAt))
     .limit(1);
   if (!newest) return '';

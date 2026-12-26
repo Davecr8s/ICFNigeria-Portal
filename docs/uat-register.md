@@ -13,8 +13,8 @@ approved. How owners accept a case is in [uat.md](uat.md).
 | Blocked       | 4     |
 | Not run       | 0     |
 
-- Run on: 2026-12-25T21:15:31.691Z
-- Build: commit `843af37` with changes that were not committed yet, source fingerprint `479377b96085258e`
+- Run on: 2026-12-26T00:19:01.744Z
+- Build: commit `d839fab` with changes that were not committed yet, source fingerprint `8bd35ef22681efa7`
 - Cases with an open blocking defect: 0
 - Evidence: [each test with its result](evidence/p24/results.json)
 
@@ -234,11 +234,11 @@ The proposed owners are not confirmed yet (D16).
 1. Open a private file as its owner, another member, a visitor and each staff role
 2. Add a file with the test virus
 
-| Test                                                                       | File                              | Result          |
-| -------------------------------------------------------------------------- | --------------------------------- | --------------- |
-| a file is checked, downloaded by its owner only, and announced in Messages | `tests/e2e/files.spec.ts`         | Passed          |
-| a file with the test virus is refused, erased and explained                | `tests/e2e/files.spec.ts`         | Passed          |
-| *: only its owner and the staff who need it                                | `tests/integration/files.test.ts` | Passed (8 of 8) |
+| Test                                                                       | File                              | Result            |
+| -------------------------------------------------------------------------- | --------------------------------- | ----------------- |
+| a file is checked, downloaded by its owner only, and announced in Messages | `tests/e2e/files.spec.ts`         | Passed            |
+| a file with the test virus is refused, erased and explained                | `tests/e2e/files.spec.ts`         | Passed            |
+| *: only its owner and the staff who need it                                | `tests/integration/files.test.ts` | Passed (13 of 13) |
 
 ### UAT-1A-16 Staff need a second step to sign in
 

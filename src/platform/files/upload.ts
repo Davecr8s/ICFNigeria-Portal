@@ -45,7 +45,8 @@ export async function receiveUpload(
   if (!uploadKinds(actor).includes(kind)) return refuse('not_allowed');
   const closed =
     (kind === 'import_source' && getEnv().IMPORTS_MODE !== 'open') ||
-    (kind === 'history_source' && getEnv().HISTORY_MODE !== 'open');
+    (kind === 'history_source' && getEnv().HISTORY_MODE !== 'open') ||
+    (kind === 'minutes' && getEnv().MINUTES_MODE !== 'open');
   if (!uploadsReady() || closed) return refuse('unavailable');
   if (!(await withinLimit(db, 'upload', actor.userId))) return refuse('too_many');
   const rule = kindRules[kind];

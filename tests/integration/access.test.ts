@@ -374,7 +374,8 @@ it('sets up the first officers once, without any password', async () => {
     const userId = await idOf(email);
     expect(await getActiveRoles(db, userId)).toEqual([office]);
     expect(await db.select().from(account).where(eq(account.userId, userId))).toEqual([]);
-    expect(await lastEmailTo(email)).toContain('/reset-password?token=');
+    // Tests that ran before may have asked this President to approve something.
+    expect(await lastEmailTo(email, 'access.invited')).toContain('/reset-password?token=');
   }
   const input = {
     president: { name: 'First Example', email: newEmail() },

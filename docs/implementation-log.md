@@ -2,6 +2,36 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 26 December 2026: P31 Board minutes and the decision register
+
+**Done, minutes:** the Secretary adds a meeting with its day, owner, PDF and attachments, and sends it for approval. Every save is a new version. The President approves or returns it with a reason, unless they helped to write it. Versions, approvals and names stay when the office changes hands.
+
+**Done, who reads:** the Secretary and the President. Other Board members read the current approved version of the meetings that were opened to them, without private attachments. Members, other staff and the super admin read nothing, also with a direct or copied address. Closing a meeting to the Board works at once. See [decision 33](decisions/0033-minutes-and-decisions.md).
+
+**Done, decisions:** recorded only from approved minutes, with owner, day, status and versions. A decision can be joined to an answered application, fee schedule, event, event change or certificate list. Staff of that record see its number, day, status and a note.
+
+**Done, approvals:** a list of what was approved in the portal, with number, kind, office, result and day, and no name, evidence or reason.
+
+**Done, record of use:** lists, searches, views, downloads, refusals, changes and exports are recorded. The President sees who opened the papers of a meeting. The only export is the decision register, for the Secretary, with a reason and a recent password and code.
+
+**Added:** migration `0024` with three tables and five columns, applied to the local development and test databases; the setting `MINUTES_MODE`; eight permissions, two messages, three pages and one download address. No package or service. Staging and production refuse to start with the setting open, until D14 and D21 are answered. Nothing can be deleted.
+
+**Verified on this computer (developer checks only, invented data):** format, lint, type check, 683 unit tests (8 new), 859 database tests (33 new), 156 browser tests (1 new) and build. The dependency audit found 0 vulnerabilities. The Release 1A acceptance suite again: 23 cases passed, 4 blocked, none failed. An axe scan of every page of ten roles and the new pages at four sizes: 648 scans, no violation. Screenshots are in `docs/evidence/p31`.
+Three rules were broken on purpose, one at a time (closing, private attachments, drafts), and tests failed each time. With 600 meetings and 3,000 decisions every list took less than a tenth of a second.
+After these runs one capital letter on the approval page was corrected; the build, and the unit, database and minutes browser tests that cover it, were run again.
+
+**Upgrade from P30, rehearsed:** the migration left every existing row unchanged. P30's code then ran on the new database: 825 of its 826 tests passed. The other one counts the protected tables, and there are three more. P30's invented sample minutes had to be given a checked file first, because the database now asks for one. P30 has no page that writes minutes.
+
+**Tests changed on purpose:** the payout test used "yesterday", which failed between midnight and 1 am in Lagos because a provider may count in UTC; it now uses two days back. Tests that depended on the order of the files no longer do. Database tests may take 20 seconds instead of 5, because one took 5.015 seconds on the busy computer. The Board page test allows the new menu link.
+
+**Not verified:** acceptance by the Secretary, the President or the Board, their interviews (C7), any server, CI on GitHub, a real phone, the file in Excel, and browsers other than Chromium.
+
+**Limits:** while the President is away, or helped to write the minutes, nobody can approve. A corrected version hides older decisions from the Board until the Secretary records their next version. A downloaded file cannot be called back.
+
+**Decisions needed:** **D01 before 1 January 2027.** D14: who approves and who stands in, whether Board members read all approved minutes or only those opened to them, whether the super admin stays out, how long minutes are kept and who approves a removal. D21: privacy.
+
+**Suggested next step:** P32.
+
 ## 25 December 2026: P30 Education reports
 
 **Done, reports:** Education chooses a period and sees places held, attendance, who qualifies, certificates and the time to issue one, each with what it counts. Every event opens to its report rows, its groups and the people in each group.

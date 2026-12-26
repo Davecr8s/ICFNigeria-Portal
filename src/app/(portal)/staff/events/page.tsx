@@ -16,6 +16,7 @@ import { Card } from '@/ui/card';
 import { SelectField } from '@/ui/field';
 import { PageState } from '@/ui/page-state';
 import { Alert, Chip } from '@/ui/status';
+import { LinkedDecisions } from '../../linked-decisions';
 import { cancelEventAction, decideEventAction } from '../education/events/actions';
 import { Away, EventFacts, Practical, Reason } from '../education/events/parts';
 
@@ -64,6 +65,7 @@ export default async function EventApprovalsPage() {
         >
           {event.change && <h3 className="mb-3 font-bold">As it is now</h3>}
           <EventFacts event={event} />
+          <LinkedDecisions actor={actor} kind="event" id={event.id} />
           {event.change && (
             <>
               <h3 className="mt-8 mb-3 font-bold">As it would be</h3>

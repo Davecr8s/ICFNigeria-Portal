@@ -111,6 +111,8 @@ const allowed: Record<Role, string[]> = {
     '/measures',
     '/staff',
     '/staff/governance',
+    '/staff/governance/decisions',
+    '/staff/governance/approvals',
     '/staff/status',
     '/staff/corrections',
     '/staff/transfers',
@@ -120,9 +122,15 @@ const allowed: Record<Role, string[]> = {
     '/staff/access',
     '/staff/audit',
   ],
-  vice_president: ['/board', '/measures'],
-  board_member: ['/board', '/measures'],
-  secretary: ['/staff', '/staff/governance', '/staff/access'],
+  vice_president: ['/board', '/board/minutes', '/measures'],
+  board_member: ['/board', '/board/minutes', '/measures'],
+  secretary: [
+    '/staff',
+    '/staff/governance',
+    '/staff/governance/decisions',
+    '/staff/governance/approvals',
+    '/staff/access',
+  ],
   it_admin: ['/staff', '/staff/access', '/staff/audit', '/staff/jobs', '/staff/events'],
 };
 
@@ -203,7 +211,9 @@ test('the Board page holds totals and no names', async ({ page }) => {
   // Nothing that points to one person: no name, address, reference or link.
   await expect(page.getByRole('main')).not.toContainText(/@|Synthetic|Example|APP-/);
   await expect(
-    page.getByRole('main').locator('a:not([href="/board"], [href="/measures"])'),
+    page
+      .getByRole('main')
+      .locator('a:not([href="/board"], [href="/board/minutes"], [href="/measures"])'),
   ).toHaveCount(0);
   // There is nothing to download, and asking for a file directly is refused.
   await expect(page.getByRole('button', { name: /Download/ })).toHaveCount(0);
@@ -212,6 +222,7 @@ test('the Board page holds totals and no names', async ({ page }) => {
     '/api/finance-reports',
     '/api/renewals',
     '/api/education-reports',
+    '/api/decision-register',
   ]) {
     const response = await page.request.post(path, {
       headers: { origin: process.env.APP_URL! },
@@ -232,6 +243,8 @@ test('protected pages fit every screen size', async ({ page }) => {
       '/measures',
       '/staff',
       '/staff/governance',
+      '/staff/governance/decisions',
+      '/staff/governance/approvals',
       '/staff/access',
       '/staff/status',
       '/staff/audit',

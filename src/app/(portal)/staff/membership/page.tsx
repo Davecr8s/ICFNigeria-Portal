@@ -19,6 +19,7 @@ import { Queue } from '@/ui/queue';
 import { queueHref, readQueueState, type SearchParams } from '@/ui/queue-state';
 import { Chip } from '@/ui/status';
 import { Figures } from '../../figures';
+import { LinkedDecisions } from '../../linked-decisions';
 import { ApplicationReview, statusTones } from './review';
 
 export const metadata: Metadata = { title: labelOf('/staff/membership') };
@@ -45,7 +46,10 @@ export default async function MembershipWorkspacePage({
         </p>
         <h1 className="text-title">Application</h1>
         {item ? (
-          <ApplicationReview key={item.reference} item={item} />
+          <>
+            <LinkedDecisions actor={actor} kind="application" id={item.reference} />
+            <ApplicationReview key={item.reference} item={item} />
+          </>
         ) : (
           <PageState kind="empty" title="This application does not exist or is not yours to see" />
         )}

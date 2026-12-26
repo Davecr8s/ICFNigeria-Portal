@@ -140,9 +140,15 @@ async function approve(
   };
 }
 
-async function sampleFile(tx: Transaction, name: string, uploadedBy: string) {
+async function sampleFile(
+  tx: Transaction,
+  name: string,
+  uploadedBy: string,
+  kind?: typeof s.storedFile.$inferInsert.kind,
+) {
   // Details only. There is no file behind them until storage exists (P09).
   const values = {
+    kind,
     storageKey: `sample/${name}`,
     originalName: name,
     contentType: 'application/pdf',
@@ -1822,37 +1828,73 @@ async function sampleEvents(tx: Transaction, staff: Staff, members: Members) {
   await certify(3, items[1]!, 'Guest T. Example', misspelt);
 }
 
+/** Three meetings: one for the officers, one that the Board can read, and one that was closed to it again. */
 async function sampleGovernance(tx: Transaction, staff: Staff) {
-  const { id: minutesId } = one(
+  const paper = async (name: string) => {
+    const id = await sampleFile(tx, `${name}.pdf`, staff.secretary, 'minutes');
     await tx
-      .insert(s.minutes)
-      .values({
-        reference: `${label}-MIN-1`,
-        meetingTitle: `${label} meeting`,
-        meetingOn: '2025-02-01',
-        createdBy: staff.secretary,
+      .update(s.storedFile)
+      .set({
+        scanStatus: 'clean',
+        checkedAt: new Date(),
+        releasedType: 'application/pdf',
+        releasedSize: 1,
+        releasedSha256: sha256(name),
       })
-      .returning(),
-  );
-  const version = async (number: number) =>
-    one(
+      .where(eq(s.storedFile.id, id));
+    return id;
+  };
+  const meeting = async (number: number) => {
+    const words = { meetingTitle: `${label} meeting ${number}`, meetingOn: `2025-02-0${number}` };
+    const { id } = one(
       await tx
-        .insert(s.minutesVersion)
-        .values({
-          minutesId,
-          version: number,
-          fileId: await sampleFile(tx, `minutes-${number}.pdf`, staff.secretary),
-          draftedBy: staff.secretary,
-        })
+        .insert(s.minutes)
+        .values({ ...words, reference: `${label}-MIN-${number}`, createdBy: staff.secretary })
         .returning(),
-    ).id;
-  const approved = await version(1);
-  const request = await approve(tx, 'minutes', staff.secretary, [[staff.president, 'president']]);
-  const thisVersion = eq(s.minutesVersion.id, approved);
-  await tx.update(s.minutesVersion).set({ approvalRequestId: request.id }).where(thisVersion);
-  await request.decide();
-  await tx.update(s.minutesVersion).set({ approvedAt: new Date() }).where(thisVersion);
-  await version(2);
+    );
+    return async (version: number, audience: 'officers' | 'board', approved: boolean) => {
+      const saved = one(
+        await tx
+          .insert(s.minutesVersion)
+          .values({
+            ...words,
+            minutesId: id,
+            version,
+            audience,
+            ownerId: staff.secretary,
+            fileId: await paper(`minutes-${number}-${version}`),
+            changeNote: version > 1 ? `${label} correction` : null,
+            draftedBy: staff.secretary,
+          })
+          .returning(),
+      ).id;
+      await tx.insert(s.minutesAttachment).values({
+        minutesVersionId: saved,
+        fileId: await paper(`paper-${number}-${version}`),
+        label: `${label} private paper`,
+        isPrivate: true,
+      });
+      if (!approved) return saved;
+      const request = await approve(tx, 'minutes', staff.secretary, [
+        [staff.president, 'president'],
+      ]);
+      const thisVersion = eq(s.minutesVersion.id, saved);
+      await tx.update(s.minutesVersion).set({ approvalRequestId: request.id }).where(thisVersion);
+      await request.decide();
+      await tx.update(s.minutesVersion).set({ approvedAt: new Date() }).where(thisVersion);
+      return saved;
+    };
+  };
+  const first = await meeting(1);
+  const approved = await first(1, 'officers', true);
+  await first(2, 'officers', false);
+  const shared = await (await meeting(2))(1, 'board', true);
+  const closed = await (await meeting(3))(1, 'board', true);
+  await tx.insert(s.minutesClosure).values({
+    minutesVersionId: closed,
+    reason: `${label} closing`,
+    closedBy: staff.president,
+  });
 
   const decision = {
     reference: `${label}-DEC-1`,
@@ -1862,10 +1904,37 @@ async function sampleGovernance(tx: Transaction, staff: Staff) {
     minutesVersionId: approved,
     recordedBy: staff.secretary,
   };
-  const first = one(await tx.insert(s.decision).values(decision).returning());
-  await tx
-    .insert(s.decision)
-    .values({ ...decision, version: 2, status: 'done', supersedesId: first.id });
+  const before = one(await tx.insert(s.decision).values(decision).returning());
+  const now = one(
+    await tx
+      .insert(s.decision)
+      .values({
+        ...decision,
+        version: 2,
+        status: 'done',
+        supersedesId: before.id,
+        changeNote: `${label} change`,
+      })
+      .returning(),
+  );
+  await tx.insert(s.decision).values({
+    ...decision,
+    reference: `${label}-DEC-2`,
+    summary: `${label} decision for the Board`,
+    decidedOn: '2025-02-02',
+    minutesVersionId: shared,
+  });
+  const [change] = await tx
+    .select({ id: s.applicationChange.id })
+    .from(s.applicationChange)
+    .where(eq(s.applicationChange.toStatus, 'approved'))
+    .limit(1);
+  await tx.insert(s.decisionLink).values({
+    decisionId: now.id,
+    applicationChangeId: change!.id,
+    note: `${label} note for Membership`,
+    linkedBy: staff.secretary,
+  });
 }
 
 async function sampleAccess(tx: Transaction, staff: Staff) {

@@ -166,6 +166,13 @@ describe('parseEnv', () => {
     }
   });
 
+  it('keeps minutes closed outside this computer until ICF Nigeria decides who reads them', () => {
+    expect(parseEnv(base).MINUTES_MODE).toBe('closed');
+    expect(parseEnv({ ...base, MINUTES_MODE: 'open' }).MINUTES_MODE).toBe('open');
+    for (const settings of [staging, production])
+      expect(() => parseEnv({ ...settings, MINUTES_MODE: 'open' })).toThrow('D14');
+  });
+
   it('keeps events closed outside this computer until the rules are confirmed in writing', () => {
     expect(parseEnv(base).EVENTS_MODE).toBe('closed');
     expect(parseEnv({ ...base, EVENTS_MODE: 'open' }).EVENTS_MODE).toBe('open');

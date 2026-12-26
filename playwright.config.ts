@@ -49,6 +49,7 @@ export default defineConfig({
         ATTENDANCE_MODE: 'closed',
         ELIGIBILITY_MODE: 'closed',
         CERTIFICATES_MODE: 'closed',
+        MINUTES_MODE: 'closed',
         ZOOM_MODE: 'disabled',
         PAYMENTS_MODE: 'disabled',
       },
