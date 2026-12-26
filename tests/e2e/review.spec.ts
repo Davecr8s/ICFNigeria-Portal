@@ -1,8 +1,14 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
+import { eq } from 'drizzle-orm';
 import { expect, test, type Page } from '@playwright/test';
+import { getDatabase } from '../../src/platform/database/client';
+import { member } from '../../src/platform/database/schema';
 import { pdf } from '../sample-files';
 import { signInAs } from './accounts';
+import { approvedDues, card } from './invoices';
 import { emailsTo } from './mail';
+import { shot } from './shot';
+import { openPage } from './open';
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
 const status = (page: Page) => page.getByRole('definition').nth(1);
@@ -160,6 +166,65 @@ test('Membership asks, the applicant replies, and only the Director approves', a
   await Promise.all([supportPage, boardPage, directorContext].map((view) => view.close()));
 });
 
+test('a new person without a Global ID applies, is approved, pays the dues and becomes a member', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const db = getDatabase();
+  const [director, finance] = [await browser.newPage(), await browser.newPage()];
+  await signInAs(director.request, 'membership_director');
+  await signInAs(finance.request, 'finance_director');
+  const name = `Joining Example ${tag()}`;
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { reference, id } = await apply(page, name, 'none');
+  await shot(page, 'joining-1-application-sent');
+
+  await director.goto(`/staff/membership?item=${reference}`);
+  await director.getByLabel('Decision').selectOption('Approve');
+  await director.getByLabel('Reason', { exact: true }).last().fill('Meets the rules');
+  await director.getByRole('button', { name: 'Record decision' }).click();
+  await expect(status(director)).toHaveText('Approved');
+  await shot(director, 'joining-2-approved');
+  const record = async () => (await db.select().from(member).where(eq(member.userId, id)))[0]!;
+  const approved = await record();
+  expect([approved.chapterStatus, approved.chapterId]).toEqual(['pending', null]);
+  // Stands in for the format of Chapter IDs, which ICF Nigeria has not chosen (D06). The portal gives none by itself.
+  const chapterId = `T-${tag()}`;
+  await db.update(member).set({ chapterId }).where(eq(member.id, approved.id));
+
+  const year = randomInt(2110, 2190);
+  const fees = `Invented dues ${tag()}`;
+  await approvedDues(fees, year, 'membership', 'not_claimed');
+  await finance.goto(`/staff/finance/invoices/new?member=${approved.id}`);
+  const dues = card(finance, 'Membership dues');
+  await dues.getByLabel('Membership year').selectOption({ label: `${year}: ${fees}, version 1` });
+  await dues.getByRole('button', { name: 'Preview' }).click();
+  await expect(dues.getByRole('region', { name: 'Preview' })).toContainText('NGN 1,234.50');
+  await dues.getByRole('button', { name: 'Issue this invoice' }).click();
+  const title = finance.getByRole('heading', { level: 1, name: /^Invoice INV-\d+$/ });
+  await expect(title).toBeVisible();
+  // An invoice alone makes nobody a member.
+  await page.goto('/member');
+  await expect(page).toHaveURL(/\/no-access/);
+
+  await page.goto('/application');
+  await page.getByRole('button', { name: 'Pay online' }).click();
+  await page.getByRole('link', { name: 'Continue to the payment page' }).click();
+  expect((await record()).chapterStatus).toBe('pending');
+  await page.getByRole('button', { name: 'The payment succeeds' }).click();
+  await expect(page.getByText('Your payment is recorded')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('main')).toContainText(/RCT-\d{6}/);
+  await shot(page, 'joining-3-paid');
+
+  await expect.poll(async () => (await record()).chapterStatus, { timeout: 20_000 }).toBe('active');
+  expect((await record()).chapterId).toBe(chapterId);
+  await page.goto('/member/profile');
+  await expect(page.getByText(chapterId, { exact: true })).toBeVisible();
+  await shot(page, 'joining-4-member');
+  await Promise.all([director, finance].map((view) => view.close()));
+});
+
 test('the Director declines, and the applicant is told without the reason', async ({
   page,
   browser,
@@ -188,7 +253,7 @@ test('the review pages fit every screen size and hide what does not exist', asyn
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of ['/staff/membership', '/staff/membership?item=SAMPLE-APP-2']) {
-      await page.goto(path);
+      await openPage(page, path);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );

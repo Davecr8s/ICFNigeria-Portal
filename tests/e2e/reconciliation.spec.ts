@@ -5,6 +5,7 @@ import { getDatabase } from '../../src/platform/database/client';
 import { member } from '../../src/platform/database/schema';
 import { signInAs } from './accounts';
 import { approvedFee, card, issue, tag } from './invoices';
+import { shot } from './shot';
 
 const db = getDatabase();
 const dayOf = (offset: number) =>
@@ -77,6 +78,7 @@ test('a payment goes from the receipt to the payout, the bank line and the repor
   await expect(receipt).toContainText(/Left to pay after this payment\s*NGN 0\.00/);
   await page.emulateMedia({ media: 'print' });
   await expect(receipt).toBeVisible();
+  await shot(page, 'receipt');
   await expect(page.getByRole('navigation')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Print/ })).toBeHidden();
   await page.emulateMedia({ media: 'screen' });
@@ -174,6 +176,7 @@ test('a payment goes from the receipt to the payout, the bank line and the repor
   await expect(asked).toHaveCount(0);
   await finance.reload();
   await expect(card(finance, 'Both sides')).toContainText('Explained');
+  await shot(finance, 'difference-explained');
 
   // The export says the same as the screen and the receipt.
   await seePayment();

@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { pdf } from '../sample-files';
 import { createRecord, signInAs } from './accounts';
 import { emailsTo, linkSentTo } from './mail';
+import { openPage } from './open';
 
 const members = '/staff/membership/members';
 const tag = () => randomBytes(4).toString('hex').toUpperCase();
@@ -217,7 +218,7 @@ test('member records fit every screen size', async ({ page }) => {
       '/account/claim',
       '/email-change',
     ]) {
-      await page.goto(path);
+      await openPage(page, path);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );

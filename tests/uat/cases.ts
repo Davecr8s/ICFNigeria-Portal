@@ -1,10 +1,13 @@
 /**
- * The acceptance cases of Release 1A that a developer can rehearse, and the tests that prove each of them.
+ * The acceptance cases of both releases, and the tests that prove each of them. Those of Release 1B are in cases-1b.ts.
+ * Every requirement has at least one. A case that nobody can perform yet says why, and who must act.
  *
  * IDs are permanent. A test is named by its file and its exact title, or by the start of its title and a star for a
  * test that runs with several values. `npm run uat` runs them and writes docs/uat-register.md. See docs/uat.md.
  */
 import { roles } from '../../src/platform/permissions/roles';
+import { cases1B } from './cases-1b';
+import { data, e2e, unit } from './files';
 
 export type Severity = 'Blocking' | 'Major' | 'Minor';
 export type Case = {
@@ -21,19 +24,26 @@ export type Case = {
   tests: [file: string, title: string][];
   /** Why nobody can perform it yet. It is then shown as Blocked, whatever else ran. */
   blocked?: string;
+  /** What only a person can judge, although everything is ready for it. */
+  person?: string;
+  /** Who must act before a blocked case, or one that needs a person, can be performed. */
+  acts?: string;
+  /** Pictures that the run took, in docs/evidence/p36. */
+  pictures?: string[];
 };
 export type Defect = {
   id: string;
   case: string;
   severity: Severity;
+  /** Who corrects it. */
+  owner: string;
   found: string;
   problem: string;
   /** Null while it is open. */
   fix: string | null;
+  /** It is the reason why its case fails now. Without this, a failure of the case counts as blocking. */
+  failsTheCase?: true;
 };
-
-const e2e = (name: string) => `tests/e2e/${name}.spec.ts`;
-const data = (name: string) => `tests/integration/${name}.test.ts`;
 
 export const cases: Case[] = [
   {
@@ -171,6 +181,7 @@ export const cases: Case[] = [
     expected:
       'One invoice and one new period with the same Chapter ID. The person leaves the unpaid list',
     observed: 'One invoice, one new period, the same Chapter ID, and no longer on the unpaid list',
+    pictures: ['renewal-2-renewed'],
     tests: [
       [
         e2e('renewals'),
@@ -197,6 +208,7 @@ export const cases: Case[] = [
       'No invoice comes of a wrong fee. Money that does not match is held for Finance and settles nothing',
     observed:
       'Each wrong fee was refused. Each wrong amount was held and the invoice stayed unpaid',
+    pictures: ['wrong-amount-held'],
     tests: [
       [data('invoicing'), 'refuse an outdated, future, stopped or unapproved fee'],
       [data('invoicing'), 'is held, never guessed, when the evidence is not plain'],
@@ -239,6 +251,7 @@ export const cases: Case[] = [
     ],
     expected: 'Refused without a plan. With one, the balance is right to the kobo after each part',
     observed: 'Refused without a plan. Every balance was exact',
+    pictures: ['part-payment-balance'],
     tests: [
       [
         data('corrections'),
@@ -290,6 +303,7 @@ export const cases: Case[] = [
       'Nothing counts after one approval. After two, each member has their own share and receipt',
     observed:
       'Nothing counted after one approval. After two, each member had a share and a receipt',
+    pictures: ['transfer-receipt-of-member-1', 'transfer-receipt-of-member-2'],
     tests: [
       [
         e2e('transfers'),
@@ -327,6 +341,7 @@ export const cases: Case[] = [
     expected:
       'Received 7,002.00, refunded 500.50, fees 45.02, unknown 700.00, in the bank 7,156.48, still owed 1,001.00',
     observed: 'Every figure was the same, to the kobo, in all five places',
+    pictures: ['receipt', 'difference-explained'],
     tests: [
       [data('reconciliation'), 'agrees with a sample month worked out by hand'],
       [
@@ -504,6 +519,7 @@ export const cases: Case[] = [
     requirements: ['FIN-05', 'FIN-06'],
     steps: ['Pay with a test card, by test transfer, and let one fail'],
     expected: 'The same results as with the practice provider',
+    acts: 'Board and Finance Director',
     tests: [],
     blocked:
       'Test access to the payment provider has not been given (D09). A practice provider was used in every other case',
@@ -516,6 +532,7 @@ export const cases: Case[] = [
     requirements: ['OPS-05'],
     steps: ['Send each kind of message on staging to a test mailbox'],
     expected: 'Each arrives once, is readable, and is not marked as spam',
+    acts: 'Board, on the advice of the IT reviewer',
     tests: [],
     blocked: 'No email service or sending address has been chosen (D18)',
   },
@@ -527,9 +544,10 @@ export const cases: Case[] = [
     requirements: ['OPS-03'],
     steps: ['Restore the newest backup to an empty server and compare it', 'Record the time taken'],
     expected: 'Records and private files are complete, within the agreed time',
+    acts: 'Board, on the advice of the IT reviewer',
     tests: [],
     blocked:
-      'There is no staging server and no agreed recovery time (D17, D20). A restore on the development computer is in docs/evidence/p25/recovery.md',
+      'There is no staging server and no agreed recovery time (D17, D20). A restore on the development computer is in docs/evidence/p36/recovery.md',
   },
   {
     id: 'UAT-1A-24',
@@ -539,6 +557,7 @@ export const cases: Case[] = [
     requirements: ['MIG-05', 'MIG-06'],
     steps: ['Both directors compare the totals with their signed Summary sheet and the bank'],
     expected: 'The totals agree, or each difference is explained in writing',
+    acts: 'Board, then both directors',
     tests: [],
     blocked:
       'The register does not exist yet (D01), and real records may be used only in the authorised migration (P38)',
@@ -609,8 +628,818 @@ export const cases: Case[] = [
       [e2e('usability'), 'every page of * fits five sizes, and has a title of its own'],
       [e2e('usability'), 'the pages of * work by keyboard, with a visible focus'],
       [e2e('usability'), 'a member can use the portal on a slow connection'],
+      [e2e('accessibility'), 'places for messages exist before there is a message'],
+      [
+        e2e('accessibility'),
+        'a refused form goes to the field, says why, and keeps the button within reach',
+      ],
+      [e2e('accessibility'), 'a button that is busy keeps the keyboard and sends once'],
+      [
+        e2e('accessibility'),
+        'a lost connection never claims that nothing was saved, and loses no words',
+      ],
+      [
+        e2e('accessibility'),
+        'after a decision the page says what happened, and the keyboard goes there',
+      ],
+      [e2e('accessibility'), 'a slow page says that it is loading, and later offers to try again'],
+      [e2e('accessibility'), 'text at double size, and long names with accents, still fit on *'],
+      [e2e('accessibility'), 'one long line never makes the boxes around it wider than the screen'],
+      [e2e('design'), 'nothing is clipped at *'],
+      [e2e('portal'), 'protected pages fit every screen size'],
     ],
   },
+  {
+    id: 'UAT-1A-28',
+    area: 'Joining',
+    title: 'A new person without a Global ID goes from the application to an active membership',
+    owner: 'Membership Director',
+    requirements: ['MEM-01', 'MEM-04', 'MEM-05', 'MEM-06', 'FIN-02', 'FIN-05', 'FIN-10'],
+    steps: [
+      'Apply on a phone without an ICF credential or a Global ID',
+      'Approve as the Membership Director and issue the dues as the Finance Director',
+      'Try the member pages before paying, then pay online',
+    ],
+    expected:
+      'No member page opens before the provider confirmed the payment. Then the person is active, with a receipt and the same Chapter ID',
+    observed:
+      'The person stayed pending until the payment was confirmed, then became active with a receipt. The Chapter ID was put in by hand for the test, because its format is not decided (D06)',
+    pictures: [
+      'joining-1-application-sent',
+      'joining-2-approved',
+      'joining-3-paid',
+      'joining-4-member',
+    ],
+    tests: [
+      [
+        e2e('review'),
+        'a new person without a Global ID applies, is approved, pays the dues and becomes a member',
+      ],
+    ],
+  },
+  {
+    id: 'UAT-1A-29',
+    area: 'Renewal',
+    title: 'An existing member with a verified Global ID claims the record, renews and pays',
+    owner: 'Membership Director',
+    requirements: ['MEM-05', 'MEM-08', 'MEM-10', 'MEM-11', 'FIN-05', 'FIN-10'],
+    steps: [
+      'Invite a member who is already in the list, and let them choose a password',
+      'Claim the record, confirm the dues and pay online',
+      'Look at the receipt and at the Chapter ID',
+    ],
+    expected:
+      'One renewed membership with its receipt, and the Chapter ID that the member had before',
+    observed:
+      'The membership was renewed once after the payment, with a receipt and the same Chapter ID',
+    pictures: ['renewal-1-claimed', 'renewal-2-renewed', 'renewal-3-receipt'],
+    tests: [
+      [
+        e2e('renewals'),
+        'an existing member claims their record, renews, pays and keeps the Chapter ID',
+      ],
+      [data('identity'), 'lets an existing member claim their own record, once'],
+      [data('identity'), 'never uses an existing account without a review by two people'],
+    ],
+  },
+  {
+    id: 'UAT-1A-30',
+    area: 'Joining',
+    title: 'A new member gets a Chapter ID in the approved format',
+    owner: 'Membership Director',
+    requirements: ['MEM-05'],
+    steps: ['Approve a new person and let the portal give the number'],
+    expected: 'One number in the approved format, never used before',
+    tests: [],
+    blocked:
+      'The format, and who gets a number, are not decided (D06). The portal gives none by itself, so no new person can become active yet',
+    acts: 'Membership Director and IT',
+  },
+  {
+    id: 'UAT-1A-31',
+    area: 'Imports',
+    title: 'A report of ICF Global is held for review and changes nothing by itself',
+    owner: 'Membership Director',
+    requirements: ['MEM-07'],
+    steps: ['Add the same report twice', 'Add a later report with another date, then an older one'],
+    expected:
+      'The second time changes nothing. A changed date waits for a person. An older report is ignored',
+    observed: 'Nothing changed the second time, and the changed date waited for a person',
+    tests: [
+      [
+        data('imports'),
+        'changes nothing when the same people are imported again, and refuses the same file',
+      ],
+      [
+        data('imports'),
+        'shows a changed date for review, ignores an older report and repeats nothing',
+      ],
+      [
+        data('imports'),
+        'records valid, expired and unclear, and never touches membership or billing',
+      ],
+    ],
+  },
+  {
+    id: 'UAT-1A-32',
+    area: 'Membership',
+    title: 'ICF Global status, Chapter status and dues are three separate things',
+    owner: 'Membership Director',
+    requirements: ['MEM-09'],
+    steps: [
+      'Take a lapsed member whose ICF Global membership is valid, and send the dues',
+      'Look at the record, then pay',
+    ],
+    expected:
+      'Valid with ICF Global, lapsed with the Chapter and dues outstanding, side by side. Paying changes the last two only',
+    observed: 'The three were shown apart, before and after paying',
+    tests: [
+      [
+        data('renewals'),
+        'are kept apart: valid with ICF Global, lapsed with the Chapter, and dues outstanding',
+      ],
+      [data('dashboards'), 'finds the ICF Global mismatches, and only those'],
+    ],
+  },
+  {
+    id: 'UAT-1A-33',
+    area: 'Profile',
+    title: 'A member keeps their own profile up to date',
+    owner: 'Membership Director',
+    requirements: ['MEM-13', 'MEM-14'],
+    steps: [
+      'Change the ordinary details and the photo',
+      'Add protected details to the form by hand',
+      'Ask for another name',
+    ],
+    expected:
+      'Ordinary details change at once. Protected ones do not, and a new name waits for the Director',
+    observed: 'Ordinary details changed at once, protected ones never did, and the name waited',
+    tests: [
+      [
+        e2e('directory'),
+        'a member completes their profile, adds a photo and is found by another member',
+      ],
+      [e2e('directory'), 'a name correction waits for review'],
+      [data('directory'), 'saves ordinary fields at once and records which, never what they say'],
+      [data('directory'), 'ignores protected details that someone adds to the form'],
+      [
+        data('directory'),
+        'waits for the Director, then changes the record and the account, not the Chapter ID',
+      ],
+    ],
+  },
+  {
+    id: 'UAT-1A-34',
+    area: 'Directory',
+    title: 'Members find each other, and hidden details never leave the server',
+    owner: 'Membership Director',
+    requirements: ['MEM-15'],
+    steps: [
+      'Search as a current member, a lapsed member and a visitor',
+      'Read the answer of the server for a hidden phone number',
+    ],
+    expected: 'Only current members can search. What is hidden is not in the answer',
+    observed: 'Lapsed members and visitors were refused. No hidden detail was in any answer',
+    tests: [
+      [
+        e2e('directory'),
+        'hidden details and people never leave the server, however they are asked for',
+      ],
+      [e2e('directory'), 'visitors, staff and members out of date cannot search or see a photo'],
+      [data('directory'), 'returns only the approved fields, and never a hidden one'],
+      [data('directory'), 'drops a member on the next request once they are suspended'],
+    ],
+  },
+  {
+    id: 'UAT-1A-35',
+    area: 'Dashboards',
+    title: 'Every figure for Membership and Finance equals the records behind it',
+    owner: 'Finance Director',
+    requirements: ['MEM-16', 'FIN-14'],
+    steps: [
+      'Open each figure and count its records',
+      'Compare an invented ledger with sums worked out by hand',
+    ],
+    expected: 'Each figure, its list and its file agree',
+    observed: 'All agreed, to the kobo',
+    tests: [
+      [data('dashboards'), 'equals the records on every page of the list that it opens'],
+      [
+        data('dashboards'),
+        'gives these exact sums, and the list, the file and the Board page agree',
+      ],
+      [data('dashboards'), 'counts a failed payment until its invoice is paid'],
+      [
+        e2e('dashboards'),
+        'on a phone, Finance goes from a figure to the invoices behind it and downloads them',
+      ],
+    ],
+  },
+  {
+    id: 'UAT-1A-36',
+    area: 'Dashboards',
+    title: 'The Board sees totals and nothing about a person',
+    owner: 'President',
+    requirements: ['GOV-01'],
+    steps: ['Open the Board page as a Board member', 'Try to open, change and download a record'],
+    expected: 'Totals only. Every way to a record is refused',
+    observed: 'Totals only, and every try was refused',
+    tests: [
+      [e2e('portal'), 'the Board page holds totals and no names'],
+      [data('dashboards'), 'gives the Board the same numbers as the lists'],
+      [data('dashboards'), 'says nothing about a person to the Board'],
+    ],
+  },
+  {
+    id: 'UAT-1A-37',
+    area: 'Membership',
+    title: 'An imported member is asked for what is missing, and nothing is made up',
+    owner: 'Membership Director',
+    requirements: ['MEM-18', 'MIG-02'],
+    steps: ['Import a member with empty details', 'Sign in as that member'],
+    expected: 'The member sees what to complete. Empty details stay empty',
+    observed: 'The missing details were listed, and none was filled in',
+    tests: [
+      [
+        data('history'),
+        'asks an imported member for what is still missing, and fills in nothing (MEM-18)',
+      ],
+      [
+        data('directory'),
+        'lists what an imported member still has to add, without filling anything in',
+      ],
+      [unit('history'), 'never supplies a date or a currency that is not there'],
+    ],
+  },
+  {
+    id: 'UAT-1A-38',
+    area: 'Invoices',
+    title: 'An issued invoice never changes when the fees change',
+    owner: 'Finance Director',
+    requirements: ['FIN-02'],
+    steps: ['Issue an invoice, then change the fee and the name', 'Correct a mistake'],
+    expected:
+      'The invoice stays as it was. A mistake is voided and replaced, and both stay on record',
+    observed: 'The invoice did not change. The voided one and its replacement were both there',
+    tests: [
+      [data('invoicing'), 'keep their own copy of everything, whatever changes later'],
+      [data('invoicing'), 'are voided with a reason and replaced, and nothing is lost'],
+      [
+        e2e('invoicing'),
+        'Finance prepares fees, the President approves, and a member sees an invoice',
+      ],
+    ],
+  },
+  {
+    id: 'UAT-1A-39',
+    area: 'Invoices',
+    title: 'Paying for something other than dues never starts a membership',
+    owner: 'Finance Director',
+    requirements: ['FIN-03'],
+    steps: ['Issue and pay an invoice for a workshop'],
+    expected: 'Paid, itemised, and the membership is as before',
+    observed: 'The membership did not change',
+    tests: [
+      [data('invoicing'), 'are itemised from approved fees and never touch a membership'],
+      [data('invoicing'), 'cannot carry dues, a made-up price, or fees from two schedules'],
+    ],
+  },
+  {
+    id: 'UAT-1A-40',
+    area: 'Payments',
+    title: 'A refund or a chargeback is an entry of its own',
+    owner: 'Finance Director',
+    requirements: ['FIN-09'],
+    steps: ['Refund a part, with evidence and a second person', 'Record a chargeback'],
+    expected: 'The balance is right again. The first payment is still there, unchanged',
+    observed: 'Every balance was exact, and the first payment never changed',
+    tests: [
+      [
+        data('corrections'),
+        'change nothing until the money has left, and never touch the original',
+      ],
+      [data('corrections'), 'need another person, a recent sign-in check, and a role'],
+      [data('corrections'), 'count once a second person approves: the bank has the money already'],
+      [data('renewals'), 'keeps the membership and asks Membership to look, once'],
+    ],
+  },
+  {
+    id: 'UAT-1A-41',
+    area: 'Audit',
+    title: 'Important actions leave a trace that nobody can change',
+    owner: 'IT reviewer',
+    requirements: ['SEC-03'],
+    steps: [
+      'Give access, download a list, decide, correct a payment and issue a certificate',
+      'Try to change the trace, also as the owner of the database',
+    ],
+    expected: 'Each says who, when, what and why. Every try to change it fails',
+    observed: 'Each was recorded. Every change was refused by the database',
+    tests: [
+      [data('database'), 'can be added to but not changed by the app'],
+      [data('database'), 'cannot be changed by the owner role either'],
+      [
+        data('access'),
+        'shows everything to the President, technical events to IT, and nothing to others',
+      ],
+      [
+        data('security'),
+        'need the permission, a recent confirmation and a reason, and are recorded',
+      ],
+      [data('security'), 'never writes personal data or secrets into the audit history'],
+    ],
+  },
+  {
+    id: 'UAT-1A-42',
+    area: 'Security',
+    title: 'The portal refuses to start on a server with unsafe settings',
+    owner: 'IT reviewer',
+    requirements: ['SEC-04', 'OPS-01'],
+    steps: [
+      'Start it as staging and as production with a missing, weak or shared setting',
+      'Use a database that holds test accounts',
+    ],
+    expected: 'It does not start, and names the setting without its value',
+    observed: 'It never started, and no value was printed',
+    tests: [
+      [unit('env'), 'rejects *'],
+      [unit('env'), 'never prints a rejected value'],
+      [unit('hardening'), 'must encrypt the connection to the database and check who answers'],
+      [e2e('access'), 'the server refuses to start with unsafe settings'],
+      [e2e('account'), 'staging and production refuse a database that holds test accounts'],
+      [data('hardening'), 'travel over encrypted connections only, and scripts cannot read them'],
+    ],
+  },
+  {
+    id: 'UAT-1A-43',
+    area: 'Security',
+    title: 'Connections, records, files and backups are encrypted on the real server',
+    owner: 'IT reviewer',
+    requirements: ['SEC-04', 'SEC-07', 'OPS-01'],
+    steps: [
+      'Look at the certificate, the stored data and a backup on staging',
+      'Use a staging secret in production',
+    ],
+    expected: 'Everything is encrypted. The staging secret fails',
+    tests: [],
+    blocked: 'No host, storage or scanner is chosen (D17, D19)',
+    acts: 'Board, on the advice of the IT reviewer',
+  },
+  {
+    id: 'UAT-1A-44',
+    area: 'Privacy',
+    title: 'A privacy request is logged, assigned and answered',
+    owner: 'Privacy lead',
+    requirements: ['SEC-08'],
+    steps: ['Ask for a correction as a member', 'Assign and answer it as Membership'],
+    expected: 'The person sees the answer, not the notes. Nobody handles their own request',
+    observed: 'The answer was shown, the notes were not, and own requests were refused',
+    tests: [
+      [
+        e2e('directory'),
+        'a privacy request is assigned, answered and read by the person who sent it',
+      ],
+      [
+        data('directory'),
+        'are logged, assigned and answered, and the person sees the answer but not the notes',
+      ],
+      [data('directory'), 'are handled by Membership only, and never by the person who asked'],
+      [data('files'), 'never happens on a schedule while no period is approved'],
+    ],
+  },
+  {
+    id: 'UAT-1A-45',
+    area: 'Privacy',
+    title: 'The privacy notice and the time that records are kept follow approved rules',
+    owner: 'Privacy lead',
+    requirements: ['SEC-08'],
+    steps: ['Read the notice', 'Let a record pass its limit'],
+    expected: 'The approved words are shown, and the approved rule is followed',
+    tests: [],
+    blocked:
+      'There is no privacy lead, no approved notice and no approved period (D21). The portal shows a labelled placeholder and deletes nothing by a schedule',
+    acts: 'Board, then the privacy lead',
+  },
+  {
+    id: 'UAT-1A-46',
+    area: 'Privacy',
+    title: 'Each supplier that holds personal data has a recorded decision',
+    owner: 'Privacy lead',
+    requirements: ['SEC-09'],
+    steps: ['Read the decision for each supplier'],
+    expected: 'Every supplier has one, before real data is used',
+    tests: [],
+    blocked:
+      'No supplier is chosen, and nobody may decide yet (D17, D21). A checklist is in docs/privacy.md',
+    acts: 'Board and the privacy lead',
+  },
+  {
+    id: 'UAT-1A-47',
+    area: 'Migration',
+    title: 'A dry run is repeatable, and every difference is explained',
+    owner: 'Finance Director',
+    requirements: ['MIG-01', 'MIG-02', 'MIG-03'],
+    steps: ['Check the invented files twice', 'Compare the rows and the money with the files'],
+    expected:
+      'The same result both times. Every row and amount is accounted for, and nothing is made up',
+    observed: 'Both runs were identical, and every row and amount was accounted for',
+    tests: [
+      [
+        data('history'),
+        'gives identical results for the same rows, and a later file adds only what is new',
+      ],
+      [
+        data('history'),
+        'accounts for every row and amount of the payments, and changes nothing before approval',
+      ],
+      [data('history'), 'gives the Finance Director a log that can be added up and names nobody'],
+      [
+        data('history'),
+        'needs the person named by Membership, then an explanation that still fits, then approval',
+      ],
+    ],
+  },
+  {
+    id: 'UAT-1A-48',
+    area: 'Migration',
+    title: 'A dry run with approved, anonymous samples of the real files',
+    owner: 'Membership Director',
+    requirements: ['MIG-01', 'MIG-03'],
+    steps: ['Check each sample on staging, and compare it with the totals of its owner'],
+    expected: 'Every source has an owner and a list of fields, and the totals agree',
+    tests: [],
+    blocked: 'No sample was approved, and there is no staging server (D04, D17, D21)',
+    acts: 'Membership Director, Finance Director and the privacy lead',
+  },
+  {
+    id: 'UAT-1A-49',
+    area: 'Migration',
+    title: 'A migration is rehearsed, undone and repeated without counting money twice',
+    owner: 'IT reviewer',
+    requirements: ['MIG-04'],
+    steps: ['Back up, import, import again and add a later file', 'Restore the backup'],
+    expected: 'After the restore everything is as before. No payment is there twice',
+    observed: 'The restored records were identical, and nothing was counted twice',
+    tests: [['scripts/rehearse-migration.ts', '*']],
+  },
+  {
+    id: 'UAT-1A-50',
+    area: 'Usability',
+    title: 'The Board approves how the screens look',
+    owner: 'President',
+    requirements: ['UX-03'],
+    steps: ['Look at each kind of page on a phone, a tablet and a computer'],
+    expected: 'The person whom the Board names approves them in writing',
+    tests: [],
+    person:
+      'Pictures of 22 pages at three and more sizes are in docs/evidence/p35. Only the Board can say that they match its brand',
+    acts: 'Board',
+  },
+  {
+    id: 'UAT-1A-51',
+    area: 'Usability',
+    title: 'Members and officers try it on their own phones, one of them with a screen reader',
+    owner: 'IT reviewer',
+    requirements: ['UX-01', 'UX-02'],
+    steps: ['Follow docs/accessibility-script.md'],
+    expected: 'Each task is finished without help',
+    tests: [],
+    person:
+      'Automatic checks passed. No person who uses a screen reader, and no real phone, was part of them',
+    acts: 'IT reviewer and the pilot group',
+  },
+  {
+    id: 'UAT-1A-52',
+    area: 'Website',
+    title: 'The links from the website lead to the right place, and carry no member data',
+    owner: 'IT reviewer',
+    requirements: ['UX-04'],
+    steps: ['Open Join, Renew, sign-in and Events with and without a confirmed address'],
+    expected:
+      'A confirmed link opens its address. One that is not confirmed says so and leads nowhere',
+    observed: 'Confirmed links opened their address, and the others could not be followed',
+    tests: [
+      [
+        e2e('entry'),
+        'Join leads to the open application, and stays closed where it is switched off',
+      ],
+      [e2e('entry'), 'unconfirmed links are labelled and cannot be followed'],
+      [e2e('entry'), 'confirmed links open the configured addresses'],
+      [e2e('entry'), 'every internal link reaches a page and an existing section'],
+    ],
+  },
+  {
+    id: 'UAT-1A-53',
+    area: 'Usability',
+    title: 'Each role lands in its own area with its next actions',
+    owner: 'IT reviewer',
+    requirements: ['UX-05'],
+    steps: ['Sign in as each of the 13 roles'],
+    expected: 'Each opens its own area, and the menu offers only what it may open',
+    observed: 'Every role reached its own area only',
+    tests: [
+      [unit('routes'), 'sends each role to its own area after sign-in'],
+      [unit('routes'), 'never offer a page the person cannot open, or one that is not ready'],
+      [e2e('portal'), 'the queue searches, filters, pages and opens a record by keyboard'],
+      [e2e('portal'), '* opens only its own pages, and its menu matches'],
+    ],
+  },
+  {
+    id: 'UAT-1A-54',
+    area: 'Operations',
+    title: 'The assessment of the website and hosting is accepted',
+    owner: 'IT reviewer',
+    requirements: ['OPS-02'],
+    steps: ['Read docs/decisions/0005-hosting.md with whoever manages the website'],
+    expected: 'It covers hosting, names, email and access, and the decision is recorded',
+    tests: [],
+    person:
+      'The assessment is written from what the public can see. Whoever manages the website must complete it, and the Board must decide (D17)',
+    acts: 'Board, on the advice of the IT reviewer',
+  },
+  {
+    id: 'UAT-1A-55',
+    area: 'Operations',
+    title: 'A fault reaches a named person',
+    owner: 'IT reviewer',
+    requirements: ['OPS-04'],
+    steps: ['Cause each fault on staging'],
+    expected: 'A named person hears of it in time',
+    tests: [],
+    blocked: 'There is no server, no monitoring service and no named person (D17, D20)',
+    acts: 'Board, on the advice of the IT reviewer',
+  },
+  {
+    id: 'UAT-1A-56',
+    area: 'Recovery',
+    title: 'The payment provider and the database stop answering, and come back',
+    owner: 'IT reviewer',
+    requirements: ['OPS-05', 'OPS-06', 'FIN-06'],
+    steps: [
+      'Let the provider give no answer while ten people pay, and lose half of its notices',
+      'Switch the database off and on',
+      'Stop the worker in the middle of 290 renewals',
+    ],
+    expected:
+      'Nothing counts as paid without an answer. Afterwards every payment is there once, without work by hand',
+    observed: 'Every payment, receipt and renewal was there exactly once',
+    tests: [
+      [
+        'scripts/rehearse-recovery.ts',
+        'every payment notice was accepted, also when it came twice',
+      ],
+      [
+        'scripts/rehearse-recovery.ts',
+        '* renewals gave exactly that many payments, receipts and renewed memberships, although the worker was killed half-way',
+      ],
+      ['scripts/rehearse-recovery.ts', 'the money recorded equals the dues, to the kobo'],
+      ['scripts/rehearse-recovery.ts', 'notices are still accepted'],
+      [
+        'scripts/rehearse-recovery.ts',
+        'nothing is recorded as paid without the answer of the provider',
+      ],
+      [
+        'scripts/rehearse-recovery.ts',
+        'afterwards each payment is recorded once, also those whose notice was lost',
+      ],
+      ['scripts/rehearse-recovery.ts', 'the health address says so'],
+      ['scripts/rehearse-recovery.ts', 'the answers tell a visitor nothing about the server'],
+      [
+        'scripts/rehearse-recovery.ts',
+        'the server wrote that it failed, without an address, a name or the values of a query',
+      ],
+      ['scripts/rehearse-recovery.ts', 'it recovers without a restart'],
+    ],
+  },
+  {
+    id: 'UAT-1A-57',
+    area: 'Recovery',
+    title: 'A backup is restored, and the previous build works again',
+    owner: 'IT reviewer',
+    requirements: ['OPS-03', 'OPS-06', 'MIG-04'],
+    steps: [
+      'Back up, lose the records and the files, and restore both',
+      'Start the build of the step before on the restored records',
+    ],
+    expected: 'Records, rules and files are identical, and members can sign in with both builds',
+    observed: 'They were identical, and both builds worked. This was one computer, not a server',
+    tests: [
+      ['scripts/rehearse-recovery.ts', 'the restored records and rules are identical'],
+      ['scripts/rehearse-recovery.ts', 'all private files are back and unchanged'],
+      [
+        'scripts/rehearse-recovery.ts',
+        'a member signs in to the restored portal and sees their receipt',
+      ],
+      [
+        'scripts/rehearse-recovery.ts',
+        'the previous build works on the same database, and shows the receipts',
+      ],
+    ],
+  },
+  {
+    id: 'UAT-1A-58',
+    area: 'Operations',
+    title: 'Named people answer an incident, and know when to go back',
+    owner: 'IT reviewer',
+    requirements: ['OPS-06', 'OPS-11'],
+    steps: ['Practise an incident with the people of the runbook'],
+    expected: 'Each knows what to do, and members know whom to ask',
+    tests: [],
+    blocked: 'Every contact in the runbook says "Not confirmed" (D20)',
+    acts: 'Board',
+  },
+  {
+    id: 'UAT-1A-59',
+    area: 'Operations',
+    title: 'The planned busiest day works on one computer',
+    owner: 'IT reviewer',
+    requirements: ['OPS-07'],
+    steps: ['Send in 290 renewals while 50 people of 1,000 members are signed in'],
+    expected: 'No page fails, and every renewal is recorded',
+    observed:
+      'No page failed and every renewal was recorded. The times are in docs/evidence/p36/recovery.md and say nothing about a server',
+    tests: [['scripts/rehearse-recovery.ts', 'no page failed for the * people who were signed in']],
+  },
+  {
+    id: 'UAT-1A-60',
+    area: 'Operations',
+    title: 'The real server stands the busiest day that ICF Nigeria expects',
+    owner: 'IT reviewer',
+    requirements: ['OPS-07'],
+    steps: ['Repeat it on staging with the agreed numbers'],
+    expected: 'The agreed times are kept',
+    tests: [],
+    blocked: 'The numbers and times are not agreed, and there is no server (D17, D20)',
+    acts: 'Board and the IT reviewer',
+  },
+  {
+    id: 'UAT-1A-61',
+    area: 'Acceptance',
+    title:
+      'A case passes only when it was proven, and the answer stays no-go until everybody signed',
+    owner: 'Board delegate',
+    requirements: ['OPS-08', 'OPS-09'],
+    steps: ['Leave out a test, skip one, and let one fail', 'Claim more than the records say'],
+    expected: 'The case does not pass, and the answer is no-go',
+    observed: 'No such case passed, and every such answer was no-go',
+    tests: [
+      [unit('uat'), 'when *'],
+      [
+        unit('uat'),
+        'counts a failure as blocking until somebody rates it, and a fixed defect as closed',
+      ],
+      [unit('uat'), 'cover every requirement, or say why not and who must act'],
+      [unit('readiness'), 'is no-go when *'],
+      [unit('readiness'), 'claims nothing that the other records do not support'],
+    ],
+  },
+  {
+    id: 'UAT-1A-62',
+    area: 'Acceptance',
+    title: 'The owners perform the cases and sign',
+    owner: 'Board delegate',
+    requirements: ['OPS-08', 'OPS-09'],
+    steps: ['Perform the cases of your department on staging', 'Sign the result'],
+    expected: 'Every owner, an independent IT reviewer and the Board, or its delegate, have signed',
+    tests: [],
+    person:
+      'Nobody but the developer has performed a case. The owners are not confirmed (D16), and there is no staging server (D17)',
+    acts: 'All named owners, the IT reviewer and the Board',
+  },
+  {
+    id: 'UAT-1A-63',
+    area: 'Measures',
+    title: 'Measures come from records, or say that there are none',
+    owner: 'Board delegate',
+    requirements: ['OPS-10'],
+    steps: ['Open the page with the measures'],
+    expected: 'No figure without a record behind it',
+    observed: 'Every figure came from records, and the others said that there are none',
+    tests: [
+      [data('dashboards'), 'come from records, or say that there are none'],
+      [data('dashboards'), 'has a meaning, a source, an owner and its own key'],
+    ],
+  },
+  {
+    id: 'UAT-1A-64',
+    area: 'Measures',
+    title: 'Each measure has a starting point, an owner and a day to look again',
+    owner: 'Board delegate',
+    requirements: ['OPS-10'],
+    steps: ['Read the measures with their owners'],
+    expected: 'All three are recorded for each measure',
+    tests: [],
+    blocked: 'ICF Nigeria has agreed none of them (D16, D29)',
+    acts: 'Board and the directors',
+  },
+  {
+    id: 'UAT-1A-65',
+    area: 'Handover',
+    title: 'People do their tasks with the guides, and another engineer rebuilds staging',
+    owner: 'IT reviewer',
+    requirements: ['OPS-11'],
+    steps: ['Give each guide to its reader', 'Rebuild staging from the documents'],
+    expected: 'Both succeed without help',
+    tests: [],
+    blocked:
+      'The guides belong to step P39 and are not written yet, and there is no staging server (D17)',
+    acts: 'Developer for the guides, the Board for the server',
+  },
+  {
+    id: 'UAT-1A-66',
+    area: 'Security',
+    title: 'Wrong passwords and codes open nothing',
+    owner: 'IT reviewer',
+    requirements: ['SEC-01', 'SEC-06'],
+    steps: [
+      'Try three wrong passwords, a wrong code, a used code and a used backup code',
+      'Use an old reset link and a link of somebody whose access ended',
+    ],
+    expected:
+      'Each is refused. The account waits 15 minutes, and the answer never tells whether an account exists',
+    observed: 'Every try was refused, and the account waited',
+    tests: [
+      [data('auth'), 'refuses a wrong password, an unverified email and public registration'],
+      [data('auth'), 'limits repeated sign-in attempts'],
+      [
+        data('security'),
+        'blocks an account for 15 minutes after three wrong passwords, from any address',
+      ],
+      [data('security'), 'limits code guesses for the account, even from different addresses'],
+      [data('security'), 'accepts each backup code once'],
+      [data('security'), 'refuses an expired reset link'],
+      [
+        data('security'),
+        'resets a password once, ends every session, and gives strangers the same answer',
+      ],
+      [data('hardening'), 'are cancelled together with somebody’s access'],
+      [e2e('access'), 'a wrong password shows an error'],
+    ],
+  },
+  {
+    id: 'UAT-1A-67',
+    area: 'Security',
+    title: 'Every download is refused to the wrong role',
+    owner: 'IT reviewer',
+    requirements: ['SEC-02', 'SEC-05'],
+    steps: ['Ask each of the eight downloads as a visitor and as each of the 13 roles'],
+    expected: 'Only the roles of the matrix get an answer',
+    observed: 'Everybody else was sent away each time',
+    tests: [
+      [e2e('portal'), 'every download answers only the right roles, and sends everyone else away'],
+    ],
+  },
+  {
+    id: 'UAT-1A-68',
+    area: 'Jobs',
+    title: 'Work that was interrupted is finished once',
+    owner: 'IT reviewer',
+    requirements: ['OPS-05'],
+    steps: [
+      'Stop the worker between two steps of a certificate, an import and a notice',
+      'Queue the same job many times',
+    ],
+    expected: 'Each is finished after the restart, and nothing is there twice',
+    observed: 'Each was finished once',
+    tests: [
+      [
+        data('certificates'),
+        'starts again cleanly after it stopped between the file and the record',
+      ],
+      [data('certificates'), 'leaves one PDF and one message, however often and however many run'],
+      [
+        data('imports'),
+        'runs a check once, however often the job repeats, and starts a lost one again',
+      ],
+      [data('messages'), 'makes no second copy when the worker stops just after sending'],
+      [data('notices'), 'is sent once by two workers, and a stop halfway leaves nothing behind'],
+      [
+        data('posting'),
+        'between the answer and the payment leave nothing half done, and are made good',
+      ],
+      [data('posting'), 'that lose every notice do not lose the payment'],
+      [e2e('files'), 'Background jobs shows the super admin counts, never people'],
+    ],
+  },
+  {
+    id: 'UAT-1A-69',
+    area: 'Reminders',
+    title: 'A reminder goes once, and only to people who still owe',
+    owner: 'Membership Director',
+    requirements: ['MEM-12'],
+    steps: ['Look for reminders many times', 'Pay while one is waiting'],
+    expected: 'One reminder for each person. None after the payment',
+    observed: 'Each person had one, and none came after the payment',
+    tests: [
+      [data('renewals'), 'go once to each person who still owes, however often the worker looks'],
+      [
+        data('renewals'),
+        'are cancelled by a full payment while queued, and the waiting job sends nothing',
+      ],
+    ],
+  },
+  ...cases1B,
 ];
 
 /** Found while the suite was made or run. A row is never removed: the fix is added to it. */
@@ -619,6 +1448,7 @@ export const defects: Defect[] = [
     id: 'DEF-24-01',
     case: 'UAT-1A-19',
     severity: 'Blocking',
+    owner: 'Developer',
     found: 'While the January step was built, before the first full run',
     problem:
       'A register without any unmatched money could never be approved: an empty Unmatched sheet did not count as agreeing with a stated total of nothing',
@@ -628,6 +1458,7 @@ export const defects: Defect[] = [
     id: 'DEF-24-02',
     case: 'UAT-1A-20',
     severity: 'Minor',
+    owner: 'Developer',
     found: 'First full run',
     problem:
       'Two test files used the same membership years, so their invented fees overlapped and two tests stopped early. The portal was right to refuse the overlap',
@@ -637,6 +1468,7 @@ export const defects: Defect[] = [
     id: 'DEF-24-03',
     case: 'UAT-1A-14',
     severity: 'Minor',
+    owner: 'Developer',
     found: 'First full run',
     problem:
       'The page test took the new January register page for a home page of its own, and expected another start page for two roles. The portal opened the right one',
@@ -646,6 +1478,7 @@ export const defects: Defect[] = [
     id: 'DEF-24-04',
     case: 'UAT-1A-14',
     severity: 'Minor',
+    owner: 'Developer',
     found: 'Second full run',
     problem:
       'The test that asks for every record as every role ran past its limit of 5 seconds, because the other tests leave many records. Nothing was opened to the wrong person',
@@ -655,6 +1488,7 @@ export const defects: Defect[] = [
     id: 'DEF-25-01',
     case: 'UAT-1A-26',
     severity: 'Blocking',
+    owner: 'Developer',
     found: 'In the recovery rehearsal of P25, while the database was switched off',
     problem:
       'When a database query failed, the server wrote the query with its values to its log. A value can be an email address or a name. Only invented people were involved',
@@ -664,6 +1498,7 @@ export const defects: Defect[] = [
     id: 'DEF-25-02',
     case: 'UAT-1A-25',
     severity: 'Major',
+    owner: 'Developer',
     found: 'Known since P18, corrected in P25',
     problem: 'Anyone could send refused payment notices without limit, which could fill the log',
     fix: 'An address must wait after 20 refused notices in a minute. Covered by tests/integration/posting.test.ts',
@@ -672,6 +1507,7 @@ export const defects: Defect[] = [
     id: 'DEF-25-03',
     case: 'UAT-1A-26',
     severity: 'Minor',
+    owner: 'Developer',
     found: 'First run of the new security tests',
     problem:
       'An address with a zero character caused a server error, and strange text in the address of a file could enter the audit history',
@@ -681,6 +1517,7 @@ export const defects: Defect[] = [
     id: 'DEF-25-04',
     case: 'UAT-1A-27',
     severity: 'Minor',
+    owner: 'Developer',
     found: 'First run of the slow connection test',
     problem:
       'After a correct password the Sign in button looked ready again for some seconds while the next page was loading, so people could press it twice',
@@ -690,9 +1527,89 @@ export const defects: Defect[] = [
     id: 'DEF-25-05',
     case: 'UAT-1A-27',
     severity: 'Minor',
+    owner: 'Developer',
     found: 'Accessibility scan of every page in P25',
     problem:
       'A page that was not found inside the signed-in area had two main regions, one inside the other, which confuses screen readers',
     fix: 'It has a message of its own inside the frame. Covered by tests/e2e/usability.spec.ts',
+  },
+  {
+    id: 'DEF-35-15',
+    case: 'UAT-1A-27',
+    severity: 'Minor',
+    owner: 'Developer',
+    found: 'Review of every page in P35, where it is P35-15',
+    problem: 'On phones a few buttons in lists sit on the left instead of under their text',
+    fix: null,
+  },
+  {
+    id: 'DEF-36-01',
+    case: 'UAT-1A-61',
+    severity: 'Minor',
+    owner: 'Developer',
+    found: 'When the browser tests first ran on a new database of their own',
+    problem:
+      'The browser tests could start only on a database that another run had prepared, because the portal looks at its database before it starts. The portal was right to refuse an empty one',
+    fix: 'The run prepares its new databases before anything starts',
+  },
+  {
+    id: 'DEF-36-02',
+    case: 'UAT-1A-61',
+    severity: 'Major',
+    owner: 'Developer',
+    found: 'First try of the run of P36, which was stopped and not recorded',
+    problem:
+      'When the set-up of the database tests failed, no test was reported at all, so the script had no failure to record. The cases would have said "Not run" without the reason',
+    fix: 'A part that reports no test, or ends with an error of its own, is a failure with its message',
+  },
+  {
+    id: 'DEF-36-03',
+    case: 'UAT-1A-57',
+    severity: 'Major',
+    owner: 'Developer',
+    found: 'First complete run of P36',
+    problem:
+      'The restore rehearsals reported that a restored database differed from the original. It did not: tables, records and rules were the same. The check sorted the rules before it took out the brackets that the database writes differently after a restore, so the same rules came in another order',
+    fix: 'The check sorts them after that. Its strictness is the same: each rule and record is still compared',
+  },
+  {
+    id: 'DEF-36-04',
+    case: 'UAT-1A-27',
+    severity: 'Minor',
+    owner: 'Developer',
+    found: 'First complete run of P36',
+    problem:
+      'A test measured the Board overview before its totals had arrived. Here it failed, but a test that measures an unfinished page can also pass without proof',
+    fix: 'Every test of screen size and keyboard order now waits until the whole page is there',
+  },
+  {
+    id: 'DEF-36-05',
+    case: 'UAT-1A-61',
+    severity: 'Major',
+    owner: 'Developer',
+    found: 'First complete run of P36',
+    problem:
+      'That failed test was listed, but no case named it, so the case about usability still said "Passed"',
+    fix: 'The case names it, and a failed test that no failed case shows now counts as blocking',
+  },
+  {
+    id: 'DEF-36-06',
+    case: 'UAT-1A-27',
+    severity: 'Major',
+    owner: 'Developer',
+    found: 'Second complete run of P36, in the engine of Safari',
+    problem:
+      'After a decision, the message at the top of the page waited two seconds for the page to be redrawn. A slower device needed about six, so the item disappeared and nothing said what had happened',
+    fix: 'The message waits until the page is redrawn, however long that takes. The test now holds the page back for more than four seconds',
+  },
+  {
+    id: 'DEF-36-07',
+    case: 'UAT-1A-61',
+    severity: 'Major',
+    owner: 'Developer',
+    found: 'Second complete run of P36',
+    problem:
+      'The register did not count that failure as blocking, because an older minor defect about something else was open for the same case',
+    fix: 'Only a defect that is written down as the reason of the failure can rate it',
   },
 ];

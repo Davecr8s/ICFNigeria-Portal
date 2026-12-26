@@ -73,7 +73,7 @@ Limits are starting points for D20, not agreed service levels. Tools and contact
 | Files                 | 5 per member, up to 10 MB each: about 50 GB |
 
 One app process, one worker and one database should be enough at this size. A rehearsal on the development computer handled 290 renewals in under a minute with 50 people signed in, then an outage of the
-provider and the database, a restore and the previous build: see its [report](evidence/p25/recovery.md). A load test on staging must still prove it.
+provider and the database, a restore and the previous build: see its [report](evidence/p36/recovery.md). A load test on staging must still prove it.
 
 The steps for each day, an incident, an outage, a restore and going back are in a [draft runbook](runbooks/operations.md). It is not published, because no contact is confirmed (D20).
 

@@ -11,6 +11,7 @@ import { approvedDesign } from '../approved-design';
 import { approvedEvent } from '../approved-event';
 import { createAccount, letters, signInAs } from './accounts';
 import { card } from './invoices';
+import { shot } from './shot';
 
 // Every event, name, address and rule here is invented.
 const open = async (browser: Browser) => (await browser.newContext()).newPage();
@@ -150,6 +151,7 @@ test('attendance becomes an approved list, and registration alone does not quali
   const list = card(director, `List: ${title}`);
   await expect(list.getByRole('table', { name: /^Exceptions/ })).toContainText('Bayo Example');
   await expect(list.getByRole('table', { name: /^Not on the list/ })).toContainText('Dayo Example');
+  await shot(director, 'list-to-approve');
   await approve(director, `List: ${title}`);
   await team.reload();
   await expect(team.getByRole('table', { name: 'Lists that were sent' })).toContainText('Approved');

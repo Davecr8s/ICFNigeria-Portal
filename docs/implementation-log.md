@@ -2,6 +2,34 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 26 December 2026: P36 acceptance tests for every requirement
+
+**Done:** each of the 81 requirements has at least one acceptance case. A case runs, or says in plain words why it cannot and who must act. There are 88 cases, 69 for Release 1A and 19 for Release 1B. See the [register](uat-register.md).
+
+- **New journeys:** a new person without a Global ID from application to active member; an existing member who claims a record, renews and pays; three separate statuses of one person; and every download, asked for by a visitor and 13 roles.
+- **The run:** `npm run uat` makes databases and a folder of its own and removes only those. It covers all unit, database and browser tests, the move of records, and the recovery: killed jobs, a silent provider, a stopped database, a restore, and the previous build (P32) on the present database.
+- **The register:** expected and seen results, invented records, screenshots, wrong-role checks, defects with owner, and every failed, skipped or repeated test. Failures of earlier runs stay in it.
+- **Papers for the owners:** five Word packs with space for their own result, and a go/no-go list for each release. Both say **No-go**.
+
+**Faults found and fixed,** each written down first:
+
+- **In the portal (major):** on a slow device, the message after a decision could be lost, because it waited only two seconds for the page. The decision itself was saved. It now waits as long as needed.
+- **In the checks:** a restored database was called different when it was the same (sorting); a test measured a page before its totals had arrived; a failure in the set-up of the database tests was not noticed; and the register could show "Passed", or "not blocking", beside a failed test.
+
+**Verified on this computer (developer checks only, invented data):** the whole run, the third complete one: 734 unit, 922 database and 200 browser tests and 28 rehearsal checks passed, none failed. 66 cases passed, 17 are blocked and 5 need a person. Skipped, with reasons in the register: high contrast in WebKit, which it cannot imitate, and three tests that compare the papers with the results, which ran right after the papers were written and passed. The first complete run had 5 failed tests and the second had 1; both stay in the register. Format, lint, type check, build and `npm audit` are clean. The usual `test:e2e` passed on the shared test database too: 200 passed, 1 skipped. The usual `test:integration` had one failure of 923: a test of events read the clock twice, and a minute passed in between. It now counts from the event itself, with the same exact check, and its file passed three times. That line changed after the recorded run. A unit test that starts the linter ran out of time twice while other heavy checks ran beside it, and passes alone in 3 seconds.
+
+**Rules broken on purpose:** 15, each in a copy of the project: activation without a Chapter ID or full payment, a forged payment notice, the same import and attendance file twice, approving one's own minutes or handover, one person approving twice, somebody else's certificate, too little attendance, an expired Global ID, sessions that stay after a handover, an open download, and two rules of the register. A test failed each time. The corrected restore check still notices one changed rule or record.
+
+**Tests changed, none weakened:** size and keyboard tests now wait for the whole page. The slow page test asks for more than before.
+
+**Not verified:** real Paystack, Zoom, email, storage and server, encryption, and real phones. No owner has performed a case, so acceptance stays "Not run" for every requirement. This is a rehearsal by the developer, not acceptance.
+
+**Open defect:** DEF-35-15, minor: a few buttons in phone lists sit on the left.
+
+**Decisions needed:** **D01 before 1 January 2027.** D06: without a Chapter ID format no new person can become active. D09, D13, D16, D17 to D21, and the owners' own tests.
+
+**Suggested next step:** P37. The product lead approved its plan on 26 December 2026.
+
 ## 26 December 2026: P35 accessibility, screen sizes and speed
 
 **Done, review:** every page of 11 roles and the public pages, at 320, 390, 768 and 1440 pixels, in Chromium and in WebKit (the engine of Safari). The [review](accessibility-review-p35.md) has 16 defects with their corrections, the measured speeds and what was not checked. 15 are fixed. One minor one is open: a few buttons in phone lists sit on the left.

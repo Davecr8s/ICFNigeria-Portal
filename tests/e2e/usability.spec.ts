@@ -4,6 +4,7 @@ import { accessTo, protectedRoutes } from '../../src/app/routes';
 import { grants, type Permission } from '../../src/platform/permissions/policy';
 import type { Role } from '../../src/platform/permissions/roles';
 import { letters, signInAs } from './accounts';
+import { openPage } from './open';
 
 // Playbook step P35, as far as one computer can show it. Screen readers and real phones are not covered here.
 const open = (role: Role) =>
@@ -77,7 +78,7 @@ for (const role of roles) {
     for (const path of open(role)) {
       // 1280 pixels at 400% zoom leave 320, and at 200% they leave 640.
       await page.setViewportSize({ width: 320, height: 640 });
-      await page.goto(path);
+      await openPage(page, path);
       await expect(page.getByRole('heading', { level: 1 }), path).toHaveCount(1);
       // A screen reader jumps to the main region, so there is one, also on a page that was not found.
       await expect(page.locator('main'), path).toHaveCount(1);
@@ -107,7 +108,7 @@ for (const role of roles) {
     await signInAs(page.request, role);
     await page.setViewportSize({ width: 1280, height: 720 });
     for (const path of open(role)) {
-      await page.goto(path);
+      await openPage(page, path);
       const all = await page.evaluate(
         () =>
           [

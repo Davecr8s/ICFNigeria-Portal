@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { protectedRoutes } from '../../src/app/routes';
 import { roles, type Role } from '../../src/platform/permissions/roles';
 import { signInAs } from './accounts';
+import { openPage } from './open';
 
 // Written out by hand from docs/role-matrix.md, so that a mistake in the policy file is caught.
 const paying = ['/payment', '/payment/receipts', '/payment/history', '/payment/practice'];
@@ -199,6 +200,47 @@ for (const role of roles) {
   });
 }
 
+// Also written out by hand from docs/role-matrix.md. A form without its details is an error only for those who may ask.
+const downloads: [method: 'get' | 'post', path: string, allowed: Role[], answer: number][] = [
+  ['post', '/api/member-list', ['membership_director'], 400],
+  ['post', '/api/renewals', ['membership_director'], 400],
+  ['post', '/api/imports', ['membership_director', 'finance_director'], 400],
+  ['post', '/api/finance-reports', ['finance_director'], 400],
+  ['post', '/api/education-reports', ['education_director'], 400],
+  ['post', '/api/decision-register', ['secretary'], 400],
+  ['get', '/api/attendance-template', ['education_director', 'education_team'], 200],
+  // The approver of a design reads a sample too. None is named here, so there is none to show.
+  [
+    'get',
+    '/api/certificate-sample',
+    ['education_director', 'education_team', 'membership_director', 'president'],
+    404,
+  ],
+];
+test('every download answers only the right roles, and sends everyone else away', async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const origin = process.env.APP_URL!;
+  for (const role of [null, ...roles]) {
+    const view = await browser.newContext();
+    if (role) await signInAs(view.request, role);
+    for (const [method, path, may, answer] of downloads) {
+      const response = await view.request[method](path, {
+        headers: { origin },
+        ...(method === 'post' && { form: { reason: '' } }),
+        maxRedirects: 0,
+      });
+      const expected =
+        role && may.includes(role)
+          ? [answer, undefined]
+          : [303, `${origin}${role ? '/no-access' : '/sign-in'}`];
+      expect([response.status(), response.headers().location], `${role} ${path}`).toEqual(expected);
+    }
+    await view.close();
+  }
+});
+
 test('a member sees their own account and no invented figures', async ({ page }) => {
   await signInAs(page.request, 'member');
   await page.goto('/member');
@@ -287,7 +329,7 @@ test('protected pages fit every screen size', async ({ page }) => {
       '/style-guide/queue',
       '/style-guide/files',
     ]) {
-      await page.goto(path);
+      await openPage(page, path);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );

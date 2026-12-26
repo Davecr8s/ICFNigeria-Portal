@@ -1,7 +1,7 @@
 # Runbook: running the portal
 
 **Status: DRAFT. Not published.** The contacts are not confirmed (D20), and there is no server yet (D17). Do not send this to members or officers. The steps were practised on
-one development computer with invented data: see the [recovery rehearsal](../evidence/p25/recovery.md).
+one development computer with invented data: see the [recovery rehearsal](../evidence/p36/recovery.md).
 
 ## Contacts
 

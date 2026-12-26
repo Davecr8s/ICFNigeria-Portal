@@ -6,6 +6,7 @@ import { member } from '../../src/platform/database/schema';
 import { pdf } from '../sample-files';
 import { signInAs } from './accounts';
 import { approvedFee, card, issue, tag } from './invoices';
+import { shot } from './shot';
 
 const db = getDatabase();
 const yesterday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(
@@ -166,6 +167,7 @@ test('one company transfer for two members goes from the statement to two receip
     const bill = card(one, `Invoice ${invoices[at]}`);
     await expect(bill).toContainText(/Balance\s*NGN 0\.00/);
     await expect(bill).toContainText('RCT-');
+    await shot(one, `transfer-receipt-of-member-${at + 1}`);
     // Nobody learns who else the company paid for, or how much it sent.
     await expect(one.getByRole('main')).not.toContainText(invoices[1 - at]!);
     await expect(one.getByRole('main')).not.toContainText('5,001');

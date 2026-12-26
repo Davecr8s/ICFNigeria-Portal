@@ -11,7 +11,9 @@ export default async function setup() {
     if (!new URL(url).pathname.endsWith('_test'))
       throw new Error('Integration tests erase their database, so its name must end in _test');
   }
-  await emptyLocalDatabase(ownerUrl);
+  // The acceptance run made this database a moment ago, and several of these start together. Erasing them all at once
+  // needs more locks than PostgreSQL has by default.
+  if (!process.env.UAT_RUN) await emptyLocalDatabase(ownerUrl);
   await migrateDatabase(ownerUrl, appUrl);
   await migrateDatabase(ownerUrl, appUrl); // a second run must be harmless
 

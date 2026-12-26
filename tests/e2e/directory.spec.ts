@@ -5,6 +5,7 @@ import { getDatabase } from '../../src/platform/database/client';
 import { membershipTerm, member, memberProfile } from '../../src/platform/database/schema';
 import { jpg } from '../sample-files';
 import { createAccount, signInAs } from './accounts';
+import { openPage } from './open';
 
 const tag = () => randomBytes(4).toString('hex');
 const directory = '/member/directory';
@@ -227,7 +228,7 @@ test('filters, pages and an empty search work on a phone and without scripts', a
   await signInAs(measured.request, 'member');
   const phone = await measured.newPage();
   for (const address of [`${directory}?q=${id}&country=NG`, '/member', '/member/profile']) {
-    await phone.goto(address);
+    await openPage(phone, address);
     expect(
       await phone.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

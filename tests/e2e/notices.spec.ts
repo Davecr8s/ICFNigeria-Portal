@@ -5,6 +5,7 @@ import { chapterStatusChange, member } from '../../src/platform/database/schema'
 import { letters, signInAs } from './accounts';
 import { card } from './invoices';
 import { emailsTo } from './mail';
+import { shot } from './shot';
 
 // Every person, notice and resource is invented.
 const db = getDatabase();
@@ -78,6 +79,7 @@ test('a notice is written, approved by somebody else and read by a member after 
   await reader.getByRole('link', { name: `Invented notice ${word}` }).click();
   await expect(reader.getByRole('heading', { level: 1 })).toHaveText(`Invented notice ${word}`);
   await expect(reader.getByText(`First line ${word}`)).toBeVisible();
+  await shot(reader, 'notice-read');
   const mine = reader.url();
   await fits(reader);
 

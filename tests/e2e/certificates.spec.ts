@@ -11,6 +11,7 @@ import { pdfText } from '../pdf-text';
 import { createAccount, letters, signInAs } from './accounts';
 import { card } from './invoices';
 import { linkSentTo } from './mail';
+import { shot } from './shot';
 
 // Every event, name, address, design and certificate here is invented.
 const open = async (browser: Browser) => (await browser.newContext()).newPage();
@@ -152,6 +153,7 @@ test('an approved list becomes certificates that only their owners open', async 
   await reloadUntil(mina, `It takes the place of ${number}`);
   await reloadUntil(mina, 'Valid');
   await expect(mina.getByText('Replaced', { exact: true })).toBeVisible();
+  await shot(mina, 'certificate-replaced');
   const corrected = await download(mina, () =>
     mina.getByRole('button', { name: /^Download/ }).click(),
   );
@@ -159,6 +161,7 @@ test('an approved list becomes certificates that only their owners open', async 
   expect(corrected).not.toContain(`Certificate ${number}`);
   await team.reload();
   await expect(team.getByRole('main')).toContainText('Replaced by');
+  await shot(team, 'certificates-of-an-event');
 });
 
 test('visitors and other roles are refused', async ({ page: visitor, browser }) => {

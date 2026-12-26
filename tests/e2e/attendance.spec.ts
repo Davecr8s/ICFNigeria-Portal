@@ -3,6 +3,7 @@ import { getDatabase } from '../../src/platform/database/client';
 import { approvedEvent } from '../approved-event';
 import { createAccount, letters, signInAs } from './accounts';
 import { card } from './invoices';
+import { shot } from './shot';
 
 // Every event, name and address here is invented, and Zoom is a practice Zoom.
 const summary = [
@@ -86,6 +87,7 @@ test('a report is tried, corrected, added and later replaced', async ({ page }) 
   await expect(page.getByRole('cell', { name: person })).toHaveCount(1);
   await expect(main).toContainText('Replaced');
   await expect(main).toContainText('The first one was cut off');
+  await shot(page, 'attendance-replaced');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page
@@ -144,6 +146,7 @@ test('Zoom follows an event, and a failure is seen and tried again', async ({ pa
     await expect(async () => {
       await page.reload();
       await expect(failed).toContainText('Zoom refused it');
+      await shot(page, 'zoom-failure');
     }).toPass({ timeout: 30_000 });
     await member.reload();
     await expect(member.getByText('You have a place')).toBeVisible();

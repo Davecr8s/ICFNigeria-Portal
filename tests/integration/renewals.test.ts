@@ -41,6 +41,7 @@ import {
   countReviews,
   decideMemberRequest,
   exportUnpaid,
+  getMember,
   getRenewalHolds,
   lapseOverdue,
   listRenewals,
@@ -592,6 +593,28 @@ describe('a renewal year', () => {
     expect(await Promise.all([renewWaiting(db), lapseOverdue(db), queueReminders(db)])).toEqual([
       0, 0, 0,
     ]);
+  });
+});
+
+describe('three statuses of one person (MEM-09)', () => {
+  it('are kept apart: valid with ICF Global, lapsed with the Chapter, and dues outstanding', async () => {
+    const { schedule } = await openYear();
+    const who = await person('lapsed', 'valid');
+    const see = async () => (await getMember(db, director, who.id))!;
+    expect((await see()).billing).not.toBe('due');
+    const bill = await confirm(who);
+    expect(bill.feeScheduleId).toBe(schedule);
+    const unpaid = await see();
+    expect(unpaid.global.status).toBe('valid');
+    expect(unpaid.status).toBe('lapsed');
+    expect(unpaid.billing).toBe('due');
+    // Each has a history of its own, and paying changes nothing at ICF Global.
+    await pay(bill, bill.totalMinor);
+    await renewIfReady(db, who.id);
+    const paid = await see();
+    expect([paid.global.status, paid.status, paid.billing]).toEqual(['valid', 'active', 'paid']);
+    expect(await db.$count(chapterStatusChange, eq(chapterStatusChange.memberId, who.id))).toBe(2);
+    expect(await db.$count(globalStatusCheck, eq(globalStatusCheck.memberId, who.id))).toBe(1);
   });
 });
 

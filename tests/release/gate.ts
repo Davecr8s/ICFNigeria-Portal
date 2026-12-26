@@ -42,10 +42,11 @@ export const items: Item[] = [
     must: 'No defect that blocks the release is open',
     state: 'Partly met',
     shown:
-      'None is open in the developer’s rehearsal. Every defect found so far was corrected and tested again',
-    missing: 'Four cases are blocked, and nobody outside the development has looked for defects',
+      'No blocking or major defect is open in the developer’s rehearsal. One minor one is: a few buttons in phone lists',
+    missing:
+      'Some cases wait for ICF Nigeria or for a person, and nobody outside the development has looked for defects. Without a Chapter ID format (D06) no new person can become active',
     who: 'IT reviewer and all owners',
-    decisions: ['D16'],
+    decisions: ['D06', 'D16'],
     requirements: ['OPS-08'],
     evidence: ['docs/uat-register.md', 'docs/security-review-1a.md'],
   },
@@ -100,7 +101,7 @@ export const items: Item[] = [
     who: 'Membership Director, Finance Director and privacy lead',
     decisions: ['D04', 'D19', 'D21'],
     requirements: ['MIG-01', 'MIG-02', 'MIG-03', 'MIG-04'],
-    evidence: ['docs/evidence/p25/migration.md', 'docs/runbooks/cutover.md'],
+    evidence: ['docs/evidence/p36/migration.md', 'docs/runbooks/cutover.md'],
   },
   {
     id: 'GO-1A-07',
@@ -140,7 +141,7 @@ export const items: Item[] = [
     who: 'Board, on the advice of the IT reviewer',
     decisions: ['D17', 'D20'],
     requirements: ['OPS-03'],
-    evidence: ['docs/evidence/p25/recovery.md', 'docs/runbooks/operations.md'],
+    evidence: ['docs/evidence/p36/recovery.md', 'docs/runbooks/operations.md'],
   },
   {
     id: 'GO-1A-10',
@@ -184,8 +185,8 @@ export const items: Item[] = [
     decisions: ['D16', 'D17'],
     requirements: ['MIG-04', 'OPS-06'],
     evidence: [
-      'docs/evidence/p25/recovery.md',
-      'docs/evidence/p25/migration.md',
+      'docs/evidence/p36/recovery.md',
+      'docs/evidence/p36/migration.md',
       'docs/runbooks/cutover.md',
     ],
   },

@@ -1,7 +1,7 @@
 # User acceptance testing
 
-**No acceptance test has been run.** This explains how they will be run and recorded. The developer has rehearsed the Release 1A cases: see the
-[UAT register](uat-register.md). A rehearsal is not acceptance.
+**No acceptance test has been run by an owner.** This explains how they will be run and recorded. The developer has rehearsed the cases of
+both releases: see the [UAT register](uat-register.md). A rehearsal is not acceptance.
 
 - Each requirement has one acceptance test ID in [traceability.csv](traceability.csv): `MEM-01` is tested by `UAT-MEM-01`.
 - The scenario to perform is the "Acceptance scenario" in the [requirements register](requirements.md#2-requirements-matrix).
@@ -9,14 +9,19 @@
 
 ## The rehearsal
 
-`npm run uat` builds the portal, empties the local test database, runs every case of `tests/uat/cases.ts` and rewrites the register and its
-[evidence](evidence/p24/results.json). It takes several minutes and stops with an error if a case failed or did not run.
+`npm run uat -- [folder of the previous build]` builds the portal and runs every test of the project: unit, database, both rehearsals, and
+browser tests in Chromium, on a small phone and in WebKit. It then rewrites the register, its [evidence](evidence/p36/results.json) and both
+go/no-go checklists. It stops with an error if anything failed or did not run.
 
-- "Passed" needs every test named for the case to have run and passed. A missing or skipped test makes it "Not run". A unit test holds both files to this.
-- "Blocked" means that nobody can perform it yet, and says why.
-- A failure stays in the register after it is corrected. A failed case counts as blocking until somebody rates it as a defect.
+- **It uses databases that it makes for this run, and drops only those.** The development database and the usual test database are not touched. It needs `.env.admin.local`, which `npm run setup:local` writes. The invented files of the tests are kept in `.data/test`.
+- The database tests run in three parts at the same time, each with a database of its own. The recovery rehearsal and the browser tests run alone, because they measure times or wait for pages.
+- Without the folder of a previous build, the case about going back says "Not run". The folder holds that version, its packages and its build.
+- "Passed" needs every test named for the case to have run and passed, in every browser that has it. A missing or skipped test makes it "Not run".
+- "Blocked" means that ICF Nigeria must decide or supply something first. "Needs a person" means that it is ready and only a person can judge it. Both say who must act.
+- A failure stays in the register after it is corrected, also one of an earlier run. A failed case counts as blocking until somebody rates it as a defect.
+- Skipped tests, tests that were tried more than once, and all runs have lists of their own there.
 - "Owner acceptance" is never filled in by the command. Owners record it as below.
-- The case IDs (`UAT-1A-01`) are for the rehearsal and for the owners' session. The IDs per requirement (`UAT-MEM-01`) stay as they are.
+- The case IDs (`UAT-1A-01`, `UAT-1B-01`) are for the rehearsal and for the owners' session. The IDs per requirement (`UAT-MEM-01`) stay as they are. Every requirement has at least one case, and a unit test holds the files to all of this.
 
 ## Running a test
 
@@ -52,4 +57,7 @@ These combine requirements in the order people experience them (proposal §11).
 
 Proposed owners are in `traceability.csv` and are not yet confirmed (D16). Membership signs identity, membership and
 renewals. Finance signs the ledger and reconciliation. Education signs events and certificates. A qualified IT reviewer
-signs security and operations. The Board or its delegate gives final acceptance.
+signs security and operations. The Secretary signs minutes, decisions and handovers. The Board or its delegate gives final acceptance.
+
+The Word packs for these people are made for ICF Nigeria and are not kept in Git. The answers to "may we release" are in the checklists for
+[Release 1A](release-1a-readiness.md) and [Release 1B](release-1b-readiness.md).

@@ -1,9 +1,17 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { format, resolveConfig } from 'prettier';
 import { describe, expect, it } from 'vitest';
-import { items, signOffs, type Item, type SignOff } from '../release/gate';
-import { decide, mistakes, readFacts, writeReadiness, type Facts } from '../release/readiness';
-import { summary, type Results } from '../uat/register';
+import { signOffs, type Item, type SignOff } from '../release/gate';
+import {
+  checklists,
+  decide,
+  mistakes,
+  readFacts,
+  rehearsalOf,
+  writeReadiness,
+  type Facts,
+} from '../release/readiness';
+import { kept, type Results } from '../uat/register';
 
 const met: Item = {
   id: 'GO-X',
@@ -25,7 +33,7 @@ const facts = (more: Partial<Facts> = {}): Facts => ({
   decisions: new Map([['D01', true]]),
   accepted: new Map([['MEM-01', true]]),
   gatePassed: true,
-  rehearsal: { passed: 1, failed: 0, blocked: 0, notRun: 0, blocking: 0 },
+  rehearsal: { passed: 1, failed: 0, blocked: 0, person: 0, notRun: 0, blocking: 0 },
   ...more,
 });
 const rehearsal = facts().rehearsal;
@@ -80,6 +88,7 @@ describe('the answer (OPS-09)', () => {
       }),
     ],
     ['a case is blocked', [met], signed, facts({ rehearsal: { ...rehearsal, blocked: 1 } })],
+    ['a case waits for a person', [met], signed, facts({ rehearsal: { ...rehearsal, person: 1 } })],
     ['a case failed', [met], signed, facts({ rehearsal: { ...rehearsal, failed: 1 } })],
     ['a case did not run', [met], signed, facts({ rehearsal: { ...rehearsal, notRun: 1 } })],
     [
@@ -112,21 +121,19 @@ describe('the answer (OPS-09)', () => {
       ['MEM-02', false],
     ]);
     expect(read.gatePassed).toBe(false);
+    expect([...readFacts(gate, table, rehearsal, '1B').accepted]).toEqual([
+      ['MEM-02', false],
+      ['EDU-01', true],
+    ]);
   });
 });
 
-describe('the checklist of Release 1A', () => {
+describe.each(['1A', '1B'] as const)('the checklist of Release %s', (release) => {
   const read = (file: string) => readFileSync(file, 'utf8');
-  const { count, blocking } = summary(
-    JSON.parse(read('docs/evidence/p24/results.json')) as Results,
-  );
-  const now = readFacts(read('docs/gate-0.md'), read('docs/traceability.csv'), {
-    passed: count('Passed'),
-    failed: count('Failed'),
-    blocked: count('Blocked'),
-    notRun: count('Not run'),
-    blocking,
-  });
+  const { items, signOffs: people, file } = checklists[release];
+  const factsWith = (seen: Facts['rehearsal']) =>
+    readFacts(read('docs/gate-0.md'), read('docs/traceability.csv'), seen, release);
+  const now = factsWith(rehearsal);
 
   it('claims nothing that the other records do not support', () => {
     expect(mistakes(items, now)).toEqual([]);
@@ -136,16 +143,20 @@ describe('the checklist of Release 1A', () => {
       if (item.requirements !== 'all')
         for (const id of item.requirements) expect([...now.accepted.keys()], item.id).toContain(id);
       expect(item.evidence.length, item.id).toBeGreaterThan(0);
-      for (const file of item.evidence) expect(existsSync(file), file).toBe(true);
+      for (const each of item.evidence) expect(existsSync(each), each).toBe(true);
     }
     // Every requirement and part that the playbook names has a place.
     expect(items.some((item) => item.requirements === 'all')).toBe(true);
   });
 
-  it('is on paper exactly as it is here', async () => {
-    const file = 'docs/release-1a-readiness.md';
+  // The acceptance run writes this paper itself, and starts this test again when it is written.
+  it.skipIf(process.env.UAT_RUN)('is on paper exactly as it is here', async () => {
+    const seen = factsWith(rehearsalOf(JSON.parse(read(kept)) as Results, release));
     expect(read(file).replaceAll('\r\n', '\n')).toBe(
-      await format(writeReadiness(now), { ...(await resolveConfig(file)), parser: 'markdown' }),
+      await format(writeReadiness(seen, items, people, release), {
+        ...(await resolveConfig(file)),
+        parser: 'markdown',
+      }),
     );
   });
 

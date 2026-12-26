@@ -84,10 +84,11 @@ export function throwawayDatabases() {
           select pg_get_triggerdef(oid) as rule from pg_trigger where not tgisinternal
           union all select conrelid::regclass || ' ' || pg_get_constraintdef(oid) from pg_constraint where conrelid <> 0
           union all select format('%s %s %s', table_schema || '.' || table_name, grantee, privilege_type)
-            from information_schema.role_table_grants where grantee = 'icf_app'
-          order by 1`);
+            from information_schema.role_table_grants where grantee = 'icf_app'`);
         // A restore writes the same rule with fewer brackets: ((a OR b) OR c) comes back as (a OR b OR c).
-        hash.update(JSON.stringify(rules.map((one) => String(one.rule).replace(/[()\s]/g, ''))));
+        // The brackets go first and the rules are sorted after that, or the same rules come in another order.
+        const plain = rules.map((one) => String(one.rule).replace(/[()\s]/g, '')).sort();
+        hash.update(JSON.stringify(plain));
         return { tables: tables.length, rows: count, rules: rules.length, sha: hash.digest('hex') };
       } finally {
         await client.end();

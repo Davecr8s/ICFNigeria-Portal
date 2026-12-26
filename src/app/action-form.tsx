@@ -54,7 +54,9 @@ export function ActionForm({
   const form = useRef<HTMLFormElement>(null);
   const errorId = useId();
   const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const redrawing = useRef(false);
   useEffect(() => {
+    redrawing.current = pending;
     if (!pending) clearTimeout(waiting.current);
     return () => clearTimeout(waiting.current);
   }, [pending]);
@@ -83,7 +85,7 @@ export function ActionForm({
             unstable_rethrow(error);
             next = { error: lost };
           }
-          if (next.done) announceDone(next.done, sent);
+          if (next.done) announceDone(next.done, sent, () => redrawing.current);
           waiting.current = setTimeout(() => setLate(next), lateMs);
           startTransition(() => setAnswer(next));
         });

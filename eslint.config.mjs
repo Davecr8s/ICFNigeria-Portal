@@ -18,7 +18,16 @@ const noSiblingPaths = {
 };
 
 const config = [
-  { ignores: ['.next/**', 'dist/**', 'next-env.d.ts', 'playwright-report/**', 'test-results/**'] },
+  {
+    ignores: [
+      '.data/**',
+      '.next/**',
+      'dist/**',
+      'next-env.d.ts',
+      'playwright-report/**',
+      'test-results/**',
+    ],
+  },
   ...nextVitals,
   ...nextTypescript,
   prettier,

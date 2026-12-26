@@ -649,7 +649,10 @@ describe('a change after publishing', () => {
     const guest = await asked(id);
     await confirmGuestPlace(db, guest.token);
     const before = (await getPublicEvent(db, id))!;
-    await proposeChange(db, team, { event: id, ...change() });
+    // Counted from the event itself. The clock may have moved on to the next minute since it was made.
+    const later = (moment: Date) => toLagosInput(new Date(+moment + 24 * hour));
+    const moved = change({ startsAt: later(before.startsAt), endsAt: later(before.endsAt) });
+    await proposeChange(db, team, { event: id, ...moved });
     expect(await getPublicEvent(db, id)).toEqual(before);
     expect(await refusal(proposeChange(db, team, { event: id, ...change() }))).toBe('change_open');
     expect(await toldOf(id, 'event.rescheduled')).toEqual([]);

@@ -2,16 +2,11 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { expect, test, type Page } from '@playwright/test';
 import { getDatabase } from '../../src/platform/database/client';
-import {
-  approvalDecision,
-  approvalRequest,
-  feeRule,
-  feeSchedule,
-  globalStatusCheck,
-  member,
-  membershipTerm,
-} from '../../src/platform/database/schema';
-import { createAccount, signInAs } from './accounts';
+import { globalStatusCheck, member, membershipTerm } from '../../src/platform/database/schema';
+import { createRecord, signInAs } from './accounts';
+import { approvedDues, card } from './invoices';
+import { linkSentTo } from './mail';
+import { shot } from './shot';
 
 const tag = () => randomBytes(4).toString('hex');
 const day = (offset: number) =>
@@ -20,62 +15,6 @@ const day = (offset: number) =>
   );
 const db = getDatabase();
 
-const card = (page: Page, title: string | RegExp) =>
-  page.locator('section').filter({ has: page.getByRole('heading', { name: title }) });
-
-/** Approved renewal fees for an invented year whose period has started (D02, D03). */
-async function approvedFees(name: string, year: number) {
-  const [drafter, president] = [
-    await createAccount('finance_director'),
-    await createAccount('president'),
-  ];
-  await db.transaction(async (tx) => {
-    const [schedule] = await tx
-      .insert(feeSchedule)
-      .values({
-        name,
-        version: 1,
-        currency: 'NGN',
-        effectiveFrom: day(0),
-        renewalYear: year,
-        termStartsOn: day(-5),
-        termEndsOn: day(300),
-        dueDays: 14,
-        draftedBy: drafter.id,
-      })
-      .returning();
-    const id = schedule!.id;
-    await tx.insert(feeRule).values({
-      scheduleId: id,
-      code: tag(),
-      purpose: 'renewal',
-      description: 'Invented renewal',
-      amountMinor: 123_450n,
-      tierCode: 'T1',
-      tierName: 'Invented tier',
-      globalStatuses: ['expired'],
-    });
-    const [request] = await tx
-      .insert(approvalRequest)
-      .values({
-        kind: 'fee_schedule',
-        requestedBy: drafter.id,
-        requiredApprovals: 1,
-        reason: 'Browser test',
-      })
-      .returning();
-    const this_ = eq(feeSchedule.id, id);
-    await tx.update(feeSchedule).set({ approvalRequestId: request!.id }).where(this_);
-    await tx.insert(approvalDecision).values({
-      requestId: request!.id,
-      decidedBy: president.id,
-      actingRole: 'president',
-      decision: 'approved',
-      reason: 'Browser test',
-    });
-    await tx.update(feeSchedule).set({ status: 'approved', approvedAt: new Date() }).where(this_);
-  });
-}
 /** A member whose last period ended. */
 async function dueMember(
   page: Page,
@@ -116,7 +55,7 @@ test('a renewal year runs from its dates to a renewed member, and the unpaid lis
   await dueMember(latePage!, `Late ${id} Example`, director.id, 'expired');
   const fees = `Invented fees ${id}`;
   const year = randomInt(2010, 2024);
-  await approvedFees(fees, year);
+  await approvedDues(fees, year, 'renewal', 'expired');
 
   // The Membership Director prepares the dates. Nothing is filled in.
   const renewals = '/staff/membership/renewals';
@@ -221,6 +160,104 @@ test('a renewal year runs from its dates to a renewed member, and the unpaid lis
   await expect(running).toHaveCount(0);
   await heldPage!.reload();
   await expect(heldPage!.getByText('Renewals are not open here yet')).toBeVisible();
+});
+
+test('an existing member claims their record, renews, pays and keeps the Chapter ID', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const [directorPage, presidentPage] = [await browser.newPage(), await browser.newPage()];
+  const director = await signInAs(directorPage.request, 'membership_director');
+  await signInAs(presidentPage.request, 'president');
+  const id = tag();
+  const email = `existing-${id}@example.test`;
+  const record = await createRecord(`Existing ${id} Example`);
+  await db
+    .update(membershipTerm)
+    .set({ endedEarlyOn: day(-10), endReason: 'Browser test' })
+    .where(eq(membershipTerm.memberId, record.id));
+  // The verified ICF Global status, as an approved report leaves it.
+  await db.insert(globalStatusCheck).values({
+    memberId: record.id,
+    status: 'valid',
+    validUntil: day(200),
+    source: 'Invented report',
+    recordedBy: director.id,
+    recordedAt: new Date(),
+  });
+  const [fees, year] = [`Invented fees ${id}`, randomInt(2010, 2024)];
+  await approvedDues(fees, year, 'renewal', 'valid');
+
+  const renewals = '/staff/membership/renewals';
+  await directorPage.goto(renewals);
+  const draft = card(directorPage, 'Prepare renewal dates');
+  await draft.getByLabel('Approved fees').selectOption({ label: `${year}: ${fees}, version 1` });
+  await draft.getByLabel('First day members can renew').fill(day(-3));
+  await draft.getByLabel('Last day to pay').fill(day(20));
+  await draft.getByRole('button', { name: 'Start the draft' }).click();
+  const title = `Renewal for ${year}, version 1`;
+  const cycle = card(directorPage, title);
+  await cycle.getByLabel('Reason').fill('Invented minute 3');
+  await cycle.getByRole('button', { name: 'Send for approval' }).click();
+  await expect(cycle.getByText('Waiting for approval')).toBeVisible();
+  await presidentPage.goto('/staff/renewals');
+  const decision = card(presidentPage, title);
+  await decision.getByLabel('Decision').selectOption('approved');
+  await decision.getByLabel('Reason').fill('Invented minute 3');
+  await decision.getByRole('button', { name: 'Record the decision' }).click();
+  await expect(decision.getByRole('button', { name: 'Stop this renewal' })).toBeVisible();
+
+  await directorPage.goto(`/staff/membership/members?item=${record.id}`);
+  await directorPage.getByText('Invite the member to this record').click();
+  await directorPage.getByLabel('Email', { exact: true }).fill(email);
+  await directorPage.getByLabel('Reason').locator('visible=true').fill('Confirmed by phone');
+  await directorPage.getByRole('button', { name: 'Send the invitation' }).click();
+  await expect(directorPage.getByText(`Invited: ${email}`)).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(await linkSentTo(email));
+  await page.getByLabel('New password', { exact: true }).fill('a-new-synthetic-password');
+  await page.getByLabel('New password again').fill('a-new-synthetic-password');
+  await page.getByRole('button').last().click();
+  await expect(page.getByRole('link', { name: 'Sign in' }).first()).toBeVisible();
+  await page.goto('/sign-in');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill('a-new-synthetic-password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/account\/claim$/);
+  await page.getByRole('button', { name: 'Yes, this is my record' }).click();
+  await expect(page).toHaveURL(/\/member\/profile$/);
+  await expect(page.getByText(record.chapterId!, { exact: true })).toBeVisible();
+  await shot(page, 'renewal-1-claimed');
+
+  await page.goto('/member/renewal');
+  await expect(page.getByRole('main')).toContainText('NGN 1,234.50');
+  await page.getByRole('button', { name: 'Confirm dues' }).click();
+  await page.getByRole('button', { name: 'Pay online' }).click();
+  await page.getByRole('link', { name: 'Continue to the payment page' }).click();
+  await page.getByRole('button', { name: 'The payment succeeds' }).click();
+  await expect(page.getByText('Your payment is recorded')).toBeVisible({ timeout: 20_000 });
+  await expect(async () => {
+    await page.goto('/member/renewal');
+    await expect(page.getByText(`Your membership for ${year} is recorded`)).toBeVisible({
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: 30_000 });
+  await shot(page, 'renewal-2-renewed');
+  await page.goto('/payment/receipts');
+  await expect(page.getByRole('main')).toContainText(/RCT-\d{6}/);
+  await shot(page, 'renewal-3-receipt');
+  await page.goto('/member/profile');
+  await expect(page.getByText(record.chapterId!, { exact: true })).toBeVisible();
+  expect(await db.$count(membershipTerm, eq(membershipTerm.memberId, record.id))).toBe(2);
+
+  // Stopping the year closes it for everyone, so that no other test meets it.
+  await presidentPage.reload();
+  const running = card(presidentPage, title);
+  await running.getByLabel('Reason').fill('End of the test');
+  await running.getByRole('button', { name: 'Stop this renewal' }).click();
+  await expect(running).toHaveCount(0);
 });
 
 test('the unpaid list is refused to everyone else and to other sites', async ({ browser }) => {

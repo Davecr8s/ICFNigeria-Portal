@@ -4,6 +4,7 @@ import { getDatabase } from '../../src/platform/database/client';
 import { member } from '../../src/platform/database/schema';
 import { signInAs } from './accounts';
 import { approvedFee, card, issue, tag } from './invoices';
+import { shot } from './shot';
 
 const db = getDatabase();
 const day = (offset: number) =>
@@ -74,6 +75,7 @@ test('parts, a refund and money that does not agree go through two people', asyn
   await page.goto('/member/billing');
   await expect(bill).toContainText('Part paid');
   await expect(bill).toContainText(/Balance\s*NGN 1,500\.50/);
+  await shot(page, 'part-payment-balance');
 
   // Finance follows the money: account, payment, request.
   await finance.goto('/staff/finance');
@@ -126,6 +128,7 @@ test('parts, a refund and money that does not agree go through two people', asyn
   await finance.goto(`/staff/finance/exceptions?q=${encodeURIComponent(name)}`);
   await finance.getByRole('link', { name: /^PAY-/ }).click();
   await expect(card(finance, 'Expected and received')).toContainText('NGN 0.01 more than asked');
+  await shot(finance, 'wrong-amount-held');
   await expect(finance.getByRole('button', { name: /match|received/i })).toHaveCount(0);
   const reference = (await finance.getByRole('main').innerText()).match(/PAY-[A-Z0-9-]+/)![0];
   const close = card(finance, 'Close this question');

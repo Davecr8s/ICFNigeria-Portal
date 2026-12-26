@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { letters, signInAs } from './accounts';
+import { openPage } from './open';
 
 // Playbook step P35. What a scan cannot see: where the keyboard is after an answer, and what is said aloud.
 // These run in Chromium and in WebKit, the engine of Safari. A person with a screen reader has not tried them yet.
@@ -167,6 +168,10 @@ test('an answer that arrives before the page is redrawn is told in words', async
   await director.evaluate(() => window.dispatchEvent(new Event('test:rest')));
   await expect(item.getByLabel('Decision')).toHaveCount(0);
   await expect(late).toHaveCount(0);
+  // However late that was, the top of the page then says what happened, and the keyboard is there.
+  const said = director.getByRole('main').getByRole('status').filter({ hasText: /\w/ });
+  await expect(said).toContainText('Your decision has been recorded.');
+  await expect(said).toBeFocused();
 });
 
 test('a slow page says that it is loading, and later offers to try again', async ({ page }) => {
@@ -226,7 +231,7 @@ for (const [path, role] of [
     test.slow();
     if (role) await signInAs(page.request, role);
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto(path);
+    await openPage(page, path);
     const double = await page.evaluate(() => {
       const root = document.documentElement;
       root.style.setProperty('font-size', '200%');

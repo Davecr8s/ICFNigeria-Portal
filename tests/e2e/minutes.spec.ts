@@ -6,6 +6,7 @@ import { auditEvent, storedFile } from '../../src/platform/database/schema';
 import { pdf } from '../sample-files';
 import { letters, signInAs } from './accounts';
 import { card } from './invoices';
+import { shot } from './shot';
 
 // Every meeting, decision and name here is invented.
 const db = getDatabase();
@@ -140,6 +141,7 @@ test('minutes go from the Secretary to the President to the Board, and to nobody
   await board.getByRole('searchbox', { name: 'Search' }).fill(word);
   await board.getByRole('button', { name: 'Search' }).click();
   await expect(board.getByRole('row').filter({ hasText: title })).toBeVisible();
+  await shot(board, 'minutes-for-the-board');
   await expect(board.getByRole('main')).not.toContainText('Private paper');
   const address = board.waitForRequest((request) => request.url().includes('/api/files/'));
   const download = board.waitForEvent('download');

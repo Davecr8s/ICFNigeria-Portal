@@ -32,17 +32,17 @@ FIN-11,"Import settlements and bank statements; match gross, deductions, net, re
 FIN-12,Searchable payment list and export with every field in §5,Finance Director,1A,"P21, P22",UAT-FIN-12,Partial,tests/integration/dashboards.test.ts; tests/integration/reconciliation.test.ts; tests/e2e/reconciliation.spec.ts; tests/unit/imports.test.ts,Not run
 FIN-13,"Bank entries enriched through a common reference; bank narration tested, not promised",Finance Director,1A,P21,UAT-FIN-13,Partial,tests/integration/reconciliation.test.ts; tests/e2e/reconciliation.spec.ts,Not run
 FIN-14,"Finance dashboard: dues, balances, failed payments and exceptions",Finance Director,1A,P22,UAT-FIN-14,Partial,tests/integration/dashboards.test.ts; tests/e2e/dashboards.spec.ts,Not run
-EDU-01,"Draft events with host, times, registration, attendance rules and certificate template; publish after approval",Education Director,1B,P26,UAT-EDU-01,Waiting,,Not run
-EDU-02,Event calendar with visibility set by policy,Education Director,1B,P26,UAT-EDU-02,Waiting,,Not run
-EDU-03,Registration with Chapter ID and verified email; approved non-members; confirmation and joining details,Education Director,1B,P26,UAT-EDU-03,Waiting,,Not run
-EDU-04,Keep Zoom identifiers; automate creation or registration only where the account supports it; show failed syncs,Education Director,1B,P27,UAT-EDU-04,Waiting,,Not run
-EDU-05,Attendance import by approved integration or controlled CSV,Education Director,1B,P27,UAT-EDU-05,Waiting,,Not run
-EDU-06,Match attendance; combine repeat joins fairly; send mismatches to review,Education Director,1B,P28,UAT-EDU-06,Waiting,,Not run
-EDU-07,"Eligibility from the approved threshold, exceptions with reasons, then approval of the batch",Education Director,1B,"P28, P29",UAT-EDU-07,Waiting,,Not run
-EDU-08,"Branded certificate with unique ID, delivered securely and kept in the member's dashboard",Education Director,1B,P29,UAT-EDU-08,Waiting,,Not run
-EDU-09,"Controlled certificate correction, reissue and revocation",Education Director,1B,P29,UAT-EDU-09,Waiting,,Not run
+EDU-01,"Draft events with host, times, registration, attendance rules and certificate template; publish after approval",Education Director,1B,P26,UAT-EDU-01,Partial,tests/integration/events.test.ts; tests/e2e/events.spec.ts; tests/unit/events.test.ts,Not run
+EDU-02,Event calendar with visibility set by policy,Education Director,1B,P26,UAT-EDU-02,Partial,tests/integration/events.test.ts; tests/e2e/events.spec.ts; tests/unit/events.test.ts,Not run
+EDU-03,Registration with Chapter ID and verified email; approved non-members; confirmation and joining details,Education Director,1B,P26,UAT-EDU-03,Partial,tests/integration/events.test.ts; tests/e2e/events.spec.ts,Not run
+EDU-04,Keep Zoom identifiers; automate creation or registration only where the account supports it; show failed syncs,Education Director,1B,P27,UAT-EDU-04,Partial,tests/integration/zoom.test.ts; tests/e2e/attendance.spec.ts,Not run
+EDU-05,Attendance import by approved integration or controlled CSV,Education Director,1B,P27,UAT-EDU-05,Partial,tests/integration/attendance.test.ts; tests/e2e/attendance.spec.ts; tests/unit/attendance.test.ts,Not run
+EDU-06,Match attendance; combine repeat joins fairly; send mismatches to review,Education Director,1B,P28,UAT-EDU-06,Partial,tests/integration/eligibility.test.ts; tests/e2e/eligibility.spec.ts; tests/unit/eligibility.test.ts,Not run
+EDU-07,"Eligibility from the approved threshold, exceptions with reasons, then approval of the batch",Education Director,1B,"P28, P29",UAT-EDU-07,Partial,tests/integration/eligibility.test.ts; tests/e2e/eligibility.spec.ts; tests/unit/eligibility.test.ts,Not run
+EDU-08,"Branded certificate with unique ID, delivered securely and kept in the member's dashboard",Education Director,1B,P29,UAT-EDU-08,Partial,tests/integration/certificates.test.ts; tests/e2e/certificates.spec.ts; tests/unit/certificates.test.ts,Not run
+EDU-09,"Controlled certificate correction, reissue and revocation",Education Director,1B,P29,UAT-EDU-09,Partial,tests/integration/certificates.test.ts; tests/e2e/certificates.spec.ts,Not run
 EDU-10,"Reports for registration, attendance, eligibility and issued certificates",Education Director,1B,P30,UAT-EDU-10,Partial,tests/unit/education-reports.test.ts; tests/integration/webinar.test.ts; tests/e2e/education-reports.spec.ts,Not run
-EDU-11,Never infer or award continuing coach education (CCE) credit automatically,Education Director,1B,P29,UAT-EDU-11,Waiting,,Not run
+EDU-11,Never infer or award continuing coach education (CCE) credit automatically,Education Director,1B,P29,UAT-EDU-11,Partial,tests/integration/certificates.test.ts; tests/integration/events.test.ts,Not run
 GOV-01,"Essential Board totals: growth, active and lapsed, backlog, dues, balances, exceptions",President,1A,P22,UAT-GOV-01,Partial,tests/integration/dashboards.test.ts; tests/e2e/dashboards.spec.ts,Not run
 GOV-02,Board totals for event participation and certificate completion,President,1B,P33,UAT-GOV-02,Partial,tests/integration/webinar.test.ts; tests/integration/notices.test.ts; tests/e2e/notices.spec.ts,Not run
 GOV-03,"Restricted minutes register with date, owner, status and version",Secretary,1B,P31,UAT-GOV-03,Partial,tests/integration/minutes.test.ts; tests/integration/files.test.ts; tests/e2e/minutes.spec.ts,Not run
@@ -71,12 +71,12 @@ UX-04,"Join, Renew, Member Login and event links from the public website, withou
 UX-05,"Separate member, staff and Board workspaces with clear next actions",Board delegate,1A,P06,UAT-UX-05,Partial,tests/e2e/access.spec.ts; tests/e2e/portal.spec.ts; tests/unit/routes.test.ts,Not run
 OPS-01,"Separate development, staging and live environments, secrets and roles",IT reviewer,1A,P37,UAT-OPS-01,Partial,tests/unit/env.test.ts; tests/e2e/access.spec.ts,Not run
 OPS-02,Infrastructure and website assessment before hosting is chosen,IT reviewer,1A,P03,UAT-OPS-02,Waiting,,Not run
-OPS-03,"Encrypted scheduled backups, agreed recovery targets and a successful restore",IT reviewer,1A,P37,UAT-OPS-03,Partial,docs/evidence/p25/recovery.md; docs/runbooks/operations.md,Not run
+OPS-03,"Encrypted scheduled backups, agreed recovery targets and a successful restore",IT reviewer,1A,P37,UAT-OPS-03,Partial,docs/evidence/p36/recovery.md; docs/runbooks/operations.md,Not run
 OPS-04,"Alerts for errors, failed jobs, payment mismatch, late notifications, integrations and backups",IT reviewer,1A,P37,UAT-OPS-04,Waiting,,Not run
 OPS-05,Reliable background jobs and transactional email,IT reviewer,1A,P09,UAT-OPS-05,Partial,tests/integration/messages.test.ts; tests/integration/database.test.ts; tests/unit/messages.test.ts,Not run
-OPS-06,"Named incident contact, escalation, rollback and support targets; payment outage drill",IT reviewer,1A,"P37, P38",UAT-OPS-06,Partial,docs/evidence/p25/recovery.md; docs/runbooks/operations.md,Not run
-OPS-07,Expected user volume confirmed and tested,IT reviewer,1A,"P35, P37",UAT-OPS-07,Partial,docs/evidence/p25/recovery.md; docs/accessibility-review-p35.md,Not run
-OPS-08,Agreed acceptance suite passes with no release-blocking defect,Board delegate,"1A, 1B","P24, P36",UAT-OPS-08,Partial,docs/uat-register.md; docs/evidence/p24/results.json; tests/unit/uat.test.ts,Not run
-OPS-09,"Formal sign-off by each owner, a qualified IT reviewer and the Board or its delegate",Board delegate,"1A, 1B","P25, P40",UAT-OPS-09,Partial,docs/release-1a-readiness.md; tests/unit/readiness.test.ts,Not run
+OPS-06,"Named incident contact, escalation, rollback and support targets; payment outage drill",IT reviewer,1A,"P37, P38",UAT-OPS-06,Partial,docs/evidence/p36/recovery.md; docs/runbooks/operations.md,Not run
+OPS-07,Expected user volume confirmed and tested,IT reviewer,1A,"P35, P37",UAT-OPS-07,Partial,docs/evidence/p36/recovery.md; docs/accessibility-review-p35.md,Not run
+OPS-08,Agreed acceptance suite passes with no release-blocking defect,Board delegate,"1A, 1B","P24, P36",UAT-OPS-08,Partial,docs/uat-register.md; docs/evidence/p36/results.json; tests/unit/uat.test.ts,Not run
+OPS-09,"Formal sign-off by each owner, a qualified IT reviewer and the Board or its delegate",Board delegate,"1A, 1B","P25, P40",UAT-OPS-09,Partial,docs/release-1a-readiness.md; docs/release-1b-readiness.md; tests/unit/readiness.test.ts,Not run
 OPS-10,Baselines before launch and measures after the first renewal cycle and webinar,Board delegate,"1A, 1B","P22, P39",UAT-OPS-10,Waiting,,Not run
 OPS-11,"Guides, role training, technical handover and support arrangements",IT reviewer,"1A, 1B",P39,UAT-OPS-11,Ready,,Not run

@@ -6,6 +6,7 @@ import { application, notification } from '../../src/platform/database/schema';
 import { pdf } from '../sample-files';
 import { signInAs } from './accounts';
 import { emailsTo, linkSentTo } from './mail';
+import { openPage } from './open';
 
 const origin = process.env.APP_URL!;
 const password = 'a-new-synthetic-password';
@@ -246,7 +247,7 @@ test('the application pages fit every screen size', async ({ page }) => {
         (step) => `/application/form?step=${step}`,
       ),
     ]) {
-      await page.goto(path);
+      await openPage(page, path);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );

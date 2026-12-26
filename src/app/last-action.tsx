@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/ui/status';
 
 const doneEvent = 'portal:done';
-type Done = { words: string; form: HTMLFormElement };
+type Done = { words: string; form: HTMLFormElement; busy: () => boolean };
 
-export const announceDone = (words: string, form: HTMLFormElement) =>
-  window.dispatchEvent(new CustomEvent<Done>(doneEvent, { detail: { words, form } }));
+/** `busy` says whether the page around the form is still being redrawn. */
+export const announceDone = (words: string, form: HTMLFormElement, busy: () => boolean) =>
+  window.dispatchEvent(new CustomEvent<Done>(doneEvent, { detail: { words, form, busy } }));
 
 /**
  * After a decision the item often leaves the page, and its form and message with it. This then says at the top
@@ -20,14 +21,15 @@ export function LastAction() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const listen = (event: Event) => {
-      const { words, form } = (event as CustomEvent<Done>).detail;
+      const { words, form, busy } = (event as CustomEvent<Done>).detail;
       clearTimeout(timer);
       setLast(undefined);
       let looks = 0;
       const look = () => {
         if (!form.isConnected) return setLast({ words, pathname: window.location.pathname });
-        // The new page arrives with the answer, so a form that is still there shows its own message.
-        if ((looks += 1) < 20) timer = setTimeout(look, 100);
+        // A slow device can need many seconds to draw the new page. After that, a form that is still there shows
+        // its own message.
+        if (busy() || (looks += 1) < 20) timer = setTimeout(look, 100);
       };
       timer = setTimeout(look, 100);
     };

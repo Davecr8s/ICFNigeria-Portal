@@ -8,6 +8,7 @@ import { approvedRule } from '../approved-rule';
 import { attendedEvent } from '../attended-event';
 import { createAccount, letters, signInAs } from './accounts';
 import { card } from './invoices';
+import { shot } from './shot';
 
 // Every event and name here is invented.
 const phone = { width: 390, height: 844 };
@@ -49,6 +50,7 @@ test('Education goes from a total to the people behind it, and only the director
   await page.getByRole('link', { name: title }).press('Enter');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
   await expect(page.getByText('Attendance rate: 66.7% (2 of 3)')).toBeVisible();
+  await shot(page, 'education-report');
   await page.getByRole('link', { name: '1 people: No attendance found' }).press('Enter');
   const people = page.getByRole('region', { name: 'People of this event' });
   await expect(people.getByText('No attendance found: 1')).toBeVisible();

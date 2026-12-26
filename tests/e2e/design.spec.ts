@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { openPage } from './open';
 
 for (const width of [320, 390, 768, 1440]) {
   test(`nothing is clipped at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     for (const path of ['/', '/sign-in', '/style-guide']) {
-      await page.goto(path);
+      await openPage(page, path);
       const faults = await page.evaluate(() => {
         const limit = document.documentElement.clientWidth;
         return [...document.querySelectorAll<HTMLElement>('body *')]

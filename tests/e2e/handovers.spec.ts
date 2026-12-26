@@ -7,6 +7,7 @@ import { totp } from '../totp';
 import { createAccount, createRecord, letters, signInAs } from './accounts';
 import { card } from './invoices';
 import { linkSentTo } from './mail';
+import { shot } from './shot';
 
 // Every person, minute reference and case is invented.
 const db = getDatabase();
@@ -110,6 +111,7 @@ test('a Secretary hands over, and the old page, session and link stop working at
   await decide.getByRole('button', { name: 'Record decision' }).click();
   await expect(card(president, 'What was asked')).toContainText('Done');
   await expect(card(president, 'Open cases')).toContainText(`These moved to Incoming ${word}`);
+  await shot(president, 'handover-done');
 
   // The page that is still open, its address, its session and the register are all refused.
   expect((await leaving.request.get('/api/session')).status()).not.toBe(200);
