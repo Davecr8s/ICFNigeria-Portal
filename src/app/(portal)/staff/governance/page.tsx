@@ -72,7 +72,7 @@ export default async function GovernancePage({
         ))}
       </ul>
       {waiting > 0 && (
-        <Alert tone="warning" title={`Waiting for the President's decision: ${waiting}`}>
+        <Alert tone="warning" title={`Waiting for approval: ${waiting}`}>
           <Link href={`${path}?status=waiting`} className={link}>
             Show them
           </Link>

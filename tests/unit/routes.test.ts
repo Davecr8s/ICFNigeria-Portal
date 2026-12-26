@@ -94,6 +94,7 @@ describe('menus', () => {
       '/staff/finance',
       '/staff/transfers',
       '/staff/events',
+      '/staff/minutes',
       '/staff/governance',
       '/staff/access',
     ]);

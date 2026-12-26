@@ -69,6 +69,10 @@ export async function decideMinutesAction(_: FormState, form: FormData) {
   const here = `${register}?meeting=${encodeURIComponent(String(form.get('minutes')))}`;
   return said(await run(register, decideMinutes, form, 'Your decision has been recorded.', here));
 }
+export async function standInForMinutesAction(_: FormState, form: FormData) {
+  const page = '/staff/minutes';
+  return said(await run(page, decideMinutes, form, 'Your decision has been recorded.', page));
+}
 export async function closeToBoardAction(_: FormState, form: FormData) {
   return said(await run(register, closeToBoard, form, 'Closed. The Board cannot open it now.'));
 }

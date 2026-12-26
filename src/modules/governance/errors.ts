@@ -31,6 +31,7 @@ export type RecordProblem =
   | 'file_not_ready'
   | 'file_used'
   | 'own_minutes'
+  | 'reason_away'
   | 'not_shared'
   | 'needs_approved_minutes'
   | 'approval_not_found'

@@ -47,8 +47,10 @@ import {
   type RecordFilter,
 } from './shared';
 
-/** A default until ICF Nigeria names the approver and a stand-in (D14). */
+/** A default until ICF Nigeria names the approver (D14). */
 const approver = 'president' as const satisfies Role;
+/** They decide while the President is away or had a hand in the minutes. Set by the product lead (decision 34). */
+const standIns = ['membership_director', 'secretary'] as const satisfies readonly Role[];
 
 export const minutesStates = ['draft', 'waiting', 'approved', 'returned', 'withdrawn'] as const;
 export type MinutesState = (typeof minutesStates)[number];
@@ -289,14 +291,14 @@ export async function submitMinutes(db: Database, actor: Actor, input: unknown) 
       .update(minutesVersion)
       .set({ approvalRequestId: request!.id })
       .where(eq(minutesVersion.id, version.id));
-    for (const to of new Set(await holdersOf(tx, approver)))
-      if (to !== actor.userId)
-        await queueMessage(tx, {
-          kind: 'minutes.approval_waiting',
-          to,
-          about: ['minutes', data.minutes],
-          key: request!.id,
-        });
+    const { presidents, others } = await decidersOf(tx, data.minutes, actor.userId);
+    for (const to of presidents.length ? presidents : others)
+      await queueMessage(tx, {
+        kind: 'minutes.approval_waiting',
+        to,
+        about: ['minutes', data.minutes],
+        key: request!.id,
+      });
     await audit(tx, actor, 'minutes.sent', ['minutes', data.minutes], {
       reason: data.reason,
       metadata: { version: version.version, audience: version.audience },
@@ -339,9 +341,35 @@ const draftersOf = async (db: Executor, minutesId: string) =>
     ).map((row) => row.id),
   );
 
+/**
+ * Who can decide about these minutes now. Nobody who drafted a version or sent it, whatever their office. The others
+ * decide in the President's place.
+ */
+async function decidersOf(db: Executor, minutesId: string, sender: string | null) {
+  const barred = await draftersOf(db, minutesId);
+  if (sender) barred.add(sender);
+  const free = async (role: Role) => (await holdersOf(db, role)).filter((id) => !barred.has(id));
+  const presidents = await free(approver);
+  const others = new Set((await Promise.all(standIns.map(free))).flat());
+  return {
+    presidents,
+    others: [...others].filter((id) => !presidents.includes(id)),
+    officeHeld: (await holdersOf(db, approver)).length > 0,
+  };
+}
+
+const answer = exact.extend({
+  decision: z.enum(['approved', 'returned']),
+  /** Why the President does not decide. Asked only when they could. */
+  away: optional(reason),
+});
+
 export async function decideMinutes(db: Database, actor: Actor, input: unknown) {
-  authorise(actor, 'minutes:approve');
-  const data = parse(exact.extend({ decision: z.enum(['approved', 'returned']) }), input);
+  authorise(
+    actor,
+    decide(actor, 'minutes:approve') === 'allowed' ? 'minutes:approve' : 'minutes:stand_in',
+  );
+  const data = parse(answer, input);
   if (!recentlyConfirmed(actor)) throw new RecordError('confirmation_needed');
   await db.transaction(async (tx) => {
     const { version, state } = await openLatest(tx, data);
@@ -355,14 +383,24 @@ export async function decideMinutes(db: Database, actor: Actor, input: unknown) 
     if (asked!.by === actor.userId || (await draftersOf(tx, data.minutes)).has(actor.userId))
       throw new RecordError('own_minutes');
     // Read again inside the transaction: an office may have ended a moment ago.
-    if (!(await getActiveRoles(tx, actor.userId)).includes(approver))
-      throw new RecordError('not_allowed');
+    const held = await getActiveRoles(tx, actor.userId);
+    const role = [approver, ...standIns].find((one) => held.includes(one));
+    if (!role) throw new RecordError('not_allowed');
+    const standIn = role !== approver;
+    const { presidents, officeHeld } = await decidersOf(tx, data.minutes, asked!.by);
+    if (standIn && presidents.length && !data.away) throw new RecordError('reason_away');
+    const why = presidents.length
+      ? data.away
+      : officeHeld
+        ? 'the President had a part in these minutes'
+        : 'nobody holds the office';
+    const words = standIn ? `${data.reason} (Standing in for the President: ${why})` : data.reason;
     await tx.insert(approvalDecision).values({
       requestId: request,
       decidedBy: actor.userId,
-      actingRole: approver,
+      actingRole: role,
       decision: data.decision,
-      reason: data.reason,
+      reason: words,
     });
     if (data.decision === 'approved')
       await tx
@@ -375,9 +413,17 @@ export async function decideMinutes(db: Database, actor: Actor, input: unknown) 
       about: ['minutes', data.minutes],
       key: request,
     });
+    if (standIn)
+      for (const to of await holdersOf(tx, approver))
+        await queueMessage(tx, {
+          kind: 'minutes.stand_in',
+          to,
+          about: ['minutes', data.minutes],
+          key: request,
+        });
     await audit(tx, actor, `minutes.${data.decision}`, ['minutes', data.minutes], {
-      reason: data.reason,
-      metadata: { version: version.version, audience: version.audience },
+      reason: words,
+      metadata: { version: version.version, audience: version.audience, role, standIn },
     });
   });
 }
@@ -513,6 +559,7 @@ export async function getMinutes(db: Database, actor: Actor, id: string) {
       draftedBy: drafter.name,
       draftedAt: minutesVersion.createdAt,
       askedBy: asker.name,
+      askedById: approvalRequest.requestedBy,
       askedAt: approvalRequest.createdAt,
       askReason: approvalRequest.reason,
       withdrawnAt: approvalRequest.withdrawnAt,
@@ -562,10 +609,66 @@ export async function getMinutes(db: Database, actor: Actor, id: string) {
     versions,
     shared: versions.find((row) => row.sharedNow) ?? null,
     hadAHand: (await draftersOf(db, id)).has(actor.userId),
-    hasApprover: (await holdersOf(db, approver)).length > 0,
+    deciders: await decidersOf(db, id, rows[0]!.askedById),
   };
 }
 export type MinutesView = NonNullable<Awaited<ReturnType<typeof getMinutes>>>;
+
+/** Minutes that wait and that this person had no hand in, for whoever stands in for the President. */
+const toStandInFor = (actor: Actor) =>
+  and(
+    eq(versionState, 'waiting'),
+    sql`not exists (select 1 from minutes_version w where w.minutes_id = ${minutesVersion.minutesId}
+      and w.drafted_by = ${actor.userId})`,
+    sql`not exists (select 1 from approval_request r where r.id = ${minutesVersion.approvalRequestId}
+      and r.requested_by = ${actor.userId})`,
+  );
+export async function countMinutesToStandIn(db: Executor, actor: Actor): Promise<number> {
+  authorise(actor, 'minutes:stand_in');
+  const [row] = await db.select(counted).from(minutesVersion).where(toStandInFor(actor));
+  return row!.n;
+}
+/** What waits for a decision and nothing else: no register, earlier versions or decisions. */
+export async function listMinutesToStandIn(db: Database, actor: Actor) {
+  authorise(actor, 'minutes:stand_in');
+  const rows = await db
+    .select({
+      ...rowOf,
+      versionId: minutesVersion.id,
+      audience: minutesVersion.audience,
+      fileId: minutesVersion.fileId,
+      note: minutesVersion.changeNote,
+      askedBy: user.name,
+      askedAt: approvalRequest.createdAt,
+      askReason: approvalRequest.reason,
+      sender: approvalRequest.requestedBy,
+    })
+    .from(minutesVersion)
+    .innerJoin(minutes, eq(minutes.id, minutesVersion.minutesId))
+    .innerJoin(owner, eq(owner.id, minutesVersion.ownerId))
+    .innerJoin(approvalRequest, eq(approvalRequest.id, minutesVersion.approvalRequestId))
+    .innerJoin(user, eq(user.id, approvalRequest.requestedBy))
+    .where(toStandInFor(actor))
+    .orderBy(asc(approvalRequest.createdAt))
+    .limit(pageSize);
+  const papers = await papersOf(
+    db,
+    rows.map((row) => row.versionId),
+    false,
+  );
+  for (const row of rows)
+    await audit(db, actor, 'minutes.viewed', ['minutes', row.id], {
+      metadata: { version: row.version, standIn: true },
+    });
+  return Promise.all(
+    rows.map(async ({ sender, ...row }) => ({
+      ...row,
+      papers: papers.filter((paper) => paper.versionId === row.versionId),
+      /** A President who could decide exists, so the stand-in says why they do not. */
+      presidentCan: (await decidersOf(db, row.id, sender)).presidents.length > 0,
+    })),
+  );
+}
 
 /** Who opened a paper of this meeting, for the person who may read the history of the whole portal. */
 export async function listOpenings(db: Database, actor: Actor, id: string) {

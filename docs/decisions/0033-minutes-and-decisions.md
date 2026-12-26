@@ -5,6 +5,7 @@ Date: 25 December 2026
 Type: policy and architecture
 Answers: GOV-03 and GOV-04, as far as they can be without D14. D21 stays open
 Adds to: [decision 9](0009-access-control.md) on who may open a private file
+Changed by: [decision 34](0034-minutes-stand-ins.md), which names who approves when the President cannot
 Decided by: the product lead, by approving the P31 plan. The Secretary, the President and the Board have not confirmed it
 
 **Decision, who does what until D14:**

@@ -34,6 +34,57 @@ const choose = async (page: Page, select: string, words: string) => {
   await page.locator(`select[name=${select}]`).selectOption(value);
 };
 
+test('the Membership Director approves minutes while the President is away', async ({
+  page,
+  browser,
+}) => {
+  const word = letters();
+  const title = `Invented meeting ${word}`;
+  const [director, president] = [await open(browser), await open(browser)];
+  await signInAs(page.request, 'secretary', `Secretary ${word}`);
+  await signInAs(director.request, 'membership_director', `Director ${word}`);
+  await signInAs(president.request, 'president', `President ${word}`);
+  await page.goto('/staff/governance?meeting=new');
+  await sendPaper(page, `minutes-${word}.pdf`);
+  await page.getByLabel('Meeting', { exact: true }).fill(title);
+  await page.getByLabel('Held on').fill('2026-02-03');
+  await choose(page, 'file', `minutes-${word}`);
+  await page.getByRole('button', { name: 'Save the draft' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+  await card(page, 'Send for approval').getByLabel('Reason').fill('Ready to read');
+  await page.getByRole('button', { name: 'Send for approval' }).click();
+  await expect(card(page, 'Who decides')).toContainText('Membership Director');
+
+  await director.goto('/staff');
+  await director.getByRole('link', { name: /Minutes waiting for the President/ }).click();
+  const one = card(director, title);
+  const download = director.waitForEvent('download');
+  const address = director.waitForRequest((request) => request.url().includes('/api/files/'));
+  await one.getByRole('button', { name: `Download the minutes of ${title}` }).click();
+  await download;
+  const link = (await address).url();
+  for (const width of [320, 1440]) {
+    await director.setViewportSize({ width, height: 900 });
+    const overflow = await director.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `${width}px`).toBeLessThanOrEqual(0);
+  }
+  await one.getByLabel('Decision').selectOption('approved');
+  await one.getByLabel('Reason').fill('Read and compared');
+  await one.getByLabel('Why you stand in for the President').fill('The President travels');
+  await one.getByRole('button', { name: 'Record the decision' }).click();
+  await expect(card(director, title)).toHaveCount(0);
+  expect((await director.request.get(link)).status()).toBe(404);
+
+  await page.reload();
+  await expect(card(page, 'Versions and approvals')).toContainText(
+    'Standing in for the President: The President travels',
+  );
+  await president.goto('/account/messages');
+  await expect(president.getByText('Someone stood in for you').first()).toBeVisible();
+});
+
 test('minutes go from the Secretary to the President to the Board, and to nobody else', async ({
   page,
   browser,

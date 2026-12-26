@@ -19,6 +19,7 @@ export const recordProblems: Record<RecordProblem, string> = {
   waiting: 'This version is waiting for approval. Withdraw it before you change anything.',
   file_not_ready: 'The file is still being checked, or was refused.',
   file_used: 'This file is already used. Each file belongs to one meeting, and only once.',
+  reason_away: 'Say why you stand in for the President.',
   own_minutes: 'You had a part in these minutes, so someone else must decide.',
   not_shared: 'The Board cannot see these minutes now, so there is nothing to close.',
   needs_approved_minutes: 'A decision can be recorded only from approved minutes.',

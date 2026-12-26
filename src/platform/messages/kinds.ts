@@ -544,7 +544,9 @@ export const messageKinds = {
     byEmail: true,
     subject: 'A record is waiting for your approval',
     heading: 'A record is waiting for your approval',
-    paragraphs: ['Something was sent to you for approval. Sign in and open Governance to read it.'],
+    paragraphs: [
+      'Something was sent for approval, and you can decide. Sign in and open it from your staff home.',
+    ],
     action: { label: 'Sign in', link: 'sign_in' },
   },
   'minutes.decided': {
@@ -554,6 +556,15 @@ export const messageKinds = {
     subject: 'There is a decision about a record you sent',
     heading: 'There is a decision about a record you sent',
     paragraphs: ['Someone decided about a record you sent for approval. Sign in to see it.'],
+    action: { label: 'Sign in', link: 'sign_in' },
+  },
+  'minutes.stand_in': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'Someone stood in for you',
+    heading: 'Someone stood in for you',
+    paragraphs: ['Someone else decided about a record in your place. Sign in to see it.'],
     action: { label: 'Sign in', link: 'sign_in' },
   },
   'event.guest_confirm': {

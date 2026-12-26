@@ -308,6 +308,12 @@ export const protectedRoutes = [
     inMenu: true,
   },
   {
+    path: '/staff/minutes',
+    label: 'Minutes approvals',
+    anyOf: ['minutes:stand_in'],
+    inMenu: true,
+  },
+  {
     path: '/staff/governance',
     label: 'Governance',
     anyOf: ['governance_workspace:view'],

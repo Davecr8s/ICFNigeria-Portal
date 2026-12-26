@@ -21,7 +21,7 @@ import {
   listWaitingPlans,
   type Period,
 } from '@/modules/finance';
-import { countWaitingMinutes, minutesOpen } from '@/modules/governance';
+import { countMinutesToStandIn, countWaitingMinutes, minutesOpen } from '@/modules/governance';
 import {
   countReviews,
   getMembershipTotals,
@@ -620,6 +620,20 @@ const register: readonly Figure[] = [
       owner: 'President',
       next: 'Read the document and its attachments, then decide.',
       permission: 'minutes:approve',
+      draft: 'D14',
+    },
+  ),
+  waiting(
+    '/staff/minutes',
+    async (db, actor) => (minutesOpen() ? countMinutesToStandIn(db, actor) : 0),
+    {
+      key: 'stand_in_minutes',
+      label: 'Minutes waiting for the President',
+      means: 'Minutes that nobody has decided and that you did not write or send.',
+      source: 'Minutes approvals',
+      owner: 'President',
+      next: 'If the President is away or had a part in them, read them and decide.',
+      permission: 'minutes:stand_in',
       draft: 'D14',
     },
   ),

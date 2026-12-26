@@ -317,7 +317,7 @@ describe('opening a file', () => {
       'minutes that were sent',
       'minutes',
       `${minutesDraft};${sendMinutes}`,
-      ['secretary', 'president'],
+      ['secretary', 'president', 'membership_director'],
     ],
     [
       'approved minutes for the officers',
@@ -335,7 +335,7 @@ describe('opening a file', () => {
       'minutes for the Board that wait for approval',
       'minutes',
       `${boardMinutes};${sendMinutes}`,
-      ['secretary', 'president'],
+      ['secretary', 'president', 'membership_director'],
     ],
     [
       'minutes that were closed to the Board',

@@ -137,6 +137,12 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
     { staff: 'minutes:prepare', find: inMinutes(sql`true`) },
     { staff: 'minutes_file:view', find: inMinutes(isNotNull(minutesVersion.approvalRequestId)!) },
     {
+      // Whoever stands in for the President: only while a decision is waited for (decision 34).
+      staff: 'minutes:stand_in',
+      find: inMinutes(sql`exists (select 1 from approval_request r where r.id = ${minutesVersion.approvalRequestId}
+        and r.withdrawn_at is null and not exists (select 1 from approval_decision d where d.request_id = r.id))`),
+    },
+    {
       // The Board: the version that is open to it now, without the private attachments.
       staff: 'minutes_shared:view',
       find: inMinutes(

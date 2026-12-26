@@ -11,11 +11,13 @@ export { auditPageSize, getAccessOverview, getAuditHistory } from './access-quer
 export { AccessError, type AccessErrorCode } from './errors';
 export {
   closeToBoard,
+  countMinutesToStandIn,
   countWaitingMinutes,
   decideMinutes,
   getMinutes,
   listFreePapers,
   listMinutes,
+  listMinutesToStandIn,
   listOpenings,
   listPossibleOwners,
   listSharedMinutes,

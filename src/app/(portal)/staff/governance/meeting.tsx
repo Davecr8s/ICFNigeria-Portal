@@ -127,14 +127,10 @@ export async function Meeting({ actor, id }: { actor: Actor; id: string }) {
         </Card>
       )}
       {latest.state === 'waiting' && writes && (
-        <Card title="Waiting for the President">
-          {!found.hasApprover && (
-            <div className="mb-5">
-              <Alert tone="warning" title="Nobody holds the office of President now">
-                ICF Nigeria has not named who stands in (D14), so this waits.
-              </Alert>
-            </div>
-          )}
+        <Card title="Who decides">
+          <div className="mb-5">
+            <WhoDecides deciders={found.deciders} self={actor.userId} />
+          </div>
           <ActionForm action={withdrawMinutesAction} submit="Withdraw it" variant="secondary">
             {hidden}
           </ActionForm>
@@ -227,6 +223,33 @@ export async function Meeting({ actor, id }: { actor: Actor; id: string }) {
         />
       )}
     </>
+  );
+}
+
+/** Nobody who wrote or sent the minutes counts here. */
+function WhoDecides({ deciders, self }: { deciders: MinutesView['deciders']; self: string }) {
+  const { presidents, others } = deciders;
+  if (!presidents.length && !others.length)
+    return (
+      <Alert tone="warning" title="Nobody can approve this now">
+        It needs a President, Membership Director or Secretary who did not write or send it.
+      </Alert>
+    );
+  return (
+    <div className="grid max-w-prose gap-3">
+      <p>
+        {presidents.length
+          ? 'The President. While they are away, the Membership Director or a Secretary who did not write or send it can stand in.'
+          : 'The President cannot: they had a part in these minutes, or nobody holds the office. The Membership Director or a Secretary who did not write or send it decides instead.'}
+      </p>
+      {others.includes(self) && (
+        <p>
+          <Link href="/staff/minutes" className={link}>
+            Decide in the President&apos;s place
+          </Link>
+        </p>
+      )}
+    </div>
   );
 }
 

@@ -2,6 +2,28 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 26 December 2026: stand-ins for approving minutes (follow-up to P31)
+
+**Why:** in P31 nobody could approve minutes while the President was away or had helped to write them. The product lead asked that the Membership Director or the Secretary take over.
+
+**Done:** the Membership Director or a Secretary decides in the President's place, on a new page, "Minutes approvals". They say why the President does not decide. If the President had a part in the minutes, or nobody holds the office, the portal knows it, does not ask, and tells the stand-ins at once. The President is told of each decision made in their place, and the history keeps the reason. See [decision 34](decisions/0034-minutes-stand-ins.md).
+
+**Unchanged:** nobody approves minutes they drafted or sent, whatever their office.
+
+**Access:** a stand-in reads only the version that waits, with its attachments, and only until it is decided. The Membership Director still cannot open the register, earlier versions or decisions.
+
+**Added:** one permission, one page, one message and one figure on staff home. No database change, package, setting or service.
+
+**Verified on this computer (developer checks only, invented data):** format, lint, type check, 686 unit tests (3 new), 862 database tests (3 new), 157 browser tests (1 new) and build. The dependency audit found 0 vulnerabilities. The Release 1A acceptance suite again: 23 cases passed, 4 blocked, none failed. An axe scan of every page of ten roles and the new pages at four sizes: 660 scans, no violation. The screenshots in `docs/evidence/p31` were taken again. Two rules were broken on purpose, one at a time (the reason, and the end of reading), and tests failed each time.
+
+**Not verified:** acceptance by the President, the Secretary, the Membership Director or the Board, any server, a real phone, and browsers other than Chromium.
+
+**Limits:** the portal cannot know that the President is really away. If the Secretary wrote the minutes, the President cannot decide and nobody else holds either office, they still wait, and the page says so.
+
+**Decisions needed:** D14 and D15: ratify the stand-ins, and that the Membership Director may read minutes that wait, with private attachments. **D01 before 1 January 2027.**
+
+**Suggested next step:** P32.
+
 ## 26 December 2026: P31 Board minutes and the decision register
 
 **Done, minutes:** the Secretary adds a meeting with its day, owner, PDF and attachments, and sends it for approval. Every save is a new version. The President approves or returns it with a reason, unless they helped to write it. Versions, approvals and names stay when the office changes hands.

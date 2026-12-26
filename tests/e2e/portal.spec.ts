@@ -19,6 +19,7 @@ const allowed: Record<Role, string[]> = {
   applicant: ['/application', '/application/form', ...paying],
   member,
   membership_director: [
+    '/staff/minutes',
     '/staff',
     '/staff/membership',
     '/staff/membership/imports',
@@ -126,6 +127,7 @@ const allowed: Record<Role, string[]> = {
   board_member: ['/board', '/board/minutes', '/measures'],
   secretary: [
     '/staff',
+    '/staff/minutes',
     '/staff/governance',
     '/staff/governance/decisions',
     '/staff/governance/approvals',

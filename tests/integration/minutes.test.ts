@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   closeToBoard,
@@ -14,7 +14,9 @@ import {
   listApprovals,
   listDecisions,
   listFreePapers,
+  countMinutesToStandIn,
   listMinutes,
+  listMinutesToStandIn,
   listMinutesToCite,
   listOpenings,
   listPossibleOwners,
@@ -27,7 +29,7 @@ import {
   withdrawMinutes,
 } from '@/modules/governance';
 import type { Env } from '@/platform/config/env';
-import { getDatabase } from '@/platform/database/client';
+import { getDatabase, type Transaction } from '@/platform/database/client';
 import {
   auditEvent,
   decision,
@@ -55,7 +57,7 @@ vi.mock('@/platform/config/env', async (original) => {
 const db = getDatabase();
 const as = async (role: Role) => actorWith([role], { userId: (await createPerson(role)).id });
 const people = {} as Record<
-  'secretary' | 'president' | 'board' | 'vice' | 'member' | 'finance' | 'it',
+  'secretary' | 'president' | 'board' | 'vice' | 'member' | 'finance' | 'it' | 'membership',
   Actor
 >;
 const all = readFilter({}, []);
@@ -73,6 +75,7 @@ beforeEach(async () => {
   people.member = await as('member');
   people.finance = await as('finance_director');
   people.it = await as('it_admin');
+  people.membership = await as('membership_director');
 });
 
 /** A file that has passed its check. How files are checked is tested in files.test.ts. */
@@ -221,11 +224,12 @@ describe('minutes', () => {
     expect(told).toContainEqual({ kind: 'minutes.decided', to: people.secretary.userId });
   });
 
-  it('are approved only by the President, with a recent confirmation, and never by their writer', async () => {
+  it('are approved by the President, with a recent confirmation, and never by their writer', async () => {
     const { id } = await start();
     await send(id);
-    for (const actor of [people.secretary, people.board, people.vice, people.it, people.finance])
+    for (const actor of [people.board, people.vice, people.it, people.finance, people.member])
       await expect(answer(id, 'approved', actor)).rejects.toThrow('not_allowed');
+    await expect(answer(id, 'approved', people.secretary)).rejects.toThrow('own_minutes');
     await expect(
       answer(id, 'approved', { ...people.president, confirmedAt: null }),
     ).rejects.toThrow('confirmation_needed');
@@ -317,6 +321,136 @@ describe('minutes', () => {
     ]);
     expect(versions[0]!.ownerId).toBe(before.userId);
     expect(versions[0]!.draftedBy).not.toBe(versions[1]!.draftedBy);
+  });
+});
+
+describe('standing in for the President', () => {
+  const standIn = async (id: string, actor: Actor, away?: string) =>
+    decideMinutes(db, actor, {
+      minutes: id,
+      version: (await latest(id)).id,
+      decision: 'approved',
+      reason: 'Read and compared',
+      away,
+    });
+  const told = async (id: string, kind: string) =>
+    (
+      await db
+        .select({ to: notification.recipientUserId })
+        .from(notification)
+        .where(and(eq(notification.targetId, id), eq(notification.kind, kind)))
+    ).map((row) => row.to);
+  const words = async (id: string) =>
+    (await getMinutes(db, people.secretary, id))!.latest.decideReason;
+  const listed = async (actor: Actor, id: string) =>
+    (await listMinutesToStandIn(db, actor)).find((row) => row.id === id);
+
+  it('the Membership Director says why, reads only what waits, and the President is told', async () => {
+    const secret = await paper(people.secretary);
+    const { id, file } = await start({ attach: secret, attachLabel: 'Private paper' });
+    const { membership } = people;
+    expect(await opens(membership, file)).toBe(false);
+    expect(await listed(membership, id)).toBeUndefined();
+    const before = await countMinutesToStandIn(db, membership);
+    await send(id);
+    expect(await countMinutesToStandIn(db, membership)).toBe(before + 1);
+    expect(await told(id, 'minutes.approval_waiting')).not.toContain(membership.userId);
+    // Everything that the decision covers, and nothing else of Governance.
+    expect(await listed(membership, id)).toMatchObject({
+      presidentCan: true,
+      papers: [{ fileId: secret, isPrivate: true }],
+    });
+    expect(await opens(membership, file)).toBe(true);
+    expect(await opens(membership, secret)).toBe(true);
+    await expect(getMinutes(db, membership, id)).rejects.toThrow('not_allowed');
+    await expect(listMinutes(db, membership, all)).rejects.toThrow('not_allowed');
+    await expect(listDecisions(db, membership, all)).rejects.toThrow('not_allowed');
+
+    await expect(standIn(id, membership)).rejects.toThrow('reason_away');
+    await expect(
+      standIn(id, { ...membership, confirmedAt: null }, 'The President travels'),
+    ).rejects.toThrow('confirmation_needed');
+    await standIn(id, membership, 'The President travels');
+    expect((await latest(id)).approvedAt).not.toBeNull();
+    expect(await words(id)).toBe(
+      'Read and compared (Standing in for the President: The President travels)',
+    );
+    expect(await told(id, 'minutes.stand_in')).toContain(people.president.userId);
+    // The reading ends with the decision.
+    expect(await opens(membership, file)).toBe(false);
+    expect(await opens(membership, secret)).toBe(false);
+    expect(await listed(membership, id)).toBeUndefined();
+  });
+
+  it('a Secretary can, but never one who wrote or sent them', async () => {
+    const { id } = await start();
+    const sender = await as('secretary');
+    await send(id, sender);
+    for (const actor of [people.secretary, sender]) {
+      expect(await listed(actor, id)).toBeUndefined();
+      await expect(standIn(id, actor, 'The President travels')).rejects.toThrow('own_minutes');
+    }
+    const free = await as('secretary');
+    const seen = (await getMinutes(db, people.secretary, id))!.deciders;
+    expect(seen.others).toEqual(expect.arrayContaining([free.userId, people.membership.userId]));
+    expect(seen.others).not.toContain(sender.userId);
+    await standIn(id, free, 'The President travels');
+    expect((await latest(id)).approvedAt).not.toBeNull();
+  });
+
+  it('needs no reason, and is asked for at once, when the President wrote them or nobody holds the office', async () => {
+    const vacant = await start();
+    const writer = await as('secretary');
+    const own = await start({}, writer);
+    const versions = { vacant: (await latest(vacant.id)).id, own: (await latest(own.id)).id };
+    const undo = new Error('undo');
+    const held = async (tx: Transaction, minutes: string, version: string) => {
+      const inside = tx as unknown as typeof db;
+      await submitMinutes(inside, people.secretary, { minutes, version, reason: 'Ready to read' });
+      const asked = await tx
+        .select({ to: notification.recipientUserId })
+        .from(notification)
+        .where(
+          and(
+            eq(notification.targetId, minutes),
+            eq(notification.kind, 'minutes.approval_waiting'),
+          ),
+        );
+      expect(asked.map((row) => row.to)).toContain(people.membership.userId);
+      expect(asked.map((row) => row.to)).not.toContain(people.secretary.userId);
+      const waiting = await listMinutesToStandIn(inside, people.membership);
+      expect(waiting.find((row) => row.id === minutes)).toMatchObject({ presidentCan: false });
+      const decide = { minutes, version, decision: 'approved', reason: 'Read and compared' };
+      return {
+        decide: (actor: Actor) => decideMinutes(inside, actor, decide),
+        words: async () =>
+          (await getMinutes(inside, people.secretary, minutes))!.latest.decideReason,
+      };
+    };
+    // Undone at the end: a term of office that ended can never be given back.
+    await expect(
+      db.transaction(async (tx) => {
+        await tx
+          .update(roleAssignment)
+          .set({ revokedAt: new Date(), revokedBy: people.secretary.userId, revokeReason: 'Test' })
+          .where(and(eq(roleAssignment.role, 'president'), isNull(roleAssignment.revokedAt)));
+        const first = await held(tx, vacant.id, versions.vacant);
+        await first.decide(people.membership);
+        expect(await first.words()).toContain('nobody holds the office');
+
+        // Somebody wrote the minutes as Secretary and is President now.
+        await tx
+          .insert(roleAssignment)
+          .values({ userId: writer.userId, role: 'president', grantReason: 'Test' });
+        const second = await held(tx, own.id, versions.own);
+        await expect(second.decide({ ...writer, roles: ['president'] })).rejects.toThrow(
+          'own_minutes',
+        );
+        await second.decide(people.membership);
+        expect(await second.words()).toContain('the President had a part in these minutes');
+        throw undo;
+      }),
+    ).rejects.toBe(undo);
   });
 });
 
@@ -429,10 +563,14 @@ describe('access', () => {
     link: () => linkDecision(db, actor, {}),
     unlink: () => endDecisionLink(db, actor, {}),
     export: () => exportDecisions(db, actor, { reason: 'For a test' }),
+    standIns: () => listMinutesToStandIn(db, actor),
+    countStandIns: () => countMinutesToStandIn(db, actor),
     boardMinutes: () => listSharedMinutes(db, actor, all),
     boardDecisions: () => listSharedDecisions(db, actor, all),
   });
+  const standsIn = ['decide', 'standIns', 'countStandIns'];
   const secretary = [
+    ...standsIn,
     'listMinutes',
     'getMinutes',
     'countWaiting',
@@ -466,6 +604,7 @@ describe('access', () => {
   const may: Partial<Record<Role, string[]>> = {
     secretary,
     president,
+    membership_director: standsIn,
     vice_president: board,
     board_member: board,
   };
@@ -474,7 +613,9 @@ describe('access', () => {
     const { file } = await approved({ audience: 'board' });
     for (const role of roles) {
       const actor = await as(role);
-      expect(await opens(actor, file), role).toBe(may[role] !== undefined);
+      // Approved minutes are closed to whoever only stands in.
+      const reads = may[role] !== undefined && role !== 'membership_director';
+      expect(await opens(actor, file), role).toBe(reads);
       // Without the second step of signing in, none of it opens.
       expect(await opens({ ...actor, mfaVerified: false }, file), role).toBe(false);
       // Some of these calls close the meeting, so each role gets a fresh one.

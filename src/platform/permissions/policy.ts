@@ -99,6 +99,8 @@ export const permissions = [
   'minutes:view',
   'minutes:prepare',
   'minutes:approve',
+  // Decides while the President is away or helped to write them (decision 34)
+  'minutes:stand_in',
   'minutes:close',
   // Only what was approved and opened to the Board
   'minutes_shared:view',
@@ -209,6 +211,8 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'credential_file:upload',
     'credential_file:view',
     'headshot_file:view',
+    // Only minutes that wait for a decision, never the register.
+    'minutes:stand_in',
   ],
   membership_support: [
     'membership_workspace:view',
@@ -323,6 +327,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'minutes_file:view',
     ...recordReader,
     'minutes:prepare',
+    'minutes:stand_in',
     'decision:record',
     'decision:export',
     ...officer,

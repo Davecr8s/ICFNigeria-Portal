@@ -81,6 +81,7 @@ const matrix: Record<Role, string[]> = {
     'register:approve',
     'eligibility:approve',
     ...eventApprover,
+    'minutes:stand_in',
   ],
   membership_support: membership,
   finance_director: [
@@ -178,6 +179,7 @@ const matrix: Record<Role, string[]> = {
     'minutes_file:view',
     ...recordReader,
     'minutes:prepare',
+    'minutes:stand_in',
     'decision:record',
     'decision:export',
     ...officer,

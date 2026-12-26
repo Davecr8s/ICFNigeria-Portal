@@ -1,377 +1,377 @@
 {
-  "ranAt": "2026-12-26T00:19:01.744Z",
-  "build": { "commit": "d839fab", "changed": true, "fingerprint": "8bd35ef22681efa7" },
+  "ranAt": "2026-12-26T01:02:37.624Z",
+  "build": { "commit": "c37649b", "changed": true, "fingerprint": "9d946602cd24293e" },
   "tests": {
     "tests/e2e/access.spec.ts > a member reaches only the member area, and sign-out ends access": {
       "status": "passed",
-      "ms": 2658
+      "ms": 3542
     },
-    "tests/e2e/access.spec.ts > a wrong password shows an error": { "status": "passed", "ms": 850 },
-    "tests/e2e/access.spec.ts > health and security headers": { "status": "passed", "ms": 105 },
+    "tests/e2e/access.spec.ts > a wrong password shows an error": { "status": "passed", "ms": 612 },
+    "tests/e2e/access.spec.ts > health and security headers": { "status": "passed", "ms": 83 },
     "tests/e2e/access.spec.ts > staff without two-step verification are held back": {
       "status": "passed",
-      "ms": 1533
+      "ms": 728
     },
     "tests/e2e/access.spec.ts > the server refuses to start with unsafe settings": {
       "status": "passed",
-      "ms": 1405
+      "ms": 872
     },
-    "tests/e2e/access.spec.ts > visitors are sent to sign in": { "status": "passed", "ms": 1584 },
+    "tests/e2e/access.spec.ts > visitors are sent to sign in": { "status": "passed", "ms": 2716 },
     "tests/e2e/account.spec.ts > a forgotten password is replaced by email link, once": {
       "status": "passed",
-      "ms": 2290
+      "ms": 5384
     },
     "tests/e2e/account.spec.ts > a person ends their other session and changes their password": {
       "status": "passed",
-      "ms": 2714
+      "ms": 3462
     },
     "tests/e2e/account.spec.ts > an email address is confirmed by link": {
       "status": "passed",
-      "ms": 1649
+      "ms": 2562
     },
     "tests/e2e/account.spec.ts > an old confirmation must be renewed before a decision": {
       "status": "passed",
-      "ms": 1495
+      "ms": 1038
     },
     "tests/e2e/account.spec.ts > blocked sign-in endpoints do not exist, and cookies are protected": {
       "status": "passed",
-      "ms": 330
+      "ms": 285
     },
     "tests/e2e/account.spec.ts > staff set up two-step verification, then sign in with a code or a backup code": {
       "status": "passed",
-      "ms": 6019
+      "ms": 6401
     },
     "tests/e2e/account.spec.ts > staging and production refuse a database that holds test accounts": {
       "status": "passed",
-      "ms": 49694
+      "ms": 7265
     },
     "tests/e2e/account.spec.ts > the super admin approves a new President that the Secretary asked for": {
       "status": "passed",
-      "ms": 2831
+      "ms": 2091
     },
     "tests/e2e/account.spec.ts > two officers give access, one removes it, and the open browser is refused": {
       "status": "passed",
-      "ms": 7253
+      "ms": 7301
     },
     "tests/e2e/application.spec.ts > a copied request does nothing for a visitor, a member or staff": {
       "status": "passed",
-      "ms": 2251
+      "ms": 2252
     },
     "tests/e2e/application.spec.ts > a person applies on a phone: starts, leaves, resumes, sends once and follows it": {
       "status": "passed",
-      "ms": 14654
+      "ms": 12637
     },
     "tests/e2e/application.spec.ts > text with a script stays text, and an application cannot skip its steps": {
       "status": "passed",
-      "ms": 1705
+      "ms": 1513
     },
     "tests/e2e/application.spec.ts > the Join address refuses other sites and malformed requests": {
       "status": "passed",
-      "ms": 323
+      "ms": 333
     },
     "tests/e2e/application.spec.ts > the application pages fit every screen size": {
       "status": "passed",
-      "ms": 4181
+      "ms": 4222
     },
     "tests/e2e/application.spec.ts > two tabs: the older one is told, and withdrawing closes the application": {
       "status": "passed",
-      "ms": 2578
+      "ms": 2197
     },
     "tests/e2e/corrections.spec.ts > parts, a refund and money that does not agree go through two people": {
       "status": "passed",
-      "ms": 13702
+      "ms": 11871
     },
     "tests/e2e/corrections.spec.ts > the approver page and accounts are refused to others": {
       "status": "passed",
-      "ms": 942
+      "ms": 1077
     },
     "tests/e2e/files.spec.ts > Background jobs shows the super admin counts, never people": {
       "status": "passed",
-      "ms": 619
+      "ms": 650
     },
     "tests/e2e/files.spec.ts > a file is checked, downloaded by its owner only, and announced in Messages": {
       "status": "passed",
-      "ms": 5526
+      "ms": 4059
     },
     "tests/e2e/files.spec.ts > a file with the test virus is refused, erased and explained": {
       "status": "passed",
-      "ms": 2239
+      "ms": 2106
     },
     "tests/e2e/files.spec.ts > a renamed program is refused on the spot": {
       "status": "passed",
-      "ms": 684
+      "ms": 625
     },
     "tests/e2e/files.spec.ts > the upload address refuses visitors, other sites, wrong roles and enormous files": {
       "status": "passed",
-      "ms": 969
+      "ms": 683
     },
     "tests/e2e/history.spec.ts > Finance prepares earlier payments, Membership names a person, the Finance Director approves": {
       "status": "passed",
-      "ms": 13924
+      "ms": 11609
     },
     "tests/e2e/history.spec.ts > the January register is added once, after two directors who added no sheet approve it": {
       "status": "passed",
-      "ms": 31571
+      "ms": 29381
     },
     "tests/e2e/identity.spec.ts > a doubtful duplicate is held, and only the reason to refuse it is offered": {
       "status": "passed",
-      "ms": 3815
+      "ms": 2674
     },
     "tests/e2e/identity.spec.ts > a member corrects their Global ID, the Director approves, and the Chapter ID stays": {
       "status": "passed",
-      "ms": 5581
+      "ms": 2484
     },
     "tests/e2e/identity.spec.ts > a member moves their sign-in to a new email": {
       "status": "passed",
-      "ms": 3814
+      "ms": 4068
     },
     "tests/e2e/identity.spec.ts > an existing member is invited, chooses a password and claims their own record": {
       "status": "passed",
-      "ms": 4580
+      "ms": 4242
     },
     "tests/e2e/identity.spec.ts > member records fit every screen size": {
       "status": "passed",
-      "ms": 3464
+      "ms": 3704
     },
     "tests/e2e/identity.spec.ts > the President suspends on the Director’s request, and it works on the next click": {
       "status": "passed",
-      "ms": 3060
+      "ms": 2535
     },
     "tests/e2e/payments.spec.ts > Finance can only ask the provider again, and a forged notice is refused": {
       "status": "passed",
-      "ms": 5270
+      "ms": 2748
     },
     "tests/e2e/payments.spec.ts > a member pays online, and only the provider can confirm it": {
       "status": "passed",
-      "ms": 17053
+      "ms": 12232
     },
     "tests/e2e/payments.spec.ts > nothing can be paid where online payment is switched off": {
       "status": "passed",
-      "ms": 4591
+      "ms": 1917
     },
     "tests/e2e/portal.spec.ts > a member sees their own account and no invented figures": {
       "status": "passed",
-      "ms": 2262
+      "ms": 1477
     },
     "tests/e2e/portal.spec.ts > applicant opens only its own pages, and its menu matches": {
       "status": "passed",
-      "ms": 4655
+      "ms": 2052
     },
     "tests/e2e/portal.spec.ts > board_member opens only its own pages, and its menu matches": {
       "status": "passed",
-      "ms": 3418
+      "ms": 4067
     },
     "tests/e2e/portal.spec.ts > education_director opens only its own pages, and its menu matches": {
       "status": "passed",
-      "ms": 2502
+      "ms": 5012
     },
     "tests/e2e/portal.spec.ts > education_team opens only its own pages, and its menu matches": {
       "status": "passed",
-      "ms": 3234
+      "ms": 2152
     },
     "tests/e2e/portal.spec.ts > finance_director opens only its own pages, and its menu matches": {
       "status": "passed",
-      "ms": 4636
+      "ms": 4374
     },
     "tests/e2e/portal.spec.ts > finance_support opens only its own pages, and its menu matches": {
       "status": "passed",
-      "ms": 3537
+      "ms": 2691
     },
     "tests/e2e/portal.spec.ts > it_admin opens only its own pages, and its menu matches": {
       "status": "passed",
-      "ms": 5598
+      "ms": 4684
     },
     "tests/e2e/portal.spec.ts > member opens only its own pages, and its menu matches": {
       "status": "passed",
-      "ms": 4975
+      "ms": 2517
     },
     "tests/e2e/portal.spec.ts > membership_director opens only its own pages, and its menu matches": {
       "status": "passed",
-      "ms": 5805
+      "ms": 2580
     },
     "tests/e2e/portal.spec.ts > membership_support opens only its own pages, and its menu matches": {
       "status": "passed",
-      "ms": 5672
+      "ms": 3787
     },
     "tests/e2e/portal.spec.ts > president opens only its own pages, and its menu matches": {
       "status": "passed",
-      "ms": 3928
+      "ms": 3444
     },
     "tests/e2e/portal.spec.ts > protected pages fit every screen size": {
       "status": "passed",
-      "ms": 18907
+      "ms": 18344
     },
     "tests/e2e/portal.spec.ts > secretary opens only its own pages, and its menu matches": {
       "status": "passed",
-      "ms": 3707
+      "ms": 4379
     },
     "tests/e2e/portal.spec.ts > the Board page holds totals and no names": {
       "status": "passed",
-      "ms": 2187
+      "ms": 1642
     },
     "tests/e2e/portal.spec.ts > the queue searches, filters, pages and opens a record by keyboard": {
       "status": "passed",
-      "ms": 2019
+      "ms": 1956
     },
     "tests/e2e/portal.spec.ts > vice_president opens only its own pages, and its menu matches": {
       "status": "passed",
-      "ms": 4110
+      "ms": 2787
     },
     "tests/e2e/portal.spec.ts > visitors are refused every protected page": {
       "status": "passed",
-      "ms": 4478
+      "ms": 1200
     },
     "tests/e2e/reconciliation.spec.ts > a payment goes from the receipt to the payout, the bank line and the report": {
       "status": "passed",
-      "ms": 19706
+      "ms": 12574
     },
     "tests/e2e/renewals.spec.ts > a renewal year runs from its dates to a renewed member, and the unpaid list": {
       "status": "passed",
-      "ms": 13504
+      "ms": 10206
     },
     "tests/e2e/renewals.spec.ts > the unpaid list is refused to everyone else and to other sites": {
       "status": "passed",
-      "ms": 3017
+      "ms": 2214
     },
     "tests/e2e/review.spec.ts > Membership asks, the applicant replies, and only the Director approves": {
       "status": "passed",
-      "ms": 18193
+      "ms": 18051
     },
     "tests/e2e/review.spec.ts > the Director declines, and the applicant is told without the reason": {
       "status": "passed",
-      "ms": 3583
+      "ms": 3674
     },
     "tests/e2e/review.spec.ts > the review pages fit every screen size and hide what does not exist": {
       "status": "passed",
-      "ms": 2992
+      "ms": 3453
     },
     "tests/e2e/safety.spec.ts > a form of the portal, sent from another website, changes nothing": {
       "status": "passed",
-      "ms": 1383
+      "ms": 1430
     },
     "tests/e2e/safety.spec.ts > damaged requests get a short answer without details of the server": {
       "status": "passed",
-      "ms": 927
+      "ms": 705
     },
     "tests/e2e/safety.spec.ts > no address that changes something accepts a request from another website": {
       "status": "passed",
-      "ms": 1716
+      "ms": 1620
     },
     "tests/e2e/safety.spec.ts > private pages are not kept by browsers, and hold no password or session": {
       "status": "passed",
-      "ms": 545
+      "ms": 588
     },
     "tests/e2e/safety.spec.ts > strange addresses never break a page of applicant": {
       "status": "passed",
-      "ms": 15369
+      "ms": 13951
     },
     "tests/e2e/safety.spec.ts > strange addresses never break a page of finance_director": {
       "status": "passed",
-      "ms": 54826
+      "ms": 42771
     },
     "tests/e2e/safety.spec.ts > strange addresses never break a page of it_admin": {
       "status": "passed",
-      "ms": 9350
+      "ms": 7481
     },
     "tests/e2e/safety.spec.ts > strange addresses never break a page of member": {
       "status": "passed",
-      "ms": 24981
+      "ms": 24470
     },
     "tests/e2e/safety.spec.ts > strange addresses never break a page of membership_director": {
       "status": "passed",
-      "ms": 27068
+      "ms": 25350
     },
     "tests/e2e/safety.spec.ts > strange addresses never break a page of president": {
       "status": "passed",
-      "ms": 32133
+      "ms": 27562
     },
     "tests/e2e/safety.spec.ts > the code sent to browsers holds no secret and no server code": {
       "status": "passed",
-      "ms": 1076
+      "ms": 1764
     },
     "tests/e2e/safety.spec.ts > words that look like code stay words": {
       "status": "passed",
-      "ms": 887
+      "ms": 663
     },
     "tests/e2e/transfers.spec.ts > one company transfer for two members goes from the statement to two receipts": {
       "status": "passed",
-      "ms": 19540
+      "ms": 20479
     },
     "tests/e2e/usability.spec.ts > a member can use the portal on a slow connection": {
       "status": "passed",
-      "ms": 23467
+      "ms": 23040
     },
     "tests/e2e/usability.spec.ts > every page of applicant fits five sizes, and has a title of its own": {
       "status": "passed",
-      "ms": 3640
+      "ms": 3158
     },
     "tests/e2e/usability.spec.ts > every page of education_director fits five sizes, and has a title of its own": {
       "status": "passed",
-      "ms": 6740
+      "ms": 4495
     },
     "tests/e2e/usability.spec.ts > every page of finance_director fits five sizes, and has a title of its own": {
       "status": "passed",
-      "ms": 9868
+      "ms": 9623
     },
     "tests/e2e/usability.spec.ts > every page of member fits five sizes, and has a title of its own": {
       "status": "passed",
-      "ms": 6286
+      "ms": 5269
     },
     "tests/e2e/usability.spec.ts > every page of membership_director fits five sizes, and has a title of its own": {
       "status": "passed",
-      "ms": 5940
+      "ms": 5485
     },
     "tests/e2e/usability.spec.ts > every page of president fits five sizes, and has a title of its own": {
       "status": "passed",
-      "ms": 7183
+      "ms": 6413
     },
     "tests/e2e/usability.spec.ts > the pages of applicant work by keyboard, with a visible focus": {
       "status": "passed",
-      "ms": 3020
+      "ms": 3607
     },
     "tests/e2e/usability.spec.ts > the pages of education_director work by keyboard, with a visible focus": {
       "status": "passed",
-      "ms": 10379
+      "ms": 6072
     },
     "tests/e2e/usability.spec.ts > the pages of finance_director work by keyboard, with a visible focus": {
       "status": "passed",
-      "ms": 20051
+      "ms": 15238
     },
     "tests/e2e/usability.spec.ts > the pages of member work by keyboard, with a visible focus": {
       "status": "passed",
-      "ms": 7893
+      "ms": 6344
     },
     "tests/e2e/usability.spec.ts > the pages of membership_director work by keyboard, with a visible focus": {
       "status": "passed",
-      "ms": 10546
+      "ms": 9616
     },
     "tests/e2e/usability.spec.ts > the pages of president work by keyboard, with a visible focus": {
       "status": "passed",
-      "ms": 30805
+      "ms": 25575
     },
     "tests/integration/access.test.ts > approves a new President or Secretary that an officer asked for, and nobody else can": {
       "status": "passed",
-      "ms": 74
+      "ms": 70
     },
     "tests/integration/access.test.ts > approves a reset for an officer who lost phone and codes": {
       "status": "passed",
-      "ms": 193
+      "ms": 195
     },
     "tests/integration/access.test.ts > cannot be used on yourself, without a reason, or on a member": {
       "status": "passed",
-      "ms": 10
+      "ms": 9
     },
     "tests/integration/access.test.ts > cannot start, remove or approve anything else, or act alone": {
       "status": "passed",
-      "ms": 29
+      "ms": 30
     },
     "tests/integration/access.test.ts > gives nothing when returned, and cannot be decided again": {
       "status": "passed",
-      "ms": 16
+      "ms": 15
     },
     "tests/integration/access.test.ts > gives the role once when the approval is sent several times at once": {
       "status": "passed",
-      "ms": 100
+      "ms": 98
     },
     "tests/integration/access.test.ts > is refused to every role except the two officers": {
       "status": "passed",
@@ -383,7 +383,7 @@
     },
     "tests/integration/access.test.ts > needs both officers, then invites the person to choose their own password": {
       "status": "passed",
-      "ms": 337
+      "ms": 344
     },
     "tests/integration/access.test.ts > needs two-step verification and a recent confirmation": {
       "status": "passed",
@@ -395,23 +395,23 @@
     },
     "tests/integration/access.test.ts > refuses your own access, repeated requests and unsafe input": {
       "status": "passed",
-      "ms": 35
+      "ms": 38
     },
     "tests/integration/access.test.ts > resets lost two-step verification only when both officers agree": {
       "status": "passed",
-      "ms": 203
+      "ms": 193
     },
     "tests/integration/access.test.ts > respects the start and end dates": {
       "status": "passed",
-      "ms": 16
+      "ms": 15
     },
     "tests/integration/access.test.ts > reviews the removal of an officer": {
       "status": "passed",
-      "ms": 10
+      "ms": 12
     },
     "tests/integration/access.test.ts > sees only what concerns the officers, needs two-step verification, and loses the power at once": {
       "status": "passed",
-      "ms": 20
+      "ms": 22
     },
     "tests/integration/access.test.ts > sets up the first officers once, without any password": {
       "status": "passed",
@@ -419,59 +419,59 @@
     },
     "tests/integration/access.test.ts > shows everything to the President, technical events to IT, and nothing to others": {
       "status": "passed",
-      "ms": 23
+      "ms": 22
     },
     "tests/integration/access.test.ts > stops an officer whose own access ended while the request waited": {
       "status": "passed",
-      "ms": 22
+      "ms": 23
     },
     "tests/integration/access.test.ts > works at once, ends every session, and is reviewed by the other officer": {
       "status": "passed",
-      "ms": 255
+      "ms": 247
     },
     "tests/integration/applications.test.ts > are noted against members and other applications, and change neither": {
       "status": "passed",
-      "ms": 189
+      "ms": 170
     },
     "tests/integration/applications.test.ts > are noticed when two people send at the same moment": {
       "status": "passed",
-      "ms": 216
+      "ms": 164
     },
     "tests/integration/applications.test.ts > are required for a claim, and must pass their checks first": {
       "status": "passed",
-      "ms": 143
+      "ms": 152
     },
     "tests/integration/applications.test.ts > cannot be added and removed for ever": {
       "status": "passed",
-      "ms": 144
+      "ms": 147
     },
     "tests/integration/applications.test.ts > cannot be saved without end": {
       "status": "passed",
-      "ms": 83
+      "ms": 84
     },
     "tests/integration/applications.test.ts > checks the stored answers again and refuses an incomplete draft": {
       "status": "passed",
-      "ms": 23
+      "ms": 20
     },
     "tests/integration/applications.test.ts > closes the application, keeps it, and allows a new one": {
       "status": "passed",
-      "ms": 93
+      "ms": 88
     },
     "tests/integration/applications.test.ts > does not let a removed applicant back in, or admit anyone who did not ask": {
       "status": "passed",
-      "ms": 210
+      "ms": 202
     },
     "tests/integration/applications.test.ts > does not open a second application after a decision": {
       "status": "passed",
-      "ms": 82
+      "ms": 83
     },
     "tests/integration/applications.test.ts > does not rename a member of staff who also applies": {
       "status": "passed",
-      "ms": 15
+      "ms": 16
     },
     "tests/integration/applications.test.ts > gives access only after the emailed link is used": {
       "status": "passed",
-      "ms": 494
+      "ms": 507
     },
     "tests/integration/applications.test.ts > gives references that cannot be guessed from one another": {
       "status": "passed",
@@ -479,39 +479,39 @@
     },
     "tests/integration/applications.test.ts > gives the same answer for a known address, and tells only its owner": {
       "status": "passed",
-      "ms": 96
+      "ms": 97
     },
     "tests/integration/applications.test.ts > happens once when asked five times at once, with one confirmation and one alert": {
       "status": "passed",
-      "ms": 121
+      "ms": 125
     },
     "tests/integration/applications.test.ts > holds the alert until a mailbox is set": {
       "status": "passed",
-      "ms": 91
+      "ms": 104
     },
     "tests/integration/applications.test.ts > is started once by five tabs, and a stale tab cannot undo a newer one": {
       "status": "passed",
-      "ms": 30
+      "ms": 32
     },
     "tests/integration/applications.test.ts > limits one network address across many emails": {
       "status": "passed",
-      "ms": 54
+      "ms": 55
     },
     "tests/integration/applications.test.ts > locks the answers and documents, and creates no member, invoice or Chapter ID": {
       "status": "passed",
-      "ms": 115
+      "ms": 122
     },
     "tests/integration/applications.test.ts > makes one account when asked five times at once": {
       "status": "passed",
-      "ms": 168
+      "ms": 89
     },
     "tests/integration/applications.test.ts > must be the person’s own, of the right kind, unused, and not too many": {
       "status": "passed",
-      "ms": 118
+      "ms": 116
     },
     "tests/integration/applications.test.ts > records each agreement and the version of the words": {
       "status": "passed",
-      "ms": 175
+      "ms": 179
     },
     "tests/integration/applications.test.ts > refuses bad addresses, and every address while applications are closed": {
       "status": "passed",
@@ -519,7 +519,7 @@
     },
     "tests/integration/applications.test.ts > refuses every other role each command, whatever two-step says": {
       "status": "passed",
-      "ms": 16
+      "ms": 14
     },
     "tests/integration/applications.test.ts > refuses test addresses on a real server, where one would stop the portal starting": {
       "status": "passed",
@@ -527,11 +527,11 @@
     },
     "tests/integration/applications.test.ts > shows each applicant only their own application": {
       "status": "passed",
-      "ms": 27
+      "ms": 23
     },
     "tests/integration/applications.test.ts > starts on the first save, resumes, and keeps the name on the account": {
       "status": "passed",
-      "ms": 39
+      "ms": 40
     },
     "tests/integration/applications.test.ts > stores nothing from a step with a mistake": {
       "status": "passed",
@@ -539,51 +539,51 @@
     },
     "tests/integration/applications.test.ts > writes no answers to the audit history": {
       "status": "passed",
-      "ms": 77
+      "ms": 78
     },
     "tests/integration/corrections.test.ts > agree to the kobo after every step of story 1": {
       "status": "passed",
-      "ms": 444
+      "ms": 567
     },
     "tests/integration/corrections.test.ts > agree to the kobo after every step of story 2": {
       "status": "passed",
-      "ms": 444
+      "ms": 508
     },
     "tests/integration/corrections.test.ts > agree to the kobo after every step of story 3": {
       "status": "passed",
-      "ms": 431
+      "ms": 504
     },
     "tests/integration/corrections.test.ts > agree to the kobo after every step of story 4": {
       "status": "passed",
-      "ms": 426
+      "ms": 518
     },
     "tests/integration/corrections.test.ts > agree to the kobo after every step of story 5": {
       "status": "passed",
-      "ms": 414
+      "ms": 497
     },
     "tests/integration/corrections.test.ts > agree to the kobo after every step of story 6": {
       "status": "passed",
-      "ms": 455
+      "ms": 482
     },
     "tests/integration/corrections.test.ts > are refused twice: one at a time, one use of each reference, never more than was paid": {
       "status": "passed",
-      "ms": 387
+      "ms": 419
     },
     "tests/integration/corrections.test.ts > as a notice about an unknown reference closes in the same way": {
       "status": "passed",
-      "ms": 30
+      "ms": 33
     },
     "tests/integration/corrections.test.ts > as a refund notice waits for the correction it announces, and posts nothing itself": {
       "status": "passed",
-      "ms": 123
+      "ms": 120
     },
     "tests/integration/corrections.test.ts > because no provider call exists that could send any": {
       "status": "passed",
-      "ms": 51
+      "ms": 52
     },
     "tests/integration/corrections.test.ts > can always be ended by paying the rest at once, and a refund opens a part again": {
       "status": "passed",
-      "ms": 178
+      "ms": 223
     },
     "tests/integration/corrections.test.ts > cannot be marked as dealt with directly in the database": {
       "status": "passed",
@@ -591,91 +591,91 @@
     },
     "tests/integration/corrections.test.ts > change nothing until the money has left, and never touch the original": {
       "status": "passed",
-      "ms": 169
+      "ms": 198
     },
     "tests/integration/corrections.test.ts > count once a second person approves: the bank has the money already": {
       "status": "passed",
-      "ms": 128
+      "ms": 105
     },
     "tests/integration/corrections.test.ts > for a cancelled invoice is all credit, and the invoice stays cancelled": {
       "status": "passed",
-      "ms": 116
+      "ms": 125
     },
     "tests/integration/corrections.test.ts > is held with its difference until Finance records it, and then shows as credit": {
       "status": "passed",
-      "ms": 192
+      "ms": 193
     },
     "tests/integration/corrections.test.ts > is never matched, and closes only when two people agree on what became of it": {
       "status": "passed",
-      "ms": 193
+      "ms": 195
     },
     "tests/integration/corrections.test.ts > is nobody while the setting is closed, and what exists stays readable": {
       "status": "passed",
-      "ms": 153
+      "ms": 144
     },
     "tests/integration/corrections.test.ts > is only Finance and the approver, for every function": {
       "status": "passed",
-      "ms": 153
+      "ms": 139
     },
     "tests/integration/corrections.test.ts > is recorded once when two people press at the same moment": {
       "status": "passed",
-      "ms": 85
+      "ms": 86
     },
     "tests/integration/corrections.test.ts > is refused without an approved arrangement, by the portal and by the database": {
       "status": "passed",
-      "ms": 370
+      "ms": 378
     },
     "tests/integration/corrections.test.ts > keeps every record, and refuses a correction that is only half done": {
       "status": "passed",
-      "ms": 162
+      "ms": 159
     },
     "tests/integration/corrections.test.ts > need a real day, a reference and evidence": {
       "status": "passed",
-      "ms": 122
+      "ms": 127
     },
     "tests/integration/corrections.test.ts > need another person, a recent sign-in check, and a role": {
       "status": "passed",
-      "ms": 163
+      "ms": 147
     },
     "tests/integration/corrections.test.ts > needs parts that add up, a second person, and an unchanged balance": {
       "status": "passed",
-      "ms": 221
+      "ms": 226
     },
     "tests/integration/corrections.test.ts > of everything let the invoice be voided, and its history stays": {
       "status": "passed",
-      "ms": 115
+      "ms": 107
     },
     "tests/integration/corrections.test.ts > opens an evidence file to Finance and the approver, and to nobody else": {
       "status": "passed",
-      "ms": 151
+      "ms": 160
     },
     "tests/integration/corrections.test.ts > settles what the invoice still owes, and only the rest is credit": {
       "status": "passed",
-      "ms": 219
+      "ms": 228
     },
     "tests/integration/corrections.test.ts > shows a person only their own history, and nothing once suspended": {
       "status": "passed",
-      "ms": 69
+      "ms": 57
     },
     "tests/integration/corrections.test.ts > take a wrongly applied payment off the invoice and keep all of it as credit": {
       "status": "passed",
-      "ms": 88
+      "ms": 97
     },
     "tests/integration/corrections.test.ts > takes the approved parts in order and shows the exact balance after each": {
       "status": "passed",
-      "ms": 436
+      "ms": 567
     },
     "tests/integration/corrections.test.ts > that are refused, withdrawn or never made leave the money as it was": {
       "status": "passed",
-      "ms": 164
+      "ms": 162
     },
     "tests/integration/corrections.test.ts > work for a bank transfer, and a transfer for two invoices waits for a rule": {
       "status": "passed",
-      "ms": 224
+      "ms": 233
     },
     "tests/integration/files.test.ts > Global ID evidence: only its owner and the staff who need it": {
       "status": "passed",
-      "ms": 58
+      "ms": 65
     },
     "tests/integration/files.test.ts > a bank statement: only its owner and the staff who need it": {
       "status": "passed",
@@ -687,51 +687,51 @@
     },
     "tests/integration/files.test.ts > a headshot: only its owner and the staff who need it": {
       "status": "passed",
-      "ms": 27
+      "ms": 33
     },
     "tests/integration/files.test.ts > a receipt: only its owner and the staff who need it": {
       "status": "passed",
-      "ms": 39
+      "ms": 37
     },
     "tests/integration/files.test.ts > a verified credential: only its owner and the staff who need it": {
       "status": "passed",
-      "ms": 62
+      "ms": 69
     },
     "tests/integration/files.test.ts > application evidence: only its owner and the staff who need it": {
       "status": "passed",
-      "ms": 72
+      "ms": 87
     },
     "tests/integration/files.test.ts > approved minutes for the Board: only its owner and the staff who need it": {
       "status": "passed",
-      "ms": 45
+      "ms": 59
     },
     "tests/integration/files.test.ts > approved minutes for the officers: only its owner and the staff who need it": {
       "status": "passed",
-      "ms": 49
+      "ms": 62
     },
     "tests/integration/files.test.ts > cannot be undone in the database": {
       "status": "passed",
-      "ms": 16
+      "ms": 18
     },
     "tests/integration/files.test.ts > closes it at once, erases it later and keeps the record": {
       "status": "passed",
-      "ms": 25
+      "ms": 29
     },
     "tests/integration/files.test.ts > covers match evidence, for the Finance Director and the President": {
       "status": "passed",
-      "ms": 58
+      "ms": 53
     },
     "tests/integration/files.test.ts > erases a damaged file and tells the person why": {
       "status": "passed",
-      "ms": 18
+      "ms": 17
     },
     "tests/integration/files.test.ts > erases a script and tells the person why": {
       "status": "passed",
-      "ms": 18
+      "ms": 17
     },
     "tests/integration/files.test.ts > erases the test virus and tells the person why": {
       "status": "passed",
-      "ms": 29
+      "ms": 28
     },
     "tests/integration/files.test.ts > gives the person who added it no way in once it belongs to someone else": {
       "status": "passed",
@@ -739,19 +739,19 @@
     },
     "tests/integration/files.test.ts > is closed to every role that may not add that kind": {
       "status": "passed",
-      "ms": 6
+      "ms": 7
     },
     "tests/integration/files.test.ts > is refused for a file of the wrong kind, an old file and an unattached one": {
       "status": "passed",
-      "ms": 113
+      "ms": 114
     },
     "tests/integration/files.test.ts > is refused for a made-up reference": {
       "status": "passed",
-      "ms": 5
+      "ms": 4
     },
     "tests/integration/files.test.ts > keeps the file closed in quarantine, with a job that holds only its reference": {
       "status": "passed",
-      "ms": 92
+      "ms": 191
     },
     "tests/integration/files.test.ts > keeps the file closed while the scanner is down, then carries on": {
       "status": "passed",
@@ -763,39 +763,39 @@
     },
     "tests/integration/files.test.ts > minutes for the Board that wait for approval: only its owner and the staff who need it": {
       "status": "passed",
-      "ms": 41
+      "ms": 59
     },
     "tests/integration/files.test.ts > minutes that were closed to the Board: only its owner and the staff who need it": {
       "status": "passed",
-      "ms": 44
+      "ms": 56
     },
     "tests/integration/files.test.ts > minutes that were sent: only its owner and the staff who need it": {
       "status": "passed",
-      "ms": 46
+      "ms": 58
     },
     "tests/integration/files.test.ts > minutes, a draft: only its owner and the staff who need it": {
       "status": "passed",
-      "ms": 50
+      "ms": 73
     },
     "tests/integration/files.test.ts > never happens on a schedule while no period is approved": {
       "status": "passed",
-      "ms": 10
+      "ms": 11
     },
     "tests/integration/files.test.ts > refuses a file that changed while it waited, and one that changed later": {
       "status": "passed",
-      "ms": 27
+      "ms": 33
     },
     "tests/integration/files.test.ts > refuses disguised, empty and oversized files before storing anything": {
       "status": "passed",
-      "ms": 481
+      "ms": 478
     },
     "tests/integration/files.test.ts > releases a headshot as a new picture without hidden details": {
       "status": "passed",
-      "ms": 197
+      "ms": 193
     },
     "tests/integration/files.test.ts > releases a sound file once, however often the job runs": {
       "status": "passed",
-      "ms": 90
+      "ms": 97
     },
     "tests/integration/files.test.ts > stops after thirty in an hour": {
       "status": "passed",
@@ -803,31 +803,31 @@
     },
     "tests/integration/identity.test.ts > allows only the draft steps, through a request that the President approves": {
       "status": "passed",
-      "ms": 346
+      "ms": 310
     },
     "tests/integration/identity.test.ts > applies a request once when two people approve it at the same moment": {
       "status": "passed",
-      "ms": 36
+      "ms": 37
     },
     "tests/integration/identity.test.ts > changes a Global ID and keeps the Chapter ID, the history and the invoices": {
       "status": "passed",
-      "ms": 207
+      "ms": 253
     },
     "tests/integration/identity.test.ts > changes only after the new address is confirmed, tells the old one and ends every session": {
       "status": "passed",
-      "ms": 235
+      "ms": 236
     },
     "tests/integration/identity.test.ts > closes a member to other members, and shows them nothing that staff wrote": {
       "status": "passed",
-      "ms": 84
+      "ms": 92
     },
     "tests/integration/identity.test.ts > finds the other record only by a number that points to one": {
       "status": "passed",
-      "ms": 33
+      "ms": 15
     },
     "tests/integration/identity.test.ts > gives one Global ID to one member, however many approvals arrive together": {
       "status": "passed",
-      "ms": 109
+      "ms": 96
     },
     "tests/integration/identity.test.ts > holds a request when the record changed after it was made": {
       "status": "passed",
@@ -835,235 +835,235 @@
     },
     "tests/integration/identity.test.ts > holds and audits every suspicious one, and changes nothing": {
       "status": "passed",
-      "ms": 857
+      "ms": 762
     },
     "tests/integration/identity.test.ts > is closed until the rules are approved, even for a request already waiting": {
       "status": "passed",
-      "ms": 222
+      "ms": 206
     },
     "tests/integration/identity.test.ts > is refused by the database too, even after an approval": {
       "status": "passed",
-      "ms": 79
+      "ms": 78
     },
     "tests/integration/identity.test.ts > is refused by the database without its own approved request": {
       "status": "passed",
-      "ms": 133
+      "ms": 135
     },
     "tests/integration/identity.test.ts > joins a record once when two requests are approved together": {
       "status": "passed",
-      "ms": 94
+      "ms": 139
     },
     "tests/integration/identity.test.ts > keeps approval away from the person who asked, the member, and an old confirmation": {
       "status": "passed",
-      "ms": 107
+      "ms": 114
     },
     "tests/integration/identity.test.ts > keeps the Chapter ID through a new credential, a renewed Global ID and a removed one": {
       "status": "passed",
-      "ms": 333
+      "ms": 330
     },
     "tests/integration/identity.test.ts > keeps the member, moves the account and deletes nothing": {
       "status": "passed",
-      "ms": 214
+      "ms": 172
     },
     "tests/integration/identity.test.ts > lets an existing member claim their own record, once": {
       "status": "passed",
-      "ms": 40
+      "ms": 44
     },
     "tests/integration/identity.test.ts > links one account to one record when two offers race": {
       "status": "passed",
-      "ms": 112
+      "ms": 125
     },
     "tests/integration/identity.test.ts > lists, filters and pages member records": {
       "status": "passed",
-      "ms": 92
+      "ms": 63
     },
     "tests/integration/identity.test.ts > never recovers a staff or Board account this way": {
       "status": "passed",
-      "ms": 47
+      "ms": 49
     },
     "tests/integration/identity.test.ts > never uses an existing account without a review by two people": {
       "status": "passed",
-      "ms": 96
+      "ms": 106
     },
     "tests/integration/identity.test.ts > opens what the draft table says, and a change works on the next request": {
       "status": "passed",
-      "ms": 157
+      "ms": 194
     },
     "tests/integration/identity.test.ts > recovers a lost address with two people, a new password and a warning to the old address": {
       "status": "passed",
-      "ms": 250
+      "ms": 218
     },
     "tests/integration/identity.test.ts > refuses a tier change, a future report, and a change without a document from the member": {
       "status": "passed",
-      "ms": 113
+      "ms": 110
     },
     "tests/integration/identity.test.ts > refuses an expired link and an address that someone else took meanwhile": {
       "status": "passed",
-      "ms": 34
+      "ms": 27
     },
     "tests/integration/identity.test.ts > refuses an expired, cancelled or declined invitation, and can be sent again": {
       "status": "passed",
-      "ms": 38
+      "ms": 32
     },
     "tests/integration/identity.test.ts > refuses every other role, for every command and query": {
       "status": "passed",
-      "ms": 220
+      "ms": 226
     },
     "tests/integration/identity.test.ts > shows the evidence for a suspension to the President, and no other document": {
       "status": "passed",
-      "ms": 147
+      "ms": 151
     },
     "tests/integration/invoicing.test.ts > are closed, and activate nobody, while the setting is closed": {
       "status": "passed",
-      "ms": 162
+      "ms": 205
     },
     "tests/integration/invoicing.test.ts > are itemised from approved fees and never touch a membership": {
       "status": "passed",
-      "ms": 122
+      "ms": 121
     },
     "tests/integration/invoicing.test.ts > are never approved by anyone who prepared them, or on an old request": {
       "status": "passed",
-      "ms": 91
+      "ms": 103
     },
     "tests/integration/invoicing.test.ts > are refused if the fee, the evidence or the form changed after the preview": {
       "status": "passed",
-      "ms": 183
+      "ms": 135
     },
     "tests/integration/invoicing.test.ts > are voided with a reason and replaced, and nothing is lost": {
       "status": "passed",
-      "ms": 242
+      "ms": 284
     },
     "tests/integration/invoicing.test.ts > cannot be changed once sent, and can be after they are returned or withdrawn": {
       "status": "passed",
-      "ms": 125
+      "ms": 107
     },
     "tests/integration/invoicing.test.ts > cannot carry dues, a made-up price, or fees from two schedules": {
       "status": "passed",
-      "ms": 96
+      "ms": 91
     },
     "tests/integration/invoicing.test.ts > does not count a void invoice, or an exemption that has no approved rule": {
       "status": "passed",
-      "ms": 150
+      "ms": 200
     },
     "tests/integration/invoicing.test.ts > does not restart an active or lapsed member": {
       "status": "passed",
-      "ms": 27
+      "ms": 39
     },
     "tests/integration/invoicing.test.ts > follows one confirmed online payment, however often its notice arrives": {
       "status": "passed",
-      "ms": 320
+      "ms": 332
     },
     "tests/integration/invoicing.test.ts > follows reviewed evidence for new and renewing members": {
       "status": "passed",
-      "ms": 651
+      "ms": 453
     },
     "tests/integration/invoicing.test.ts > go from draft to approved by a second person, and keep the record": {
       "status": "passed",
-      "ms": 128
+      "ms": 107
     },
     "tests/integration/invoicing.test.ts > have one reference each, and one set of dues for a person and year": {
       "status": "passed",
-      "ms": 522
+      "ms": 519
     },
     "tests/integration/invoicing.test.ts > is checked again by every command and list, for every role": {
       "status": "passed",
-      "ms": 642
+      "ms": 644
     },
     "tests/integration/invoicing.test.ts > is held for people who may not be billed for dues": {
       "status": "passed",
-      "ms": 94
+      "ms": 96
     },
     "tests/integration/invoicing.test.ts > is held without a Chapter ID, then done by the worker once there is one": {
       "status": "passed",
-      "ms": 154
+      "ms": 134
     },
     "tests/integration/invoicing.test.ts > is held, never guessed, when the evidence is not plain": {
       "status": "passed",
-      "ms": 98
+      "ms": 100
     },
     "tests/integration/invoicing.test.ts > keep their own copy of everything, whatever changes later": {
       "status": "passed",
-      "ms": 210
+      "ms": 219
     },
     "tests/integration/invoicing.test.ts > let a new version take over from its first day, and refuse any other overlap": {
       "status": "passed",
-      "ms": 177
+      "ms": 187
     },
     "tests/integration/invoicing.test.ts > refuse an outdated, future, stopped or unapproved fee": {
       "status": "passed",
-      "ms": 277
+      "ms": 321
     },
     "tests/integration/invoicing.test.ts > refuse missing rules, a zero fee and fields that do not belong": {
       "status": "passed",
-      "ms": 15
+      "ms": 10
     },
     "tests/integration/invoicing.test.ts > refuses a short cut to an active membership": {
       "status": "passed",
-      "ms": 266
+      "ms": 257
     },
     "tests/integration/invoicing.test.ts > refuses an invoice that does not follow the approved fees and evidence": {
       "status": "passed",
-      "ms": 400
+      "ms": 412
     },
     "tests/integration/invoicing.test.ts > refuses fees that skip a rule, and a schedule taken from under its request": {
       "status": "passed",
-      "ms": 366
+      "ms": 255
     },
     "tests/integration/invoicing.test.ts > shows people their own invoices only, and nothing to those whose membership ended": {
       "status": "passed",
-      "ms": 219
+      "ms": 226
     },
     "tests/integration/invoicing.test.ts > stops Finance from billing or voiding for themselves": {
       "status": "passed",
-      "ms": 48
+      "ms": 52
     },
     "tests/integration/invoicing.test.ts > stops for a person to look when the evidence changed after the invoice": {
       "status": "passed",
-      "ms": 145
+      "ms": 161
     },
     "tests/integration/invoicing.test.ts > waits for the whole of the dues, then happens once, with its proof": {
       "status": "passed",
-      "ms": 182
+      "ms": 214
     },
     "tests/integration/messages.test.ts > drops what no longer makes sense": {
       "status": "passed",
-      "ms": 16
+      "ms": 19
     },
     "tests/integration/messages.test.ts > holds messages while no service is connected, then sends them": {
       "status": "passed",
-      "ms": 50
+      "ms": 54
     },
     "tests/integration/messages.test.ts > leaves no usable link in the database when a person asks for one": {
       "status": "passed",
-      "ms": 68
+      "ms": 67
     },
     "tests/integration/messages.test.ts > makes no second copy when the worker stops just after sending": {
       "status": "passed",
-      "ms": 15
+      "ms": 31
     },
     "tests/integration/messages.test.ts > makes the link when it sends, and the link works": {
       "status": "passed",
-      "ms": 108
+      "ms": 169
     },
     "tests/integration/messages.test.ts > need the latest answer to be yes": {
       "status": "passed",
-      "ms": 12
+      "ms": 15
     },
     "tests/integration/messages.test.ts > sends once when two workers and repeats try": {
       "status": "passed",
-      "ms": 60
+      "ms": 167
     },
     "tests/integration/messages.test.ts > shows a person only their own messages and counts the unread ones": {
       "status": "passed",
-      "ms": 22
+      "ms": 20
     },
     "tests/integration/messages.test.ts > stores no address, link or words, and asking twice makes one": {
       "status": "passed",
-      "ms": 177
+      "ms": 172
     },
     "tests/integration/messages.test.ts > tries again after a failure, with the same key and no copy of the provider’s words": {
       "status": "passed",
-      "ms": 23
+      "ms": 47
     },
     "tests/integration/messages.test.ts > undoes the message with the change it is about": {
       "status": "passed",
@@ -1071,31 +1071,31 @@
     },
     "tests/integration/messages.test.ts > wait for the super admin, who queues one again with a reason": {
       "status": "passed",
-      "ms": 2244
+      "ms": 2191
     },
     "tests/integration/payments.test.ts > about another reference counts as no answer": {
       "status": "passed",
-      "ms": 29
+      "ms": 26
     },
     "tests/integration/payments.test.ts > allows one open attempt for each invoice, and no void beside it": {
       "status": "passed",
-      "ms": 366
+      "ms": 166
     },
     "tests/integration/payments.test.ts > checks a reference before giving up on a checkout that never answered": {
       "status": "passed",
-      "ms": 55
+      "ms": 49
     },
     "tests/integration/payments.test.ts > counts a payment made just before the end, not as expired": {
       "status": "passed",
-      "ms": 48
+      "ms": 49
     },
     "tests/integration/payments.test.ts > counts every attempt, not only those on the page": {
       "status": "passed",
-      "ms": 483
+      "ms": 453
     },
     "tests/integration/payments.test.ts > ends an attempt that the provider refused, and never sends anyone to an unsafe page": {
       "status": "passed",
-      "ms": 32
+      "ms": 35
     },
     "tests/integration/payments.test.ts > expires only after a last check, and still notices a late payment": {
       "status": "passed",
@@ -1103,111 +1103,111 @@
     },
     "tests/integration/payments.test.ts > fixes the amount, purpose and people on the server, and tells the provider little": {
       "status": "passed",
-      "ms": 301
+      "ms": 323
     },
     "tests/integration/payments.test.ts > gives every attempt its own reference": {
       "status": "passed",
-      "ms": 118
+      "ms": 126
     },
     "tests/integration/payments.test.ts > gives one attempt and one checkout for many presses at once": {
       "status": "passed",
-      "ms": 166
+      "ms": 165
     },
     "tests/integration/payments.test.ts > holds a payment with wrong_amount for Finance": {
       "status": "passed",
-      "ms": 88
+      "ms": 84
     },
     "tests/integration/payments.test.ts > holds a payment with wrong_currency for Finance": {
       "status": "passed",
-      "ms": 79
+      "ms": 75
     },
     "tests/integration/payments.test.ts > is its owner, and Finance without being able to change it": {
       "status": "passed",
-      "ms": 105
+      "ms": 88
     },
     "tests/integration/payments.test.ts > is only for the person the invoice is for, and only for what is still owed": {
       "status": "passed",
-      "ms": 113
+      "ms": 120
     },
     "tests/integration/payments.test.ts > is recorded once when many checks run together": {
       "status": "passed",
-      "ms": 91
+      "ms": 84
     },
     "tests/integration/payments.test.ts > is refused while payments are open while invoices are closed": {
       "status": "passed",
-      "ms": 24
+      "ms": 22
     },
     "tests/integration/payments.test.ts > is refused while payments are set to live": {
       "status": "passed",
-      "ms": 16
+      "ms": 15
     },
     "tests/integration/payments.test.ts > is refused while payments are set to test keys": {
       "status": "passed",
-      "ms": 28
+      "ms": 32
     },
     "tests/integration/payments.test.ts > is refused while payments are switched off": {
       "status": "passed",
-      "ms": 16
+      "ms": 17
     },
     "tests/integration/payments.test.ts > is the only thing that confirms an attempt, and it posts the payment": {
       "status": "passed",
-      "ms": 126
+      "ms": 122
     },
     "tests/integration/payments.test.ts > keeps the payer apart from the beneficiary": {
       "status": "passed",
-      "ms": 99
+      "ms": 106
     },
     "tests/integration/payments.test.ts > keeps what was fixed at the start, and allows only honest answers": {
       "status": "passed",
-      "ms": 919
+      "ms": 929
     },
     "tests/integration/payments.test.ts > leaves the worker after three silent answers": {
       "status": "passed",
-      "ms": 95
+      "ms": 94
     },
     "tests/integration/payments.test.ts > lets a person try again after a failure, and records a failure that turns out paid": {
       "status": "passed",
-      "ms": 88
+      "ms": 82
     },
     "tests/integration/payments.test.ts > notices a payment even when the checkout address was lost": {
       "status": "passed",
-      "ms": 40
+      "ms": 45
     },
     "tests/integration/payments.test.ts > refuses an attempt that begins confirmed, is incomplete or asks for too much": {
       "status": "passed",
-      "ms": 301
+      "ms": 291
     },
     "tests/integration/payments.test.ts > stops watching after three days": {
       "status": "passed",
-      "ms": 66
+      "ms": 63
     },
     "tests/integration/posting.test.ts > between the answer and the payment leave nothing half done, and are made good": {
       "status": "passed",
-      "ms": 90
+      "ms": 89
     },
     "tests/integration/posting.test.ts > finds a payment after the worker stopped watching it": {
       "status": "passed",
-      "ms": 68
+      "ms": 72
     },
     "tests/integration/posting.test.ts > is a hold for a reference that the portal never made": {
       "status": "passed",
-      "ms": 8
+      "ms": 9
     },
     "tests/integration/posting.test.ts > is a hold for a refund or a dispute, and nothing for what does not matter": {
       "status": "passed",
-      "ms": 77
+      "ms": 87
     },
     "tests/integration/posting.test.ts > is a hold when the provider answers failed": {
       "status": "passed",
-      "ms": 42
+      "ms": 49
     },
     "tests/integration/posting.test.ts > is a hold when the provider answers wrong_amount": {
       "status": "passed",
-      "ms": 44
+      "ms": 53
     },
     "tests/integration/posting.test.ts > is a hold when the provider answers wrong_currency": {
       "status": "passed",
-      "ms": 43
+      "ms": 50
     },
     "tests/integration/posting.test.ts > is closed while invoices are closed": {
       "status": "passed",
@@ -1231,83 +1231,83 @@
     },
     "tests/integration/posting.test.ts > is held when a transfer covered the invoice, or it was cancelled": {
       "status": "passed",
-      "ms": 117
+      "ms": 122
     },
     "tests/integration/posting.test.ts > is held when the same invoice was paid twice, also at the same moment": {
       "status": "passed",
-      "ms": 116
+      "ms": 118
     },
     "tests/integration/posting.test.ts > is only for the Finance Director, with a reason, and never for a held amount": {
       "status": "passed",
-      "ms": 77
+      "ms": 108
     },
     "tests/integration/posting.test.ts > makes an address wait after many forged notices, and never a busy provider": {
       "status": "passed",
-      "ms": 401
+      "ms": 408
     },
     "tests/integration/posting.test.ts > never comes from the notice itself": {
       "status": "passed",
-      "ms": 55
+      "ms": 62
     },
     "tests/integration/posting.test.ts > of the provider are waited out, and the worker finds a notice whose job gave up": {
       "status": "passed",
-      "ms": 68
+      "ms": 71
     },
     "tests/integration/posting.test.ts > only passes on what the provider says, and keeps the reason": {
       "status": "passed",
-      "ms": 75
+      "ms": 79
     },
     "tests/integration/posting.test.ts > posts a correct payment once for ten copies at the same time, and for later ones": {
       "status": "passed",
-      "ms": 587
+      "ms": 592
     },
     "tests/integration/posting.test.ts > refuses a notice that claims a payment, or changes afterwards": {
       "status": "passed",
-      "ms": 60
+      "ms": 72
     },
     "tests/integration/posting.test.ts > refuses a second payment for one attempt, and a hold without a confirmation": {
       "status": "passed",
-      "ms": 64
+      "ms": 91
     },
     "tests/integration/posting.test.ts > refuses what is forged, changed, old or too long, and keeps nothing of it": {
       "status": "passed",
-      "ms": 70
+      "ms": 65
     },
     "tests/integration/posting.test.ts > saves the notice and its job together, so that an interruption loses neither": {
       "status": "passed",
-      "ms": 86
+      "ms": 92
     },
     "tests/integration/posting.test.ts > that lose every notice do not lose the payment": {
       "status": "passed",
-      "ms": 92
+      "ms": 99
     },
     "tests/integration/posting.test.ts > uses the time of the provider, unless it lies in the future": {
       "status": "passed",
-      "ms": 82
+      "ms": 93
     },
     "tests/integration/posting.test.ts > when a success comes after a failure, and the held notice closes by itself": {
       "status": "passed",
-      "ms": 118
+      "ms": 112
     },
     "tests/integration/posting.test.ts > when notice, page and worker all come at once": {
       "status": "passed",
-      "ms": 127
+      "ms": 131
     },
     "tests/integration/posting.test.ts > when the person comes back first, and the notice follows": {
       "status": "passed",
-      "ms": 65
+      "ms": 70
     },
     "tests/integration/reconciliation.test.ts > adds nothing when a row, a total or a day is wrong": {
       "status": "passed",
-      "ms": 115
+      "ms": 105
     },
     "tests/integration/reconciliation.test.ts > agrees with a sample month worked out by hand": {
       "status": "passed",
-      "ms": 531
+      "ms": 577
     },
     "tests/integration/reconciliation.test.ts > agrees with the bank to the kobo, with the fees named and nothing left over": {
       "status": "passed",
-      "ms": 358
+      "ms": 384
     },
     "tests/integration/reconciliation.test.ts > are chosen by Finance, shown first, and kept for that account": {
       "status": "passed",
@@ -1315,59 +1315,59 @@
     },
     "tests/integration/reconciliation.test.ts > are refused by the database with a balance that is not the balance of the invoice": {
       "status": "passed",
-      "ms": 94
+      "ms": 96
     },
     "tests/integration/reconciliation.test.ts > can be withdrawn or sent back, and explained again": {
       "status": "passed",
-      "ms": 244
+      "ms": 290
     },
     "tests/integration/reconciliation.test.ts > cannot be agreed in the database without the second person": {
       "status": "passed",
-      "ms": 57
+      "ms": 79
     },
     "tests/integration/reconciliation.test.ts > cannot carry a formula, and still holds real negative amounts": {
       "status": "passed",
-      "ms": 74
+      "ms": 82
     },
     "tests/integration/reconciliation.test.ts > changes nothing while it is closed, and still shows what is there": {
       "status": "passed",
-      "ms": 63
+      "ms": 88
     },
     "tests/integration/reconciliation.test.ts > clears by itself when the payment is recorded late": {
       "status": "passed",
-      "ms": 100
+      "ms": 120
     },
     "tests/integration/reconciliation.test.ts > counts the same file, payout and payment once, also when two people add it together": {
       "status": "passed",
-      "ms": 133
+      "ms": 237
     },
     "tests/integration/reconciliation.test.ts > does not take an explanation for a difference that is gone": {
       "status": "passed",
-      "ms": 273
+      "ms": 294
     },
     "tests/integration/reconciliation.test.ts > exist only for confirmed money on an invoice, and say what was paid": {
       "status": "passed",
-      "ms": 229
+      "ms": 231
     },
     "tests/integration/reconciliation.test.ts > finds, filters and limits by day": {
       "status": "passed",
-      "ms": 150
+      "ms": 158
     },
     "tests/integration/reconciliation.test.ts > gives the same sums on the screen, in the file, on the receipts and in the accounts": {
       "status": "passed",
-      "ms": 266
+      "ms": 290
     },
     "tests/integration/reconciliation.test.ts > is closed to the person whose payment it is about, in the portal and in the database": {
       "status": "passed",
-      "ms": 160
+      "ms": 183
     },
     "tests/integration/reconciliation.test.ts > is explained by Finance and agreed by another person, and stays readable": {
       "status": "passed",
-      "ms": 411
+      "ms": 315
     },
     "tests/integration/reconciliation.test.ts > is held to the same rules by the database": {
       "status": "passed",
-      "ms": 302
+      "ms": 413
     },
     "tests/integration/reconciliation.test.ts > lists a waiting file only for the person who added it, and can throw it away": {
       "status": "passed",
@@ -1379,195 +1379,195 @@
     },
     "tests/integration/reconciliation.test.ts > names each kind, and never changes an amount to make it fit": {
       "status": "passed",
-      "ms": 333
+      "ms": 396
     },
     "tests/integration/reconciliation.test.ts > needs a reason and a recent confirmation, and each file is recorded": {
       "status": "passed",
-      "ms": 61
+      "ms": 66
     },
     "tests/integration/reconciliation.test.ts > needs the same net and currency, a day that fits, and a free bank line": {
       "status": "passed",
-      "ms": 257
+      "ms": 373
     },
     "tests/integration/reconciliation.test.ts > never change when money goes back: the correction is shown beside them": {
       "status": "passed",
-      "ms": 127
+      "ms": 137
     },
     "tests/integration/reconciliation.test.ts > open for the beneficiary and the Finance Director only, and each opening is recorded": {
       "status": "passed",
-      "ms": 120
+      "ms": 126
     },
     "tests/integration/reconciliation.test.ts > recognises a refund that was recorded, and one with another amount": {
       "status": "passed",
-      "ms": 90
+      "ms": 98
     },
     "tests/integration/reconciliation.test.ts > refuses a line that a member transfer uses or waits for, and takes one that was sent back": {
       "status": "passed",
-      "ms": 129
+      "ms": 137
     },
     "tests/integration/reconciliation.test.ts > refuses every command and list to every other role": {
       "status": "passed",
-      "ms": 147
+      "ms": 179
     },
     "tests/integration/reconciliation.test.ts > shows a payout in the bank for which no report was added": {
       "status": "passed",
-      "ms": 31
+      "ms": 39
     },
     "tests/integration/reconciliation.test.ts > stay open to someone whose membership ended": {
       "status": "passed",
-      "ms": 58
+      "ms": 59
     },
     "tests/integration/register.test.ts > adds it once when the last approval is given twice at the same moment": {
       "status": "passed",
-      "ms": 372
+      "ms": 275
     },
     "tests/integration/register.test.ts > does not count a bank line that the register counted": {
       "status": "passed",
-      "ms": 447
+      "ms": 357
     },
     "tests/integration/register.test.ts > ends the request when anything changed after it, and adds nothing": {
       "status": "passed",
-      "ms": 620
+      "ms": 473
     },
     "tests/integration/register.test.ts > gives no way around it through one file": {
       "status": "passed",
-      "ms": 272
+      "ms": 192
     },
     "tests/integration/register.test.ts > goes in whole after two directors, and every figure can be worked out by hand": {
       "status": "passed",
-      "ms": 987
+      "ms": 867
     },
     "tests/integration/register.test.ts > is refused a second time, by year and by every reference": {
       "status": "passed",
-      "ms": 924
+      "ms": 831
     },
     "tests/integration/register.test.ts > is undone as a whole when the last step fails": {
       "status": "passed",
-      "ms": 837
+      "ms": 710
     },
     "tests/integration/register.test.ts > lets every other role neither look, ask nor approve": {
       "status": "passed",
-      "ms": 339
+      "ms": 281
     },
     "tests/integration/register.test.ts > needs a fresh confirmation, an open setting, and is locked in production": {
       "status": "passed",
-      "ms": 344
+      "ms": 234
     },
     "tests/integration/register.test.ts > needs all three sheets, of one day, checked in order, that agree with each other": {
       "status": "passed",
-      "ms": 475
+      "ms": 493
     },
     "tests/integration/register.test.ts > never adds counted money without its renewal, nor bills anyone twice": {
       "status": "passed",
-      "ms": 237
+      "ms": 200
     },
     "tests/integration/register.test.ts > refuses a register with somebody who already has an invoice for that year": {
       "status": "passed",
-      "ms": 497
+      "ms": 379
     },
     "tests/integration/register.test.ts > refuses every shortcut": {
       "status": "passed",
-      "ms": 875
+      "ms": 636
     },
     "tests/integration/register.test.ts > refuses whoever asked, prepared a sheet, is in it, or has decided already": {
       "status": "passed",
-      "ms": 640
+      "ms": 529
     },
     "tests/integration/register.test.ts > sends no invoice, reminder or unpaid line to somebody in the register": {
       "status": "passed",
-      "ms": 958
+      "ms": 548
     },
     "tests/integration/register.test.ts > takes a person whom Membership named, and refuses the same person twice": {
       "status": "passed",
-      "ms": 447
+      "ms": 367
     },
     "tests/integration/renewals.test.ts > allows a new confirmation after Finance voids a wrong invoice": {
       "status": "passed",
-      "ms": 164
+      "ms": 165
     },
     "tests/integration/renewals.test.ts > allows each step only to its own roles": {
       "status": "passed",
-      "ms": 204
+      "ms": 396
     },
     "tests/integration/renewals.test.ts > are cancelled by a full payment while queued, and the waiting job sends nothing": {
       "status": "passed",
-      "ms": 164
+      "ms": 161
     },
     "tests/integration/renewals.test.ts > are cancelled by an approved exemption": {
       "status": "passed",
-      "ms": 163
+      "ms": 168
     },
     "tests/integration/renewals.test.ts > are checked again just before sending": {
       "status": "passed",
-      "ms": 180
+      "ms": 188
     },
     "tests/integration/renewals.test.ts > are never approved by anyone who prepared them, or on an old request": {
       "status": "passed",
-      "ms": 86
+      "ms": 89
     },
     "tests/integration/renewals.test.ts > are never decided by who asked or who benefits, or twice": {
       "status": "passed",
-      "ms": 114
+      "ms": 106
     },
     "tests/integration/renewals.test.ts > are refused when money arrived since, and can be withdrawn or asked again": {
       "status": "passed",
-      "ms": 123
+      "ms": 127
     },
     "tests/integration/renewals.test.ts > are replaced by a newer version, one at a time": {
       "status": "passed",
-      "ms": 99
+      "ms": 92
     },
     "tests/integration/renewals.test.ts > are used only once a second person approves them, and never change after that": {
       "status": "passed",
-      "ms": 237
+      "ms": 246
     },
     "tests/integration/renewals.test.ts > cannot be left out by writing to the database directly": {
       "status": "passed",
-      "ms": 133
+      "ms": 141
     },
     "tests/integration/renewals.test.ts > closes the question when the dues are settled again online": {
       "status": "passed",
-      "ms": 159
+      "ms": 169
     },
     "tests/integration/renewals.test.ts > cover the whole remaining balance after a second person approves, and renew": {
       "status": "passed",
-      "ms": 127
+      "ms": 130
     },
     "tests/integration/renewals.test.ts > does not renew a suspended or closed member, and offers pending people nothing": {
       "status": "passed",
-      "ms": 65
+      "ms": 73
     },
     "tests/integration/renewals.test.ts > does nothing while renewals are closed": {
       "status": "passed",
-      "ms": 97
+      "ms": 91
     },
     "tests/integration/renewals.test.ts > gives one invoice however often dues are confirmed, and none without a person": {
       "status": "passed",
-      "ms": 263
+      "ms": 281
     },
     "tests/integration/renewals.test.ts > go once to each person who still owes, however often the worker looks": {
       "status": "passed",
-      "ms": 220
+      "ms": 230
     },
     "tests/integration/renewals.test.ts > go only to the people who were ticked, once each": {
       "status": "passed",
-      "ms": 388
+      "ms": 335
     },
     "tests/integration/renewals.test.ts > holds anyone whose ICF Global evidence is not plain, and the lists agree": {
       "status": "passed",
-      "ms": 344
+      "ms": 335
     },
     "tests/integration/renewals.test.ts > holds only the approved details of unpaid people, and is recorded with its reason": {
       "status": "passed",
-      "ms": 192
+      "ms": 172
     },
     "tests/integration/renewals.test.ts > keeps the Chapter ID of a member without a Global ID who links one later and changes tier": {
       "status": "passed",
-      "ms": 227
+      "ms": 224
     },
     "tests/integration/renewals.test.ts > keeps the membership and asks Membership to look, once": {
       "status": "passed",
-      "ms": 167
+      "ms": 170
     },
     "tests/integration/renewals.test.ts > leave out dues that the provider reported as paid, also when already queued": {
       "status": "passed",
@@ -1575,51 +1575,51 @@
     },
     "tests/integration/renewals.test.ts > lets a member issue nothing but their own renewal dues in an open year": {
       "status": "passed",
-      "ms": 283
+      "ms": 290
     },
     "tests/integration/renewals.test.ts > list everyone, also when they do not fit on one page": {
       "status": "passed",
-      "ms": 320
+      "ms": 310
     },
     "tests/integration/renewals.test.ts > makes a lapsed member active again under the same Chapter ID": {
       "status": "passed",
-      "ms": 108
+      "ms": 112
     },
     "tests/integration/renewals.test.ts > need approved renewal fees and dates that agree": {
       "status": "passed",
-      "ms": 58
+      "ms": 60
     },
     "tests/integration/renewals.test.ts > never ends a period that still covers today": {
       "status": "passed",
-      "ms": 98
+      "ms": 110
     },
     "tests/integration/renewals.test.ts > opens no question for an invoice that never made a membership": {
       "status": "passed",
-      "ms": 110
+      "ms": 112
     },
     "tests/integration/renewals.test.ts > pauses lapsing for the next dues too, until the Director records a decision": {
       "status": "passed",
-      "ms": 250
+      "ms": 252
     },
     "tests/integration/renewals.test.ts > refuses a renewal without settled dues, and a return without a renewal": {
       "status": "passed",
-      "ms": 124
+      "ms": 128
     },
     "tests/integration/renewals.test.ts > refuses an exemption that the person who benefits helped to decide": {
       "status": "passed",
-      "ms": 153
+      "ms": 152
     },
     "tests/integration/renewals.test.ts > refuses approved dates without the right approval, and any later change": {
       "status": "passed",
-      "ms": 363
+      "ms": 258
     },
     "tests/integration/renewals.test.ts > refuses to lapse someone who is not overdue": {
       "status": "passed",
-      "ms": 135
+      "ms": 104
     },
     "tests/integration/renewals.test.ts > runs from the changed tier through a part payment to one new period": {
       "status": "passed",
-      "ms": 377
+      "ms": 380
     },
     "tests/integration/renewals.test.ts > shows and confirms only the signed-in member, whatever is sent": {
       "status": "passed",
@@ -1627,27 +1627,27 @@
     },
     "tests/integration/renewals.test.ts > shows the list only to Membership": {
       "status": "passed",
-      "ms": 19
+      "ms": 22
     },
     "tests/integration/renewals.test.ts > takes only active members whose issued dues are wholly unpaid after the grace": {
       "status": "passed",
-      "ms": 300
+      "ms": 309
     },
     "tests/integration/renewals.test.ts > wait for the approved day and are dropped once they are old": {
       "status": "passed",
-      "ms": 60
+      "ms": 57
     },
     "tests/integration/renewals.test.ts > wait while an online payment for the same dues is on its way": {
       "status": "passed",
-      "ms": 152
+      "ms": 162
     },
     "tests/integration/renewals.test.ts > waits for a person when newer evidence leads to another tier after the invoice": {
       "status": "passed",
-      "ms": 142
+      "ms": 137
     },
     "tests/integration/renewals.test.ts > waits for an online payment that is on its way, but only for that person": {
       "status": "passed",
-      "ms": 195
+      "ms": 191
     },
     "tests/integration/renewals.test.ts > waits while agreed instalments run, and lapses after they are ended": {
       "status": "passed",
@@ -1655,96 +1655,96 @@
     },
     "tests/integration/review.test.ts > allows support to prepare but never to decide, and refuses every other role": {
       "status": "passed",
-      "ms": 103
+      "ms": 99
     },
     "tests/integration/review.test.ts > asks, hears back and approves, with person, time and reason at each step": {
       "status": "passed",
-      "ms": 677
+      "ms": 663
     },
     "tests/integration/review.test.ts > cannot decide on something the applicant has just withdrawn or changed": {
       "status": "passed",
-      "ms": 93
+      "ms": 92
     },
     "tests/integration/review.test.ts > cannot decide twice, or approve while an answer is awaited": {
       "status": "passed",
-      "ms": 114
+      "ms": 125
     },
     "tests/integration/review.test.ts > creates a pending record and nothing that a member has": {
       "status": "passed",
-      "ms": 154
+      "ms": 159
     },
     "tests/integration/review.test.ts > finds by name and reference, and treats wildcards as text": {
       "status": "passed",
-      "ms": 100
+      "ms": 99
     },
     "tests/integration/review.test.ts > is held until joining fees are approved": {
       "status": "passed",
-      "ms": 187
+      "ms": 189
     },
     "tests/integration/review.test.ts > keeps people away from their own application, whatever roles they hold": {
       "status": "passed",
-      "ms": 85
+      "ms": 91
     },
     "tests/integration/review.test.ts > lets a person answer while new applications are closed": {
       "status": "passed",
-      "ms": 191
+      "ms": 194
     },
     "tests/integration/review.test.ts > lists an application that the previous app version sent": {
       "status": "passed",
-      "ms": 24
+      "ms": 22
     },
-    "tests/integration/review.test.ts > make one decision": { "status": "passed", "ms": 317 },
+    "tests/integration/review.test.ts > make one decision": { "status": "passed", "ms": 324 },
     "tests/integration/review.test.ts > needs a finding on every document, and an accepted one for a claim": {
       "status": "passed",
-      "ms": 182
+      "ms": 187
     },
     "tests/integration/review.test.ts > needs the duplicates checked, and refuses a second record for one person": {
       "status": "passed",
-      "ms": 325
+      "ms": 272
     },
     "tests/integration/review.test.ts > never includes a decision reason, a finding or a name of staff": {
       "status": "passed",
-      "ms": 103
+      "ms": 109
     },
     "tests/integration/review.test.ts > never shows or touches a draft, even one that was withdrawn": {
       "status": "passed",
-      "ms": 21
+      "ms": 23
     },
     "tests/integration/review.test.ts > refuses malformed input and documents of another application": {
       "status": "passed",
-      "ms": 222
+      "ms": 204
     },
     "tests/integration/review.test.ts > sees totals and nothing else": {
       "status": "passed",
-      "ms": 89
+      "ms": 85
     },
     "tests/integration/review.test.ts > shows no contact details, and puts open applications first, oldest first": {
       "status": "passed",
-      "ms": 6
+      "ms": 5
     },
     "tests/integration/review.test.ts > sorts each application into the right filters, with matching counts": {
       "status": "passed",
-      "ms": 460
+      "ms": 464
     },
     "tests/integration/security.test.ts > accepts each backup code once": {
       "status": "passed",
-      "ms": 354
+      "ms": 355
     },
     "tests/integration/security.test.ts > are refused for every role and kind, and the owner is allowed by role": {
       "status": "passed",
-      "ms": 4633
+      "ms": 1570
     },
     "tests/integration/security.test.ts > asks for a code at sign-in, and refuses a wrong or repeated one": {
       "status": "passed",
-      "ms": 474
+      "ms": 465
     },
     "tests/integration/security.test.ts > blocks an account for 15 minutes after three wrong passwords, from any address": {
       "status": "passed",
-      "ms": 297
+      "ms": 294
     },
     "tests/integration/security.test.ts > changes a password, keeps this session and ends the others": {
       "status": "passed",
-      "ms": 431
+      "ms": 421
     },
     "tests/integration/security.test.ts > confirms an email address by link before the first sign-in": {
       "status": "passed",
@@ -1752,27 +1752,27 @@
     },
     "tests/integration/security.test.ts > counts only in its period, until revoked, and while the giver holds the permission": {
       "status": "passed",
-      "ms": 15
+      "ms": 14
     },
     "tests/integration/security.test.ts > counts parallel attempts exactly": {
       "status": "passed",
-      "ms": 91
+      "ms": 101
     },
     "tests/integration/security.test.ts > ends a session after 20 minutes without activity, and after 8 hours at most": {
       "status": "passed",
-      "ms": 88
+      "ms": 92
     },
     "tests/integration/security.test.ts > ends browsers that signed in before it was switched on": {
       "status": "passed",
-      "ms": 255
+      "ms": 249
     },
     "tests/integration/security.test.ts > limits code guesses for the account, even from different addresses": {
       "status": "passed",
-      "ms": 1001
+      "ms": 1000
     },
     "tests/integration/security.test.ts > lists and ends only a person’s own sessions": {
       "status": "passed",
-      "ms": 239
+      "ms": 246
     },
     "tests/integration/security.test.ts > look the same as missing or malformed ones": {
       "status": "passed",
@@ -1780,36 +1780,36 @@
     },
     "tests/integration/security.test.ts > need the permission, a recent confirmation and a reason, and are recorded": {
       "status": "passed",
-      "ms": 11
+      "ms": 15
     },
     "tests/integration/security.test.ts > needs the password and an unused code, and refreshes only this session": {
       "status": "passed",
-      "ms": 384
+      "ms": 387
     },
     "tests/integration/security.test.ts > never writes personal data or secrets into the audit history": {
       "status": "passed",
-      "ms": 9
+      "ms": 5
     },
     "tests/integration/security.test.ts > refuses an expired reset link": {
       "status": "passed",
-      "ms": 21
+      "ms": 19
     },
     "tests/integration/security.test.ts > refuses staging and production while a test account exists": {
       "status": "passed",
-      "ms": 1
+      "ms": 2
     },
     "tests/integration/security.test.ts > refuses to trust a device, and to check a code without a session": {
       "status": "passed",
-      "ms": 259
+      "ms": 244
     },
-    "tests/integration/security.test.ts > replaces backup codes": { "status": "passed", "ms": 394 },
+    "tests/integration/security.test.ts > replaces backup codes": { "status": "passed", "ms": 391 },
     "tests/integration/security.test.ts > resets a password once, ends every session, and gives strangers the same answer": {
       "status": "passed",
-      "ms": 332
+      "ms": 346
     },
     "tests/integration/transfers.test.ts > a payout of the provider cannot be matched until somebody undoes the mark": {
       "status": "passed",
-      "ms": 101
+      "ms": 97
     },
     "tests/integration/transfers.test.ts > addEvidence answers only the right roles": {
       "status": "passed",
@@ -1817,7 +1817,7 @@
     },
     "tests/integration/transfers.test.ts > adds every line once, and leaves each one unallocated": {
       "status": "passed",
-      "ms": 61
+      "ms": 60
     },
     "tests/integration/transfers.test.ts > adds nothing at all when the balances or the days do not fit": {
       "status": "passed",
@@ -1825,11 +1825,11 @@
     },
     "tests/integration/transfers.test.ts > adds one of two overlapping statements that arrive together": {
       "status": "passed",
-      "ms": 172
+      "ms": 156
     },
     "tests/integration/transfers.test.ts > asks for an answer when another line has the same reference or looks the same": {
       "status": "passed",
-      "ms": 108
+      "ms": 103
     },
     "tests/integration/transfers.test.ts > assignTransfer answers only the right roles": {
       "status": "passed",
@@ -1849,7 +1849,7 @@
     },
     "tests/integration/transfers.test.ts > findOpenInvoices answers only the right roles": {
       "status": "passed",
-      "ms": 5
+      "ms": 4
     },
     "tests/integration/transfers.test.ts > finds invoices only by what a person types, and never their own": {
       "status": "passed",
@@ -1861,7 +1861,7 @@
     },
     "tests/integration/transfers.test.ts > has its own number, and the same document is refused twice": {
       "status": "passed",
-      "ms": 55
+      "ms": 57
     },
     "tests/integration/transfers.test.ts > holds no whole account number in the name of an account": {
       "status": "passed",
@@ -1873,19 +1873,19 @@
     },
     "tests/integration/transfers.test.ts > keeps every line, proposal, document and assignment": {
       "status": "passed",
-      "ms": 177
+      "ms": 176
     },
     "tests/integration/transfers.test.ts > keeps extra money as credit only when the proposal says so": {
       "status": "passed",
-      "ms": 147
+      "ms": 139
     },
     "tests/integration/transfers.test.ts > keeps the older version, and offers only the newest": {
       "status": "passed",
-      "ms": 135
+      "ms": 144
     },
     "tests/integration/transfers.test.ts > leaves an unknown transfer unallocated for as long as nobody knows": {
       "status": "passed",
-      "ms": 17
+      "ms": 18
     },
     "tests/integration/transfers.test.ts > lets only the proposer withdraw, and only while it waits": {
       "status": "passed",
@@ -1913,7 +1913,7 @@
     },
     "tests/integration/transfers.test.ts > listWaitingMatches answers only the right roles": {
       "status": "passed",
-      "ms": 12
+      "ms": 14
     },
     "tests/integration/transfers.test.ts > markPayout answers only the right roles": {
       "status": "passed",
@@ -1921,27 +1921,27 @@
     },
     "tests/integration/transfers.test.ts > needs a file that this person added, that passed its check and that did not change": {
       "status": "passed",
-      "ms": 92
+      "ms": 89
     },
     "tests/integration/transfers.test.ts > needs evidence, an explanation and a payer": {
       "status": "passed",
-      "ms": 141
+      "ms": 136
     },
     "tests/integration/transfers.test.ts > needs two people, whatever roles one person holds": {
       "status": "passed",
-      "ms": 160
+      "ms": 147
     },
     "tests/integration/transfers.test.ts > never offers a match by itself, even when the name and the amount fit": {
       "status": "passed",
-      "ms": 49
+      "ms": 52
     },
     "tests/integration/transfers.test.ts > nobody, while the setting is closed, and what exists stays readable": {
       "status": "passed",
-      "ms": 98
+      "ms": 90
     },
     "tests/integration/transfers.test.ts > only the person it was given to can propose, and every change has a reason": {
       "status": "passed",
-      "ms": 119
+      "ms": 105
     },
     "tests/integration/transfers.test.ts > openInvoicesFor answers only the right roles": {
       "status": "passed",
@@ -1949,7 +1949,7 @@
     },
     "tests/integration/transfers.test.ts > opens to Finance, and to the President once it supports a proposal": {
       "status": "passed",
-      "ms": 169
+      "ms": 168
     },
     "tests/integration/transfers.test.ts > proposeMatch answers only the right roles": {
       "status": "passed",
@@ -1957,39 +1957,39 @@
     },
     "tests/integration/transfers.test.ts > record one company payment for several members, once, with the Finance Director first": {
       "status": "passed",
-      "ms": 309
+      "ms": 317
     },
     "tests/integration/transfers.test.ts > record one company payment for several members, once, with the President first": {
       "status": "passed",
-      "ms": 265
+      "ms": 282
     },
     "tests/integration/transfers.test.ts > records nothing, and tells both approvers": {
       "status": "passed",
-      "ms": 153
+      "ms": 150
     },
     "tests/integration/transfers.test.ts > refuses a cancelled invoice, and a part that nobody approved": {
       "status": "passed",
-      "ms": 70
+      "ms": 71
     },
     "tests/integration/transfers.test.ts > refuses a day to come, no amount, and the file of somebody else": {
       "status": "passed",
-      "ms": 8
+      "ms": 9
     },
     "tests/integration/transfers.test.ts > refuses a payment without both approvals, and other approvers": {
       "status": "passed",
-      "ms": 471
+      "ms": 340
     },
     "tests/integration/transfers.test.ts > refuses a role that was taken away, and a password check that is too old": {
       "status": "passed",
-      "ms": 103
+      "ms": 95
     },
     "tests/integration/transfers.test.ts > refuses a second payment for one bank line": {
       "status": "passed",
-      "ms": 270
+      "ms": 269
     },
     "tests/integration/transfers.test.ts > refuses a split with a share above what is owed": {
       "status": "passed",
-      "ms": 56
+      "ms": 55
     },
     "tests/integration/transfers.test.ts > refuses a split with an empty share": {
       "status": "passed",
@@ -2001,31 +2001,31 @@
     },
     "tests/integration/transfers.test.ts > refuses a split with no invoice": {
       "status": "passed",
-      "ms": 53
+      "ms": 51
     },
     "tests/integration/transfers.test.ts > refuses a split with one invoice twice": {
       "status": "passed",
-      "ms": 71
+      "ms": 66
     },
     "tests/integration/transfers.test.ts > refuses a split with too little": {
       "status": "passed",
-      "ms": 88
+      "ms": 82
     },
     "tests/integration/transfers.test.ts > refuses a split with too much": {
       "status": "passed",
-      "ms": 60
+      "ms": 59
     },
     "tests/integration/transfers.test.ts > refuses an invoice in another currency": {
       "status": "passed",
-      "ms": 74
+      "ms": 85
     },
     "tests/integration/transfers.test.ts > refuses the person who proposed, and anybody whose own invoice it is": {
       "status": "passed",
-      "ms": 188
+      "ms": 187
     },
     "tests/integration/transfers.test.ts > refuses the same file twice, and adds an overlap once": {
       "status": "passed",
-      "ms": 37
+      "ms": 36
     },
     "tests/integration/transfers.test.ts > says how much is still without a place": {
       "status": "passed",
@@ -2033,15 +2033,15 @@
     },
     "tests/integration/transfers.test.ts > starts again after a proposal is sent back, and keeps every version": {
       "status": "passed",
-      "ms": 302
+      "ms": 291
     },
     "tests/integration/transfers.test.ts > stops when the evidence was replaced or removed after the first approval": {
       "status": "passed",
-      "ms": 243
+      "ms": 233
     },
     "tests/integration/transfers.test.ts > takes a part of an invoice with approved instalments": {
       "status": "passed",
-      "ms": 163
+      "ms": 170
     },
     "tests/integration/transfers.test.ts > unmarkPayout answers only the right roles": {
       "status": "passed",
@@ -2049,27 +2049,27 @@
     },
     "tests/integration/transfers.test.ts > when both approve together, or one approves twice": {
       "status": "passed",
-      "ms": 240
+      "ms": 246
     },
     "tests/integration/transfers.test.ts > when the bank line itself is an online payment": {
       "status": "passed",
-      "ms": 78
+      "ms": 75
     },
     "tests/integration/transfers.test.ts > when the member pays online before the second approval": {
       "status": "passed",
-      "ms": 176
+      "ms": 158
     },
     "tests/integration/transfers.test.ts > when the provider confirms an old payment after the transfer was recorded": {
       "status": "passed",
-      "ms": 151
+      "ms": 149
     },
     "tests/integration/transfers.test.ts > when two people propose together": {
       "status": "passed",
-      "ms": 82
+      "ms": 77
     },
     "tests/integration/transfers.test.ts > when two transfers are approved together for one invoice": {
       "status": "passed",
-      "ms": 204
+      "ms": 206
     },
     "tests/integration/transfers.test.ts > withdrawMatch answers only the right roles": {
       "status": "passed",
