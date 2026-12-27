@@ -41,6 +41,15 @@ Approval covers only what was described. Silence, a passing test or an earlier a
 - Record architecture and confirmed policy decisions in `docs/decisions/`. Replace old ones; do not rewrite them.
 - Requirement IDs, test IDs and decision numbers are permanent. Never reuse or renumber them.
 
+## Public website (W01 to W10)
+
+- `docs/portal-preservation-policy.md` applies to every website step, and wins over any conflicting instruction in it. Read it
+  first, with `docs/website/progress.md`, and name it in each plan.
+- The portal keeps its functions, roles, database, security, look and records. If a website step needs any of them to change,
+  stop that part, explain it and wait for the product lead's explicit approval.
+- Work on the branch `public-website`, in `src/app/(website)` and `src/website`. After each step, compare with the tag
+  `portal-baseline-w00` and record the result.
+
 ## Terminal safety
 
 - Look before deleting or overwriting. Never run a recursive delete on a path built from a variable.

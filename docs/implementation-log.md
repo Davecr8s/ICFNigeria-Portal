@@ -2,6 +2,22 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 27 December 2026: W00 the portal is protected before the public website
+
+**Only papers were added.** No code, test, setting, package or database changed. Nothing was deployed, sent or pushed. Work on the website continues in [its own tracker](website/progress.md).
+
+**Done:** the [preservation policy](portal-preservation-policy.md), its short form in `AGENTS.md`, the [audit](website/w00-audit.md) and [decision 46](decisions/0046-public-website.md). The local tag `portal-baseline-w00` marks commit `044eeda`. The local branch `public-website` holds the website, and `main` stays the portal.
+
+**Verified on this computer (developer checks only, invented data), on `044eeda` before any change:** 989 unit, 987 database and 226 browser tests passed, none failed, 1 skipped. Formatting, lint, types, build, secrets and migrations were clean. The rehearsals were not run again: they passed on the same code in P30-B.
+
+**Not verified:** nothing about the website, which does not exist yet.
+
+**Open defects:** unchanged: DEF-39-01, DEF-39-03 and DEF-35-15.
+
+**Decisions needed:** the product lead: new lines in the list of open pages (F1), and new checks for the new homepage (F3). The Board: whether the website is in scope (F10). D01 before 1 January 2027 is still the most urgent.
+
+**Next step:** the brief and the plan of W01, after those answers.
+
 ## 27 December 2026: P30-B the sign-in page, the footer, Support and two legal drafts
 
 **Built and tested on this computer only. Both releases stay No-go, and no owner has accepted anything.** Nothing was deployed, sent or pushed, and no real data was used. No new package. **The terms and the privacy policy are drafts. ICF Nigeria has approved neither.**

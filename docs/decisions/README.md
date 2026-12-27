@@ -47,6 +47,7 @@
 | [0043 How people join, and how an existing member gets an account](0043-joining-and-first-sign-in.md)           | Architecture and policy | Accepted by the product lead; D03, D05 and D07 stay open                                         |
 | [0044 A temporary staging copy in the developer's account](0044-temporary-staging.md)                           | Architecture            | Accepted by the product lead; D17 and D18 stay open for ICF Nigeria                              |
 | [0045 Support, the terms, the privacy policy and the look of the sign-in page](0045-support-and-legal-pages.md) | Product                 | Accepted by the product lead; the legal words wait for ICF Nigeria (D20, D21)                    |
+| [0046 A public website beside the portal](0046-public-website.md)                                               | Architecture            | Accepted for development; the Board to confirm the scope                                         |
 
 D22 is partly answered by record 0008, and D10 by record 0013 until the Board confirms it. All other questions, D01 to D33, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from

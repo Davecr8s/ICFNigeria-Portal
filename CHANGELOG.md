@@ -6,7 +6,8 @@ Newest first. How each step was tested, and what it left open, is in the [implem
 
 | Step                                                                                                 | Day        | Commit       | Database changes |
 | ---------------------------------------------------------------------------------------------------- | ---------- | ------------ | ---------------- |
-| P30-B: the look of the sign-in page, the footer, Support, drafts of the terms and the privacy policy | 2026-12-27 | The next one | 0029             |
+| W00: audit of the portal and rules before the public website                                         | 2026-12-27 | The next one | None             |
+| P30-B: the look of the sign-in page, the footer, Support, drafts of the terms and the privacy policy | 2026-12-27 | `044eeda`    | 0029             |
 | S1: a staging copy prepared: email service, testers, password, notice, files for a server            | 2026-12-27 | `8f606d2`    | None             |
 | P30-A: joining, the application form, the applicant's page, accounts for existing members            | 2026-12-27 | `4856274`    | 0028             |
 | P40: comparison with the proposal, go or no-go, release papers                                       | 2026-12-26 | `6998e0d`    | None             |
