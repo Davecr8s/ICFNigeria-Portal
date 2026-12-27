@@ -108,7 +108,8 @@ export function decide(list: Item[], people: SignOff[], facts: Facts): 'Go' | 'N
     mistakes(list, facts).length === 0 &&
     facts.gatePassed &&
     failed + blocked + person + notRun + blocking === 0 &&
-    people.length >= 4 &&
+    // Six people sign each release. With fewer in the list, somebody was left out.
+    people.length >= 6 &&
     people.every((one) => one.signed && /^\d{4}-\d\d-\d\d$/.test(one.signed.on) && one.signed.kept);
   return ready ? 'Go' : 'No-go';
 }

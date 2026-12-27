@@ -43,6 +43,8 @@ Nobody may sign for another person, and the developer may not sign as technical 
 | Who                                              | Confirms                                                       | Signed on  | Kept |
 | ------------------------------------------------ | -------------------------------------------------------------- | ---------- | ---- |
 | Education Director                               | Events, attendance, who qualifies, certificates and reports    | Not signed |      |
+| Approvers of certificates, once ratified (D11)   | Who may approve a list, the words and the signatories          | Not signed |      |
+| President                                        | Minutes, decisions, handovers and notices                      | Not signed |      |
 | Secretary                                        | Minutes, decisions, handovers and notices                      | Not signed |      |
 | Technical reviewer, independent of the developer | Security, private files, background work and Zoom              | Not signed |      |
 | Board, or the person it names in writing         | The policies, the remaining risks, and the decision to release | Not signed |      |

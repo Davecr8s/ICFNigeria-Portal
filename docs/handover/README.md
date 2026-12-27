@@ -18,6 +18,8 @@ For an engineer who has never seen this project, and for whoever checks that wor
 | 8     | [Settings](settings.md)                                                          | What is open, closed, draft or approved?                          |
 | 9     | [Implementation log](../implementation-log.md), [change log](../../CHANGELOG.md) | What happened, and when?                                          |
 
+The end of the first build: [comparison with the proposal](../release-comparison.md), [decision](../release-decision.md), [release notes](../release-notes.md), [evidence index](../release-evidence.md), [launch checklist](../release-launch-checklist.md), [sign-off pack](../release-sign-off.md) and a [proposal for Release 2](../release-2-proposal.md).
+
 ## Do
 
 | Task                                    | Paper                                                 |

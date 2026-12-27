@@ -2,6 +2,36 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 26 December 2026: P40 the final comparison, and both releases held
+
+**Release 1A: No-go. Release 1B: No-go. Both are held, and nobody of ICF Nigeria has signed or decided anything.** Nothing was deployed, sent, bought or pushed, and no real data was used. How the portal works did not change.
+
+**Done:**
+
+- **[Comparison](release-comparison.md)** of the 12 sections of the proposal and all 81 requirements: 0 delivered and verified, 60 built but not accepted, 21 blocked, 0 deferred. Eight services outside the portal are named, none connected. It is worked out from the other records, and `npm run readiness` refuses a claim that they do not support.
+- **[Decision](release-decision.md):** ten conditions, all open, with the open defects and who signs.
+- **[Release notes](release-notes.md), [evidence index](release-evidence.md), [launch checklist](release-launch-checklist.md)** and a **[sign-off pack](release-sign-off.md)** with one page for each person.
+- **[Release 2](release-2-proposal.md):** five subjects for the Board, on a page of their own. A test keeps them out of the requirements and the cases.
+- The President, the Secretary and the ratified approvers of certificates now sign too: six people for each release. Case UAT-1A-82 is new.
+- **For ICF Nigeria:** four Word copies in `docs/release-pack/` (not in Git). They replace the Board paper of P25 there.
+- See [decision 42](decisions/0042-final-comparison.md).
+
+**Stricter than planned:** the plan counted three requirements without any pass. The comparison calls 21 blocked, because a part of their own words needs a server, an account, a name or an approval, also where the rest is built. Example: the check of a payment with Paystack.
+
+**Verified on this computer (developer checks only, invented data):** one complete run of `npm run uat`: 930 unit, 965 database and 201 browser tests and 101 rehearsal checks passed, none failed, 7 skipped with reasons. 78 cases passed, 18 are blocked and 5 need a person. The restore and the way back were practised again in it, with the build of commit `31c8e79`.
+
+**Rules broken on purpose:** 12, among them something delivered without acceptance, a practice Zoom called connected, something deferred without a decision, a Release 2 idea in the register, "100% complete", a launch step without permission and a decision changed by hand. Tests noticed all of them.
+
+**Corrected during the work:** the rule for a Go asked for four signatures. With six people in the list, two could have been left out. It asks for six now. An older test noticed it. A first version of the comparison judged every test again for each requirement and ran for minutes. It does so once now.
+
+**Not verified:** anything on a server, with a real service, by an owner or by an independent reviewer.
+
+**Open defects:** DEF-39-01 (major, by decision of the product lead unchanged), DEF-39-03 and DEF-35-15 (minor).
+
+**Decisions needed:** **D01 before 1 January 2027.** Then D26, D16 and D21 (approval and names), D17 to D19 and D09 (services), and the rules on the [Gate 0 sheet](gate-0.md).
+
+**Suggested next step:** ICF Nigeria decides D01 and names its people. After D17 and D18, connecting the services and a staging copy, each as an approved step of its own.
+
 ## 26 December 2026: the backup without a storage service, and whom a locked-out member contacts
 
 Nothing was deployed, sent or pushed, and no real data was used. No database change.

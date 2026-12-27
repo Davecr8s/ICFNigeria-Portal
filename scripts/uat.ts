@@ -308,7 +308,15 @@ try {
   await pretty(register, writeRegister(results, undefined, undefined, requirements), 'markdown');
   if ((await run('Go or no-go', ['--import', 'tsx', 'scripts/readiness.ts'])).code)
     process.exitCode = 1;
-  const papers = ['scripts/test.mjs', '--project', 'unit', 'uat', 'readiness', 'cutover'];
+  const papers = [
+    'scripts/test.mjs',
+    '--project',
+    'unit',
+    'uat',
+    'readiness',
+    'cutover',
+    'release-comparison',
+  ];
   if ((await run('The papers agree with the results', papers)).code) process.exitCode = 1;
 } finally {
   await databases.dropAll();

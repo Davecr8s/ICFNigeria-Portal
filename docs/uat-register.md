@@ -8,15 +8,15 @@ release is approved. How owners accept a case is in [uat.md](uat.md).
 
 | Developer run  | All cases | Release 1A | Release 1B |
 | -------------- | --------- | ---------- | ---------- |
-| Passed         | 77        | 62         | 15         |
+| Passed         | 78        | 63         | 15         |
 | Failed         | 0         | 0          | 0          |
 | Blocked        | 18        | 15         | 3          |
 | Needs a person | 5         | 4          | 1          |
 | Not run        | 0         | 0          | 0          |
 
-- Run on: 2026-12-26T21:53:32.743Z
-- Build: commit `15f1bb2` with changes that were not committed yet, source fingerprint `80b21b011de1ff61`
-- Tests of this run: 2181 passed, 0 failed, 5 skipped
+- Run on: 2026-12-26T22:35:53.292Z
+- Build: commit `31c8e79` with changes that were not committed yet, source fingerprint `2bc51685b88d04b0`
+- Tests of this run: 2197 passed, 0 failed, 7 skipped
 - Blocking, open: 0
 - Failed tests that no failed case shows, counted as blocking: none
 - Evidence: [each test with its result](evidence/p36/results.json)
@@ -108,8 +108,8 @@ What the developer’s run shows for each requirement. Acceptance is in [traceab
 | OPS-05      | Reliable background jobs and transactional email                                                                           | 1A      | Passed, part blocked                      | UAT-1A-18, UAT-1A-22, UAT-1A-56, UAT-1A-68, UAT-1A-71                                             |
 | OPS-06      | Named incident contact, escalation, rollback and support targets; payment outage drill                                     | 1A      | Passed, part blocked                      | UAT-1A-56, UAT-1A-57, UAT-1A-58, UAT-1A-74, UAT-1A-76, UAT-1A-79                                  |
 | OPS-07      | Expected user volume confirmed and tested                                                                                  | 1A      | Passed, part blocked                      | UAT-1A-59, UAT-1A-60                                                                              |
-| OPS-08      | Agreed acceptance suite passes with no release-blocking defect                                                             | 1A, 1B  | Passed, part needs a person               | UAT-1A-61, UAT-1A-62                                                                              |
-| OPS-09      | Formal sign-off by each owner, a qualified IT reviewer and the Board or its delegate                                       | 1A, 1B  | Passed, part needs a person               | UAT-1A-61, UAT-1A-62                                                                              |
+| OPS-08      | Agreed acceptance suite passes with no release-blocking defect                                                             | 1A, 1B  | Passed, part needs a person               | UAT-1A-61, UAT-1A-62, UAT-1A-82                                                                   |
+| OPS-09      | Formal sign-off by each owner, a qualified IT reviewer and the Board or its delegate                                       | 1A, 1B  | Passed, part needs a person               | UAT-1A-61, UAT-1A-62, UAT-1A-82                                                                   |
 | OPS-10      | Baselines before launch and measures after the first renewal cycle and webinar                                             | 1A, 1B  | Passed, part blocked                      | UAT-1A-63, UAT-1A-64                                                                              |
 | OPS-11      | Guides, role training, technical handover and support arrangements                                                         | 1A, 1B  | Passed, part blocked                      | UAT-1A-58, UAT-1A-65, UAT-1A-81                                                                   |
 
@@ -198,6 +198,7 @@ What the developer’s run shows for each requirement. Acceptance is in [traceab
 | UAT-1A-79 | MIG-04, OPS-06                                         | **Migration.** Address, import, invitations and live payment each need their own permission              | Each is a No-go until its own items are met and its own paper is signed. No program does any of them                                                  | All four are a No-go today                                                                                                                                                            | Passed         | None        |                                                            | IT reviewer         | Not run          |
 | UAT-1A-80 | MIG-04, MIG-06                                         | **Migration.** The real move, with signed totals and the old lists locked                                | Both directors sign the totals, the old lists refuse a change, and the first group signs in                                                           | Nothing is approved, and there is no server, no real file and no service account (D01, D04, D06, D16 to D21)                                                                          | Blocked        | None        | Board, both directors and the IT reviewer                  | Finance Director    | Not run          |
 | UAT-1A-81 | OPS-11                                                 | **Handover.** The guides and the technical papers agree with the portal                                  | Each guide names real buttons and exactly the pages of its reader. No link is dead                                                                    | They agreed. Whether people manage with them alone is case UAT-1A-65                                                                                                                  | Passed         | None        |                                                            | IT reviewer         | Not run          |
+| UAT-1A-82 | OPS-08, OPS-09                                         | **Release.** The final comparison with the proposal claims nothing that the records do not show          | Each false claim is refused, and ideas for Release 2 count for nothing                                                                                | Each one was refused. The answer of both releases is No-go. The signatures are case UAT-1A-62                                                                                         | Passed         | None        |                                                            | IT reviewer         | Not run          |
 | UAT-1B-01 | EDU-01, EDU-02                                         | **Events.** An event is prepared, approved and shown to the right people                                 | Nobody sees it before the approval. Then only its audience does, with the right hour                                                                  | It was hidden until the approval, and the hours were right around a change of the clocks                                                                                              | Passed         | None        |                                                            | Education Director  | Not run          |
 | UAT-1B-02 | EDU-03                                                 | **Events.** Members and guests take a place once                                                         | One place for each person, with one confirmation. A guest confirms by email and gets no member record                                                 | One place each. The guest had to confirm, and no member record was made                                                                                                               | Passed         | None        |                                                            | Education Director  | Not run          |
 | UAT-1B-03 | EDU-04                                                 | **Zoom.** Zoom fails, refuses or is off, and nobody loses a place                                        | The failure is shown and can be tried again without a second registration. With Zoom off everything else works                                        | Failures were shown and tried again, with one registration each. With Zoom off nothing was asked of it                                                                                | Passed         | None        |                                                            | Education Director  | Not run          |
@@ -1171,6 +1172,25 @@ Invented records: none of their own
 | give the state of every feature that can be switched           | `tests/unit/guides.test.ts` | Passed            |
 | name an owner for every measure, and invent no starting figure | `tests/unit/guides.test.ts` | Passed            |
 
+### UAT-1A-82 The final comparison with the proposal claims nothing that the records do not show
+
+1. Give each section and each requirement one result, worked out from the other records
+2. Try to call something delivered without acceptance, a service connected without a test, or something deferred without a decision
+
+Invented records: none of their own
+
+| Test                                                                         | File                                    | Result          |
+| ---------------------------------------------------------------------------- | --------------------------------------- | --------------- |
+| gives each requirement one result, and each section of the proposal a place  | `tests/unit/release-comparison.test.ts` | Passed          |
+| calls nothing delivered without acceptance, its decisions and its services   | `tests/unit/release-comparison.test.ts` | Passed          |
+| calls nothing built that the run of the developer did not show               | `tests/unit/release-comparison.test.ts` | Passed          |
+| calls a service connected only with a day, a proof and its decision          | `tests/unit/release-comparison.test.ts` | Passed          |
+| defers nothing without a written decision                                    | `tests/unit/release-comparison.test.ts` | Passed          |
+| keeps Release 2 out of the requirements, the cases and the comparison        | `tests/unit/release-comparison.test.ts` | Passed          |
+| put every item and every signature under a condition                         | `tests/unit/release-comparison.test.ts` | Passed          |
+| name a person, a permission and a reason to stop for each step of the launch | `tests/unit/release-comparison.test.ts` | Passed          |
+| * has no dead link and does not claim that all is finished                   | `tests/unit/release-comparison.test.ts` | Passed (7 of 7) |
+
 ### UAT-1B-01 An event is prepared, approved and shown to the right people
 
 1. Prepare an event as the Education team, and send it for approval
@@ -1491,13 +1511,15 @@ The severities are explained in [uat.md](uat.md).
 
 Every test that the run skipped, with the reason that the test gives.
 
-| Test                                                                                        | Reason                                                                   |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| tests/e2e/accessibility.spec.ts [webkit] > high contrast colours leave every button an edge | Only Chromium can imitate the high contrast of Windows                   |
-| tests/unit/cutover.test.ts > is the paper in docs, with evidence that exists                | It compares the papers that this run writes, so it runs right after them |
-| tests/unit/readiness.test.ts > is on paper exactly as it is here                            | It compares the papers that this run writes, so it runs right after them |
-| tests/unit/uat.test.ts > are in the register exactly as the recorded results give them      | It compares the papers that this run writes, so it runs right after them |
-| tests/unit/uat.test.ts > name tests, pictures and invented records that exist               | It compares the papers that this run writes, so it runs right after them |
+| Test                                                                                         | Reason                                                                   |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| tests/e2e/accessibility.spec.ts [webkit] > high contrast colours leave every button an edge  | Only Chromium can imitate the high contrast of Windows                   |
+| tests/unit/cutover.test.ts > is the paper in docs, with evidence that exists                 | It compares the papers that this run writes, so it runs right after them |
+| tests/unit/readiness.test.ts > is on paper exactly as it is here                             | It compares the papers that this run writes, so it runs right after them |
+| tests/unit/release-comparison.test.ts > are exactly as the records give them                 | It compares the papers that this run writes, so it runs right after them |
+| tests/unit/release-comparison.test.ts > claims nothing that the other records do not support | It compares the papers that this run writes, so it runs right after them |
+| tests/unit/uat.test.ts > are in the register exactly as the recorded results give them       | It compares the papers that this run writes, so it runs right after them |
+| tests/unit/uat.test.ts > name tests, pictures and invented records that exist                | It compares the papers that this run writes, so it runs right after them |
 
 ## Tests that were tried more than once
 
@@ -1522,6 +1544,7 @@ Every whole run since P36, also those that failed.
 | 2026-12-26T20:46:15.701Z | 5c6a6d8 with changes | 0c3369a4b97a34ee | 2176   | 1      | 5       |
 | 2026-12-26T21:09:35.409Z | 5c6a6d8 with changes | 0574d7362fd97055 | 2177   | 0      | 5       |
 | 2026-12-26T21:53:32.743Z | 15f1bb2 with changes | 80b21b011de1ff61 | 2181   | 0      | 5       |
+| 2026-12-26T22:35:53.292Z | 31c8e79 with changes | 2bc51685b88d04b0 | 2197   | 0      | 7       |
 
 ## Failures
 

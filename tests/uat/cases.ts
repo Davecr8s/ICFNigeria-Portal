@@ -1821,6 +1821,49 @@ export const cases: Case[] = [
       [unit('guides'), 'name an owner for every measure, and invent no starting figure'],
     ],
   },
+  {
+    id: 'UAT-1A-82',
+    area: 'Release',
+    title: 'The final comparison with the proposal claims nothing that the records do not show',
+    owner: 'IT reviewer',
+    requirements: ['OPS-08', 'OPS-09'],
+    steps: [
+      'Give each section and each requirement one result, worked out from the other records',
+      'Try to call something delivered without acceptance, a service connected without a test, or something deferred without a decision',
+    ],
+    expected: 'Each false claim is refused, and ideas for Release 2 count for nothing',
+    observed:
+      'Each one was refused. The answer of both releases is No-go. The signatures are case UAT-1A-62',
+    tests: [
+      [
+        unit('release-comparison'),
+        'gives each requirement one result, and each section of the proposal a place',
+      ],
+      [
+        unit('release-comparison'),
+        'calls nothing delivered without acceptance, its decisions and its services',
+      ],
+      [
+        unit('release-comparison'),
+        'calls nothing built that the run of the developer did not show',
+      ],
+      [
+        unit('release-comparison'),
+        'calls a service connected only with a day, a proof and its decision',
+      ],
+      [unit('release-comparison'), 'defers nothing without a written decision'],
+      [
+        unit('release-comparison'),
+        'keeps Release 2 out of the requirements, the cases and the comparison',
+      ],
+      [unit('release-comparison'), 'put every item and every signature under a condition'],
+      [
+        unit('release-comparison'),
+        'name a person, a permission and a reason to stop for each step of the launch',
+      ],
+      [unit('release-comparison'), '* has no dead link and does not claim that all is finished'],
+    ],
+  },
   ...cases1B,
 ];
 

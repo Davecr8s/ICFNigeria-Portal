@@ -143,6 +143,16 @@ export const signOffs1B: SignOff[] = [
     signed: null,
   },
   {
+    role: 'Approvers of certificates, once ratified (D11)',
+    confirms: 'Who may approve a list, the words and the signatories',
+    signed: null,
+  },
+  {
+    role: 'President',
+    confirms: 'Minutes, decisions, handovers and notices',
+    signed: null,
+  },
+  {
     role: 'Secretary',
     confirms: 'Minutes, decisions, handovers and notices',
     signed: null,

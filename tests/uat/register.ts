@@ -106,7 +106,7 @@ export function summary(results: Results, list = cases, found = defects, all = l
 }
 
 /** What the developer's run says about one requirement. It never says that the requirement was accepted. */
-function shownFor(id: string, judged: { one: Case; result: Result }[]) {
+export function shownFor(id: string, judged: { one: Case; result: Result }[]) {
   const its = judged.filter(({ one }) => one.requirements.includes(id));
   const has = (result: Result) => its.some((each) => each.result === result);
   const rest = [has('Blocked') && 'part blocked', has('Needs a person') && 'part needs a person'];

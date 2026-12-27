@@ -302,6 +302,16 @@ export const signOffs: SignOff[] = [
     signed: null,
   },
   {
+    role: 'President',
+    confirms: 'Who may see and approve what, and access of staff and Board',
+    signed: null,
+  },
+  {
+    role: 'Secretary',
+    confirms: 'Access of staff and Board, and how it is taken away',
+    signed: null,
+  },
+  {
     role: 'Technical reviewer, independent of the developer',
     confirms: 'Security, backups, monitoring, rollback and hosting',
     signed: null,
