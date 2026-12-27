@@ -109,11 +109,7 @@ test('a person applies on a phone: starts, leaves, resumes, sends once and follo
   expect(reference).toMatch(/^APP-\w{4}-\w{4}$/);
   await expect(page.getByText('There is nothing to pay now.')).toBeVisible();
   const main = page.getByRole('main');
-  for (const words of [
-    'No invoice yet',
-    'Not a member yet',
-    'has not confirmed its support contact',
-  ])
+  for (const words of ['No invoice yet', 'Not a member yet', 'Open Support'])
     await expect(main).toContainText(words);
   await expect(main).toContainText('We have received your application');
   await page.goto('/application/form');

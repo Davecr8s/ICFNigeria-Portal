@@ -4,7 +4,14 @@ import { openPage } from './open';
 for (const width of [320, 390, 768, 1440]) {
   test(`nothing is clipped at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['/', '/sign-in', '/style-guide']) {
+    for (const path of [
+      '/',
+      '/sign-in',
+      '/support',
+      '/terms-and-conditions',
+      '/privacy',
+      '/style-guide',
+    ]) {
       await openPage(page, path);
       const faults = await page.evaluate(() => {
         const limit = document.documentElement.clientWidth;

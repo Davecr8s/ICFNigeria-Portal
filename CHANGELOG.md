@@ -4,54 +4,55 @@
 
 Newest first. How each step was tested, and what it left open, is in the [implementation log](docs/implementation-log.md). Why it was built that way is in the [decisions](docs/decisions/README.md).
 
-| Step                                                                                         | Day        | Commit       | Database changes |
-| -------------------------------------------------------------------------------------------- | ---------- | ------------ | ---------------- |
-| S1: a staging copy prepared: email service, testers, password, notice, files for a server    | 2026-12-27 | The next one | None             |
-| P30-A: joining, the application form, the applicant's page, accounts for existing members    | 2026-12-27 | `4856274`    | 0028             |
-| P40: comparison with the proposal, go or no-go, release papers                               | 2026-12-26 | `6998e0d`    | None             |
-| Backup without a storage service, and who a locked-out member contacts                       | 2026-12-26 | `31c8e79`    | None             |
-| P39: guides for each role, runbooks, training, technical handover and measurement plan       | 2026-12-26 | `15f1bb2`    | None             |
-| P38: the move to the portal, prepared and rehearsed                                          | 2026-12-26 | `5c6a6d8`    | None             |
-| P37: separate environments, encrypted backups, alerts, release checks                        | 2026-12-26 | `1273cea`    | 0027             |
-| P36: an acceptance case for every requirement                                                | 2026-12-26 | `0ec84c8`    | None             |
-| P35: accessibility, screen sizes and speed, 15 of 16 defects corrected                       | 2026-12-26 | `32711c2`    | None             |
-| P34: security and privacy review, nine defects corrected                                     | 2026-12-26 | `e303015`    | None             |
-| P33: Board totals, notices to members, resources                                             | 2026-12-26 | `711d3fc`    | 0026             |
-| P32: leadership handover, support access and recovery                                        | 2026-12-26 | `f6997d4`    | 0025             |
-| Stand-ins for the approval of minutes                                                        | 2026-12-26 | `efb04fb`    | None             |
-| P31: Board minutes and decision register                                                     | 2026-12-26 | `c37649b`    | 0024             |
-| P30: education reports                                                                       | 2026-12-25 | `d839fab`    | None             |
-| P29: certificates, corrections and withdrawals                                               | 2026-12-25 | `843af37`    | 0023             |
-| P28: matching attendance, and who qualifies                                                  | 2026-12-25 | `2d0932b`    | 0022             |
-| P27: attendance files and a practice Zoom                                                    | 2026-12-25 | `9a7962b`    | 0021             |
-| P26: events, places and approval                                                             | 2026-12-25 | `f89fe67`    | 0020             |
-| P25: go or no-go for Release 1A                                                              | 2026-12-25 | `da31f05`    | None             |
-| P24: acceptance rehearsal and the January register                                           | 2026-12-25 | `4fca751`    | 0019             |
-| P23: records from before the portal, with exact totals                                       | 2026-12-25 | `fdcbd5d`    | 0018             |
-| P22: work lists for each role, downloads with a reason, measures                             | 2026-12-25 | `b20d833`    | None             |
-| P21: receipts, payouts, differences and reports                                              | 2026-12-25 | `09d9572`    | 0017             |
-| P20: bank transfers with evidence and joint approval                                         | 2026-12-25 | `97252ce`    | 0016             |
-| P19: part payments, money to check, refunds and corrections                                  | 2026-12-25 | `a9679ff`    | 0015             |
-| P18: payment notices, and each confirmed payment recorded once                               | 2026-12-25 | `13b4ca9`    | 0014             |
-| P17: online payments with a practice provider                                                | 2026-12-25 | `b2fb688`    | 0013             |
-| P16: renewals, reminders, lapsing and exemptions                                             | 2026-12-25 | `57c423a`    | 0012             |
-| P15: fees, invoices and activation                                                           | 2026-12-25 | `4c5fd8d`    | 0011             |
-| P14: member profile, directory and privacy requests                                          | 2026-12-24 | `4766f95`    | 0010             |
-| P13: member identity, joining duplicates, membership status                                  | 2026-12-24 | `6a52d79`    | 0009             |
-| P12: reviewed imports of the Master List and ICF Global reports                              | 2026-12-24 | `770ef2d`    | 0008             |
-| P11: review of applications                                                                  | 2026-12-24 | `684de6a`    | 0007             |
-| P10: membership application                                                                  | 2026-12-24 | `c7d2bf6`    | 0006             |
-| P09: private files, background work and messages                                             | 2026-12-24 | `024dd6c`    | 0005             |
-| P08: sign-in security, two-step verification, staff access with two approvals, audit history | 2026-12-24 | `f9adf7b`    | 0004             |
-| P07: database for members, money, events and records                                         | 2026-12-24 | `643ad12`    | 0002 to 0003     |
-| P06: separate areas for applicants, members, staff and Board                                 | 2026-12-24 | `f660fcf`    | None             |
-| P05: public entry page                                                                       | 2026-12-24 | `4bfa647`    | None             |
-| White logo for dark areas                                                                    | 2026-12-24 | `a887311`    | None             |
-| P04: design system, style guide and home page                                                | 2026-12-24 | `3663d65`    | None             |
-| P03: hosting, contracts and operations plan                                                  | 2026-12-24 | `2f367cf`    | None             |
-| P02: draft workflows, roles and the Gate 0 decision sheet                                    | 2026-12-24 | `75eaac7`    | None             |
-| P01: engineering rules, traceability and records                                             | 2026-12-24 | `90b5c78`    | None             |
-| P00: inventory of requirements, conflicts and open decisions                                 | 2026-12-24 | `ea403c7`    | None             |
-| Foundation: portal, worker, database, first tests                                            | 2026-12-24 | `35d5118`    | 0000 to 0001     |
+| Step                                                                                                 | Day        | Commit       | Database changes |
+| ---------------------------------------------------------------------------------------------------- | ---------- | ------------ | ---------------- |
+| P30-B: the look of the sign-in page, the footer, Support, drafts of the terms and the privacy policy | 2026-12-27 | The next one | 0029             |
+| S1: a staging copy prepared: email service, testers, password, notice, files for a server            | 2026-12-27 | `8f606d2`    | None             |
+| P30-A: joining, the application form, the applicant's page, accounts for existing members            | 2026-12-27 | `4856274`    | 0028             |
+| P40: comparison with the proposal, go or no-go, release papers                                       | 2026-12-26 | `6998e0d`    | None             |
+| Backup without a storage service, and who a locked-out member contacts                               | 2026-12-26 | `31c8e79`    | None             |
+| P39: guides for each role, runbooks, training, technical handover and measurement plan               | 2026-12-26 | `15f1bb2`    | None             |
+| P38: the move to the portal, prepared and rehearsed                                                  | 2026-12-26 | `5c6a6d8`    | None             |
+| P37: separate environments, encrypted backups, alerts, release checks                                | 2026-12-26 | `1273cea`    | 0027             |
+| P36: an acceptance case for every requirement                                                        | 2026-12-26 | `0ec84c8`    | None             |
+| P35: accessibility, screen sizes and speed, 15 of 16 defects corrected                               | 2026-12-26 | `32711c2`    | None             |
+| P34: security and privacy review, nine defects corrected                                             | 2026-12-26 | `e303015`    | None             |
+| P33: Board totals, notices to members, resources                                                     | 2026-12-26 | `711d3fc`    | 0026             |
+| P32: leadership handover, support access and recovery                                                | 2026-12-26 | `f6997d4`    | 0025             |
+| Stand-ins for the approval of minutes                                                                | 2026-12-26 | `efb04fb`    | None             |
+| P31: Board minutes and decision register                                                             | 2026-12-26 | `c37649b`    | 0024             |
+| P30: education reports                                                                               | 2026-12-25 | `d839fab`    | None             |
+| P29: certificates, corrections and withdrawals                                                       | 2026-12-25 | `843af37`    | 0023             |
+| P28: matching attendance, and who qualifies                                                          | 2026-12-25 | `2d0932b`    | 0022             |
+| P27: attendance files and a practice Zoom                                                            | 2026-12-25 | `9a7962b`    | 0021             |
+| P26: events, places and approval                                                                     | 2026-12-25 | `f89fe67`    | 0020             |
+| P25: go or no-go for Release 1A                                                                      | 2026-12-25 | `da31f05`    | None             |
+| P24: acceptance rehearsal and the January register                                                   | 2026-12-25 | `4fca751`    | 0019             |
+| P23: records from before the portal, with exact totals                                               | 2026-12-25 | `fdcbd5d`    | 0018             |
+| P22: work lists for each role, downloads with a reason, measures                                     | 2026-12-25 | `b20d833`    | None             |
+| P21: receipts, payouts, differences and reports                                                      | 2026-12-25 | `09d9572`    | 0017             |
+| P20: bank transfers with evidence and joint approval                                                 | 2026-12-25 | `97252ce`    | 0016             |
+| P19: part payments, money to check, refunds and corrections                                          | 2026-12-25 | `a9679ff`    | 0015             |
+| P18: payment notices, and each confirmed payment recorded once                                       | 2026-12-25 | `13b4ca9`    | 0014             |
+| P17: online payments with a practice provider                                                        | 2026-12-25 | `b2fb688`    | 0013             |
+| P16: renewals, reminders, lapsing and exemptions                                                     | 2026-12-25 | `57c423a`    | 0012             |
+| P15: fees, invoices and activation                                                                   | 2026-12-25 | `4c5fd8d`    | 0011             |
+| P14: member profile, directory and privacy requests                                                  | 2026-12-24 | `4766f95`    | 0010             |
+| P13: member identity, joining duplicates, membership status                                          | 2026-12-24 | `6a52d79`    | 0009             |
+| P12: reviewed imports of the Master List and ICF Global reports                                      | 2026-12-24 | `770ef2d`    | 0008             |
+| P11: review of applications                                                                          | 2026-12-24 | `684de6a`    | 0007             |
+| P10: membership application                                                                          | 2026-12-24 | `c7d2bf6`    | 0006             |
+| P09: private files, background work and messages                                                     | 2026-12-24 | `024dd6c`    | 0005             |
+| P08: sign-in security, two-step verification, staff access with two approvals, audit history         | 2026-12-24 | `f9adf7b`    | 0004             |
+| P07: database for members, money, events and records                                                 | 2026-12-24 | `643ad12`    | 0002 to 0003     |
+| P06: separate areas for applicants, members, staff and Board                                         | 2026-12-24 | `f660fcf`    | None             |
+| P05: public entry page                                                                               | 2026-12-24 | `4bfa647`    | None             |
+| White logo for dark areas                                                                            | 2026-12-24 | `a887311`    | None             |
+| P04: design system, style guide and home page                                                        | 2026-12-24 | `3663d65`    | None             |
+| P03: hosting, contracts and operations plan                                                          | 2026-12-24 | `2f367cf`    | None             |
+| P02: draft workflows, roles and the Gate 0 decision sheet                                            | 2026-12-24 | `75eaac7`    | None             |
+| P01: engineering rules, traceability and records                                                     | 2026-12-24 | `90b5c78`    | None             |
+| P00: inventory of requirements, conflicts and open decisions                                         | 2026-12-24 | `ea403c7`    | None             |
+| Foundation: portal, worker, database, first tests                                                    | 2026-12-24 | `35d5118`    | 0000 to 0001     |
 
 "Database changes" are the numbers of the files in `db/migrations`. Each keeps the version before it working, so going back means putting the earlier build in place: see [going back](docs/runbooks/operations.md#go-back-to-the-previous-build).

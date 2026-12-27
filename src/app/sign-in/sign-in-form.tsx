@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { authClient } from '@/platform/auth/client';
 import { Button } from '@/ui/button';
-import { Field } from '@/ui/field';
+import { Field, PasswordField } from '@/ui/field';
 import { AuthForm } from '../auth-form';
 import { authMessage } from '../auth-messages';
 
@@ -45,18 +45,34 @@ export function SignInForm() {
   if (step === 'password')
     return (
       <>
-        <AuthForm key="password" submit="Sign in" onSend={sendPassword} leaving={leaving}>
-          <Field label="Email address" name="email" type="email" autoComplete="username" required />
+        <AuthForm
+          key="password"
+          submit="Sign in"
+          variant="onInk"
+          onSend={sendPassword}
+          leaving={leaving}
+        >
           <Field
+            label="Email address"
+            name="email"
+            type="email"
+            autoComplete="username"
+            onInk
+            required
+          />
+          <PasswordField
             label="Password"
             name="password"
-            type="password"
             autoComplete="current-password"
+            onInk
             required
           />
         </AuthForm>
         <p>
-          <Link href="/forgot-password" className="text-indigo inline-block py-2 underline">
+          <Link
+            href="/forgot-password"
+            className="hover:text-cyan inline-block py-2 underline underline-offset-4"
+          >
             Forgotten your password?
           </Link>
         </p>
@@ -65,7 +81,7 @@ export function SignInForm() {
 
   return (
     <>
-      <AuthForm key={step} submit="Continue" onSend={sendCode} leaving={leaving}>
+      <AuthForm key={step} submit="Continue" variant="onInk" onSend={sendCode} leaving={leaving}>
         {step === 'code' ? (
           <Field
             label="Code from your authenticator app"
@@ -73,6 +89,7 @@ export function SignInForm() {
             name="code"
             inputMode="numeric"
             autoComplete="one-time-code"
+            onInk
             autoFocus
             required
           />
@@ -82,20 +99,21 @@ export function SignInForm() {
             hint="Each backup code works once."
             name="code"
             autoComplete="off"
+            onInk
             autoFocus
             required
           />
         )}
       </AuthForm>
-      <div className="flex flex-wrap gap-x-4">
-        <Button variant="quiet" onClick={() => setStep(step === 'code' ? 'backup' : 'code')}>
+      <div className="-mx-5 flex flex-wrap">
+        <Button variant="quietOnInk" onClick={() => setStep(step === 'code' ? 'backup' : 'code')}>
           {step === 'code' ? 'Use a backup code instead' : 'Use your authenticator app'}
         </Button>
-        <Button variant="quiet" onClick={() => setStep('password')}>
+        <Button variant="quietOnInk" onClick={() => setStep('password')}>
           Start again
         </Button>
       </div>
-      <p className="text-muted text-sm">
+      <p className="text-sm">
         Lost both your phone and your backup codes? Members: contact Membership. Staff and Board:
         ask the President or Secretary for a reset.
       </p>

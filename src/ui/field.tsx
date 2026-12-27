@@ -1,8 +1,14 @@
 'use client';
-import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Icon } from './icons';
 
-type Extras = { label: string; hint?: string; error?: string };
+type Extras = {
+  label: string;
+  hint?: string;
+  error?: string;
+  /** Light words, for a form on a dark area. The input itself stays white. */
+  onInk?: boolean;
+};
 
 const control =
   'file:rounded-control file:bg-paper file:text-ink file:mr-3 file:cursor-pointer file:border-0 file:px-3 file:py-1.5 file:font-semibold w-full min-h-11 rounded-control border border-control bg-white px-3 py-2 text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:border-line disabled:bg-line disabled:text-muted aria-invalid:border-2 aria-invalid:border-danger';
@@ -23,15 +29,16 @@ function Wrapper({
   label,
   hint,
   error,
+  onInk,
   children,
 }: Extras & { id: string; children: ReactNode }) {
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-ink font-semibold">
+      <label htmlFor={id} className={`font-semibold ${onInk ? 'text-white' : 'text-ink'}`}>
         {label}
       </label>
       {hint && (
-        <p id={`${id}-hint`} className="text-muted text-sm">
+        <p id={`${id}-hint`} className={`text-sm ${onInk ? 'text-white' : 'text-muted'}`}>
           {hint}
         </p>
       )}
@@ -49,11 +56,47 @@ function Wrapper({
   );
 }
 
-export function Field({ label, hint, error, ...props }: ComponentProps<'input'> & Extras) {
+export function Field({ label, hint, error, onInk, ...props }: ComponentProps<'input'> & Extras) {
   const attributes = useField({ label, hint, error }, props.id);
   return (
-    <Wrapper id={attributes.id} label={label} hint={hint} error={error}>
+    <Wrapper id={attributes.id} label={label} hint={hint} error={error} onInk={onInk}>
       <input {...props} {...attributes} className={control} />
+    </Wrapper>
+  );
+}
+
+/** A password that its owner can look at before sending it. */
+export function PasswordField({
+  label,
+  hint,
+  error,
+  onInk,
+  ...props
+}: Omit<ComponentProps<'input'>, 'type'> & Extras) {
+  const attributes = useField({ label, hint, error }, props.id);
+  const [shown, setShown] = useState(false);
+  return (
+    <Wrapper id={attributes.id} label={label} hint={hint} error={error} onInk={onInk}>
+      <div className="relative">
+        <input
+          {...props}
+          {...attributes}
+          type={shown ? 'text' : 'password'}
+          // A password on show must not be corrected, or sent to a spelling service.
+          spellCheck={false}
+          autoCapitalize="none"
+          autoCorrect="off"
+          className={`${control} pr-20`}
+        />
+        <button
+          type="button"
+          aria-pressed={shown}
+          onClick={() => setShown(!shown)}
+          className="text-indigo hover:text-indigo-dark rounded-control absolute inset-y-0 right-0 min-w-16 px-3 font-semibold underline underline-offset-4 focus-visible:-outline-offset-4 focus-visible:outline-indigo!"
+        >
+          Show<span className="sr-only"> password</span>
+        </button>
+      </div>
     </Wrapper>
   );
 }

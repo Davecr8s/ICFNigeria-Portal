@@ -62,7 +62,7 @@ export const storedFile = pgTable(
   ],
 );
 
-export const mailboxes = ['membership'] as const;
+export const mailboxes = ['membership', 'support'] as const;
 
 const notificationStatuses = ['queued', 'sending', 'held', 'sent', 'failed', 'cancelled'] as const;
 
@@ -109,6 +109,47 @@ export const notification = pgTable(
       .on(t.createdAt)
       .where(sql`${t.status} in ('queued', 'sending', 'held')`),
     check('notification_error_code', sql`${t.lastError} ~ '^[a-z_]{1,40}$'`),
+  ],
+);
+
+export const supportCategories = [
+  'joining',
+  'signing_in',
+  'membership',
+  'payments',
+  'events',
+  'certificates',
+  'profile',
+  'technical',
+  'other',
+] as const;
+
+/**
+ * What a visitor asked on the Support page, until the email with it has gone. Then the words, the name and the address
+ * are erased here, and support works from its mailbox. How long that mailbox keeps them is for D21.
+ */
+export const supportRequest = pgTable(
+  'support_request',
+  {
+    id: key(),
+    category: text('category', { enum: supportCategories }).notNull(),
+    fullName: text('full_name'),
+    email: text('email'),
+    subject: text('subject'),
+    message: text('message'),
+    createdAt: createdAt(),
+    erasedAt: instant('erased_at'),
+  },
+  (t) => [
+    oneOf('support_request_category', t.category, supportCategories),
+    check(
+      'support_request_whole',
+      sql`num_nonnulls(${t.fullName}, ${t.email}, ${t.subject}, ${t.message}) = case when ${t.erasedAt} is null then 4 else 0 end`,
+    ),
+    check(
+      'support_request_size',
+      sql`length(${t.subject}) <= 120 and length(${t.message}) <= 2000`,
+    ),
   ],
 );
 

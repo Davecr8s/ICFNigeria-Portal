@@ -81,6 +81,11 @@ const schema = z
       .union([z.literal(''), z.email()])
       .optional()
       .transform((value) => value || undefined),
+    /** Where the form on the Support page leads. Without it the page says that the form is not open. */
+    SUPPORT_EMAIL: z
+      .union([z.literal(''), z.email()])
+      .optional()
+      .transform((value) => value || undefined),
     PRIVACY_NOTICE_VERSION: z
       .union([z.literal(''), z.string().regex(/^[\w.-]{1,40}$/)])
       .optional()
@@ -112,7 +117,6 @@ const schema = z
     JOIN_URL: publicLink,
     RENEW_URL: publicLink,
     EVENTS_URL: publicLink,
-    SUPPORT_URL: publicLink,
     PRIVACY_URL: publicLink,
   })
   .superRefine((env, ctx) => {
@@ -157,16 +161,18 @@ const schema = z
       if (env.APP_ENV === 'staging' && !env.TESTER_EMAILS.length)
         reject('TESTER_EMAILS', 'must name who may get an email from staging');
     }
-    if (
-      env.APP_ENV === 'staging' &&
-      env.EMAIL_MODE !== 'disabled' &&
-      env.MEMBERSHIP_ALERT_EMAIL &&
-      !env.TESTER_EMAILS.includes(env.MEMBERSHIP_ALERT_EMAIL.toLowerCase())
-    )
-      reject('MEMBERSHIP_ALERT_EMAIL', 'must be one of TESTER_EMAILS on staging');
-
-    if (deployed && /\.test$/i.test(env.MEMBERSHIP_ALERT_EMAIL ?? ''))
-      reject('MEMBERSHIP_ALERT_EMAIL', 'a test address is for local use only');
+    for (const name of ['MEMBERSHIP_ALERT_EMAIL', 'SUPPORT_EMAIL'] as const) {
+      const mailbox = env[name];
+      if (!mailbox) continue;
+      if (
+        env.APP_ENV === 'staging' &&
+        env.EMAIL_MODE !== 'disabled' &&
+        !env.TESTER_EMAILS.includes(mailbox.toLowerCase())
+      )
+        reject(name, 'must be one of TESTER_EMAILS on staging');
+      if (deployed && /\.test$/i.test(mailbox))
+        reject(name, 'a test address is for local use only');
+    }
 
     // Real applications need every service and ICF Nigeria's approved privacy notice.
     if (env.APP_ENV === 'production' && env.APPLICATIONS_MODE === 'open') {

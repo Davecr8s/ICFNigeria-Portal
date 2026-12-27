@@ -30,11 +30,11 @@ energy only; none of its assets, wording or layouts are used.
 
 Originals stay in `images/`, outside Git.
 
-| File                                                                       | Use                       | Still useful                                                                  |
-| -------------------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------- |
-| `public/brand/icf-nigeria.png`                                             | Header, on white only     | ICF brand guidelines and a vector file                                        |
-| `public/brand/icf-nigeria-white.png`                                       | Dark areas: indigo or ink | Check against ICF brand guidelines. Made by us from the supplied logo's shape |
-| `public/hero/` (five photographs, five AVIF sizes each, one WebP fallback) | Home page                 | Nothing                                                                       |
+| File                                                                       | Use                                            | Still useful                                                                  |
+| -------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------- |
+| `public/brand/icf-nigeria.png`                                             | Header, on white only                          | ICF brand guidelines and a vector file                                        |
+| `public/brand/icf-nigeria-white.png`                                       | Dark areas: indigo or ink                      | Check against ICF brand guidelines. Made by us from the supplied logo's shape |
+| `public/hero/` (five photographs, five AVIF sizes each, one WebP fallback) | Home page. Networking also on the sign-in page | Nothing                                                                       |
 
 The photographs are generated. Describe the scene in alternative text, and never present the people as members.
 
@@ -52,13 +52,18 @@ Supply a new hero photograph at 1800 by 1500 pixels, with faces away from the bo
 
 ## Public pages
 
-- Public links come from settings (`WEBSITE_URL`, `JOIN_URL`, `RENEW_URL`, `EVENTS_URL`, `SUPPORT_URL`, `PRIVACY_URL`). Leave each empty
+- Public links come from settings (`WEBSITE_URL`, `JOIN_URL`, `RENEW_URL`, `EVENTS_URL`, `PRIVACY_URL`). Leave each empty
   until ICF Nigeria confirms it. The page then says it is not open or not available, and never shows a dead link.
 - Do not link to the current website, icfnigeria.org, while its replacement is being developed (product lead, 24 December 2026).
 - The menu and links work before scripts load.
 - There is no analytics. Adding any needs the privacy lead's review (D21).
+- Support, the terms and the privacy policy are pages of the portal. Legal words stay marked as a draft until they are approved, and production does
+  not show drafts ([decision 45](decisions/0045-support-and-legal-pages.md)).
+- Words on a photograph need the shade (`bg-shade`, exactly 70 percent black) between them, never a lower opacity of the words. Use `onInk` for the
+  fields, and `edgeToEdge` on `PageShell` when a page fills the screen.
 - Keep the home page light: on a slow phone connection the photograph should appear within 5 seconds. This is our own target
-  until D20 is settled. Phones never get a file wider than 768 pixels.
+  until D20 is settled. There, phones never get a file wider than 768 pixels. Behind the sign-in form it is 1080 pixels (43 KB), because the
+  photograph is drawn wider than the phone.
 
 ## Evidence
 

@@ -1877,7 +1877,7 @@ export const cases: Case[] = [
     ],
     expected:
       'The application, the billing and the membership are shown apart. "Under review" appears only once somebody has begun, without a name',
-    observed: 'As expected. The support contact is not confirmed, and the page says so',
+    observed: 'As expected. The page leads to Support, whose address is not confirmed',
     pictures: [
       'p30a-sign-in-phone',
       'p30a-sign-in-desktop',
@@ -2015,6 +2015,91 @@ export const cases: Case[] = [
       ],
       [unit('operations'), 'back up every night and look every five minutes'],
       [data('messages'), 'leaves out everybody who is not a tester, on staging'],
+    ],
+  },
+  {
+    id: 'UAT-1A-86',
+    area: 'Experience',
+    title: 'The sign-in page, on a computer, a tablet and a phone',
+    owner: 'Board delegate',
+    requirements: ['UX-01', 'SEC-01'],
+    steps: [
+      'Open the sign-in page at nine sizes, from 1920 to 320 pixels wide',
+      'Use the keyboard only, and look at the password before sending it',
+      'Sign in, and choose a new password',
+    ],
+    expected:
+      'The photograph fills its half under a shade of 70 percent. The words stay clear. On a phone the parts stand below each other, and the ways to join and to activate stay visible',
+    observed: 'As expected. Nobody of ICF Nigeria has judged the look yet',
+    pictures: ['p30b-sign-in-phone', 'p30b-sign-in-tablet', 'p30b-sign-in-desktop'],
+    tests: [
+      [
+        e2e('support'),
+        'the photograph fills its half of the sign-in page under a shade of 70 percent',
+      ],
+      [
+        e2e('support'),
+        'the password can be looked at, and the keyboard is easy to see on the photograph',
+      ],
+      [e2e('account'), 'a forgotten password is replaced by email link, once'],
+      [unit('design'), '*'],
+    ],
+  },
+  {
+    id: 'UAT-1A-87',
+    area: 'Experience',
+    title: 'Help without signing in, and a question to support',
+    owner: 'Membership Director',
+    requirements: ['OPS-11', 'UX-01'],
+    steps: [
+      'Open Support from the footer of several pages, and read an answer',
+      'Send a question with a wrong address, then with a right one',
+      'Send too many, one from another site, and one while no address is set',
+    ],
+    expected:
+      'Support gets one email with the question and its reference. Nobody else gets anything. A question that was not taken is never called sent. The portal then erases the words',
+    observed:
+      'As expected, with an invented mailbox. The real address and hours are not confirmed (D20)',
+    pictures: ['p30b-support-phone', 'p30b-support-desktop', 'p30b-support-sent'],
+    tests: [
+      [
+        e2e('support'),
+        'the footer leads to three pages that need no sign-in, from every part of the portal',
+      ],
+      [e2e('support'), 'Support answers questions by keyboard, and sends a question once'],
+      [e2e('support'), 'without a mailbox Support has answers and no form'],
+      [data('support'), '*'],
+      [unit('public-pages'), 'name buttons and pages by the words that the portal really shows'],
+    ],
+  },
+  {
+    id: 'UAT-1A-88',
+    area: 'Privacy',
+    title: 'The terms and the privacy policy are drafts until ICF Nigeria approves them',
+    owner: 'Privacy lead',
+    requirements: ['SEC-08'],
+    steps: [
+      'Open both pages without signing in, and use their list of sections',
+      'Look for a promise that nobody decided',
+      'Open both with the settings of production',
+    ],
+    expected:
+      'Both say that they are drafts and mark what is open. Production shows no draft words',
+    observed: 'As expected. No legal adviser and no privacy lead has read them',
+    pictures: [
+      'p30b-terms-and-conditions-phone',
+      'p30b-terms-and-conditions-desktop',
+      'p30b-privacy-phone',
+      'p30b-privacy-desktop',
+    ],
+    tests: [
+      [
+        e2e('support'),
+        'the terms and the privacy policy say that they are drafts, and are easy to move through',
+      ],
+      [unit('public-pages'), 'are not approved by anybody yet'],
+      [unit('public-pages'), '* never shows draft words in production'],
+      [unit('public-pages'), 'promise nothing that nobody decided'],
     ],
   },
   ...cases1B,

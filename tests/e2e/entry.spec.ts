@@ -71,10 +71,12 @@ test('unconfirmed links are labelled and cannot be followed', async ({ page }) =
   await expect(page.getByRole('link', { name: 'Renew', exact: true })).toHaveCount(0);
   // Events are open on this server, so they lead to the portal's own calendar and never to another site.
   await expect(panel.getByRole('link', { name: 'Events' })).toHaveAttribute('href', '/events');
-  const footer = page.getByRole('contentinfo');
-  await expect(footer).toContainText('Support: not available yet');
-  await expect(footer).toContainText('Privacy: not available yet');
-  await expect(footer.getByRole('link')).toHaveCount(0);
+  // The website of ICF Nigeria is not confirmed, so the footer does not name it.
+  await expect(page.getByRole('contentinfo').getByRole('link')).toHaveText([
+    'Support',
+    'Terms & Conditions',
+    'Privacy',
+  ]);
 });
 
 test('confirmed links open the configured addresses', async ({ page }) => {
@@ -90,7 +92,14 @@ test('confirmed links open the configured addresses', async ({ page }) => {
 });
 
 test('every internal link reaches a page and an existing section', async ({ page, request }) => {
-  for (const path of ['/', '/sign-in', '/missing-page']) {
+  for (const path of [
+    '/',
+    '/sign-in',
+    '/support',
+    '/terms-and-conditions',
+    '/privacy',
+    '/missing-page',
+  ]) {
     await page.goto(path);
     for (const href of new Set(await internalLinks(page))) {
       const samePage = new URL(href).pathname === path;
@@ -134,7 +143,7 @@ test('the page and its menu work without scripts', async ({ browser }) => {
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Sign in' })
     .click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome back');
   await context.close();
 });
 

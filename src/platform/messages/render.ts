@@ -17,10 +17,17 @@ export function renderMessage(
   link: string | null,
   /** For someone without an account. */
   guest = false,
+  /** What a visitor wrote. Always shown as plain words, never as a link or a style. */
+  quoted: readonly string[] = [],
 ): { subject: string; text: string; html: string } {
   const label = kind.action?.label;
-  const [first = '', ...rest] = kind.paragraphs;
-  const footer = `Sent by the ICF Nigeria Portal about ${guest ? 'a place on an event that was asked for with this address' : 'your account'}. The portal never asks for your password or a code by email.`;
+  const [first = '', ...rest] = [...kind.paragraphs, ...quoted];
+  const about = quoted.length
+    ? 'a question from its Support page'
+    : guest
+      ? 'a place on an event that was asked for with this address'
+      : 'your account';
+  const footer = `Sent by the ICF Nigeria Portal about ${about}. The portal never asks for your password or a code by email.`;
   const text = [
     kind.heading,
     first,

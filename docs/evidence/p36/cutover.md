@@ -42,14 +42,14 @@ Invented people and files, on one computer. **This is a rehearsal, not an approv
 
 | File          | Kind              | Date of the file | Rows | Added | No change | Left out |
 | ------------- | ----------------- | ---------------- | ---- | ----- | --------- | -------- |
-| IMP-FLXT-3SL7 | master list       | 2026-11-30       | 7    | 5     | 0         | 2        |
-| IMP-53H8-48WD | payment history   | 2026-11-30       | 12   | 5     | 0         | 7        |
-| IMP-3JQN-Y884 | master list       | 2026-12-20       | 8    | 3     | 3         | 2        |
-| IMP-TDFK-BD9Z | payment history   | 2026-12-20       | 5    | 2     | 2         | 1        |
-| IMP-Q8TY-V7G9 | opening balance   | 2026-12-20       | 4    | 3     | 0         | 1        |
-| IMP-3RZB-CVEY | interim renewals  | 2026-12-20       | 4    | 3     | 0         | 1        |
-| IMP-NPGY-H44P | interim payments  | 2026-12-20       | 4    | 2     | 0         | 2        |
-| IMP-PZC8-C5H2 | interim unmatched | 2026-12-20       | 2    | 1     | 1         | 0        |
+| IMP-ETTQ-DNJK | master list       | 2026-11-30       | 7    | 5     | 0         | 2        |
+| IMP-AAFY-ZK6B | payment history   | 2026-11-30       | 12   | 5     | 0         | 7        |
+| IMP-9AN5-5Q36 | master list       | 2026-12-20       | 8    | 3     | 3         | 2        |
+| IMP-TDFG-ZQMH | payment history   | 2026-12-20       | 5    | 2     | 2         | 1        |
+| IMP-7L52-JSLC | opening balance   | 2026-12-20       | 4    | 3     | 0         | 1        |
+| IMP-NUC6-HC9C | interim renewals  | 2026-12-20       | 4    | 3     | 0         | 1        |
+| IMP-WTCC-H2C7 | interim payments  | 2026-12-20       | 4    | 2     | 0         | 2        |
+| IMP-XZZ7-3UFR | interim unmatched | 2026-12-20       | 2    | 1     | 1         | 0        |
 
 ### Money
 
@@ -71,22 +71,22 @@ Each needs an answer from its owner, unless a newer file has settled it. A row w
 
 | File          | Kind             | Result   | Reason               | Rows |
 | ------------- | ---------------- | -------- | -------------------- | ---- |
-| IMP-FLXT-3SL7 | master list      | held     | no chapter id        | 1    |
-| IMP-FLXT-3SL7 | master list      | rejected | no name              | 1    |
-| IMP-53H8-48WD | payment history  | conflict | looks repeated       | 2    |
-| IMP-53H8-48WD | payment history  | held     | chapter id not known | 1    |
-| IMP-53H8-48WD | payment history  | held     | no amount            | 1    |
-| IMP-53H8-48WD | payment history  | held     | no date              | 1    |
-| IMP-53H8-48WD | payment history  | held     | nobody found         | 1    |
-| IMP-53H8-48WD | payment history  | rejected | repeated reference   | 2    |
-| IMP-3JQN-Y884 | master list      | conflict | name differs         | 1    |
-| IMP-3JQN-Y884 | master list      | held     | no chapter id        | 1    |
-| IMP-TDFK-BD9Z | payment history  | conflict | reference differs    | 1    |
-| IMP-Q8TY-V7G9 | opening balance  | held     | no amount            | 1    |
-| IMP-3RZB-CVEY | interim renewals | held     | nobody found         | 1    |
-| IMP-NPGY-H44P | interim payments | held     | no such renewal      | 1    |
-| IMP-NPGY-H44P | interim payments | held     | not checked          | 1    |
-| IMP-NPGY-H44P | interim payments | held     | not on statement     | 1    |
+| IMP-ETTQ-DNJK | master list      | held     | no chapter id        | 1    |
+| IMP-ETTQ-DNJK | master list      | rejected | no name              | 1    |
+| IMP-AAFY-ZK6B | payment history  | conflict | looks repeated       | 2    |
+| IMP-AAFY-ZK6B | payment history  | held     | chapter id not known | 1    |
+| IMP-AAFY-ZK6B | payment history  | held     | no amount            | 1    |
+| IMP-AAFY-ZK6B | payment history  | held     | no date              | 1    |
+| IMP-AAFY-ZK6B | payment history  | held     | nobody found         | 1    |
+| IMP-AAFY-ZK6B | payment history  | rejected | repeated reference   | 2    |
+| IMP-9AN5-5Q36 | master list      | conflict | name differs         | 1    |
+| IMP-9AN5-5Q36 | master list      | held     | no chapter id        | 1    |
+| IMP-TDFG-ZQMH | payment history  | conflict | reference differs    | 1    |
+| IMP-7L52-JSLC | opening balance  | held     | no amount            | 1    |
+| IMP-NUC6-HC9C | interim renewals | held     | nobody found         | 1    |
+| IMP-WTCC-H2C7 | interim payments | held     | no such renewal      | 1    |
+| IMP-WTCC-H2C7 | interim payments | held     | not checked          | 1    |
+| IMP-WTCC-H2C7 | interim payments | held     | not on statement     | 1    |
 
 ### People
 
@@ -101,7 +101,7 @@ Each needs an answer from its owner, unless a newer file has settled it. A row w
 | Membership contacts them: no email                                       | 1      |
 | Already open their own record                                            | 0      |
 
-Nothing was removed or changed for those that the newest list no longer has. The Membership Director decides about each. Their record numbers: BEF7B409.
+Nothing was removed or changed for those that the newest list no longer has. The Membership Director decides about each. Their record numbers: 2244D9F1.
 
 ## 7. After the signatures: the first group is invited
 
@@ -130,6 +130,6 @@ Nobody signed anything here. The rehearsal goes on as if both directors had.
 - Passed: every source file is kept and unchanged
 - Passed: no address, name or key is in what the programs wrote
 
-The backup and its test restore took 5.9 seconds, and the way back 5.9 seconds until the portal answered. **That says nothing about a real server or real amounts of data.**
+The backup and its test restore took 5.7 seconds, and the way back 5.7 seconds until the portal answered. **That says nothing about a real server or real amounts of data.**
 
 Every check passed.

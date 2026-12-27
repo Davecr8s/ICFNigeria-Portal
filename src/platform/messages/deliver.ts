@@ -4,13 +4,14 @@ import { createEmailChangeLink } from '../auth/email-change';
 import { createActivationLink, createGuestLink, createPasswordLink } from '../auth/links';
 import { isDeployed, isTestIdentity } from '../auth/test-identity';
 import { getEnv } from '../config/env';
-import type { Database } from '../database/client';
-import { emailChange, eventGuest, notification, user } from '../database/schema';
+import type { Database, Executor } from '../database/client';
+import { emailChange, eventGuest, notification, supportRequest, user } from '../database/schema';
 import { mayGetEmail, type EmailSender } from '../email/email';
 import { JobError } from '../jobs/run';
 import { isMessageKind, messageKind, type MessageKind } from './kinds';
 import { mayReceive, type Mailbox } from './queue';
 import { renderMessage } from './render';
+import { quoteRequest } from './support';
 
 /** An attempt older than this was cut off, so another may take over. Longer than any send should take. */
 export const claimSeconds = 120;
@@ -19,7 +20,7 @@ type Person = { id: string; email: string; emailVerified: boolean };
 
 /** Shared mailboxes are settings, so a change applies to messages that are still waiting. */
 export const mailboxAddress = (name: Mailbox) =>
-  ({ membership: getEnv().MEMBERSHIP_ALERT_EMAIL })[name];
+  ({ membership: getEnv().MEMBERSHIP_ALERT_EMAIL, support: getEnv().SUPPORT_EMAIL })[name];
 
 async function linkFor(
   db: Database,
@@ -81,8 +82,9 @@ export function createDelivery(
     const settle = async (
       status: 'queued' | 'held' | 'sent' | 'cancelled',
       lastError: string | null,
+      executor: Executor = db,
     ) => {
-      await db
+      await executor
         .update(notification)
         .set({
           status,
@@ -145,6 +147,10 @@ export function createDelivery(
     if (kind.sentTo && !change) return settle('cancelled', 'no_recipient');
     if (kind.sentTo === 'new_address' && (change!.settledAt || change!.expiresAt < new Date()))
       return settle('cancelled', 'not_needed');
+    const [question] = kind.quotes
+      ? await db.select().from(supportRequest).where(eq(supportRequest.id, message.targetId))
+      : [];
+    if (kind.quotes && (!question || question.erasedAt)) return settle('cancelled', 'not_needed');
     const address = change
       ? change[kind.sentTo === 'new_address' ? 'newEmail' : 'oldEmail']
       : (person?.email ?? guest?.email ?? mailboxAddress(mailbox!));
@@ -186,12 +192,21 @@ export function createDelivery(
         key: `${message.kind}-${message.id}`,
         stream: kind.stream,
         to: address,
-        ...renderMessage(kind, link, Boolean(guest)),
+        ...renderMessage(kind, link, Boolean(guest), question && quoteRequest(question)),
       });
     } catch {
       await settle('queued', 'not_sent');
       throw new JobError('not_sent');
     }
+    // The email has it now, so the portal keeps no second copy.
+    if (question)
+      return db.transaction(async (tx) => {
+        await tx
+          .update(supportRequest)
+          .set({ fullName: null, email: null, subject: null, message: null, erasedAt: new Date() })
+          .where(eq(supportRequest.id, question.id));
+        return settle('sent', null, tx);
+      });
     return settle('sent', null);
   };
 }

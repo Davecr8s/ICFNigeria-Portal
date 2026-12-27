@@ -8,6 +8,7 @@ const variants = {
   quiet:
     'text-indigo underline underline-offset-4 hover:text-indigo-dark active:text-ink disabled:no-underline',
   danger: 'bg-danger text-white hover:bg-danger-dark active:bg-ink',
+  quietOnInk: 'text-white underline underline-offset-4 hover:text-cyan disabled:no-underline',
   onInk: 'bg-cyan text-ink hover:bg-white active:bg-line',
 };
 

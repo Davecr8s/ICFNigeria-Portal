@@ -7,12 +7,17 @@ export function Shell({
   actions,
   menu,
   footer = [],
+  owner,
+  edgeToEdge = false,
 }: {
   children: ReactNode;
   actions?: ReactNode;
   menu?: MenuItem[];
-  /** An item without an address is shown as not available yet. */
-  footer?: { label: string; href?: string }[];
+  footer?: MenuItem[];
+  /** Whose portal it is, for the copyright line. */
+  owner?: string;
+  /** The page fills the space between header and footer itself, without a margin around it. */
+  edgeToEdge?: boolean;
 }) {
   return (
     <div className="flex min-h-dvh flex-col">
@@ -42,12 +47,12 @@ export function Shell({
       <main
         id="main"
         tabIndex={-1}
-        className="px-gutter py-section mx-auto w-full max-w-7xl flex-1 print:p-0 focus:outline-none"
+        className={`flex-1 focus:outline-none ${edgeToEdge ? 'flex flex-col' : 'px-gutter py-section mx-auto w-full max-w-7xl print:p-0'}`}
       >
         {children}
       </main>
       <footer className="on-ink bg-indigo-dark text-white print:hidden">
-        <div className="px-gutter mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-10 gap-y-6 py-8">
+        <div className="px-gutter mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-10 gap-y-4 py-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/brand/icf-nigeria-white-318.webp"
@@ -57,19 +62,25 @@ export function Shell({
             loading="lazy"
           />
           {footer.length > 0 && (
-            <ul className="flex flex-wrap gap-x-8 gap-y-1">
-              {footer.map(({ label, href }) => (
-                <li key={label} className="flex min-h-11 items-center">
-                  {href ? (
-                    <a href={href} className="py-2 underline underline-offset-4 hover:text-cyan">
+            <nav aria-label="Footer">
+              <ul className="flex flex-wrap gap-x-8 gap-y-1">
+                {footer.map(({ label, href }) => (
+                  <li key={label}>
+                    <a
+                      href={href}
+                      className="hover:text-cyan flex min-h-11 items-center underline-offset-4 hover:underline"
+                    >
                       {label}
                     </a>
-                  ) : (
-                    <span>{label}: not available yet</span>
-                  )}
-                </li>
-              ))}
-            </ul>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+          {owner && (
+            <p className="w-full border-t border-white/30 pt-4 text-sm">
+              © {new Date().getFullYear()} {owner}
+            </p>
           )}
         </div>
       </footer>

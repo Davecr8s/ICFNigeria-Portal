@@ -12,9 +12,11 @@ import { LoadingNotice } from './loading-notice';
 export async function PageShell({
   children,
   actions,
+  edgeToEdge,
 }: {
   children: ReactNode;
   actions?: ReactNode;
+  edgeToEdge?: boolean;
 }) {
   await connection();
   const env = getEnv();
@@ -36,9 +38,12 @@ export async function PageShell({
       actions={actions}
       footer={[
         ...website,
-        { label: 'Support', href: env.SUPPORT_URL },
-        { label: 'Privacy', href: env.PRIVACY_URL },
+        { label: 'Support', href: '/support' },
+        { label: 'Terms & Conditions', href: '/terms-and-conditions' },
+        { label: 'Privacy', href: '/privacy' },
       ]}
+      owner="ICF Nigeria"
+      edgeToEdge={edgeToEdge}
     >
       <LoadingNotice />
       <LastAction />

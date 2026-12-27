@@ -21,6 +21,8 @@ export interface MessageKind {
   };
   /** For a change of address: which of the two gets it. Otherwise the person's current one. */
   sentTo?: 'new_address' | 'old_address';
+  /** Carries what somebody wrote on the Support page. The only message that repeats anybody's own words. */
+  quotes?: 'support_request';
   /** How long a one-time link works, in hours. */
   linkHours?: number;
 }
@@ -54,6 +56,18 @@ export const messageKinds = {
     paragraphs: ['Use this link within one hour to confirm that this address is yours.', ignore],
     action: { label: 'Confirm this address', link: 'confirm_email' },
     linkHours: 1,
+  },
+  'support.asked': {
+    stream: 'transactional',
+    inPortal: false,
+    byEmail: true,
+    quotes: 'support_request',
+    subject: 'A question from the Support page',
+    heading: 'Somebody asks for help',
+    paragraphs: [
+      'Answer with a new email to the address below. A reply to this message does not reach the person.',
+      'Nobody has checked who wrote this. Give no details of a membership or a payment until you are sure, and open no link in it.',
+    ],
   },
   'join.start': {
     stream: 'transactional',

@@ -33,7 +33,8 @@ import { createBoss, stopSender } from '@/platform/jobs/client';
 import { JobError, runQueue } from '@/platform/jobs/run';
 import { logger } from '@/platform/logging/logger';
 import { keepConsoleSafe } from '@/platform/logging/safe-console';
-import { createDelivery } from '@/platform/messages/deliver';
+import { mailboxes } from '@/platform/database/schema';
+import { createDelivery, mailboxAddress } from '@/platform/messages/deliver';
 import { createStorage, storageReady } from '@/platform/storage/storage';
 import { keepHouse } from './housekeeping';
 
@@ -47,7 +48,7 @@ await boss.start();
 const ready = {
   email: emailReady(env),
   files: uploadsReady(),
-  mailbox: Boolean(env.MEMBERSHIP_ALERT_EMAIL),
+  mailboxes: mailboxes.filter((name) => mailboxAddress(name)),
   zoom: zoomReady(env),
 };
 const sender = createEmailSender(env);

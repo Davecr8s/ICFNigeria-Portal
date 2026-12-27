@@ -1,6 +1,6 @@
 'use client';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Button } from '@/ui/button';
+import { Button, type ButtonVariant } from '@/ui/button';
 import { Alert } from '@/ui/status';
 import { unreachable } from './auth-messages';
 
@@ -10,12 +10,14 @@ export function AuthForm({
   submit,
   onSend,
   leaving = false,
+  variant,
 }: {
   children: ReactNode;
   submit: string;
   onSend: (form: FormData) => Promise<string | undefined>;
   /** True while the next page loads, so that nobody sends the form a second time. */
   leaving?: boolean;
+  variant?: ButtonVariant;
 }) {
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
@@ -36,7 +38,12 @@ export function AuthForm({
       <div role="alert" className="empty:sr-only">
         {error && <Alert tone="danger" title={error} />}
       </div>
-      <Button type="submit" busy={pending || leaving} className="justify-self-start">
+      <Button
+        type="submit"
+        variant={variant}
+        busy={pending || leaving}
+        className="justify-self-start"
+      >
         {pending || leaving ? 'Please wait…' : submit}
       </Button>
     </form>

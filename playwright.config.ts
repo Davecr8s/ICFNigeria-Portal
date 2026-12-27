@@ -6,7 +6,7 @@ process.env.SEED_PASSWORD ||= 'synthetic-password-e2e';
 
 const publicLinks = (site: string) =>
   Object.fromEntries(
-    ['WEBSITE', 'JOIN', 'RENEW', 'EVENTS', 'SUPPORT', 'PRIVACY'].map((name) => [
+    ['WEBSITE', 'JOIN', 'RENEW', 'EVENTS', 'PRIVACY'].map((name) => [
       `${name}_URL`,
       site && `${site}/${name.toLowerCase()}`,
     ]),
@@ -64,6 +64,7 @@ export default defineConfig({
         RESOURCES_MODE: 'closed',
         ZOOM_MODE: 'disabled',
         PAYMENTS_MODE: 'disabled',
+        SUPPORT_EMAIL: '',
       },
     },
   ],

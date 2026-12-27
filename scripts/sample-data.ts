@@ -359,6 +359,8 @@ async function sampleIdentity(tx: Transaction, staff: Staff, members: Members) {
     userId: staff.member,
     fullName: `${label} request for an account`,
   });
+  // Already sent, so its words are erased.
+  await tx.insert(s.supportRequest).values({ category: 'other', erasedAt: new Date() });
   const change = one(
     await tx
       .insert(s.emailChange)

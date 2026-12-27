@@ -9,7 +9,6 @@ import { listOwnInvoices, listOwnPayments, paymentsOpen, type OwnInvoice } from 
 import { applicationsOpen, getOwnApplication } from '@/modules/membership';
 import { getInbox } from '@/modules/notifications';
 import { requirePermission } from '@/platform/auth/access';
-import { getEnv } from '@/platform/config/env';
 import { getDatabase } from '@/platform/database/client';
 import { decide } from '@/platform/permissions/policy';
 import { buttonClass } from '@/ui/button';
@@ -125,7 +124,6 @@ export default async function ApplicationPage() {
   const sent = own.timeline.findLast((entry) => entry.status === 'submitted')?.at;
   const isMember = decide(actor, 'member_area:view') === 'allowed';
   const messages = await getInbox(getDatabase(), actor);
-  const { SUPPORT_URL } = getEnv();
   const waiting = own.status === 'submitted' || own.status === 'information_requested';
   return (
     <>
@@ -223,13 +221,9 @@ export default async function ApplicationPage() {
       </Card>
 
       <Card title="Help with your application">
-        {SUPPORT_URL ? (
-          <a href={SUPPORT_URL} className={link}>
-            Contact ICF Nigeria support
-          </a>
-        ) : (
-          <p>ICF Nigeria has not confirmed its support contact yet.</p>
-        )}
+        <Link href="/support" className={link}>
+          Open Support
+        </Link>
       </Card>
 
       <Card title="Your answers">

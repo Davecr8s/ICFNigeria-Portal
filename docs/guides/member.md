@@ -88,6 +88,7 @@ Open **Account security** at the top of each page.
 
 - **Set up two-step verification** asks for a code from your phone when you sign in. It is your choice, and we advise it. Keep the backup codes in a safe place.
 - You are signed out after 20 minutes without activity.
+- Choose **Show** beside the password to read it before you sign in.
 - Three wrong passwords block the account for 15 minutes. Wait, then try again or use **Forgotten your password?**
 - Nobody at ICF Nigeria will ever ask for your password or a code.
 
@@ -108,5 +109,7 @@ Open **Your privacy** to ask for a copy, a correction, a deletion or a limit on 
 | No email arrived                        | Look in the spam folder. Check the address. Then ask again                            |
 | Lost your phone                         | Sign in with a **Backup code**                                                        |
 | Lost your phone and your backup codes   | Contact Membership. They cannot reset it in the portal yet, so keep the codes safe    |
+
+More answers are on the **Support** page. You find it at the bottom of every page, also without signing in. If its form is open, you can send a question there. Write down the reference that you get.
 
 Address and hours of help: **not confirmed** (D20).

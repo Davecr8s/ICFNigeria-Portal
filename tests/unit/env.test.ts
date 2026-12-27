@@ -261,6 +261,7 @@ describe('parseEnv', () => {
       ['TESTER_EMAILS', 'one@tester.invalid,nobody'],
       ['TESTER_EMAILS', Array.from({ length: 26 }, (_, n) => `t${n}@tester.invalid`).join()],
       ['MEMBERSHIP_ALERT_EMAIL', 'team@icf.invalid'],
+      ['SUPPORT_EMAIL', 'team@icf.invalid'],
     ] as const)
       expect(() => parseEnv({ ...staging, ...email, [name]: wrong }), `${name}=${wrong}`).toThrow(
         name,
@@ -331,6 +332,12 @@ describe('parseEnv', () => {
       { ...staging, MEMBERSHIP_ALERT_EMAIL: 'a@example.test' },
       'MEMBERSHIP_ALERT_EMAIL',
     ],
+    [
+      'a test address for support in production',
+      { ...production, SUPPORT_EMAIL: 'a@example.test' },
+      'SUPPORT_EMAIL',
+    ],
+    ['a support address that is not one', { ...base, SUPPORT_EMAIL: 'x' }, 'SUPPORT_EMAIL'],
     [
       'a mailbox that is not one',
       { ...base, MEMBERSHIP_ALERT_EMAIL: 'x' },

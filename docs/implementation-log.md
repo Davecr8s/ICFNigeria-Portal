@@ -2,6 +2,43 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 27 December 2026: P30-B the sign-in page, the footer, Support and two legal drafts
+
+**Built and tested on this computer only. Both releases stay No-go, and no owner has accepted anything.** Nothing was deployed, sent or pushed, and no real data was used. No new package. **The terms and the privacy policy are drafts. ICF Nigeria has approved neither.**
+
+**Done:**
+
+- **Sign-in page:** the approved networking photograph (`ICF_01_Networking_1800x1500.webp`) covers the whole left half under a shade of exactly 70 percent. The right half is `#24272B`, with the blue box unchanged. The halves stand on top of each other on small screens.
+- **Footer on every page:** Support, Terms & Conditions and Privacy, open without signing in, and the current year.
+- **Support:** answers in 12 categories, and a form. A question goes by email to one address, `SUPPORT_EMAIL`. Without that address, or without email, the page says that the form is not open. The portal erases the words once the email has gone.
+- **Terms (19 sections) and privacy policy (20 sections):** they describe what the portal does, and mark each open policy "To be decided". Production shows "Not published yet" until an approval is written into `src/app/legal.ts`.
+- **Database:** migration 0029 adds one table. It was applied to the development and test databases only.
+- See [decision 45](decisions/0045-support-and-legal-pages.md) and the [evidence, with pictures](evidence/p30b/README.md). Cases UAT-1A-86 to UAT-1A-88 are new. The Word copies (not in Git) of the member guide, the handover papers, the privacy pack and the release papers are up to date.
+
+**Different from the page before:** the heading is "Welcome back" instead of "Sign in", and a password can be shown. The brief lists both, and neither existed. It also lists "Remember me" if there is one. There is none, and none was added.
+
+**Verified on this computer (developer checks only, invented data):** the second complete run of `npm run uat`: 977 unit, 986 database and 226 browser tests and 113 rehearsal checks passed, none failed, 7 skipped with reasons. 84 cases passed, 18 are blocked and 5 need a person. The build of commit `8f606d2` worked on the changed database. The sign-in page was measured at nine sizes from 1920 to 320 pixels.
+
+**The first complete run had 6 failures, none of them in the portal:**
+
+- Three tests compare the papers with the record of the run before, which did not know the new cases yet.
+- The sample data had no row for the new table. One was added.
+- One browser test and the operations rehearsal start a server with the settings of this computer. The practice address for support is refused there, as it should be. Both now leave it empty. What they check did not change.
+
+**After that run,** all 989 unit tests ran again. The first time, `module-boundaries.test.ts` failed while lint, types and formatting ran beside it. It passed alone and in a second run of all 989. It has a limit of 30 seconds, so the busy computer is the likely cause, but the output was not kept.
+
+**Rules broken on purpose:** 14, among them drafts shown in production, an approval that nobody gave, a form that is open without email, no limit on questions, and words kept after sending. Tests noticed all of them.
+
+**Not verified:** a real phone with its keyboard open, a screen reader used by a person, Firefox, email to a real support address, and anything on a server. No legal adviser has read the drafts.
+
+**Limits:** on servers the support form stays closed until D18 and D20. Staff cannot count open questions in the portal (OPS-10). The footer says "ICF Nigeria", because the full legal name is not confirmed.
+
+**Open defects:** DEF-39-01 (major, by decision of the product lead unchanged), DEF-39-03 and DEF-35-15 (minor).
+
+**Decisions needed:** **D01 before 1 January 2027.** For these pages: D20 (support address and who reads it), D18 (email), D21 (privacy lead, periods, lawful bases), approval of the terms by ICF Nigeria and its legal advisers, and the full legal name and address.
+
+**Suggested next step:** ICF Nigeria and its legal advisers read the two drafts. The product lead opens the accounts for staging, as in the entry below.
+
 ## 27 December 2026: S1 a staging copy, prepared on this computer
 
 **Prepared and rehearsed on this computer only. No staging exists.** No server, address or email account was bought or connected, and nothing was deployed, sent or pushed. Both releases stay No-go. No database change and no new package.

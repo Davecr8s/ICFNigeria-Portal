@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { getEnv } from '@/platform/config/env';
 import { Alert } from '@/ui/status';
 
@@ -8,7 +9,10 @@ export function PrivacyNote() {
     return (
       <Alert tone="warning" title="Privacy notice: placeholder">
         ICF Nigeria has not approved its privacy notice yet. This page is for testing only, so do
-        not enter real details.
+        not enter real details.{' '}
+        <Link href="/privacy" className="text-indigo underline">
+          Read the draft
+        </Link>
       </Alert>
     );
   return (

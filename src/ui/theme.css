@@ -12,6 +12,9 @@
   --color-control: #7c8589; /* edges of inputs and buttons */
   --color-indigo: #2b379b; /* logo colour: links, primary actions, focus */
   --color-indigo-dark: #1f2873;
+  --color-graphite: #24272b; /* the panel beside the sign-in form */
+  --color-shade: rgba(0, 0, 0, 0.7); /* laid over a photograph that carries text */
+  --color-shaded: #4d4d4d; /* the lightest a photograph can be under the shade, to test contrast with */
   --color-cyan: #00acc7; /* logo colour: under ink text, or an accent on dark; never text on white */
 
   --color-success: #1f6328;
@@ -37,6 +40,8 @@
 
   /* Steps come from the 4px base (p-4 is 16px). These three set the page rhythm. */
   --spacing-gutter: clamp(1.25rem, 0.6rem + 2.7vw, 3rem);
+  /* For half a page that reaches the edge of the screen: keeps its words in line with the header above. */
+  --spacing-half: max(var(--spacing-gutter), 100% - 40rem + var(--spacing-gutter));
   --spacing-stack: 1.5rem;
   --spacing-section: clamp(2.5rem, 1.6rem + 3.8vw, 5rem);
 
