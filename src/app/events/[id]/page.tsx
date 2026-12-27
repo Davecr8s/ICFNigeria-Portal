@@ -7,7 +7,7 @@ import { getPublicEvent } from '@/modules/education';
 import { getDatabase } from '@/platform/database/client';
 import { Card } from '@/ui/card';
 import { EventDetails, PlaceChip } from '../../event-parts';
-import { PageShell } from '../../page-shell';
+import { WebsiteFrame } from '@/website/frame';
 import { PrivacyNote } from '../../privacy-note';
 import { GuestForm } from './guest-form';
 
@@ -24,7 +24,7 @@ export default async function PublicEventPage({ params }: Props) {
   const event = await load((await params).id);
   if (!event) notFound();
   return (
-    <PageShell>
+    <WebsiteFrame>
       <div className="grid gap-8">
         <p>
           <Link href="/events" className="text-indigo inline-block py-1 font-semibold underline">
@@ -63,6 +63,6 @@ export default async function PublicEventPage({ params }: Props) {
           </Card>
         )}
       </div>
-    </PageShell>
+    </WebsiteFrame>
   );
 }

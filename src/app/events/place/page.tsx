@@ -7,7 +7,7 @@ import { PageState } from '@/ui/page-state';
 import { Chip } from '@/ui/status';
 import { CertificateCard } from '../../certificate-card';
 import { EventDetails, Joining } from '../../event-parts';
-import { PageShell } from '../../page-shell';
+import { WebsiteFrame } from '@/website/frame';
 import { CertificateButton } from './certificate-button';
 import { PlaceForm } from './place-form';
 
@@ -30,7 +30,7 @@ export default async function PlacePage({
   const stopped = place && ['cancelled', 'ended'].includes(place.event.state);
   const mayCancel = place?.event.state === 'open' || place?.event.state === 'full';
   return (
-    <PageShell>
+    <WebsiteFrame>
       <div className="grid max-w-3xl gap-8">
         <h1 className="text-title">Your place</h1>
         {!place || typeof token !== 'string' ? (
@@ -101,6 +101,6 @@ export default async function PlacePage({
           </>
         )}
       </div>
-    </PageShell>
+    </WebsiteFrame>
   );
 }

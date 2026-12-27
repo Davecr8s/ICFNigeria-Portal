@@ -60,7 +60,7 @@ Supply a new hero photograph at 1800 by 1500 pixels, with faces away from the bo
 - Support, the terms and the privacy policy are pages of the portal. Legal words stay marked as a draft until they are approved, and production does
   not show drafts ([decision 45](decisions/0045-support-and-legal-pages.md)).
 - Words on a photograph need the shade (`bg-shade`, exactly 70 percent black) between them, never a lower opacity of the words. Use `onInk` for the
-  fields, and `edgeToEdge` on `PageShell` when a page fills the screen.
+  fields, and `edgeToEdge` on `PageShell` or `WebsiteFrame` when a page fills the screen.
 - Keep the home page light: on a slow phone connection the photograph should appear within 5 seconds. This is our own target
   until D20 is settled. There, phones never get a file wider than 768 pixels. Behind the sign-in form it is 1080 pixels (43 KB), because the
   photograph is drawn wider than the phone.

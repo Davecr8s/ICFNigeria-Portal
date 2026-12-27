@@ -6,7 +6,7 @@ import { Icon } from '@/ui/icons';
 import { PageState } from '@/ui/page-state';
 import { supportTopics } from '@/platform/messages/support';
 import { BackToSignIn } from '../back-to-sign-in';
-import { PageShell } from '../page-shell';
+import { WebsiteFrame } from '@/website/frame';
 import { topics, type Topic } from './answers';
 import { SupportForm } from './support-form';
 
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: 'Support' };
 export default async function SupportPage() {
   await connection();
   return (
-    <PageShell>
+    <WebsiteFrame>
       <header className="grid max-w-3xl justify-items-start gap-5">
         <BackToSignIn />
         <h1 className="font-display text-4xl font-black tracking-tight md:text-5xl">
@@ -73,7 +73,7 @@ export default async function SupportPage() {
       <div className="mt-12">
         <BackToSignIn />
       </div>
-    </PageShell>
+    </WebsiteFrame>
   );
 }
 

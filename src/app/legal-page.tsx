@@ -4,7 +4,7 @@ import { PageState } from '@/ui/page-state';
 import { Alert } from '@/ui/status';
 import { BackToSignIn } from './back-to-sign-in';
 import { anchorOf, mayShow, type Approval, type LegalPart, type LegalSection } from './legal';
-import { PageShell } from './page-shell';
+import { WebsiteFrame } from '@/website/frame';
 
 const top = 'top-of-page';
 
@@ -22,7 +22,7 @@ export function LegalPage({
 }) {
   if (!mayShow(getEnv(), approval))
     return (
-      <PageShell>
+      <WebsiteFrame>
         <div className="grid max-w-2xl gap-6">
           <BackToSignIn />
           <h1 className="font-display text-4xl font-black tracking-tight md:text-5xl">{title}</h1>
@@ -30,10 +30,10 @@ export function LegalPage({
             ICF Nigeria is still reviewing this text. It appears here once it is approved.
           </PageState>
         </div>
-      </PageShell>
+      </WebsiteFrame>
     );
   return (
-    <PageShell>
+    <WebsiteFrame>
       <header id={top} className="grid max-w-3xl justify-items-start gap-5">
         <BackToSignIn />
         <h1 className="font-display text-4xl font-black tracking-tight md:text-5xl">{title}</h1>
@@ -95,7 +95,7 @@ export function LegalPage({
           </div>
         </div>
       </div>
-    </PageShell>
+    </WebsiteFrame>
   );
 }
 

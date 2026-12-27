@@ -4,7 +4,7 @@ import { connection } from 'next/server';
 import { invitationsOpen } from '@/modules/identity';
 import { PageState } from '@/ui/page-state';
 import { ChapterNote } from '../chapter-note';
-import { PageShell } from '../page-shell';
+import { WebsiteFrame } from '@/website/frame';
 import { PrivacyNote } from '../privacy-note';
 import { ActivateForm } from './activate-form';
 
@@ -15,7 +15,7 @@ const link = 'text-indigo inline-block py-1 font-semibold underline';
 export default async function ActivatePage() {
   await connection();
   return (
-    <PageShell>
+    <WebsiteFrame>
       <div className="grid max-w-md gap-6">
         <h1 className="text-title">Activate your account</h1>
         {invitationsOpen() ? (
@@ -52,6 +52,6 @@ export default async function ActivatePage() {
         </ul>
         <ChapterNote />
       </div>
-    </PageShell>
+    </WebsiteFrame>
   );
 }

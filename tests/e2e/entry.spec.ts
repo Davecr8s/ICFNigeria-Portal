@@ -116,7 +116,7 @@ test('every internal link reaches a page and an existing section', async ({ page
 test('the phone menu opens, closes on Escape and reaches its links', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/sign-in');
-  const button = page.locator('header summary');
+  const button = page.locator('header summary').first();
   await button.focus();
   await page.keyboard.press('Enter');
   const join = page.getByRole('navigation', { name: 'Main' }).getByRole('link', {
@@ -138,11 +138,12 @@ test('the page and its menu work without scripts', async ({ browser }) => {
   });
   const page = await context.newPage();
   await page.goto(process.env.APP_URL!);
-  await page.locator('header summary').click();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Sign in' })
-    .click();
+  await page.locator('header summary').first().click();
+  const menu = page.getByRole('navigation', { name: 'Main' });
+  await menu.locator('summary:visible', { hasText: 'Resources' }).click();
+  await menu.getByRole('link', { name: 'Gallery' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gallery');
+  await page.locator('header').getByRole('link', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome back');
   await context.close();
 });

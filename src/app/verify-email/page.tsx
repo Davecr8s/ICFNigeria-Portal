@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { buttonClass } from '@/ui/button';
 import { Alert } from '@/ui/status';
 import { EmailLinkForm } from '../forgot-password/email-link-form';
-import { PageShell } from '../page-shell';
+import { WebsiteFrame } from '@/website/frame';
 
 export const metadata: Metadata = { title: 'Confirm your email' };
 
@@ -14,7 +14,7 @@ export default async function VerifyEmailPage({
 }) {
   const { confirmed, error } = await searchParams;
   return (
-    <PageShell>
+    <WebsiteFrame>
       <div className="grid max-w-md justify-items-start gap-6">
         <h1 className="text-title">Confirm your email</h1>
         {confirmed && !error ? (
@@ -32,6 +32,6 @@ export default async function VerifyEmailPage({
           </>
         )}
       </div>
-    </PageShell>
+    </WebsiteFrame>
   );
 }

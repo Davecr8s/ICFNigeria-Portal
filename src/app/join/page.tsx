@@ -5,7 +5,7 @@ import { applicationsOpen } from '@/modules/membership';
 import { PageState } from '@/ui/page-state';
 import { ChapterNote } from '../chapter-note';
 import { JoiningSteps } from '../joining-steps';
-import { PageShell } from '../page-shell';
+import { WebsiteFrame } from '@/website/frame';
 import { PrivacyNote } from '../privacy-note';
 import { JoinForm } from './join-form';
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: 'Apply for Membership' };
 export default async function JoinPage() {
   await connection();
   return (
-    <PageShell>
+    <WebsiteFrame>
       <h1 className="text-title mb-6">Apply for Membership</h1>
       {applicationsOpen() ? (
         <div className="grid max-w-md gap-6">
@@ -48,6 +48,6 @@ export default async function JoinPage() {
       )}
       <h2 className="text-heading mt-12">How it {applicationsOpen() ? 'works' : 'will work'}</h2>
       <JoiningSteps />
-    </PageShell>
+    </WebsiteFrame>
   );
 }

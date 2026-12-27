@@ -3,11 +3,10 @@ import { connection } from 'next/server';
 import { getEnv } from '@/platform/config/env';
 import { buttonClass } from '@/ui/button';
 import { Icon } from '@/ui/icons';
-import { eventsLink } from './events/events-link';
-import { HeroPhotos } from './hero-photos';
-import { joinLink } from './join/join-link';
-import { JoiningSteps } from './joining-steps';
-import { PageShell } from './page-shell';
+import { eventsLink } from '../events/events-link';
+import { HeroPhotos } from '../hero-photos';
+import { joinLink } from '../join/join-link';
+import { JoiningSteps } from '../joining-steps';
 
 export default async function HomePage() {
   await connection();
@@ -19,7 +18,7 @@ export default async function HomePage() {
     ['Events', eventsLink(env)],
   ] as const;
   return (
-    <PageShell>
+    <>
       <div className="grid lg:grid-cols-[464fr_720fr] lg:grid-rows-[1fr_auto]">
         <h1 className="font-display text-display pb-8 font-black md:pb-12 lg:pr-6">
           Connect with your coaching community.
@@ -69,6 +68,6 @@ export default async function HomePage() {
           </a>
         )}
       </section>
-    </PageShell>
+    </>
   );
 }

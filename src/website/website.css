@@ -1,0 +1,44 @@
+/* Loaded with the website header, and written so that nothing applies on a page without it. The portal has none of it. */
+html:has(.website-header) {
+  /* Both rows together, so that a heading or a field never ends up behind them. */
+  --website-header: 7.0625rem;
+  scroll-padding-top: calc(var(--website-header) + 1rem);
+}
+.website-header {
+  position: sticky;
+  top: 0;
+}
+.website-drawer {
+  max-height: calc(100dvh - var(--website-header));
+}
+@media (min-width: 64rem) {
+  html:has(.website-header) {
+    --website-header: 7.8125rem;
+  }
+}
+/* On a phone held sideways, or with the page enlarged four times, two fixed rows would hide what people came to read. */
+@media (max-height: 25rem) {
+  html:has(.website-header) {
+    scroll-padding-top: 1rem;
+  }
+  .website-header {
+    position: relative;
+  }
+  .website-drawer {
+    max-height: none;
+  }
+}
+
+/* A closed menu takes no room at all. Browsers would still lay it out, wider than a phone. */
+.website-header details:not([open]) > .website-drop {
+  display: none;
+}
+.website-header details[open] > .website-drop {
+  animation: website-drop 150ms ease-out;
+}
+@keyframes website-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-0.375rem);
+  }
+}

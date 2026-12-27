@@ -371,6 +371,15 @@ export type ProtectedPath = (typeof protectedRoutes)[number]['path'];
 /** Pages and endpoints that anyone may reach, or that make their own check. */
 export const openRoutes = [
   '/',
+  '/about',
+  '/leadership',
+  '/membership-directory',
+  '/news-and-articles',
+  '/gallery',
+  '/shop',
+  '/faqs',
+  '/contact',
+  '/search',
   '/join',
   '/activate',
   '/activate/confirm',

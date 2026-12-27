@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PageShell } from '@/app/page-shell';
+import { WebsiteFrame } from '@/website/frame';
 import { buttonClass } from '@/ui/button';
 import { PageState } from '@/ui/page-state';
 import { ConfirmForm } from './confirm-form';
@@ -14,7 +14,7 @@ export default async function ConfirmRequestPage({
 }) {
   const { token } = await searchParams;
   return (
-    <PageShell>
+    <WebsiteFrame>
       <div className="grid max-w-md gap-6">
         <h1 className="text-title">Confirm your request</h1>
         {typeof token === 'string' && token ? (
@@ -33,6 +33,6 @@ export default async function ConfirmRequestPage({
           </PageState>
         )}
       </div>
-    </PageShell>
+    </WebsiteFrame>
   );
 }

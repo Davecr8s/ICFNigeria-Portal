@@ -6,7 +6,7 @@ import { buttonClass } from '@/ui/button';
 import { Alert } from '@/ui/status';
 import { ChapterNote } from '../chapter-note';
 import { joinLink } from '../join/join-link';
-import { PageShell } from '../page-shell';
+import { WebsiteFrame } from '@/website/frame';
 import { SignInForm } from './sign-in-form';
 import { SignInPhoto } from './sign-in-photo';
 
@@ -20,7 +20,7 @@ export default async function SignInPage({
   const { ended } = await searchParams;
   const apply = joinLink(getEnv());
   return (
-    <PageShell edgeToEdge>
+    <WebsiteFrame edgeToEdge portal>
       <div className="grid flex-1 lg:grid-cols-2">
         <div className="on-ink bg-graphite px-gutter py-section lg:pl-half relative isolate grid items-center justify-items-center text-white lg:justify-items-start">
           <SignInPhoto />
@@ -74,6 +74,6 @@ export default async function SignInPage({
           </section>
         </div>
       </div>
-    </PageShell>
+    </WebsiteFrame>
   );
 }

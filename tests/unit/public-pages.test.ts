@@ -13,8 +13,8 @@ import { quoteRequest, supportReference } from '@/platform/messages/support';
 const environment = vi.hoisted(() => ({ APP_ENV: 'production' }));
 vi.mock('@/platform/config/env', () => ({ getEnv: () => environment }));
 vi.mock('next/server', () => ({ connection: async () => undefined }));
-vi.mock('@/app/page-shell', () => ({
-  PageShell: ({ children }: { children: unknown }) => children,
+vi.mock('@/website/frame', () => ({
+  WebsiteFrame: ({ children }: { children: unknown }) => children,
 }));
 vi.mock('@/ui/navigation', () => ({ Navigation: () => null }));
 afterEach(() => {

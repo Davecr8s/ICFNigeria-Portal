@@ -244,6 +244,12 @@ describe('the search for secrets', () => {
     for (const line of ['ada@example.test', 'postgresql://icf_app:change-me@localhost/a', 'KEY='])
       expect(secretsIn('.env.example', line)).toEqual([]);
   });
+  it('lets only the published address of ICF Nigeria pass, and nobody else there', () => {
+    const at = (name: string) => secretsIn('a.ts', `${name}@${'icfnigeria.org'}`);
+    expect(at('info')).toEqual([]);
+    for (const name of ['president', 'xinfo', 'a.info', 'info+a']) expect(at(name)).toHaveLength(1);
+    expect(secretsIn('a.ts', `info@${'icfnigeria.org.ng'}`)).toHaveLength(1);
+  });
 });
 
 describe('a release', () => {

@@ -23,6 +23,8 @@ const settingFile = /(^|\/)(\.env[^/]*|[^/]*\.env\.example|[^/]*\.ya?ml)$/;
 /** Reserved names, and the few made-up ones that the tests use to show what is refused. */
 const invented =
   /@(?:[\w-]+\.)*(?:test|example|invalid|localhost|local)$|@(?:[\w-]+\.)*example\.(?:com|net|org)$|^(?:noreply|a|user|example)@/i;
+/** The one real address that ICF Nigeria publishes itself, in the website header. Exactly this one, not its domain. */
+const published = 'info@icfnigeria.org';
 const address = /[\w.+-]+@(?:[\w-]+\.)+[a-z]{2,}/gi;
 
 /** Says where and what kind, and never repeats what it found. */
@@ -34,7 +36,8 @@ export function secretsIn(file: string, text: string): string[] {
       if (shape.test(line)) found.push(`${file}:${index + 1}: looks like ${name}`);
     }
     for (const one of line.match(address) ?? [])
-      if (!invented.test(one)) found.push(`${file}:${index + 1}: an address that may be real`);
+      if (one !== published && !invented.test(one))
+        found.push(`${file}:${index + 1}: an address that may be real`);
   });
   return found;
 }

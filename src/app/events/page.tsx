@@ -5,7 +5,7 @@ import { eventsOpen, listPublicEvents } from '@/modules/education';
 import { getDatabase } from '@/platform/database/client';
 import { PageState } from '@/ui/page-state';
 import { EventCalendar } from '../event-parts';
-import { PageShell } from '../page-shell';
+import { WebsiteFrame } from '@/website/frame';
 
 export const metadata: Metadata = { title: 'Events' };
 
@@ -13,7 +13,7 @@ export default async function EventsPage() {
   await connection();
   const events = await listPublicEvents(getDatabase());
   return (
-    <PageShell>
+    <WebsiteFrame>
       <div className="grid gap-8">
         <h1 className="text-title">Events</h1>
         {!eventsOpen() ? (
@@ -36,6 +36,6 @@ export default async function EventsPage() {
           </>
         )}
       </div>
-    </PageShell>
+    </WebsiteFrame>
   );
 }

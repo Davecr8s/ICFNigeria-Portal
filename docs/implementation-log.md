@@ -2,6 +2,24 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 27 December 2026: W02 header and navigation of the public website
+
+**Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, setting or database change.
+
+**Done:** a header with two rows that stay in view, menus for About Us, Membership and Resources, and nine pages that say they are being prepared. "Portal" stands beside the logo on `/sign-in` only. Pages behind the sign-in keep the header of the portal. The [tracker](website-progress-tracker.md) has the acceptance table, the comparison with the portal and each change to a test.
+
+**Checks:** 994 unit, 987 database, 216 browser and 27 Safari-engine tests passed, 1 skipped. Formatting, lint, types, build, secrets, migrations and the staging rehearsal were clean. The first full run had two unit failures and four findings of the check for secrets. All were corrected, and what they touch ran again.
+
+**Not verified:** a real phone, a screen reader used by a person, Firefox, the social pages themselves, and the menu by Tab in Safari.
+
+**Open defects:** unchanged: DEF-39-01, DEF-39-03 and DEF-35-15.
+
+**Decisions made:** the product lead confirmed two changes that go further than the plan: the website header on the sign-in, password and activation pages, and the one address that the check for secrets lets pass.
+
+**Decisions needed:** D01 before 1 January 2027 is still the most urgent.
+
+**Next step:** W03, the website search, after its plan is approved.
+
 ## 27 December 2026: W01 audit and plan of the public website
 
 **Only papers changed.** The [plan](website-development-plan.md), the [route register](public-route-register.md), the [content register](content-migration-register.md) and the [tracker](website-progress-tracker.md) are new or moved. The public pages of icfnigeria.org were read, and nothing was copied from them.
