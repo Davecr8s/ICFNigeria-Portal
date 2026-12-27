@@ -2,9 +2,21 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 27 December 2026: W01 audit and plan of the public website
+
+**Only papers changed.** The [plan](website-development-plan.md), the [route register](public-route-register.md), the [content register](content-migration-register.md) and the [tracker](website-progress-tracker.md) are new or moved. The public pages of icfnigeria.org were read, and nothing was copied from them.
+
+**Checks:** 989 unit tests passed, none failed. Formatting, lint and the check for secrets were clean, and the comparison with `portal-baseline-w00` shows no change to code, tests, settings or database. The database and browser tests were not run again, because nothing they check changed since the baseline.
+
+**Findings that matter to the portal:** the website of today asks for payment before approval, and the portal does not (D02, D03, D10). It shows 55 members publicly, and the portal shows none (D05, D21). Production keeps applications and events closed until their rules are approved.
+
+**Decisions needed:** the four questions in section 5 of the plan. D01 before 1 January 2027 is still the most urgent.
+
+**Next step:** W02, once the plan is approved.
+
 ## 27 December 2026: W00 the portal is protected before the public website
 
-**Only papers were added.** No code, test, setting, package or database changed. Nothing was deployed, sent or pushed. Work on the website continues in [its own tracker](website/progress.md).
+**Only papers were added.** No code, test, setting, package or database changed. Nothing was deployed, sent or pushed. Work on the website continues in [its own tracker](website-progress-tracker.md).
 
 **Done:** the [preservation policy](portal-preservation-policy.md), its short form in `AGENTS.md`, the [audit](website/w00-audit.md) and [decision 46](decisions/0046-public-website.md). The local tag `portal-baseline-w00` marks commit `044eeda`. The local branch `public-website` holds the website, and `main` stays the portal.
 

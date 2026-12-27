@@ -11,7 +11,7 @@ The product lead asked for a public website, in steps W01 to W10, as an extensio
 
 - The website is built in this application, apart from the portal: own folders, own layout, own content files. The [preservation policy](../portal-preservation-policy.md) says what may not change.
 - Work happens on the local branch `public-website`. `main` and the tag `portal-baseline-w00` keep the portal as it was.
-- The steps are followed in [their own tracker](../website/progress.md). The requirement numbers of the proposal do not change.
+- The steps are followed in [their own tracker](../website-progress-tracker.md). The requirement numbers of the proposal do not change.
 - No content management system and no new table. News, gallery and partners start as files in the project.
 
 ## Rejected
