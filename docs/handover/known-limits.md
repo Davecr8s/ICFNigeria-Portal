@@ -1,6 +1,6 @@
 # Known limits and open matters
 
-As of 26 December 2026. Work through it at each release. A line leaves this page only with evidence.
+As of 27 December 2026. Work through it at each release. A line leaves this page only with evidence.
 
 ## What the portal cannot do yet
 
@@ -19,6 +19,7 @@ As of 26 December 2026. Work through it at each release. A line leaves this page
 | L-11 | The privacy notice is a placeholder, and nothing is ever deleted by age                     | No real person may be asked for data                                                                                                                                                                                            | Privacy lead (D21)          |
 | L-12 | One person of each kind can block work: a director who prepared something cannot approve it | Absence stops money: no stand-in is agreed for transfers, refunds and fees                                                                                                                                                      | Board (D08)                 |
 | L-13 | A backup on a server holds the records only                                                 | No storage service is connected, and without one a server accepts no files. When one is chosen, its files must be added to the backup and practised. The command that stopped before (DEF-39-02) is corrected                   | IT (D19), then a build      |
+| L-14 | Existing members can ask for an account only on this computer                               | Requests are open while invitations are, and a server refuses both until the totals of the move are signed                                                                                                                      | Both directors (D16)        |
 
 ## Not proven
 

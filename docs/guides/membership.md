@@ -11,6 +11,7 @@ Support prepares, the Director decides. Nobody decides about their own record or
 | Staff home                  | What waits for your decision                             | Both     |
 | Membership                  | Today's work, and the applications                       | Both     |
 | Members                     | Every member record, and changes to it                   | Both     |
+| Account requests            | Existing members who ask for an account                  | Both     |
 | Renewals                    | Who has renewed, and the renewal dates                   | Both     |
 | Membership reviews          | People whose dues went back                              | Both     |
 | Imports                     | The Master List and the reports of ICF Global            | Both     |
@@ -46,6 +47,19 @@ The rules for evidence are in the [verification runbook](../runbooks/verificatio
 After an approval Finance issues the invoice. The portal starts the membership by itself once the dues are paid and nothing else is missing. Nobody can start it by hand.
 
 ![An application](pictures/membership-application.webp)
+
+The applicant sees **Under review** as soon as somebody looks after the application or records a finding. They do not see who.
+
+## Answer an account request
+
+Open **Account requests**. These people say that they are already members. Their email address is confirmed, and nothing else.
+
+1. Open the oldest one. **Records that share a detail** is a reason to look, never proof.
+2. Check with what you already know, for example by phone with a number that is on record.
+3. Is it the member? The Director opens the record and uses **Invite the member to this record**. If the address already has an account, use **Offer to an existing account**. The request then closes by itself.
+4. You cannot tell? The Director uses **Close without an invitation**, with a reason. The person is asked to contact Membership.
+
+An account changes neither the membership nor what is owed.
 
 ## Change a member record
 

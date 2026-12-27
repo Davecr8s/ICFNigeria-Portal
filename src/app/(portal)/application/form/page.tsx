@@ -13,6 +13,7 @@ import {
   documentKinds,
   documentLimit,
   getOwnApplication,
+  getOwnName,
   incompleteSteps,
   needsDocument,
   steps,
@@ -26,20 +27,29 @@ import { Card } from '@/ui/card';
 import { Checkbox, SelectField, TextAreaField } from '@/ui/field';
 import { PageState } from '@/ui/page-state';
 import { Alert } from '@/ui/status';
+import { StepProgress } from '@/ui/step-progress';
 import { addDocumentAction, submitApplicationAction } from '../actions';
 import { AnswerList } from '../answers';
 import { DocumentList } from '../documents';
 import { problemMessages } from '../messages';
 import { RefreshWhileChecking } from './refresh';
-import { AboutForm, CoachingForm } from './step-forms';
+import { AboutForm, CoachingForm, GlobalForm } from './step-forms';
 
 export const metadata: Metadata = { title: labelOf('/application/form') };
 
 const titles: Record<Step, string> = {
   about: 'About you',
   coaching: 'Your coaching',
+  global: 'ICF Global and credential',
   documents: 'Your documents',
   review: 'Check and send',
+};
+const inText: Record<Step, string> = {
+  about: 'about you',
+  coaching: 'your coaching',
+  global: 'ICF Global and credential',
+  documents: 'your documents',
+  review: 'check and send',
 };
 const stepLink = (step: Step) => `/application/form?step=${step}`;
 const textLink = 'text-indigo inline-block py-1 font-semibold underline';
@@ -60,7 +70,8 @@ export default async function ApplicationFormPage({
   const draft = own && own.status !== 'withdrawn' ? own : null;
   const request = replying && own.timeline.findLast((entry) => entry.request)?.request;
 
-  const answers = draft?.answers ?? {};
+  // The name was given with the email. It can still be changed here.
+  const answers = draft?.answers ?? { fullName: await getOwnName(getDatabase(), actor) };
   const version = draft?.version ?? '';
   const missing = incompleteSteps(answers);
   const wanted = (await searchParams).step;
@@ -86,15 +97,13 @@ export default async function ApplicationFormPage({
 
   return (
     <>
+      <StepProgress steps={steps.map((one) => titles[one])} current={number} />
       <div className="grid gap-2">
-        <p className="text-muted font-semibold">
-          Step {number} of {steps.length}
-        </p>
         <h1 className="text-title">{titles[step]}</h1>
         {previous && (
           <p>
             <Link href={stepLink(previous)} className={textLink}>
-              Back to {titles[previous].toLowerCase()}
+              Back to {inText[previous]}
             </Link>
           </p>
         )}
@@ -109,8 +118,9 @@ export default async function ApplicationFormPage({
       {step === 'about' && (
         <AboutForm key={version} version={version} answers={answers} countries={countries} />
       )}
-      {step === 'coaching' && (
-        <CoachingForm
+      {step === 'coaching' && <CoachingForm key={version} version={version} answers={answers} />}
+      {step === 'global' && (
+        <GlobalForm
           key={version}
           version={version}
           answers={answers}
@@ -177,6 +187,12 @@ export default async function ApplicationFormPage({
             <AnswerList part="coaching" answers={answers} />
             <Link href={stepLink('coaching')} className={textLink}>
               Change your coaching
+            </Link>
+          </Card>
+          <Card title={titles.global}>
+            <AnswerList part="global" answers={answers} />
+            <Link href={stepLink('global')} className={textLink}>
+              Change ICF Global and credential
             </Link>
           </Card>
           <Card title={titles.documents}>

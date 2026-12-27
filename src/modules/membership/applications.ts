@@ -7,11 +7,13 @@ import { getEnv } from '@/platform/config/env';
 import type { Database, Executor, Transaction } from '@/platform/database/client';
 import {
   application,
+  applicationAssignment,
   applicationChange,
   applicationDeclaration,
   applicationEvidence,
   applicationVersion,
   declarations,
+  evidenceReview,
   roleAssignment,
   storedFile,
   user,
@@ -408,6 +410,34 @@ export async function withdrawApplication(db: Database, actor: Actor): Promise<v
   });
 }
 
+/**
+ * Whether somebody in Membership has begun: it has an owner, or a finding on a document. Worked out from their
+ * work each time, so it cannot say more than what happened. Who that is stays inside Membership.
+ */
+async function isUnderReview(db: Executor, applicationId: string): Promise<boolean> {
+  const [owner] = await db
+    .select({ id: applicationAssignment.assignedTo })
+    .from(applicationAssignment)
+    .where(eq(applicationAssignment.applicationId, applicationId))
+    .orderBy(desc(applicationAssignment.assignedAt))
+    .limit(1);
+  if (owner?.id) return true;
+  const [finding] = await db
+    .select({ id: evidenceReview.id })
+    .from(evidenceReview)
+    .innerJoin(applicationEvidence, eq(applicationEvidence.id, evidenceReview.evidenceId))
+    .where(eq(applicationEvidence.applicationId, applicationId))
+    .limit(1);
+  return Boolean(finding);
+}
+
+/** The name given with the email, so that nobody types it twice. They can still correct it. */
+export async function getOwnName(db: Database, actor: Actor): Promise<string> {
+  const [row] = await db.select({ name: user.name }).from(user).where(eq(user.id, actor.userId));
+  // Accounts from before the name was asked for have this one.
+  return !row || row.name === 'Applicant' ? '' : row.name;
+}
+
 /** The person's own latest application, with what they may see of its progress. */
 export async function getOwnApplication(db: Database, actor: Actor) {
   if (decideOwn(actor, 'own_application:view', actor.userId) !== 'allowed') return null;
@@ -418,7 +448,7 @@ export async function getOwnApplication(db: Database, actor: Actor) {
     .orderBy(desc(application.createdAt))
     .limit(1);
   if (!row) return null;
-  const [timeline, documents, sent] = await Promise.all([
+  const [timeline, documents, sent, underReview] = await Promise.all([
     // Never the person's name. A reason is told only when it asks the applicant for something.
     db
       .select({
@@ -433,10 +463,12 @@ export async function getOwnApplication(db: Database, actor: Actor) {
       .orderBy(asc(applicationChange.changedAt)),
     documentsOf(db, row.id),
     sentFiles(db, row.id),
+    row.status === 'submitted' && isUnderReview(db, row.id),
   ]);
   return {
     reference: row.reference,
     status: row.status,
+    underReview,
     answers: row.answers,
     version: versionOf(row),
     startedAt: row.createdAt,

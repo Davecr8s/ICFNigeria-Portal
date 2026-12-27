@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { joinLink } from '@/app/join/join-link';
 import {
   countries,
+  incompleteSteps,
   needsDocument,
   readAnswers,
   readLinkedIn,
   readPhone,
+  type AnswerStep,
 } from '@/modules/membership/fields';
 import { compare, nameKey, type Known } from '@/modules/membership/matches';
 
@@ -17,12 +19,13 @@ const about = {
   country: 'NG',
   birthday: '',
 };
-const coaching = { credential: 'none', globalMember: 'no', globalId: '', niche: '', linkedin: '' };
-const errorsOf = (step: 'about' | 'coaching', input: unknown) => {
+const coaching = { niche: '', linkedin: '' };
+const global = { credential: 'none', globalMember: 'no', globalId: '' };
+const errorsOf = (step: AnswerStep, input: unknown) => {
   const result = readAnswers(step, input);
   return result.ok ? {} : result.errors;
 };
-const answersOf = (step: 'about' | 'coaching', input: unknown) => {
+const answersOf = (step: AnswerStep, input: unknown) => {
   const result = readAnswers(step, input);
   if (!result.ok) throw new Error(JSON.stringify(result.errors));
   return result.answers;
@@ -36,9 +39,10 @@ describe('application answers', () => {
       'fullName',
       'phone',
     ]);
-    expect(Object.keys(errorsOf('coaching', {})).sort()).toEqual(['credential', 'globalMember']);
+    expect(Object.keys(errorsOf('global', {})).sort()).toEqual(['credential', 'globalMember']);
     expect(answersOf('about', about)).toEqual({ ...about, phone: '+2348030000000' });
-    expect(answersOf('coaching', coaching)).toEqual(coaching);
+    expect(answersOf('coaching', {})).toEqual(coaching);
+    expect(answersOf('global', global)).toEqual(global);
   });
 
   it.each(['Ọlábísí Adéṣínà', "N'Golo O’Connor-Smith", '李小龍', 'محمد علي', 'Zoë', 'O'])(
@@ -71,10 +75,10 @@ describe('application answers', () => {
     expect(errorsOf('about', { ...about, fullName: 'a'.repeat(121) })).toHaveProperty('fullName');
     expect(errorsOf('about', { ...about, fullName: ['Ada'] })).toHaveProperty('fullName');
     expect(errorsOf('about', { ...about, country: 'Nigeria' })).toHaveProperty('country');
-    expect(errorsOf('coaching', { ...coaching, credential: 'constructor' })).toHaveProperty(
+    expect(errorsOf('global', { ...global, credential: 'constructor' })).toHaveProperty(
       'credential',
     );
-    expect(errorsOf('coaching', { ...coaching, globalId: '1; drop' })).toHaveProperty('globalId');
+    expect(errorsOf('global', { ...global, globalId: '1; drop' })).toHaveProperty('globalId');
     for (const input of [null, 'text', []])
       expect(readAnswers('about', input).ok, String(input)).toBe(false);
   });
@@ -119,10 +123,19 @@ describe('application answers', () => {
       expect(readLinkedIn(typed), typed).toBeNull();
   });
 
+  it('are asked in order, and a step without required answers still has to be seen', () => {
+    expect(incompleteSteps({})).toEqual(['about', 'coaching', 'global']);
+    expect(incompleteSteps({ ...about, ...global })).toEqual([]);
+    expect(incompleteSteps(about)).toEqual(['coaching', 'global']);
+    expect(incompleteSteps({ ...about, ...coaching })).toEqual(['global']);
+    // Saved before the step was split in two.
+    expect(incompleteSteps({ ...about, ...coaching, ...global })).toEqual([]);
+  });
+
   it('ask for a document only when something is claimed', () => {
-    expect(needsDocument(coaching)).toBe(false);
-    expect(needsDocument({ ...coaching, globalMember: 'yes' })).toBe(true);
-    expect(needsDocument({ ...coaching, credential: 'PCC' })).toBe(true);
+    expect(needsDocument(global)).toBe(false);
+    expect(needsDocument({ ...global, globalMember: 'yes' })).toBe(true);
+    expect(needsDocument({ ...global, credential: 'PCC' })).toBe(true);
   });
 
   it('list every country once, Nigeria first', () => {

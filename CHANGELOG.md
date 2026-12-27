@@ -6,7 +6,8 @@ Newest first. How each step was tested, and what it left open, is in the [implem
 
 | Step                                                                                         | Day        | Commit       | Database changes |
 | -------------------------------------------------------------------------------------------- | ---------- | ------------ | ---------------- |
-| P40: comparison with the proposal, go or no-go, release papers                               | 2026-12-26 | The next one | None             |
+| P30-A: joining, the application form, the applicant's page, accounts for existing members    | 2026-12-27 | The next one | 0028             |
+| P40: comparison with the proposal, go or no-go, release papers                               | 2026-12-26 | `6998e0d`    | None             |
 | Backup without a storage service, and who a locked-out member contacts                       | 2026-12-26 | `31c8e79`    | None             |
 | P39: guides for each role, runbooks, training, technical handover and measurement plan       | 2026-12-26 | `15f1bb2`    | None             |
 | P38: the move to the portal, prepared and rehearsed                                          | 2026-12-26 | `5c6a6d8`    | None             |

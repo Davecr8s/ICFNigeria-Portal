@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatDate } from '@/app/format';
 import { accessTo, labelOf } from '@/app/routes';
+import { getDuesOutlook } from '@/modules/finance';
+import { getActivationHolds } from '@/modules/identity';
 import {
   applicationsOpen,
   getApplicationForReview,
@@ -37,6 +39,13 @@ export default async function MembershipWorkspacePage({
 
   if (state.item) {
     const item = await getApplicationForReview(getDatabase(), actor, state.item);
+    const next =
+      item?.memberId && decide(actor, 'billing_status:view') === 'allowed'
+        ? {
+            dues: await getDuesOutlook(getDatabase(), actor, item.memberId),
+            activation: await getActivationHolds(getDatabase(), actor, item.memberId),
+          }
+        : null;
     return (
       <>
         <p>
@@ -48,7 +57,7 @@ export default async function MembershipWorkspacePage({
         {item ? (
           <>
             <LinkedDecisions actor={actor} kind="application" id={item.reference} />
-            <ApplicationReview key={item.reference} item={item} />
+            <ApplicationReview key={item.reference} item={item} next={next} />
           </>
         ) : (
           <PageState kind="empty" title="This application does not exist or is not yours to see" />
@@ -71,6 +80,9 @@ export default async function MembershipWorkspacePage({
       <p className="flex flex-wrap gap-x-8">
         <Link href="/staff/membership/members" className={link}>
           Members
+        </Link>
+        <Link href="/staff/membership/activation" className={link}>
+          {labelOf('/staff/membership/activation')}
         </Link>
         <Link href="/staff/membership/renewals" className={link}>
           {labelOf('/staff/membership/renewals')}

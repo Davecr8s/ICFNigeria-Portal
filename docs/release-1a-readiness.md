@@ -15,7 +15,7 @@ The portal is not ready for members. It stays on the development computer with i
 
 - Requirements of Release 1A that passed acceptance: 0 of 65
 - Gate 0: not passed
-- Developer’s rehearsal: 63 cases passed, 0 failed, 15 blocked, 4 need a person, 0 not run. See the [UAT register](uat-register.md)
+- Developer’s rehearsal: 65 cases passed, 0 failed, 15 blocked, 4 need a person, 0 not run. See the [UAT register](uat-register.md)
 - Defects that block the release and are open: 0
 - Decisions that these items wait for: D01, D02, D03, D04, D05, D06, D07, D08, D09, D15, D16, D17, D18, D19, D20, D21, D24, D25, D26, D27, D28, D30, D31, D32. The questions are on the [Gate 0 sheet](gate-0.md)
 

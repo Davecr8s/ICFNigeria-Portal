@@ -7,7 +7,7 @@ import { pdf } from '../sample-files';
 import { signInAs } from './accounts';
 import { approvedDues, card } from './invoices';
 import { emailsTo } from './mail';
-import { shot } from './shot';
+import { shot, shotAt } from './shot';
 import { openPage } from './open';
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
@@ -22,6 +22,8 @@ async function apply(page: Page, name: string, credential: 'none' | 'PCC') {
   await page.getByLabel('Phone').fill(`+44207${Math.floor(1e6 + Math.random() * 9e6)}`);
   await page.getByLabel('City or town').fill('Lagos');
   await page.getByLabel('Country').selectOption('NG');
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await expect(heading(page, 'Your coaching')).toBeVisible();
   await page.getByRole('button', { name: 'Save and continue' }).click();
   await page.getByLabel('Your ICF credential').selectOption({ value: credential });
   await page.getByLabel('Are you a member of ICF Global?').selectOption('no');
@@ -86,6 +88,10 @@ test('Membership asks, the applicant replies, and only the Director approves', a
   await supportPage.getByRole('button', { name: 'Download old.pdf' }).click();
   expect((await download).suggestedFilename()).toBe('old.pdf');
   await finding(supportPage, 'old.pdf', 'Unclear');
+  // The applicant learns that somebody has begun, and not who.
+  await page.goto('/application');
+  await expect(page.getByText('Under review').first()).toBeVisible();
+  await expect(page.getByRole('main')).not.toContainText(support.name);
   await supportPage.getByLabel('What is needed').fill('Please add your newer certificate.');
   await supportPage.getByRole('button', { name: 'Send to the applicant' }).click();
   await expect(status(supportPage)).toHaveText('Information requested');
@@ -103,7 +109,9 @@ test('Membership asks, the applicant replies, and only the Director approves', a
   await expect(page.getByRole('checkbox')).toHaveCount(1);
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Send reply' }).click();
-  await expect(page.getByText('Received and waiting for review').first()).toBeVisible();
+  // Support still has it, so it is under review again. The progress shows that the reply arrived too.
+  await expect(page.getByText('Under review').first()).toBeVisible();
+  await expect(page.getByRole('listitem').getByText('Received, waiting for review')).toHaveCount(2);
 
   await directorPage.goto(`/staff/membership?item=${reference}`);
   await expect(directorPage.getByText('Not ready to approve')).toBeVisible();
@@ -181,11 +189,16 @@ test('a new person without a Global ID applies, is approved, pays the dues and b
   await shot(page, 'joining-1-application-sent');
 
   await director.goto(`/staff/membership?item=${reference}`);
+  await shotAt(director, 'p30a-director-approval');
   await director.getByLabel('Decision').selectOption('Approve');
   await director.getByLabel('Reason', { exact: true }).last().fill('Meets the rules');
   await director.getByRole('button', { name: 'Record decision' }).click();
   await expect(status(director)).toHaveText('Approved');
   await shot(director, 'joining-2-approved');
+  await expect(director.getByRole('heading', { name: 'Tier and dues' })).toBeVisible();
+  await expect(director.getByText('A dues invoice.')).toBeVisible();
+  await director.getByRole('link', { name: 'Open the member record' }).click();
+  await expect(director.getByRole('heading', { level: 1, name })).toBeVisible();
   const record = async () => (await db.select().from(member).where(eq(member.userId, id)))[0]!;
   const approved = await record();
   expect([approved.chapterStatus, approved.chapterId]).toEqual(['pending', null]);
@@ -208,6 +221,18 @@ test('a new person without a Global ID applies, is approved, pays the dues and b
   await page.goto('/member');
   await expect(page).toHaveURL(/\/no-access/);
 
+  await page.goto('/application');
+  await expect(page.getByRole('main')).toContainText('Payment due');
+  await expect(page.getByRole('main')).toContainText('Not a member yet');
+  await shotAt(page, 'p30a-applicant-dashboard');
+  // A payment that fails leaves everything as it was.
+  await page.getByRole('button', { name: 'Pay online' }).click();
+  await page.getByRole('link', { name: 'Continue to the payment page' }).click();
+  await page.getByRole('button', { name: 'The payment fails' }).click();
+  await expect(page.getByText('This payment did not go through')).toBeVisible({ timeout: 20_000 });
+  expect((await record()).chapterStatus).toBe('pending');
+  await page.goto('/member');
+  await expect(page).toHaveURL(/\/no-access/);
   await page.goto('/application');
   await page.getByRole('button', { name: 'Pay online' }).click();
   await page.getByRole('link', { name: 'Continue to the payment page' }).click();

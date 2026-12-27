@@ -197,6 +197,13 @@
       "when": 1798300579243,
       "tag": "0027_environment_mark",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798377810981,
+      "tag": "0028_activation_request",
+      "breakpoints": true
     }
   ]
 }

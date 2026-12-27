@@ -6,16 +6,22 @@ This guide is for people who want to join, and for members.
 
 ## Join
 
-1. Open the portal and choose **Join ICF Nigeria**. Enter your email address.
-2. Open the link in the email and choose a password of at least 12 characters.
-3. Fill in the **Application form**. You can stop at any time with **Save and finish later**.
+1. Open the portal and choose **Apply for Membership**. Enter your name and email address.
+2. Open the link in the email and choose a password of at least 12 characters. Then sign in.
+3. Fill in the **Application form**. It has five steps, and the bar at the top shows where you are. You can stop at any time with **Save and finish later**.
 4. Add a document if you claim a credential or an ICF Global membership. You do not need an ICF Global ID to apply.
 5. Choose **Send application**. Your reference is on the page. Quote it when you write to ICF Nigeria.
 6. If Membership asks a question, you get an email. Answer under **Your application** with **Send reply**.
 
+**Your application** shows when you sent it, whether it is **Under review**, your messages and any invoice.
+
+This is ICF Nigeria chapter membership. It is separate from ICF Global membership.
+
 There is nothing to pay until your application is approved. Approval alone does not make you a member: your membership starts when your payment is confirmed and nothing else is missing.
 
 ## Sign in for the first time as an existing member
+
+No invitation yet? Choose **Activate your account.** on the sign-in page. Enter your name and email address, and your Chapter ID if you know it. Then use the link in the email and **Confirm the request**. Membership checks it by hand. The page cannot tell you whether there is a record for you.
 
 1. You get an email with a link. Choose a password.
 2. The portal shows **Your membership record**. Read it. If it is yours, choose **Yes, this is my record**.

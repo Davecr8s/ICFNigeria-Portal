@@ -12,8 +12,9 @@ import { PageShell } from './page-shell';
 export default async function HomePage() {
   await connection();
   const env = getEnv();
+  const apply = joinLink(env);
   const actions = [
-    ['Join', joinLink(env)],
+    ['Apply for Membership', apply],
     ['Renew', env.RENEW_URL],
     ['Events', eventsLink(env)],
   ] as const;
@@ -60,8 +61,13 @@ export default async function HomePage() {
       </div>
       <section id="how-to-join" className="pt-section">
         <h2 className="text-title">How to join</h2>
-        {!joinLink(env) && <p className="mt-3">These steps apply once applications open.</p>}
+        {!apply && <p className="mt-3">These steps apply once applications open.</p>}
         <JoiningSteps />
+        {apply && (
+          <a href={apply} className={`${buttonClass()} mt-8`}>
+            Apply for Membership
+          </a>
+        )}
       </section>
     </PageShell>
   );

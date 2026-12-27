@@ -2,17 +2,18 @@ import { randomUUID } from 'node:crypto';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { emailAddress, findAccount, isUsableAddress } from '@/platform/auth/email-change';
-import { getEnv } from '@/platform/config/env';
 import type { Database, Executor, Transaction } from '@/platform/database/client';
 import { account, member, memberInvite, user } from '@/platform/database/schema';
 import { queueMessage } from '@/platform/messages/queue';
 import { getActiveRoles } from '@/platform/permissions/active-roles';
 import { recentlyConfirmed, type Actor } from '@/platform/permissions/policy';
+import { hasConfirmedRequest, settleAccountRequest } from './account-requests';
 import { IdentityError, type IdentityProblem } from './errors';
 import {
   audit,
   authorise,
   giveMemberRole,
+  invitationsOpen,
   isUniqueViolation,
   lockIdentity,
   lockMember,
@@ -24,8 +25,6 @@ import {
 
 /** A technical default, not an ICF Nigeria decision. */
 const inviteDays = 14;
-
-export const invitationsOpen = () => getEnv().INVITATIONS_MODE === 'open';
 
 /** Why this record cannot be offered to this account. */
 export async function invitationProblem(
@@ -95,6 +94,7 @@ export async function createInvite(
     about: ['member_invite', invite!.id],
     key: invite!.id,
   });
+  await settleAccountRequest(tx, actor, userId);
   return invite!.id;
 }
 
@@ -114,13 +114,15 @@ export async function inviteMember(db: Database, actor: Actor, input: unknown) {
       const row = await lockMember(tx, data.member);
       if ((await mergesOf(tx, row.id)).joinedTo) throw new IdentityError('not_possible');
       const found = await findAccount(tx, data.email);
-      if (found && !(await wasOnlyInvited(tx, found.id))) throw new IdentityError('email_in_use');
+      if (found && !(await maySetUp(tx, found.id))) throw new IdentityError('email_in_use');
       const problem = await invitationProblem(tx, row, found?.id);
       if (problem) throw new IdentityError(problem);
       const userId = found?.id ?? randomUUID();
       // No password: only the person can choose one, from the link in the email.
       if (!found)
         await tx.insert(user).values({ id: userId, name: row.fullName, email: data.email });
+      // What a stranger typed gives way to the name on the record.
+      else await tx.update(user).set({ name: row.fullName }).where(eq(user.id, userId));
       const invite = await createInvite(tx, actor, row, userId, data.reason, null);
       await audit(tx, actor.userId, row.id, 'member.invited', {
         reason: data.reason,
@@ -133,10 +135,11 @@ export async function inviteMember(db: Database, actor: Actor, input: unknown) {
   }
 }
 
-/** An account that an earlier invitation made and nobody has used, so a new invitation may use it again. */
-async function wasOnlyInvited(tx: Transaction, userId: string) {
+/** An account without a password or role, made by an earlier invitation or by the person's own confirmed request. */
+async function maySetUp(tx: Transaction, userId: string) {
   return (
-    (await tx.$count(memberInvite, eq(memberInvite.userId, userId))) > 0 &&
+    ((await tx.$count(memberInvite, eq(memberInvite.userId, userId))) > 0 ||
+      (await hasConfirmedRequest(tx, userId))) &&
     (await tx.$count(account, eq(account.userId, userId))) === 0 &&
     (await getActiveRoles(tx, userId)).length === 0
   );

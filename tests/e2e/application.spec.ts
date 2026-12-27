@@ -7,6 +7,7 @@ import { pdf } from '../sample-files';
 import { signInAs } from './accounts';
 import { emailsTo, linkSentTo } from './mail';
 import { openPage } from './open';
+import { shotAt } from './shot';
 
 const origin = process.env.APP_URL!;
 const password = 'a-new-synthetic-password';
@@ -37,19 +38,28 @@ test('a person applies on a phone: starts, leaves, resumes, sends once and follo
   const email = `apply-${randomUUID()}@example.test`;
   const name = `Ọlábísí Example ${randomBytes(3).toString('hex')}`;
 
-  await page.goto('/join');
-  await page.getByLabel('Email').fill(email);
+  await page.goto('/sign-in');
+  await shotAt(page, 'p30a-sign-in');
+  await page.getByRole('main').getByRole('link', { name: 'Apply for Membership' }).click();
+  await expect(heading(page, 'Apply for Membership')).toBeVisible();
+  await page.getByLabel('Full name').fill(name);
+  await page.getByLabel('Email address').fill(email);
   await page.getByRole('button', { name: 'Send me a link' }).click();
   await expect(page.getByText('Check your email')).toBeVisible();
   await page.goto(await linkSentTo(email));
+  await expect(page.getByText('Your email address is confirmed.')).toBeVisible();
   await page.getByLabel('New password', { exact: true }).fill(password);
   await page.getByLabel('New password again').fill(password);
   await page.getByRole('button', { name: 'Save the password' }).click();
-  await expect(page.getByRole('main').getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByText('Sign in to start your application.')).toBeVisible();
+  await expect(page.getByText('has been changed')).toHaveCount(0);
   await signIn(page, email);
 
   await page.getByRole('link', { name: 'Start your application' }).click();
   await expect(heading(page, 'About you')).toBeVisible();
+  await expect(page.getByText('Step 1 of 5')).toBeVisible();
+  // Typed once, with the email address.
+  await expect(page.getByLabel('Full name')).toHaveValue(name);
   await fillAbout(page, name, '123');
   await page.getByRole('button', { name: nextStep }).click();
   // A mistake is explained at the top and beside the field, and nothing typed is lost.
@@ -67,9 +77,13 @@ test('a person applies on a phone: starts, leaves, resumes, sends once and follo
   await signIn(page, email);
   await page.getByRole('link', { name: 'Continue your application' }).click();
   await expect(heading(page, 'Your coaching')).toBeVisible();
+  await expect(page.locator('[aria-current=step]')).toHaveText('Your coaching');
+  await page.getByLabel('LinkedIn profile').fill('linkedin.com/in/example-person');
+  await shotAt(page, 'p30a-wizard');
+  await page.getByRole('button', { name: nextStep }).click();
+  await expect(heading(page, 'ICF Global and credential')).toBeVisible();
   await page.getByLabel('Your ICF credential').selectOption({ value: 'PCC' });
   await page.getByLabel('Are you a member of ICF Global?').selectOption('Yes');
-  await page.getByLabel('LinkedIn profile').fill('linkedin.com/in/example-person');
   await page.getByRole('button', { name: nextStep }).click();
 
   await expect(heading(page, 'Your documents')).toBeVisible();
@@ -94,6 +108,14 @@ test('a person applies on a phone: starts, leaves, resumes, sends once and follo
   const reference = (await page.getByText(/^APP-/).innerText()).trim();
   expect(reference).toMatch(/^APP-\w{4}-\w{4}$/);
   await expect(page.getByText('There is nothing to pay now.')).toBeVisible();
+  const main = page.getByRole('main');
+  for (const words of [
+    'No invoice yet',
+    'Not a member yet',
+    'has not confirmed its support contact',
+  ])
+    await expect(main).toContainText(words);
+  await expect(main).toContainText('We have received your application');
   await page.goto('/application/form');
   await expect(page).toHaveURL(/\/application$/);
 
@@ -150,7 +172,8 @@ test('two tabs: the older one is told, and withdrawing closes the application', 
   await page.getByRole('button', { name: 'Withdraw my application' }).click();
   await expect(page.getByText('You withdrew this application')).toBeVisible();
   await page.getByRole('link', { name: 'Start a new application' }).click();
-  await expect(page.getByLabel('Full name')).toHaveValue('');
+  await expect(page.getByLabel('Full name')).toHaveValue('Ada Example');
+  await expect(page.getByLabel('Phone')).toHaveValue('');
 });
 
 test('text with a script stays text, and an application cannot skip its steps', async ({
@@ -180,7 +203,7 @@ test('a copied request does nothing for a visitor, a member or staff', async ({
   page,
   browser,
 }) => {
-  await signInAs(page.request, 'applicant');
+  const applicant = await signInAs(page.request, 'applicant');
   await page.goto('/application/form');
   await fillAbout(page, 'Ada Example');
   const sent = page.waitForRequest((request) => 'next-action' in request.headers());
@@ -188,11 +211,12 @@ test('a copied request does nothing for a visitor, a member or staff', async ({
   const action = await sent;
   await expect(heading(page, 'Your coaching')).toBeVisible();
 
-  const count = () => getDatabase().$count(application);
-  const before = await count();
+  // Only the people who send it here: other tests make applications at the same moment.
+  const madeBy = (id: string) =>
+    getDatabase().$count(application, eq(application.applicantUserId, id));
   for (const role of [null, 'member', 'membership_director'] as const) {
     const context = await browser.newContext();
-    if (role) await signInAs(context.request, role);
+    const person = role && (await signInAs(context.request, role));
     const response = await context.request.post('/application/form', {
       headers: {
         'next-action': action.headers()['next-action']!,
@@ -204,9 +228,10 @@ test('a copied request does nothing for a visitor, a member or staff', async ({
     });
     const target = `${response.headers()['x-action-redirect']} ${response.headers().location}`;
     expect(target, String(role)).toContain(role ? '/no-access' : '/sign-in');
+    if (person) expect(await madeBy(person.id), String(role)).toBe(0);
     await context.close();
   }
-  expect(await count()).toBe(before);
+  expect(await madeBy(applicant.id)).toBe(1);
 });
 
 test('the Join address refuses other sites and malformed requests', async ({ request }) => {
@@ -219,12 +244,20 @@ test('the Join address refuses other sites and malformed requests', async ({ req
         'x-forwarded-for': `10.${randomBytes(3).join('.')}`,
       },
     });
-  const good = { email: `join-${randomUUID()}@example.test` };
+  const name = 'Ada Example';
+  const good = { name, email: `join-${randomUUID()}@example.test` };
   expect((await send(good, 'https://evil.example')).status()).toBe(403);
-  for (const data of ['{', '[]', 'null', {}, { email: 5 }, { email: `${'a'.repeat(2000)}@x.test` }])
+  for (const data of [
+    '{',
+    '[]',
+    'null',
+    {},
+    { name, email: 5 },
+    { name, email: `${'a'.repeat(2000)}@x.test` },
+  ])
     expect((await send(data)).status(), JSON.stringify(data).slice(0, 40)).toBe(400);
   expect((await request.get('/api/join')).status()).toBe(405);
-  const known = await send({ email: 'member@example.test' });
+  const known = await send({ name, email: 'member@example.test' });
   const unknown = await send(good);
   expect([known.status(), await known.text()]).toEqual([unknown.status(), await unknown.text()]);
 });
@@ -234,16 +267,17 @@ test('the application pages fit every screen size', async ({ page }) => {
   await page.goto('/application/form');
   await fillAbout(page, 'A'.repeat(120));
   await page.getByRole('button', { name: nextStep }).click();
+  await page.getByLabel('Coaching niche').fill('b'.repeat(200));
+  await page.getByRole('button', { name: nextStep }).click();
   await page.getByLabel('Your ICF credential').selectOption({ value: 'none' });
   await page.getByLabel('Are you a member of ICF Global?').selectOption('No');
-  await page.getByLabel('Coaching niche').fill('b'.repeat(200));
   await page.getByRole('button', { name: nextStep }).click();
   await expect(heading(page, 'Your documents')).toBeVisible();
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of [
       '/application',
-      ...['about', 'coaching', 'documents', 'review'].map(
+      ...['about', 'coaching', 'global', 'documents', 'review'].map(
         (step) => `/application/form?step=${step}`,
       ),
     ]) {

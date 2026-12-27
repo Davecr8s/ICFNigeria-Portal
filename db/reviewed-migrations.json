@@ -90,5 +90,8 @@
   },
   "0027_environment_mark.sql": {
     "sha256": "f5d0c5fc430f1ff021a052f87c546c75c1f2521ccffb5ab0585a2ea8d272aa7c"
+  },
+  "0028_activation_request.sql": {
+    "sha256": "fd0395ae5d8fd75dc3be977dcd4a29a30a15848a69e3dff7b1a6fdb1ee1862ce"
   }
 }

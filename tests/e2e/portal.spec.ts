@@ -32,6 +32,7 @@ const allowed: Record<Role, string[]> = {
     '/staff/membership/members',
     '/staff/membership/renewals',
     '/staff/membership/reviews',
+    '/staff/membership/activation',
     '/staff/membership/privacy',
     '/staff/register',
     '/staff/finance/fees',
@@ -48,6 +49,7 @@ const allowed: Record<Role, string[]> = {
     '/staff/membership/members',
     '/staff/membership/renewals',
     '/staff/membership/reviews',
+    '/staff/membership/activation',
     '/staff/membership/privacy',
   ],
   finance_director: [
@@ -319,6 +321,7 @@ test('protected pages fit every screen size', async ({ page }) => {
       '/staff/resources',
       '/staff/handovers',
       '/staff/support',
+      '/staff/membership/activation',
       '/staff/status',
       '/staff/audit',
       '/account/security',
@@ -326,6 +329,7 @@ test('protected pages fit every screen size', async ({ page }) => {
       '/account/privacy',
       '/account/confirm',
       '/join',
+      '/activate',
       '/style-guide/queue',
       '/style-guide/files',
     ]) {

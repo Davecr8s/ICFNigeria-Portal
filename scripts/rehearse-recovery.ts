@@ -362,7 +362,10 @@ try {
   await pause(1_000);
   expectSame('the health address says so', await health(), 503);
   const broken = await browser(990)('/sign-in');
-  const failing = await browser(991)('/api/join', { email: 'someone@example.test' });
+  const failing = await browser(991)('/api/join', {
+    name: 'Someone Example',
+    email: 'someone@example.test',
+  });
   await browser(992)('/api/auth/sign-in/email', { email: 'someone@example.test', password });
   expectSame(
     'the answers tell a visitor nothing about the server',

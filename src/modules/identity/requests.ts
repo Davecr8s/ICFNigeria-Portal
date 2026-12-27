@@ -41,7 +41,7 @@ import {
 import type { Role } from '@/platform/permissions/roles';
 import { decideOwnInStanding } from '@/platform/permissions/standing';
 import { IdentityError } from './errors';
-import { cancelOpenInvites, createInvite, invitationProblem, invitationsOpen } from './invites';
+import { cancelOpenInvites, createInvite, invitationProblem } from './invites';
 import {
   mergeHolds,
   refusedStep,
@@ -54,6 +54,7 @@ import {
   authorise,
   claimsOf,
   giveMemberRole,
+  invitationsOpen,
   holdersOf,
   isUniqueViolation,
   latestFinding,

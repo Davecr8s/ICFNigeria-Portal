@@ -431,6 +431,20 @@ An existing record offered to an account. Only that account can answer. One may 
 | `expires_at`                         | After this it cannot be accepted                      |
 | `answer`, `answered_at`              | accepted, declined or cancelled, and when             |
 
+### `activation_request`
+
+Somebody says that they are already a member and asks for an account. Membership sees it once the address is confirmed. It joins nobody to a
+record: an invitation does that. One may be open for each account. Rows cannot be deleted. Serves MIG-04, MEM-08.
+
+| Column                                    | Meaning                                                                       |
+| ----------------------------------------- | ----------------------------------------------------------------------------- |
+| `id`, `user_id`                           | Key, and the account without a password, or the existing one, of that address |
+| `full_name`                               | **P** What was typed on the public page                                       |
+| `claimed_chapter_id`, `claimed_global_id` | **P** What the person says. Not checked                                       |
+| `created_at`, `confirmed_at`              | When asked, and when the link in the email was used                           |
+| `outcome`, `reason`                       | replaced, invited or closed. Closing needs a reason                           |
+| `settled_by`, `settled_at`                | Who answered, never the person, and when                                      |
+
 ### `email_change`
 
 A new sign-in address that waits for its link. The account keeps the old one until then.

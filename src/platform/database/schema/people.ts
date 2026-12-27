@@ -299,6 +299,50 @@ export const memberInvite = pgTable(
   ],
 );
 
+export const activationOutcomes = ['replaced', 'invited', 'closed'] as const;
+
+/**
+ * Someone says that they are already a member and asks for an account. Only what they typed: it proves nothing about a
+ * record and changes none. Membership sees it once the address is confirmed.
+ */
+export const activationRequest = pgTable(
+  'activation_request',
+  {
+    id: key(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    fullName: text('full_name').notNull(),
+    claimedChapterId: text('claimed_chapter_id'),
+    claimedGlobalId: text('claimed_global_id'),
+    createdAt: createdAt(),
+    /** When the person used the link in the email. */
+    confirmedAt: instant('confirmed_at'),
+    outcome: text('outcome', { enum: activationOutcomes }),
+    /** Why Membership closed it. The person is not told. */
+    reason: text('reason'),
+    settledBy: text('settled_by').references(() => user.id, { onDelete: 'restrict' }),
+    settledAt: instant('settled_at'),
+  },
+  (t) => [
+    oneOf('activation_request_outcome', t.outcome, activationOutcomes),
+    check('activation_request_settled', sql`(${t.outcome} is null) = (${t.settledAt} is null)`),
+    // Membership answers only what a person confirmed, and always says who and, when it closes one, why.
+    check(
+      'activation_request_answered',
+      sql`coalesce(${t.outcome}, 'replaced') = 'replaced' or (${t.confirmedAt} is not null and ${t.settledBy} is not null)`,
+    ),
+    check(
+      'activation_request_reason',
+      sql`(${t.outcome} is not distinct from 'closed') = (${t.reason} is not null)`,
+    ),
+    check('activation_request_self', sql`${t.settledBy} is distinct from ${t.userId}`),
+    uniqueIndex('activation_request_one_open')
+      .on(t.userId)
+      .where(sql`${t.outcome} is null`),
+  ],
+);
+
 export const emailChangeResults = ['used', 'cancelled'] as const;
 
 /** A new sign-in address that waits until someone opens the link sent to it. Holds a fingerprint of the link only. */

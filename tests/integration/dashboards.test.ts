@@ -35,6 +35,7 @@ import {
   getMembershipTotals,
   getOwnProfile,
   listMembers,
+  listAccountRequests,
   listPrivacy,
   listRenewals,
   listReviews,
@@ -162,6 +163,10 @@ const lists: Record<string, [Lister, (row: never) => string]> = {
   ],
   '/staff/membership/members': [
     (actor, state) => listMembers(db, actor, state),
+    (row: { id: string }) => row.id,
+  ],
+  '/staff/membership/activation': [
+    (actor, state) => listAccountRequests(db, actor, state),
     (row: { id: string }) => row.id,
   ],
   '/staff/membership/renewals': [

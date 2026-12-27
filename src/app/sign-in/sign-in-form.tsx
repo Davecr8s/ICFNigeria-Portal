@@ -46,7 +46,7 @@ export function SignInForm() {
     return (
       <>
         <AuthForm key="password" submit="Sign in" onSend={sendPassword} leaving={leaving}>
-          <Field label="Email" name="email" type="email" autoComplete="username" required />
+          <Field label="Email address" name="email" type="email" autoComplete="username" required />
           <Field
             label="Password"
             name="password"

@@ -5,9 +5,11 @@ import type { FormState } from '@/app/action-form';
 import { accessTo } from '@/app/routes';
 import {
   addDocument,
+  answerSteps,
   ApplicationError,
   removeDocument,
   saveStep,
+  steps,
   submitApplication,
   withdrawApplication,
 } from '@/modules/membership';
@@ -40,13 +42,14 @@ export interface StepState {
 export async function saveStepAction(state: StepState, form: FormData): Promise<StepState> {
   const actor = await requirePermission(...accessTo(formPath));
   const { step, version, ...rest } = Object.fromEntries(form);
-  if (step !== 'about' && step !== 'coaching') return { error: problemMessages.not_open };
+  const known = answerSteps.find((one) => one === step);
+  if (!known) return { error: problemMessages.not_open };
   const values = Object.fromEntries(
     Object.entries(rest).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
   );
   let errors: Record<string, string> | undefined;
   const { error } = await attempt(async () => {
-    const result = await saveStep(getDatabase(), actor, step, String(version ?? ''), values);
+    const result = await saveStep(getDatabase(), actor, known, String(version ?? ''), values);
     if (!result.ok) errors = result.errors;
   });
   if (error || errors) return { error, errors, values, attempt: (state.attempt ?? 0) + 1 };
@@ -54,7 +57,7 @@ export async function saveStepAction(state: StepState, form: FormData): Promise<
   redirect(
     values.next === 'later'
       ? '/application'
-      : `${formPath}?step=${step === 'about' ? 'coaching' : 'documents'}`,
+      : `${formPath}?step=${steps[steps.indexOf(known) + 1]}`,
   );
 }
 

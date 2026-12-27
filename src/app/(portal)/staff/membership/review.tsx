@@ -3,13 +3,17 @@ import type { ReactNode } from 'react';
 import { AnswerList } from '@/app/(portal)/application/answers';
 import { ActionForm } from '@/app/action-form';
 import { DownloadButton } from '@/app/files/download-button';
+import { activationHoldWords, invoiceHoldWords } from '@/app/finance-words';
 import { formatTime } from '@/app/format';
+import type { DuesOutlook } from '@/modules/finance';
+import type { ActivationHold } from '@/modules/identity';
 import {
   documentKinds,
   statusName,
   type getApplicationForReview,
   type GlobalEvidence,
 } from '@/modules/membership';
+import { buttonClass } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { Checkbox, SelectField, TextAreaField } from '@/ui/field';
 import { Alert, Chip, type Tone } from '@/ui/status';
@@ -69,8 +73,20 @@ function Reveal({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** What follows an approval, as the member record shows it. */
+export type AfterApproval = { dues: DuesOutlook[]; activation: ActivationHold[] | null };
+
+const Holds = ({ words }: { words: string[] }) =>
+  words.length > 0 && (
+    <ul className="list-disc pl-5">
+      {words.map((one) => (
+        <li key={one}>{one}</li>
+      ))}
+    </ul>
+  );
+
 /** Everything a reviewer may see. Each form carries the version shown, so an old screen changes nothing. */
-export function ApplicationReview({ item }: { item: Review }) {
+export function ApplicationReview({ item, next }: { item: Review; next: AfterApproval | null }) {
   const open = item.status === 'submitted' || item.status === 'information_requested';
   const waiting = item.status === 'submitted';
   const hidden = (
@@ -121,6 +137,37 @@ export function ApplicationReview({ item }: { item: Review }) {
         )}
       </Card>
 
+      {item.memberId && next && (
+        <Card
+          title="Member record"
+          action={
+            <Link
+              href={`/staff/membership/members?item=${item.memberId.toUpperCase()}`}
+              className={buttonClass('secondary')}
+            >
+              Open the member record
+            </Link>
+          }
+        >
+          <h3 className="text-ink font-bold">Tier and dues</h3>
+          {next.dues.map((one) => (
+            <div key={one.year ?? 'none'} className="mt-2">
+              <p>
+                {one.year && `Membership year ${one.year}: `}
+                {one.holds.length ? 'held.' : `tier ${one.tierName}.`}
+              </p>
+              <Holds words={one.holds.map((hold) => invoiceHoldWords[hold])} />
+            </div>
+          ))}
+          {next.activation && next.activation.length > 0 && (
+            <>
+              <h3 className="text-ink mt-5 font-bold">Still needed before activation</h3>
+              <Holds words={next.activation.map((hold) => activationHoldWords[hold])} />
+            </>
+          )}
+        </Card>
+      )}
+
       {item.matches.length > 0 && (
         <Card title="Possible duplicates">
           <p>
@@ -153,6 +200,8 @@ export function ApplicationReview({ item }: { item: Review }) {
         <AnswerList part="about" answers={item.answers} />
         <h3 className="text-ink mt-6 font-bold">Coaching</h3>
         <AnswerList part="coaching" answers={item.answers} />
+        <h3 className="text-ink mt-6 font-bold">ICF Global and credential</h3>
+        <AnswerList part="global" answers={item.answers} />
       </Card>
 
       <Card title="Documents">
@@ -326,6 +375,7 @@ export function ApplicationReview({ item }: { item: Review }) {
                 )}
                 <AnswerList part="about" answers={version.answers} />
                 <AnswerList part="coaching" answers={version.answers} />
+                <AnswerList part="global" answers={version.answers} />
               </Reveal>
             ))}
           </div>

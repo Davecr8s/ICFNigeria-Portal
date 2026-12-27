@@ -261,17 +261,29 @@ try {
   await rehearse('recovery', previousBuild ? [previousBuild] : []);
   await rehearse('operations');
   await rehearse('cutover');
-  const report = inFolder('browser.json');
-  const browser = await run(
-    'Browser tests',
-    ['node_modules/@playwright/test/cli.js', 'test', '--workers=3', '--reporter=list,json'],
-    {
-      ...settings.browser,
-      PLAYWRIGHT_JSON_OUTPUT_FILE: report,
-      UAT_PICTURES: inFolder('pictures'),
-    },
-  );
-  addPlaywright(report, browser);
+  // WebKit goes last and alone. Beside the heaviest tests of Chromium it is too slow to be judged on this computer.
+  for (const [name, engines] of [
+    ['Browser tests', ['desktop', 'mobile']],
+    ['Browser tests: WebKit', ['webkit']],
+  ] as const) {
+    const report = inFolder(`browser-${engines[0]}.json`);
+    const browser = await run(
+      name,
+      [
+        'node_modules/@playwright/test/cli.js',
+        'test',
+        '--workers=3',
+        '--reporter=list,json',
+        ...engines.map((engine) => `--project=${engine}`),
+      ],
+      {
+        ...settings.browser,
+        PLAYWRIGHT_JSON_OUTPUT_FILE: report,
+        UAT_PICTURES: inFolder('pictures'),
+      },
+    );
+    addPlaywright(report, browser);
+  }
 
   if (fingerprint() !== results.build.fingerprint)
     throw new Error('A source file changed during the run, so nothing was recorded. Run it again');

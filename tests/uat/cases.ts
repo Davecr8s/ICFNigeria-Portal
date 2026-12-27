@@ -1864,6 +1864,97 @@ export const cases: Case[] = [
       [unit('release-comparison'), '* has no dead link and does not claim that all is finished'],
     ],
   },
+  {
+    id: 'UAT-1A-83',
+    area: 'Joining',
+    title: 'The way in: apply from the first page, and follow the application',
+    owner: 'Membership Director',
+    requirements: ['MEM-01', 'MEM-03', 'SEC-01', 'UX-01', 'UX-04'],
+    steps: [
+      'Start from the sign-in page, give a name and an email address, and choose a password with the emailed link',
+      'Fill in the five steps, leave, return and send',
+      'Read the page of the application before and after somebody in Membership takes it',
+    ],
+    expected:
+      'The application, the billing and the membership are shown apart. "Under review" appears only once somebody has begun, without a name',
+    observed: 'As expected. The support contact is not confirmed, and the page says so',
+    pictures: [
+      'p30a-sign-in-phone',
+      'p30a-sign-in-desktop',
+      'p30a-wizard-phone',
+      'p30a-wizard-desktop',
+      'p30a-applicant-dashboard-phone',
+      'p30a-applicant-dashboard-desktop',
+      'p30a-director-approval-phone',
+      'p30a-director-approval-desktop',
+    ],
+    tests: [
+      [
+        e2e('entry'),
+        'Apply for Membership stands in the menu, on the home page and beside the sign-in form',
+      ],
+      [
+        e2e('application'),
+        'a person applies on a phone: starts, leaves, resumes, sends once and follows it',
+      ],
+      [e2e('review'), 'Membership asks, the applicant replies, and only the Director approves'],
+      [
+        data('applications'),
+        'needs a name, and lets nobody rename an account that is in use or was invited',
+      ],
+      [data('applications'), 'keeps a draft from before the step was split in two'],
+      [
+        unit('application-fields'),
+        'are asked in order, and a step without required answers still has to be seen',
+      ],
+    ],
+  },
+  {
+    id: 'UAT-1A-84',
+    area: 'Joining',
+    title: 'An existing member asks for an account',
+    owner: 'Membership Director',
+    requirements: ['MIG-04', 'MEM-05', 'MEM-08', 'SEC-01', 'SEC-02'],
+    steps: [
+      'Ask for an account with and without a record, confirm with the emailed link, and compare what the page says',
+      'As the Director, look at the records that share a detail and invite the member',
+      'Try the same as another role, for your own request, and while invitations are closed',
+    ],
+    expected:
+      'The page says the same to everybody. No record is joined by itself. The account changes neither the membership nor what is owed',
+    observed: 'As expected. The Chapter ID, the period and the invoices stayed as they were',
+    pictures: ['p30a-account-request'],
+    tests: [
+      [
+        e2e('activation'),
+        'an existing member asks for an account, Membership invites them, and they claim their record',
+      ],
+      [
+        e2e('activation'),
+        'requests for an account are closed with the invitations, and hidden from other roles',
+      ],
+      [
+        data('account-requests'),
+        'says the same whatever is true, and tells only the owner of the address',
+      ],
+      [
+        data('account-requests'),
+        'is open to nobody outside Membership, and closing it only to the Director',
+      ],
+      [
+        data('account-requests'),
+        'shows the records that share a detail, and joins nothing by itself',
+      ],
+      [
+        data('account-requests'),
+        'ends in an invitation that changes neither the membership nor what is owed',
+      ],
+      [
+        data('account-requests'),
+        'never lets an unconfirmed request, or an account in use, skip the second person',
+      ],
+    ],
+  },
   ...cases1B,
 ];
 

@@ -18,6 +18,8 @@ test('places for messages exist before there is a message', async ({ page }) => 
     ['/sign-in', 'alert'],
     ['/join', 'alert'],
     ['/join', 'status'],
+    ['/activate', 'alert'],
+    ['/activate', 'status'],
     ['/forgot-password', 'status'],
   ] as const) {
     await page.goto(path);

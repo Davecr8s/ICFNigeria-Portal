@@ -1,12 +1,17 @@
 import { z } from 'zod';
+import { nameField, tidy } from '@/platform/auth/person-name';
+
+export { nameField };
 
 /**
  * PROVISIONAL field list: ICF Nigeria has not decided which fields are required (D05). Change it here
  * and in the form. Stored answers do not need to be rebuilt.
  */
-export const steps = ['about', 'coaching', 'documents', 'review'] as const;
+export const steps = ['about', 'coaching', 'global', 'documents', 'review'] as const;
 export type Step = (typeof steps)[number];
-export type AnswerStep = 'about' | 'coaching';
+/** The steps that ask questions. */
+export const answerSteps = ['about', 'coaching', 'global'] as const;
+export type AnswerStep = (typeof answerSteps)[number];
 
 export const credentials = {
   none: 'None',
@@ -27,18 +32,6 @@ export const countries: readonly (readonly [code: string, name: string])[] = reg
   .map((code) => [code, countryName(code)] as const)
   .sort(([a, x], [b, y]) => Number(b === 'NG') - Number(a === 'NG') || x.localeCompare(y, 'en'));
 
-/** Keeps every alphabet. Drops characters that are invisible or reverse the text. */
-const tidy = (value: unknown) =>
-  typeof value === 'string'
-    ? value
-        .normalize('NFC')
-        .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, (character) =>
-          // Needed inside words in some scripts.
-          character === '\u200c' || character === '\u200d' ? character : ' ',
-        )
-        .replace(/\s+/g, ' ')
-        .trim()
-    : '';
 const text = (max: number, missing: string) =>
   z.preprocess(tidy, z.string().min(1, missing).max(max, `Use ${max} characters or fewer.`));
 export const optionalText = (max: number) =>
@@ -93,10 +86,6 @@ export const linkedinField = optionalText(300).transform((value, ctx) => {
   });
   return z.NEVER;
 });
-export const nameField = text(120, 'Enter your full name.').refine(
-  (value) => /\p{L}/u.test(value),
-  'Enter your full name.',
-);
 
 export const answerSchemas = {
   about: z.object({
@@ -108,6 +97,10 @@ export const answerSchemas = {
     birthday: birthdayField,
   }),
   coaching: z.object({
+    niche: optionalText(200),
+    linkedin: linkedinField,
+  }),
+  global: z.object({
     credential: z.enum(Object.keys(credentials) as (keyof typeof credentials)[], {
       error: 'Choose a credential, or None.',
     }),
@@ -118,8 +111,6 @@ export const answerSchemas = {
         (value) => value === '' || /^[A-Z0-9][A-Z0-9-]*$/.test(value),
         'Use only letters, numbers and hyphens.',
       ),
-    niche: optionalText(200),
-    linkedin: linkedinField,
   }),
 } as const;
 
@@ -138,9 +129,14 @@ export function readAnswers(
   return { ok: false, errors };
 }
 
+/** Nothing in the coaching step is required, so it counts as seen once it, or the step after it, was saved. */
+const coachingSeen = (answers: Answers) => 'niche' in answers || 'globalMember' in answers;
+
 /** The steps that still need something. The stored answers are checked again, whatever was checked before. */
 export const incompleteSteps = (answers: Answers): AnswerStep[] =>
-  (['about', 'coaching'] as const).filter((step) => !readAnswers(step, answers).ok);
+  answerSteps.filter(
+    (step) => !readAnswers(step, answers).ok || (step === 'coaching' && !coachingSeen(answers)),
+  );
 
 /** A claim needs one document that supports it. */
 export const needsDocument = (answers: Answers) =>

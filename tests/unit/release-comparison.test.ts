@@ -200,7 +200,7 @@ describe('the papers of the release', () => {
     const real = readdirSync('docs/evidence').filter(
       (name) => readdirSync(`docs/evidence/${name}`).length,
     );
-    const told = [...read('docs/release-evidence.md').matchAll(/^\| `evidence\/(p\d\d)`/gm)];
+    const told = [...read('docs/release-evidence.md').matchAll(/^\| `evidence\/(p\d\d[a-z]?)`/gm)];
     expect(told.map((row) => row[1])).toEqual(real.sort());
   });
 });

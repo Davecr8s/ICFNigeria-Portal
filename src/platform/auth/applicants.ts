@@ -1,18 +1,37 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, gt, sql } from 'drizzle-orm';
+import { and, eq, gt, notExists, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordAudit } from '../audit/record';
 import { getEnv } from '../config/env';
-import type { Database, Executor } from '../database/client';
-import { notification, roleAssignment, user } from '../database/schema';
+import type { Database, Executor, Transaction } from '../database/client';
+import { account, memberInvite, notification, roleAssignment, user } from '../database/schema';
 import { queueMessage } from '../messages/queue';
 import { getActiveRoles } from '../permissions/active-roles';
 import { withinLimit } from './limits';
+import { nameField } from './person-name';
 import { isDeployed, isTestIdentity } from './test-identity';
 
 const address = z.string().trim().toLowerCase().pipe(z.email().max(254));
 
-export type StartResult = 'sent' | 'closed' | 'invalid_email' | 'too_many';
+export type StartResult = 'sent' | 'closed' | 'invalid_name' | 'invalid_email' | 'too_many';
+
+/** An address that somebody typed and nobody has used: no password, invitation or role. */
+const isUnused = and(
+  notExists(sql`(select 1 from ${account} where ${account.userId} = ${user.id})`),
+  // An invitation gave it the name on the member record.
+  notExists(sql`(select 1 from ${memberInvite} where ${memberInvite.userId} = ${user.id})`),
+  notExists(sql`(select 1 from ${roleAssignment} where ${roleAssignment.userId} = ${user.id})`),
+)!;
+
+/** Makes an account without a password for a new address. A name is changed only while nobody uses the account. */
+export async function reserveAccount(tx: Transaction, email: string, name: string) {
+  // Two requests at once make one account.
+  await tx.insert(user).values({ id: randomUUID(), name, email }).onConflictDoNothing();
+  const mine = eq(sql`lower(${user.email})`, email);
+  await tx.update(user).set({ name }).where(and(mine, isUnused));
+  const [person] = await tx.select({ id: user.id }).from(user).where(mine);
+  return person!.id;
+}
 
 /** True for someone with no role now who was never an applicant. A removed applicant cannot let themselves back in. */
 async function mayBecomeApplicant(db: Executor, userId: string): Promise<boolean> {
@@ -31,10 +50,12 @@ async function mayBecomeApplicant(db: Executor, userId: string): Promise<boolean
  */
 export async function startApplicant(
   db: Database,
-  input: { email: unknown; network: string },
+  input: { name: unknown; email: unknown; network: string },
 ): Promise<StartResult> {
   const env = getEnv();
   if (env.APPLICATIONS_MODE !== 'open') return 'closed';
+  const name = nameField.safeParse(input.name);
+  if (!name.success) return 'invalid_name';
   const parsed = address.safeParse(input.email);
   // On a real server a test address would stop the portal from starting again.
   if (!parsed.success || (isDeployed(env.APP_ENV) && isTestIdentity(parsed.data)))
@@ -44,18 +65,12 @@ export async function startApplicant(
   if (!(await withinLimit(db, 'email', email))) return 'too_many';
 
   await db.transaction(async (tx) => {
-    const id = randomUUID();
-    // The name is asked for in the application. Two requests at once make one account.
-    await tx.insert(user).values({ id, name: 'Applicant', email }).onConflictDoNothing();
-    const [person] = await tx
-      .select({ id: user.id })
-      .from(user)
-      .where(eq(sql`lower(${user.email})`, email));
-    const invited = await mayBecomeApplicant(tx, person!.id);
+    const id = await reserveAccount(tx, email, name.data);
+    const invited = await mayBecomeApplicant(tx, id);
     await queueMessage(tx, {
       kind: invited ? 'join.start' : 'join.account_exists',
-      to: person!.id,
-      about: ['user', person!.id],
+      to: id,
+      about: ['user', id],
       key: randomUUID(),
     });
   });

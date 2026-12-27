@@ -2,6 +2,7 @@ export {
   addDocument,
   ApplicationError,
   applicationsOpen,
+  getOwnName,
   getOwnApplication,
   removeDocument,
   saveStep,
@@ -25,6 +26,7 @@ export {
   type GlobalEvidence,
 } from './review';
 export {
+  answerSteps,
   birthdayField,
   countries,
   countryName,
@@ -39,6 +41,7 @@ export {
   optionalPhoneField,
   optionalText,
   steps,
+  type AnswerStep,
   type Step,
 } from './fields';
 export {

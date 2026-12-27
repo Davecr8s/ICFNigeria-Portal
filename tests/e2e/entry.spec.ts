@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const confirmed = 'http://localhost:3211';
 const links = {
-  Join: 'https://www.example.test/join',
+  'Apply for Membership': 'https://www.example.test/join',
   Renew: 'https://www.example.test/renew',
   Events: 'https://www.example.test/events',
 };
@@ -23,7 +23,7 @@ test('Join leads to the open application, and stays closed where it is switched 
   await expect(page.getByText('once applications open')).toHaveCount(0);
   await page
     .getByRole('region', { name: 'Your membership' })
-    .getByRole('link', { name: 'Join' })
+    .getByRole('link', { name: 'Apply for Membership' })
     .click();
   await expect(page.getByRole('button', { name: 'Send me a link' })).toBeVisible();
 
@@ -31,10 +31,35 @@ test('Join leads to the open application, and stays closed where it is switched 
   await expect(page.getByText('Applications are not open here yet')).toBeVisible();
   await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
   const answer = await request.post(`${confirmed}/api/join`, {
-    data: { email: 'closed@example.test' },
+    data: { name: 'Ada Example', email: 'closed@example.test' },
     headers: { origin: confirmed },
   });
   expect(answer.status()).toBe(403);
+});
+
+test('Apply for Membership stands in the menu, on the home page and beside the sign-in form', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const links = page.getByRole('link', { name: 'Apply for Membership' });
+  await expect(
+    page.locator('header').getByRole('link', { name: 'Apply for Membership' }),
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole('main').getByRole('link', { name: 'Apply for Membership' }),
+  ).toHaveCount(2);
+  for (const link of await links.all()) await expect(link).toHaveAttribute('href', '/join');
+  await page.goto('/sign-in');
+  const beside = page.getByRole('region', { name: 'New to ICF Nigeria?' });
+  await expect(beside.getByRole('link', { name: 'Apply for Membership' })).toHaveAttribute(
+    'href',
+    '/join',
+  );
+  await expect(beside.getByRole('link', { name: 'Activate your account.' })).toHaveAttribute(
+    'href',
+    '/activate',
+  );
+  await expect(page.getByText('separate from ICF Global membership')).toBeVisible();
 });
 
 test('unconfirmed links are labelled and cannot be followed', async ({ page }) => {

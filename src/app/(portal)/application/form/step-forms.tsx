@@ -1,5 +1,6 @@
 'use client';
 import { useActionState, useMemo, type ReactNode } from 'react';
+import type { AnswerStep } from '@/modules/membership';
 import { Button } from '@/ui/button';
 import { ErrorSummary, Field, SelectField } from '@/ui/field';
 import { Alert } from '@/ui/status';
@@ -20,7 +21,7 @@ function StepForm({
   answers,
   children,
 }: {
-  step: 'about' | 'coaching';
+  step: AnswerStep;
   version: string;
   answers: Values;
   children: (field: FieldProps) => ReactNode;
@@ -127,9 +128,34 @@ export function AboutForm({ countries, ...props }: StepProps & { countries: Opti
   );
 }
 
-export function CoachingForm({ credentials, ...props }: StepProps & { credentials: Options }) {
+export function CoachingForm(props: StepProps) {
   return (
     <StepForm step="coaching" {...props}>
+      {(field) => (
+        <>
+          <Field
+            label="Coaching niche (optional)"
+            hint="Such as executive, career or wellness coaching."
+            maxLength={200}
+            {...field('niche')}
+          />
+          <Field
+            label="LinkedIn profile (optional)"
+            hint="Such as linkedin.com/in/your-name."
+            inputMode="url"
+            autoComplete="url"
+            maxLength={300}
+            {...field('linkedin')}
+          />
+        </>
+      )}
+    </StepForm>
+  );
+}
+
+export function GlobalForm({ credentials, ...props }: StepProps & { credentials: Options }) {
+  return (
+    <StepForm step="global" {...props}>
       {(field) => (
         <>
           <SelectField
@@ -154,20 +180,6 @@ export function CoachingForm({ credentials, ...props }: StepProps & { credential
             autoComplete="off"
             maxLength={40}
             {...field('globalId')}
-          />
-          <Field
-            label="Coaching niche (optional)"
-            hint="Such as executive, career or wellness coaching."
-            maxLength={200}
-            {...field('niche')}
-          />
-          <Field
-            label="LinkedIn profile (optional)"
-            hint="Such as linkedin.com/in/your-name."
-            inputMode="url"
-            autoComplete="url"
-            maxLength={300}
-            {...field('linkedin')}
           />
         </>
       )}

@@ -88,6 +88,12 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/staff/membership/activation',
+    label: 'Account requests',
+    anyOf: ['identity:view'],
+    inMenu: false,
+  },
+  {
     path: '/staff/membership/renewals',
     label: 'Renewals',
     anyOf: ['renewal:view'],
@@ -366,6 +372,8 @@ export type ProtectedPath = (typeof protectedRoutes)[number]['path'];
 export const openRoutes = [
   '/',
   '/join',
+  '/activate',
+  '/activate/confirm',
   '/events',
   '/events/[id]',
   '/events/place',
@@ -395,6 +403,7 @@ export const openRoutes = [
   '/api/member-list',
   '/api/webhooks/payments',
   '/api/join',
+  '/api/activate',
   '/api/email-change',
   '/api/events',
   '/api/event-picture/[id]',

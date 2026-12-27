@@ -2,6 +2,42 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 27 December 2026: P30-A joining, the application form and the first sign-in
+
+**Built and tested on this computer only. Both releases stay No-go, and no owner has accepted anything.** Nothing was deployed, sent or pushed, no real data was used, and live payments stay off. No new package.
+
+**Done:**
+
+- **Sign-in page:** ways to apply, to activate an account and to replace a password, and a note that chapter membership is separate from ICF Global. "Apply for Membership" is also in the menu and on the homepage. It says "Not open yet" where applications are closed.
+- **New person:** name and email first, then the emailed link, then a password.
+- **Application form:** five steps with progress. The questions are the same, because D05 is undecided. Older drafts still open.
+- **Applicant's page:** date, status, messages, invoice and contact. Application, payment and chapter membership are shown apart.
+- **Membership’s review page:** after an approval, a link to the member record, and the proposed tier or the reason why none can be given.
+- **Existing member without an account:** asks, confirms the email and enters the Membership list. The Director answers with the invitation that already existed. The public answer is always the same.
+- **Database:** migration 0028 adds one table. It was applied to the development and test databases only.
+- See [decision 43](decisions/0043-joining-and-first-sign-in.md) and the [evidence, with pictures](evidence/p30a/README.md). Cases UAT-1A-83 and UAT-1A-84 are new. The guides for members and Membership are up to date, also as Word copies (not in Git).
+
+**Different from the brief, approved with the plan:** the password comes after the email link. The portal never matches a person to a record by itself. An exemption does not activate a new member (D03, D07).
+
+**Verified on this computer (developer checks only, invented data):** the last complete run of `npm run uat`: 942 unit, 977 database and 211 browser tests and 101 rehearsal checks passed, none failed, 7 skipped with reasons. 80 cases passed, 18 are blocked and 5 need a person. The build of commit `6998e0d` worked on the changed database.
+
+**Four complete runs before it had failures:** 9, 4, 4 and 3.
+
+- One was a fault of the portal: a damaged activation request got the answer 500. It is corrected.
+- The others of the first run were tests and lists that did not know the new pages yet, records of the run before, and one slow start.
+- In the second and third run WebKit showed a page later than the 5 seconds that a test allows. Measured under load, the page came 12 times of 12, in WebKit after up to 5.7 seconds. The complete run now tests WebKit last and alone. No test or limit was changed for this.
+- Three tests judge the results of the run before, so they failed once more after that was corrected.
+
+**Rules broken on purpose:** 10, among them a request shown before its email is confirmed, an answer that shows whether an account exists, a person who answers their own request, a link that never ends and a skipped step. Tests noticed all of them.
+
+**Not verified:** anything on a server, with a real email or payment service, by an owner or with a screen reader. `npm run test:e2e` still runs all browsers beside each other, so the slow page test can fail there on a busy computer.
+
+**Open defects:** DEF-39-01 (major, by decision of the product lead unchanged), DEF-39-03 and DEF-35-15 (minor).
+
+**Decisions needed:** **D01 before 1 January 2027.** For this journey: D03 and D07 (tiers and exemptions), D05 (questions), D06 (Chapter ID), D09 (payments), D18 (email) and D21 (privacy notice), and the support contact. Invitations stay refused on servers until the totals of the import are signed.
+
+**Suggested next step:** the staging plan, which is not approved yet.
+
 ## 26 December 2026: P40 the final comparison, and both releases held
 
 **Release 1A: No-go. Release 1B: No-go. Both are held, and nobody of ICF Nigeria has signed or decided anything.** Nothing was deployed, sent, bought or pushed, and no real data was used. How the portal works did not change.

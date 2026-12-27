@@ -4,7 +4,7 @@ Invented files only, on one computer, with throwaway databases. This is not the 
 
 ## 1. Backup before anything is imported
 
-Database: 127 tables, 57 rows, 1674 rules.
+Database: 128 tables, 58 rows, 1689 rules.
 
 ## 2. Import, then the final update
 
@@ -46,6 +46,6 @@ Amounts are followed by the number of rows. Before, Added and After have one amo
 - Passed: every source file is in the copy and unchanged
 - Passed: the whole import, run again after the rollback, gives identical results and fingerprints
 
-The restore took 4.0 seconds. That says nothing about a real server or real amounts of data.
+The restore took 2.8 seconds. That says nothing about a real server or real amounts of data.
 
 Every check passed.

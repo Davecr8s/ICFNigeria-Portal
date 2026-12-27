@@ -9,6 +9,7 @@ const headers = { 'Cache-Control': 'no-store' };
 const answer = (result: string, status: number) => Response.json({ result }, { status, headers });
 const statuses: Record<StartResult, number> = {
   sent: 200,
+  invalid_name: 400,
   invalid_email: 400,
   closed: 403,
   too_many: 429,
@@ -19,8 +20,15 @@ export async function POST(request: Request) {
   if (request.headers.get('origin') !== getEnv().APP_URL) return answer('refused', 403);
   const length = Number(request.headers.get('content-length'));
   if (!length || length > 1024) return answer('invalid_email', 400);
-  const body = (await request.json().catch(() => null)) as { email?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as {
+    name?: unknown;
+    email?: unknown;
+  } | null;
   const network = networkOf(request);
-  const result = await startApplicant(getDatabase(), { email: body?.email, network });
+  const result = await startApplicant(getDatabase(), {
+    name: body?.name,
+    email: body?.email,
+    network,
+  });
   return answer(result, statuses[result]);
 }

@@ -16,6 +16,7 @@ export const limits = {
   password: { max: 3, seconds: 15 * minute },
   email: { max: 5, seconds: 60 * minute },
   join: { max: 10, seconds: 60 * minute },
+  activate: { max: 10, seconds: 60 * minute },
   newApplication: { max: 3, seconds: 12 * 60 * minute },
   saveApplication: { max: 120, seconds: 60 * minute },
   changeEmail: { max: 3, seconds: 60 * minute },

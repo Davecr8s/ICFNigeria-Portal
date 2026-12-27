@@ -33,6 +33,7 @@ import {
   countReviews,
   getMembershipTotals,
   lastGlobalReport,
+  listAccountRequests,
   listMembers,
   listPrivacy,
   listRenewals,
@@ -197,6 +198,17 @@ const register: readonly Figure[] = [
     draft: 'D15 and D32',
     load: async (db, actor) => ({ count: await countWaitingRegisters(db, actor) }),
   },
+  listed('membership', '/staff/membership/activation', listAccountRequests, {
+    key: 'account_requests',
+    label: 'Account requests to check',
+    means:
+      'People who confirmed their email and say that they are already members. Your own request is left out.',
+    source: 'Account requests',
+    owner: membership,
+    next: 'Compare each one with the member records.',
+    permission: 'identity:view',
+    status: 'Waiting',
+  }),
   listed('membership', '/staff/membership/privacy', listPrivacy, {
     key: 'privacy',
     label: 'Open privacy requests',

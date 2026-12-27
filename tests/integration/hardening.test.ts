@@ -44,7 +44,10 @@ const ask = async (forwarded: string) =>
     )
   ).status;
 const askValid = async (forwarded: string) => {
-  const body = JSON.stringify({ email: `${crypto.randomUUID()}@example.test` });
+  const body = JSON.stringify({
+    name: 'Ada Example',
+    email: `${crypto.randomUUID()}@example.test`,
+  });
   const answer = await join(
     new Request(`${origin}/api/join`, {
       method: 'POST',

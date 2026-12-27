@@ -1,13 +1,17 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { ActionForm } from '@/app/action-form';
 import { formatTime } from '@/app/format';
 import { OwnInvoices } from '@/app/own-invoices';
 import { accessTo, labelOf } from '@/app/routes';
-import { listOwnInvoices, listOwnPayments, paymentsOpen } from '@/modules/finance';
+import { listOwnInvoices, listOwnPayments, paymentsOpen, type OwnInvoice } from '@/modules/finance';
 import { applicationsOpen, getOwnApplication } from '@/modules/membership';
+import { getInbox } from '@/modules/notifications';
 import { requirePermission } from '@/platform/auth/access';
+import { getEnv } from '@/platform/config/env';
 import { getDatabase } from '@/platform/database/client';
+import { decide } from '@/platform/permissions/policy';
 import { buttonClass } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { PageState } from '@/ui/page-state';
@@ -25,6 +29,13 @@ const progress = {
   declined: 'Not approved',
   withdrawn: 'Withdrawn by you',
 } as const;
+
+/** What the person sees while somebody in Membership works on it. */
+const underReview = [
+  'pending',
+  'Under review',
+  'The Membership team is looking at it. There is nothing to pay now. You are not a member until your application is approved and your payment is confirmed.',
+] as const;
 
 const states = {
   draft: ['notOpen', 'Not sent yet', 'Membership cannot see it until you send it.'],
@@ -51,6 +62,26 @@ const states = {
   withdrawn: ['empty', 'You withdrew this application', 'Nobody will review it.'],
 } as const;
 
+const link = 'text-indigo inline-block py-1 font-semibold underline';
+
+function Item({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-muted text-sm font-semibold">{label}</dt>
+      <dd className="text-ink wrap-anywhere">{children}</dd>
+    </div>
+  );
+}
+
+/** Kept apart from the application: an approval is not a payment, and an invoice is not a membership. */
+function billingWords(invoices: OwnInvoice[]) {
+  const issued = invoices.filter((bill) => bill.status === 'issued');
+  if (!issued.length) return 'No invoice yet';
+  return issued.some((bill) => bill.billing === 'due' || bill.billing === 'part_paid')
+    ? 'Payment due'
+    : 'Nothing left to pay';
+}
+
 const Start = ({ label }: { label: string }) => (
   <Link href="/application/form" className={buttonClass()}>
     {label}
@@ -73,7 +104,7 @@ export default async function ApplicationPage() {
             title="You have not started an application"
             action={<Start label="Start your application" />}
           >
-            It has four short steps. Each one is saved, so you can stop and come back.
+            It has five short steps. Each one is saved, so you can stop and come back.
           </PageState>
         ) : (
           <PageState kind="notOpen" title="Applications are not open yet">
@@ -87,10 +118,14 @@ export default async function ApplicationPage() {
     own.status === 'approved' ? ((await listOwnInvoices(getDatabase(), actor)) ?? []) : [];
   const payments =
     invoices.length && paymentsOpen() ? await listOwnPayments(getDatabase(), actor) : null;
-  const [kind, title, words] = states[own.status];
+  const [kind, title, words] = own.underReview ? underReview : states[own.status];
   const text = invoices.length
     ? 'Your invoices are below. You are not a member until your payment is confirmed.'
     : words;
+  const sent = own.timeline.findLast((entry) => entry.status === 'submitted')?.at;
+  const isMember = decide(actor, 'member_area:view') === 'allowed';
+  const messages = await getInbox(getDatabase(), actor);
+  const { SUPPORT_URL } = getEnv();
   const waiting = own.status === 'submitted' || own.status === 'information_requested';
   return (
     <>
@@ -118,9 +153,29 @@ export default async function ApplicationPage() {
       </PageState>
 
       {own.status !== 'draft' && (
-        <Card title="Reference">
-          <p className="text-heading text-ink tabular-nums">{own.reference}</p>
-          <p className="mt-2">Quote this if you contact ICF Nigeria. It never changes.</p>
+        <Card title="At a glance">
+          <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+            <Item label="Reference">
+              <span className="text-heading tabular-nums">{own.reference}</span>
+            </Item>
+            <Item label="Submitted">
+              {sent ? <time dateTime={sent.toISOString()}>{formatTime(sent)}</time> : 'Not sent'}
+            </Item>
+            <Item label="Application">
+              {own.underReview ? underReview[1] : progress[own.status]}
+            </Item>
+            <Item label="Billing">{billingWords(invoices)}</Item>
+            <Item label="Chapter membership">
+              {isMember ? (
+                <Link href="/member" className={link}>
+                  See your membership
+                </Link>
+              ) : (
+                'Not a member yet'
+              )}
+            </Item>
+          </dl>
+          <p className="mt-4">Quote the reference if you contact ICF Nigeria. It never changes.</p>
         </Card>
       )}
 
@@ -144,11 +199,46 @@ export default async function ApplicationPage() {
         </ol>
       </Card>
 
+      <Card title="Messages">
+        {messages.length === 0 ? (
+          <p>You have no messages.</p>
+        ) : (
+          <ul className="divide-line divide-y">
+            {messages.slice(0, 5).map((message) => (
+              <li key={message.id} className="flex flex-wrap justify-between gap-x-6 gap-y-1 py-2">
+                <span className="text-ink wrap-anywhere">
+                  {message.heading}
+                  {!message.readAt && ' (new)'}
+                </span>
+                <span className="text-muted text-sm">{formatTime(message.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-2">
+          <Link href="/account/messages" className={link}>
+            Open your messages
+          </Link>
+        </p>
+      </Card>
+
+      <Card title="Help with your application">
+        {SUPPORT_URL ? (
+          <a href={SUPPORT_URL} className={link}>
+            Contact ICF Nigeria support
+          </a>
+        ) : (
+          <p>ICF Nigeria has not confirmed its support contact yet.</p>
+        )}
+      </Card>
+
       <Card title="Your answers">
         <h3 className="text-ink font-bold">About you</h3>
         <AnswerList part="about" answers={own.answers} />
         <h3 className="text-ink mt-6 font-bold">Coaching</h3>
         <AnswerList part="coaching" answers={own.answers} />
+        <h3 className="text-ink mt-6 font-bold">ICF Global and credential</h3>
+        <AnswerList part="global" answers={own.answers} />
         <h3 className="text-ink mt-6 font-bold">Documents</h3>
         <DocumentList documents={own.documents} />
       </Card>

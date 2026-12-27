@@ -1,7 +1,7 @@
 import { createEmailVerificationToken } from 'better-auth/api';
 import { and, eq, inArray, lt, or, sql } from 'drizzle-orm';
 import { createEmailChangeLink } from '../auth/email-change';
-import { createGuestLink, createPasswordLink } from '../auth/links';
+import { createActivationLink, createGuestLink, createPasswordLink } from '../auth/links';
 import { isDeployed, isTestIdentity } from '../auth/test-identity';
 import { getEnv } from '../config/env';
 import type { Database } from '../database/client';
@@ -24,6 +24,7 @@ export const mailboxAddress = (name: Mailbox) =>
 async function linkFor(
   db: Database,
   kind: MessageKind,
+  targetId: string,
   person: Person | undefined,
   changeId: string | undefined,
   guestId: string | null,
@@ -33,7 +34,7 @@ async function linkFor(
   switch (kind.action?.link) {
     case 'password':
       if (!person) throw new Error('A password link needs a person');
-      return createPasswordLink(db, person.id, hours);
+      return createPasswordLink(db, person.id, hours, kind.action.purpose);
     case 'confirm_email': {
       if (!person) throw new Error('A confirmation link needs a person');
       const token = await createEmailVerificationToken(
@@ -49,6 +50,8 @@ async function linkFor(
     case 'change_email':
       if (!changeId) throw new Error('This link needs a change of address');
       return createEmailChangeLink(db, changeId);
+    case 'activation':
+      return createActivationLink(targetId);
     // A member signs in. A guest has no account, so the link itself opens the place.
     case 'event_place':
       return guestId ? createGuestLink(guestId) : `${APP_URL}/sign-in`;
@@ -170,7 +173,14 @@ export function createDelivery(
       return settle('cancelled', 'not_needed');
 
     try {
-      const link = await linkFor(db, kind, person, change?.id, message.recipientGuestId);
+      const link = await linkFor(
+        db,
+        kind,
+        message.targetId,
+        person,
+        change?.id,
+        message.recipientGuestId,
+      );
       await sender.send({
         key: `${message.kind}-${message.id}`,
         stream: kind.stream,

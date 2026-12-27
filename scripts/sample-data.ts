@@ -355,6 +355,10 @@ async function sampleIdentity(tx: Transaction, staff: Staff, members: Members) {
     invitedBy: staff.membership_director,
     expiresAt: new Date(Date.now() + 14 * 86_400_000),
   });
+  await tx.insert(s.activationRequest).values({
+    userId: staff.member,
+    fullName: `${label} request for an account`,
+  });
   const change = one(
     await tx
       .insert(s.emailChange)

@@ -209,7 +209,7 @@ test('damaged requests get a short answer without details of the server', async 
   const headers = { origin: ownSite };
   const type = 'application/json';
   const answers: [string, APIResponse][] = [];
-  for (const address of ['/api/join', '/api/email-change'])
+  for (const address of ['/api/join', '/api/activate', '/api/email-change'])
     for (const data of ['{', '[]', 'null', '{"email":{"$ne":1}}'])
       answers.push([
         address,

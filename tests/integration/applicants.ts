@@ -1,7 +1,12 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { expect } from 'vitest';
-import { getOwnApplication, saveStep, submitApplication } from '@/modules/membership';
+import {
+  getOwnApplication,
+  saveStep,
+  submitApplication,
+  type AnswerStep,
+} from '@/modules/membership';
 import { getDatabase } from '@/platform/database/client';
 import { application, notification, storedFile } from '@/platform/database/schema';
 import type { Actor } from '@/platform/permissions/policy';
@@ -18,7 +23,7 @@ export const about = (more: object = {}) => ({
   country: 'NG',
   ...more,
 });
-export const coaching = (more: object = {}) => ({
+export const global = (more: object = {}) => ({
   credential: 'none',
   globalMember: 'no',
   ...more,
@@ -31,12 +36,14 @@ export async function newApplicant() {
 }
 export const versionOf = async (actor: Actor) =>
   (await getOwnApplication(db, actor))?.version ?? '';
-export const save = async (actor: Actor, step: 'about' | 'coaching', input: object) =>
+export const save = async (actor: Actor, step: AnswerStep, input: object) =>
   saveStep(db, actor, step, await versionOf(actor), input);
 export async function readyApplicant(first: object = {}, second: object = {}) {
   const person = await newApplicant();
   expect(await save(person.actor, 'about', about(first))).toEqual({ ok: true });
-  expect(await save(person.actor, 'coaching', coaching(second))).toEqual({ ok: true });
+  // One object for both, because a test only cares about what the person answered.
+  for (const step of ['coaching', 'global'] as const)
+    expect(await save(person.actor, step, global(second))).toEqual({ ok: true });
   return person;
 }
 export const send = async (actor: Actor) =>

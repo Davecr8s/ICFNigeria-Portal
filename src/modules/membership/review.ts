@@ -521,6 +521,8 @@ export async function getApplicationForReview(db: Database, actor: Actor, refere
   return {
     reference,
     status,
+    /** The record that approval made. Tier, invoice and activation are shown there. */
+    memberId: row.application.memberId,
     version: versionOf(row.application),
     email: row.email,
     name: current.fullName ?? row.name,

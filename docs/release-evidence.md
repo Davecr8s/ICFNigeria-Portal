@@ -29,40 +29,41 @@ What each piece of evidence shows, and what it does not. **All of it was made by
 
 The newest results are in `p36`. The older folders show a page as it was on that day, and may differ from today.
 
-| Folder         | Subject                                                   |
-| -------------- | --------------------------------------------------------- |
-| `evidence/p04` | Look and components                                       |
-| `evidence/p05` | Public pages                                              |
-| `evidence/p06` | Areas for each role                                       |
-| `evidence/p08` | Accounts and access                                       |
-| `evidence/p09` | Files and messages                                        |
-| `evidence/p10` | Application                                               |
-| `evidence/p11` | Review of an application                                  |
-| `evidence/p12` | Imports                                                   |
-| `evidence/p13` | Identity and status                                       |
-| `evidence/p14` | Profile and directory                                     |
-| `evidence/p15` | Fees, invoices and activation                             |
-| `evidence/p16` | Renewals                                                  |
-| `evidence/p17` | Online payment, with a practice provider                  |
-| `evidence/p18` | Notices of the provider                                   |
-| `evidence/p19` | Part payments and corrections                             |
-| `evidence/p20` | Bank transfers                                            |
-| `evidence/p21` | Receipts and comparison with the bank                     |
-| `evidence/p22` | Work lists and downloads                                  |
-| `evidence/p23` | Earlier records                                           |
-| `evidence/p24` | First rehearsal of 1A, with the January register          |
-| `evidence/p25` | Migration, recovery and use, before the first go or no-go |
-| `evidence/p26` | Events                                                    |
-| `evidence/p27` | Attendance files and the practice Zoom                    |
-| `evidence/p28` | Who qualifies                                             |
-| `evidence/p29` | Certificates                                              |
-| `evidence/p30` | One webinar from start to end                             |
-| `evidence/p31` | Minutes and decisions                                     |
-| `evidence/p32` | Handover of an office                                     |
-| `evidence/p33` | Notices, resources and Board totals                       |
-| `evidence/p35` | Screen sizes and accessibility                            |
-| `evidence/p36` | Every case, the rehearsals and the newest results         |
-| `evidence/p39` | Practice of the papers                                    |
+| Folder          | Subject                                                         |
+| --------------- | --------------------------------------------------------------- |
+| `evidence/p04`  | Look and components                                             |
+| `evidence/p05`  | Public pages                                                    |
+| `evidence/p06`  | Areas for each role                                             |
+| `evidence/p08`  | Accounts and access                                             |
+| `evidence/p09`  | Files and messages                                              |
+| `evidence/p10`  | Application                                                     |
+| `evidence/p11`  | Review of an application                                        |
+| `evidence/p12`  | Imports                                                         |
+| `evidence/p13`  | Identity and status                                             |
+| `evidence/p14`  | Profile and directory                                           |
+| `evidence/p15`  | Fees, invoices and activation                                   |
+| `evidence/p16`  | Renewals                                                        |
+| `evidence/p17`  | Online payment, with a practice provider                        |
+| `evidence/p18`  | Notices of the provider                                         |
+| `evidence/p19`  | Part payments and corrections                                   |
+| `evidence/p20`  | Bank transfers                                                  |
+| `evidence/p21`  | Receipts and comparison with the bank                           |
+| `evidence/p22`  | Work lists and downloads                                        |
+| `evidence/p23`  | Earlier records                                                 |
+| `evidence/p24`  | First rehearsal of 1A, with the January register                |
+| `evidence/p25`  | Migration, recovery and use, before the first go or no-go       |
+| `evidence/p26`  | Events                                                          |
+| `evidence/p27`  | Attendance files and the practice Zoom                          |
+| `evidence/p28`  | Who qualifies                                                   |
+| `evidence/p29`  | Certificates                                                    |
+| `evidence/p30`  | One webinar from start to end                                   |
+| `evidence/p30a` | Joining, the application form and accounts for existing members |
+| `evidence/p31`  | Minutes and decisions                                           |
+| `evidence/p32`  | Handover of an office                                           |
+| `evidence/p33`  | Notices, resources and Board totals                             |
+| `evidence/p35`  | Screen sizes and accessibility                                  |
+| `evidence/p36`  | Every case, the rehearsals and the newest results               |
+| `evidence/p39`  | Practice of the papers                                          |
 
 ## What is missing
 

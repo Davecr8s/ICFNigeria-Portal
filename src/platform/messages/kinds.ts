@@ -15,7 +15,9 @@ export interface MessageKind {
   /** The link is made when the message is sent, and is never stored with it. */
   action?: {
     label: string;
-    link: 'password' | 'confirm_email' | 'change_email' | 'sign_in' | 'event_place';
+    link: 'password' | 'confirm_email' | 'change_email' | 'sign_in' | 'event_place' | 'activation';
+    /** Chooses the words on the password page for a new account. */
+    purpose?: 'join' | 'activate';
   };
   /** For a change of address: which of the two gets it. Otherwise the person's current one. */
   sentTo?: 'new_address' | 'old_address';
@@ -65,7 +67,7 @@ export const messageKinds = {
       'You can stop and come back at any time.',
       ignore,
     ],
-    action: { label: 'Choose a password', link: 'password' },
+    action: { label: 'Choose a password', link: 'password', purpose: 'join' },
     linkHours: 24,
   },
   'join.account_exists': {
@@ -165,7 +167,7 @@ export const messageKinds = {
       'If the link has expired, use "Forgotten your password?" on the sign-in page.',
       unexpected,
     ],
-    action: { label: 'Choose a password', link: 'password' },
+    action: { label: 'Choose a password', link: 'password', purpose: 'activate' },
     linkHours: 72,
   },
   'member.offered': {
@@ -176,6 +178,65 @@ export const messageKinds = {
     heading: 'A membership record is waiting for you',
     paragraphs: ['Sign in to confirm that the record is yours.', unexpected],
     action: { label: 'Sign in', link: 'sign_in' },
+  },
+  'activation.confirm': {
+    stream: 'transactional',
+    inPortal: false,
+    byEmail: true,
+    staleAfterHours: 24,
+    subject: 'Confirm your request to ICF Nigeria',
+    heading: 'Confirm your request',
+    paragraphs: [
+      'Someone asked to open a portal account for an existing member with this address. Use this link within 24 hours to confirm that it was you.',
+      'ICF Nigeria Membership then checks the request by hand.',
+      ignore,
+    ],
+    action: { label: 'Confirm the request', link: 'activation' },
+    linkHours: 24,
+  },
+  'activation.account_exists': {
+    stream: 'transactional',
+    inPortal: false,
+    byEmail: true,
+    staleAfterHours: 24,
+    subject: 'Your ICF Nigeria Portal account',
+    heading: 'You already have an account',
+    paragraphs: [
+      'Someone asked to open a portal account with this address, which already has one. Sign in to continue.',
+      'If you do not know your password, use "Forgotten your password?" on the sign-in page.',
+      ignore,
+    ],
+    action: { label: 'Sign in', link: 'sign_in' },
+  },
+  'activation.received': {
+    stream: 'transactional',
+    inPortal: false,
+    byEmail: true,
+    subject: 'Your request to ICF Nigeria',
+    heading: 'Membership has your request',
+    paragraphs: [
+      'ICF Nigeria Membership checks each request by hand. You get another email when they have looked at yours.',
+      unexpected,
+    ],
+  },
+  'activation.closed': {
+    stream: 'transactional',
+    inPortal: false,
+    byEmail: true,
+    subject: 'Your request to ICF Nigeria',
+    heading: 'Please contact Membership',
+    paragraphs: [
+      'ICF Nigeria Membership looked at your request for a portal account and could not finish it with the details you gave. Please contact them.',
+      unexpected,
+    ],
+  },
+  'activation.waiting': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: false,
+    subject: 'A request for an account is waiting',
+    heading: 'Someone asks to open an account for an existing member',
+    paragraphs: ['Open the account requests in the Membership workspace.'],
   },
   'member.request_waiting': {
     stream: 'transactional',

@@ -35,7 +35,7 @@ import { actorWith } from '../actor';
 import {
   about,
   agreed,
-  coaching,
+  global,
   messagesAbout,
   newApplicant,
   newFile,
@@ -67,7 +67,7 @@ afterAll(async () => {
 
 describe('asking for a link to start', () => {
   const ask = (email: unknown, network: string = randomUUID()) =>
-    startApplicant(db, { email, network });
+    startApplicant(db, { name: 'Ada Example', email, network });
   const find = async (email: string) =>
     (await db.select().from(user).where(eq(user.email, email)))[0];
   const kindsTo = async (id: string) =>
@@ -94,6 +94,23 @@ describe('asking for a link to start', () => {
     expect((await client.post('/sign-in/email', { email, password: newPassword })).status).toBe(
       200,
     );
+  });
+
+  it('needs a name, and lets nobody rename an account that is in use or was invited', async () => {
+    const email = `${randomUUID()}@example.test`;
+    const as = (name: unknown, to: string) =>
+      startApplicant(db, { name, email: to, network: randomUUID() });
+    for (const name of [undefined, '', '   ', '12345', { a: 1 }, 'a'.repeat(121)])
+      expect(await as(name, email), String(name)).toBe('invalid_name');
+    expect(await find(email)).toBeUndefined();
+    // A mistake can be corrected while nobody has used the link.
+    await as('Ada Exmaple', email);
+    await as('  Ada   Example ', email);
+    expect((await find(email))!.name).toBe('Ada Example');
+    const known = await createPerson('member');
+    const before = (await find(known.email))!.name;
+    await as('Somebody Else', known.email);
+    expect((await find(known.email))!.name).toBe(before);
   });
 
   it('makes one account when asked five times at once', async () => {
@@ -183,7 +200,8 @@ describe('the draft', () => {
     expect(saved.answers).toMatchObject({ fullName: 'Ada Example', country: 'NG' });
     expect(saved.answers).not.toHaveProperty('status');
     expect((await db.select().from(user).where(eq(user.id, id)))[0]!.name).toBe('Ada Example');
-    await save(actor, 'coaching', coaching({ niche: 'Careers' }));
+    await save(actor, 'coaching', { niche: 'Careers' });
+    await save(actor, 'global', global());
     expect(await getOwnApplication(db, actor)).toMatchObject({
       reference: saved.reference,
       problem: null,
@@ -382,13 +400,28 @@ describe('sending', () => {
     await expect(send(actor)).rejects.toMatchObject({ code: 'not_open' });
     await save(actor, 'about', about());
     await expect(send(actor)).rejects.toMatchObject({ code: 'incomplete' });
-    await save(actor, 'coaching', coaching());
+    await save(actor, 'coaching', {});
+    await expect(send(actor)).rejects.toMatchObject({ code: 'incomplete' });
+    await save(actor, 'global', global());
     const { answers } = await rowOf(id);
     await db
       .update(application)
       .set({ answers: { ...answers, linkedin: 'javascript:alert(1)' } })
       .where(eq(application.applicantUserId, id));
     await expect(send(actor)).rejects.toMatchObject({ code: 'incomplete' });
+  });
+
+  it('keeps a draft from before the step was split in two', async () => {
+    const { actor, id } = await newApplicant();
+    await save(actor, 'about', about());
+    const { answers } = await rowOf(id);
+    await db
+      .update(application)
+      .set({
+        answers: { ...answers, ...global(), globalId: '', niche: '', linkedin: '' },
+      })
+      .where(eq(application.applicantUserId, id));
+    expect(await send(actor)).toMatch(/^APP-/);
   });
 
   it('locks the answers and documents, and creates no member, invoice or Chapter ID', async () => {

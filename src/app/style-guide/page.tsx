@@ -12,6 +12,7 @@ import { PageShell } from '../page-shell';
 import { PageState } from '@/ui/page-state';
 import { Skeleton } from '@/ui/skeleton';
 import { Alert, Chip } from '@/ui/status';
+import { StepProgress } from '@/ui/step-progress';
 import { Table, type Column } from '@/ui/table';
 import { DialogDemo, FormDemo } from './demos';
 
@@ -30,6 +31,7 @@ const sections = [
   'States',
   'Cards',
   'Dialog',
+  'Steps',
   'Navigation',
 ];
 const anchor = (name: string) => `#${name.toLowerCase()}`;
@@ -337,6 +339,10 @@ export default function StyleGuidePage() {
 
           <Section name="Dialog">
             <DialogDemo />
+          </Section>
+
+          <Section name="Steps">
+            <StepProgress steps={['About you', 'Your coaching', 'Check and send']} current={2} />
           </Section>
 
           <Section name="Navigation">

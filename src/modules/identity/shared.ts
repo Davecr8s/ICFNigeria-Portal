@@ -12,6 +12,7 @@ import {
   verifiedCredential,
   verifiedGlobalId,
 } from '@/platform/database/schema';
+import { getEnv } from '@/platform/config/env';
 import { getActiveRoles } from '@/platform/permissions/active-roles';
 import { decide, type Actor, type Permission } from '@/platform/permissions/policy';
 import { IdentityError } from './errors';
@@ -25,6 +26,8 @@ export function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   if (!result.success) throw new IdentityError('invalid_input');
   return result.data;
 }
+export const invitationsOpen = () => getEnv().INVITATIONS_MODE === 'open';
+
 export const reason = z.string().trim().min(5).max(1000);
 
 export const today = () =>
