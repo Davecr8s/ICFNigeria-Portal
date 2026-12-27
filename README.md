@@ -46,6 +46,7 @@ To try files, sign in as a member and open http://localhost:3000/style-guide/fil
 | `npm run rehearse:migration` / `rehearse:recovery` | Practise a move of records / a busy day, outages, a restore and going back                |
 | `npm run rehearse:operations`                      | Practise an encrypted backup, a restore, every alert and a change of the secret           |
 | `npm run rehearse:cutover`                         | Practise the day of the move, with a stop and the way back                                |
+| `npm run rehearse:staging`                         | Practise a staging copy, with a pretend email service                                     |
 | `npm run check:migrations` / `check:secrets`       | Stop a risky database change / find secrets and real addresses                            |
 | `npm run check:release`                            | Say what speaks against a release. It deploys nothing                                     |
 | `npm run check:cutover`                            | Say what speaks against a step of the move, and print the totals. It changes nothing      |

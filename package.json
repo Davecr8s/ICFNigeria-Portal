@@ -66,6 +66,7 @@
     "rehearse:recovery": "tsx scripts/rehearse-recovery.ts",
     "rehearse:operations": "tsx scripts/rehearse-operations.ts",
     "rehearse:cutover": "tsx scripts/rehearse-cutover.ts",
+    "rehearse:staging": "tsx scripts/rehearse-staging.ts",
     "guides:pictures": "tsx scripts/guide-pictures.ts",
     "check:migrations": "tsx scripts/check-migrations.ts",
     "check:secrets": "tsx scripts/check-secrets.ts",

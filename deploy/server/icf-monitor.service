@@ -1,0 +1,19 @@
+[Unit]
+Description=ICF Nigeria Portal, one look at everything that can go wrong
+
+[Service]
+Type=oneshot
+User=icf
+Group=icf
+WorkingDirectory=/srv/icf/current
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/icf/portal.env
+EnvironmentFile=/etc/icf/monitor.env
+ExecStart=/usr/bin/node dist/monitor.mjs
+# 1 means that something waits for a person, and the alert says what. 2 is urgent and shows as a failure here too.
+SuccessExitStatus=1
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/icf

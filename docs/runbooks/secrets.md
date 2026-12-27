@@ -4,15 +4,17 @@ For technical support. **DRAFT:** no server exists yet. Practised on one compute
 
 Change a secret when somebody who knew it leaves, when it may have been seen, and otherwise once a year (our proposal, D20). Never send one by email or chat, and never put one in this project. Say who changed what and when, never the value.
 
-| Secret                                       | Who holds it          | How to change it                                                                        | What people notice                |
-| -------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------- | --------------------------------- |
-| `AUTH_SECRET`                                | Host's secret store   | The steps below. **Never replace the setting alone**                                    | Everyone signs in again           |
-| Password in `DATABASE_URL`                   | Host's secret store   | Change it in the database, then in the settings, then restart the portal and the worker | A minute without the portal       |
-| Password in `DATABASE_MIGRATION_URL`         | Host's secret store   | Change it in the database and for the migration and backup commands                     | Nothing                           |
-| `BACKUP_KEY`                                 | Two named people      | A new one for new backups. Keep the old one: see [backups](backups.md)                  | Nothing                           |
-| `PAYSTACK_SECRET_KEY`                        | Finance and the host  | Make a new one at the provider, put it in the settings, restart, then end the old one   | New payments may wait a minute    |
-| `PAYMENTS_WEBHOOK_SECRET`                    | Finance and the host  | The same. Notices that are refused meanwhile are found by asking the provider           | A payment may show a little later |
-| Keys of email, storage and scanning services | Not chosen (D18, D19) | Written when they are connected                                                         |                                   |
+| Secret                                | Who holds it                     | How to change it                                                                                                 | What people notice                |
+| ------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `AUTH_SECRET`                         | Host's secret store              | The steps below. **Never replace the setting alone**                                                             | Everyone signs in again           |
+| Password in `DATABASE_URL`            | Host's secret store              | Change it in the database, then in the settings, then restart the portal and the worker                          | A minute without the portal       |
+| Password in `DATABASE_MIGRATION_URL`  | Host's secret store              | Change it in the database and for the migration and backup commands                                              | Nothing                           |
+| `BACKUP_KEY`                          | Two named people                 | A new one for new backups. Keep the old one: see [backups](backups.md)                                           | Nothing                           |
+| `PAYSTACK_SECRET_KEY`                 | Finance and the host             | Make a new one at the provider, put it in the settings, restart, then end the old one                            | New payments may wait a minute    |
+| `PAYMENTS_WEBHOOK_SECRET`             | Finance and the host             | The same. Notices that are refused meanwhile are found by asking the provider                                    | A payment may show a little later |
+| `RESEND_API_KEY` (staging)            | The product lead and the host    | Make a new one at Resend that may only send, put it in the settings, restart the worker, then delete the old one | Nothing                           |
+| `SITE_PASSWORD` (staging)             | The product lead and the testers | Replace it, restart the portal, tell the testers by phone                                                        | Testers are asked again           |
+| Keys of storage and scanning services | Not chosen (D19)                 | Written when they are connected                                                                                  |                                   |
 
 The first two people who can change them are not named yet (D20).
 

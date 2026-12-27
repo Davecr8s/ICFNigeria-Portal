@@ -1,0 +1,27 @@
+[Unit]
+Description=ICF Nigeria Portal, background work
+After=network-online.target postgresql.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=icf
+Group=icf
+WorkingDirectory=/srv/icf/current
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/icf/portal.env
+ExecStart=/usr/bin/node dist/worker.mjs
+Restart=always
+RestartSec=5
+# It finishes what it is doing.
+TimeoutStopSec=30
+StandardOutput=append:/var/log/icf/portal.log
+StandardError=append:/var/log/icf/portal.log
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/log/icf
+
+[Install]
+WantedBy=multi-user.target

@@ -7,7 +7,11 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['pdfkit'],
   // AGENTS.md is maintained by hand. By default `next dev` writes its own instructions into it.
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    // src/proxy.ts sees every request. The largest file is 10 MB, and the form around it needs room.
+    proxyClientMaxBodySize: '11mb',
+  },
   // The Content-Security-Policy is set per request in src/proxy.ts.
   async headers() {
     return [

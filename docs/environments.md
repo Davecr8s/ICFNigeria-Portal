@@ -5,17 +5,17 @@
 | `APP_ENV` | `development`             | `test`                     | `staging`                          | `production`                        |
 | Data      | Synthetic                 | Synthetic, erased by tests | Synthetic or approved anonymised   | Real                                |
 | Address   | `http://localhost:3000`   | `http://localhost:3210`    | HTTPS, not decided                 | HTTPS, not decided                  |
-| Email     | Saved to disk             | Saved to disk              | Disabled until a provider is added | Disabled until a provider is added  |
+| Email     | Saved to disk             | Saved to disk              | Resend, to named testers only      | Disabled until a provider is added  |
 | Payments  | Practice provider         | Mock                       | Disabled, later Paystack test mode | Disabled, later live after sign-off |
 | Files     | Local disk                | Local disk                 | Disabled until storage is added    | Disabled until storage is added     |
 | Scanning  | Finds the test virus only | Finds the test virus only  | Disabled, so uploads are refused   | Disabled, so uploads are refused    |
 
 | Applications | Open, placeholder notice | Open; closed on a second test server | Closed unless switched on | Closed until every service and the notice are ready |
 | Earlier records | Open, invented files only | Open | Closed unless switched on | Refuses to start if open, until P38 |
-| Invitations | Open | Open; closed on a second test server | Refuses to start if open | Refuses to start if open, until the totals of the move are signed |
+| Invitations | Open | Open; closed on a second test server | Closed unless switched on | Refuses to start if open, until the totals of the move are signed |
 
 Staging and production **do not exist yet**. Their settings are prepared in `deploy/staging.env.example` and `deploy/production.env.example`, without any value that is secret. Each needs its own database, storage, secrets and provider accounts.
-Nothing is copied from production to another environment.
+Nothing is copied from production to another environment. Staging asks for a password before every page and says on each that it is a practice copy.
 
 The app and worker check their settings at startup and stop if any are missing or unsafe. For example, a live Paystack
 key is refused outside production. On staging and production they, and the migration command, also stop if the database holds any
@@ -35,7 +35,7 @@ Local files and emails are kept in `.data`, which Git ignores. Tests use `.data/
 
 | To         | Needs                                                                                                        | How                              |
 | ---------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------- |
-| Staging    | The product lead's approval of this one release, once D17 is decided                                         | A person follows the steps below |
+| Staging    | The product lead's approval of this one release ([decision 44](decisions/0044-temporary-staging.md))         | A person follows the steps below |
 | Production | The Board's or its delegate's approval, a **Go** in the [checklist](release-1a-readiness.md), a fresh backup | A person follows the steps below |
 
 **Nothing releases by itself.** CI has no access to any server and holds no secret. Before each release run, with the settings of that server:
@@ -63,6 +63,8 @@ Practise a move of existing records, its rollback and its recovery with `npm run
 Practise the whole day of the move, with a stop, the way back and the first invitations, with `npm run rehearse:cutover`, after `npm run build`. `npm run check:cutover` says what speaks against each step on a server: see the [cutover runbook](runbooks/cutover.md).
 
 Practise the encrypted backup, the restore, the alerts and a change of the secret with `npm run rehearse:operations`, after `npm run build`.
+
+Practise a staging copy, with its password, its testers and a pretend email service, with `npm run rehearse:staging`, after `npm run build`.
 
 Practise the busy day, outages, a restore and going back with `npm run rehearse:recovery`, after `npm run build`. It also uses only databases of its own on this computer.
 

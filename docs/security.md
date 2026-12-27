@@ -55,7 +55,7 @@ An independent review is still needed (D16), and the whole was [reviewed again b
 - A link to confirm a new email is stored only as a fingerprint. Opening it changes nothing until a person presses the button.
 - Whoever controls a member's mailbox can reset that member's password. A lost email therefore needs two people from Membership, and the old
   address is warned.
-- Locally, emails with working links are saved as files in `.data/email`. Staging and production refuse that setting.
+- Locally, emails with working links are saved as files in `.data/email`. Staging and production refuse that setting. Staging sends to named testers only, and asks for a password before every page.
 - `package.json` overrides an old `esbuild` nested inside `drizzle-kit` that had a security advisory. Remove the
   override when `drizzle-kit` drops it.
 - ICF Nigeria's privacy lead must confirm lawful purposes, retention, hosting location and data rights handling under

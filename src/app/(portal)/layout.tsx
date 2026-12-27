@@ -12,7 +12,8 @@ export default async function PortalLayout({ children }: { children: ReactNode }
   const items = actor ? menuFor(actor) : [];
   return (
     <PageShell actions={<AccountActions />}>
-      {getEnv().APP_ENV !== 'production' && (
+      {/* Staging says so above every page. */}
+      {['development', 'test'].includes(getEnv().APP_ENV) && (
         <p className="border-warning bg-warning-soft text-warning rounded-control mb-6 border px-4 py-2 font-semibold print:mb-2">
           Invented data. This is not the live portal.
         </p>

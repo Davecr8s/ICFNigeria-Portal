@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordAudit } from '../audit/record';
@@ -100,9 +100,14 @@ export async function requestOwnEmailChange(
   });
 }
 
-/** Made when the email goes, so the link itself is never stored. A second attempt replaces the first link. */
+/**
+ * Made when the email goes, so the link itself is never stored. It is the same at every attempt: an attempt whose answer
+ * was lost may have arrived, and its link must keep working.
+ */
 export async function createEmailChangeLink(db: Executor, changeId: string): Promise<string> {
-  const token = randomBytes(32).toString('base64url');
+  const token = createHmac('sha256', getEnv().AUTH_SECRET)
+    .update(`email-change:${changeId}`)
+    .digest('base64url');
   await db
     .update(emailChange)
     .set({ tokenHash: hashOf(token) })

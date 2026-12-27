@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { pdf, testVirus } from '../sample-files';
+import { largestFile } from '../../src/platform/files/kinds';
 import { signInAs } from './accounts';
 
 const origin = process.env.APP_URL!;
@@ -114,6 +115,9 @@ test('the upload address refuses visitors, other sites, wrong roles and enormous
   expect((await send(page, { kind: 'anything' })).status()).toBe(400);
   expect((await send(page, { buffer: Buffer.alloc(11 * 1024 * 1024) })).status()).toBe(413);
   expect((await send(page)).status()).toBe(201);
+  // The largest one allowed arrives whole. The framework would cut a larger request off without an error.
+  const largest = Buffer.concat([pdf(), Buffer.alloc(largestFile - pdf().length, ' ')]);
+  expect((await send(page, { buffer: largest })).status()).toBe(201);
 });
 
 test('Background jobs shows the super admin counts, never people', async ({ page }) => {

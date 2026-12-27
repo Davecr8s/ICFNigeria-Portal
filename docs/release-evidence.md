@@ -14,16 +14,17 @@ What each piece of evidence shows, and what it does not. **All of it was made by
 
 ## Operation
 
-| Evidence                                               | It shows                                                                                        | It does not show                                  |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| [Recovery](evidence/p36/recovery.md)                   | A busy day, an outage of payments and database, a restore, and the way back to the build before | Times of a real server                            |
-| [Operations](evidence/p36/operations.md)               | An encrypted backup, its restore, each alert, and a change of the secret                        | An alert that reaches a person                    |
-| [Migration](evidence/p36/migration.md)                 | A trial, an import, its undo, and the same result again                                         | Real lists or totals                              |
-| [The move](evidence/p36/cutover.md)                    | The whole day, a wrong total, going back, and refused repeats                                   | The real day                                      |
-| [Release checks](evidence/p36/ci-steps.md)             | What the checks of a release do                                                                 | A run on the service that would host the code     |
-| [Setup and staging](evidence/p39/setup-and-restore.md) | The papers work in an empty folder, also the backup without storage                             | That another engineer can follow them             |
-| [Security and privacy](security-review-p34.md)         | What the developer looked for, found and corrected                                              | An independent review, or that a law is met       |
-| [Accessibility and speed](accessibility-review-p35.md) | Screen sizes, keyboard, contrast and a slow connection                                          | Real phones, or a person who uses a screen reader |
+| Evidence                                               | It shows                                                                                                | It does not show                                  |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| [Recovery](evidence/p36/recovery.md)                   | A busy day, an outage of payments and database, a restore, and the way back to the build before         | Times of a real server                            |
+| [Operations](evidence/p36/operations.md)               | An encrypted backup, its restore, each alert, and a change of the secret                                | An alert that reaches a person                    |
+| [Migration](evidence/p36/migration.md)                 | A trial, an import, its undo, and the same result again                                                 | Real lists or totals                              |
+| [The move](evidence/p36/cutover.md)                    | The whole day, a wrong total, going back, and refused repeats                                           | The real day                                      |
+| [A staging copy](evidence/p36/staging.md)              | Its password, its testers, a lost answer of the email service, and draft features refused in production | A real server, address and email account          |
+| [Release checks](evidence/p36/ci-steps.md)             | What the checks of a release do                                                                         | A run on the service that would host the code     |
+| [Setup and staging](evidence/p39/setup-and-restore.md) | The papers work in an empty folder, also the backup without storage                                     | That another engineer can follow them             |
+| [Security and privacy](security-review-p34.md)         | What the developer looked for, found and corrected                                                      | An independent review, or that a law is met       |
+| [Accessibility and speed](accessibility-review-p35.md) | Screen sizes, keyboard, contrast and a slow connection                                                  | Real phones, or a person who uses a screen reader |
 
 ## Pictures and records of each step
 

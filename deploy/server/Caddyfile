@@ -1,0 +1,28 @@
+# The server in front of the portal. It gets the certificate by itself, sends http to https, and is the only program that
+# the outside can reach. PORTAL_HOST is the approved name, without https://. See docs/handover/staging.md.
+
+{$PORTAL_HOST} {
+	encode zstd gzip
+
+	# The largest file is 10 MB.
+	request_body {
+		max_size 12MB
+	}
+
+	# Caddy replaces X-Forwarded-For with the real address of the visitor, so nobody can invent one.
+	reverse_proxy 127.0.0.1:3000
+
+	# Addresses can hold a link of one use, or a name that staff searched for. Neither may stay in a log.
+	log {
+		output file /var/log/caddy/portal.log {
+			roll_size 10MiB
+			roll_keep 5
+			roll_keep_for 336h
+		}
+		format filter {
+			request>uri regexp \?.* ""
+			request>headers delete
+			resp_headers delete
+		}
+	}
+}

@@ -321,6 +321,7 @@ try {
     APP_ENV: 'staging',
     APP_URL: 'https://portal.invalid',
     TRUSTED_PROXIES: '10.0.0.0/8',
+    SITE_PASSWORD: randomBytes(16).toString('hex'),
     MEMBERSHIP_ALERT_EMAIL: '',
     DATABASE_URL: appAt(server),
     DATABASE_MIGRATION_URL: ownerAt(server),

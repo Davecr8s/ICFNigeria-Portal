@@ -57,4 +57,4 @@ Then send the list: see [certificates](certificates.md).
 
 ## For the technical contact
 
-`ATTENDANCE_MODE`, `ELIGIBILITY_MODE` and `ZOOM_MODE`. The code refuses all three on staging and production for now. Keep attendance files out of email and out of this project: they hold names and addresses.
+`ATTENDANCE_MODE`, `ELIGIBILITY_MODE` and `ZOOM_MODE`. The code refuses all three on production, and on staging until files can be stored (D19). Keep attendance files out of email and out of this project: they hold names and addresses.

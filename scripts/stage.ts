@@ -14,6 +14,9 @@ export function createStage(options: {
   port: string;
   appAt: (database: string) => string;
   password?: string;
+  /** What a real browser would send as its own address, and what it adds to each request. */
+  origin?: string;
+  headers?: Record<string, string>;
 }) {
   const { root, folder, port, appAt } = options;
   const site = `http://localhost:${port}`;
@@ -68,10 +71,11 @@ export function createStage(options: {
         redirect: 'manual',
         signal: AbortSignal.timeout(30_000),
         headers: {
-          origin: site,
+          origin: options.origin ?? site,
           cookie: [...cookies].map(([name, value]) => `${name}=${value}`).join('; '),
           'x-forwarded-for': `10.50.${Math.floor(number / 250)}.${(number % 250) + 1}`,
           ...(body && { 'content-type': 'application/json' }),
+          ...options.headers,
         },
         body: body && JSON.stringify(body),
       });

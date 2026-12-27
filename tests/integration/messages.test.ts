@@ -137,6 +137,35 @@ describe('sending a message', () => {
     expect([...service.accepted.keys()]).toEqual([`auth.password_reset-${id}`]);
   });
 
+  it('leaves out everybody who is not a tester, on staging', async () => {
+    const { getEnv } = await import('@/platform/config/env');
+    const original = { ...getEnv() };
+    const [known, stranger] = [await newMessage(), await newMessage()];
+    const service = provider();
+    // The invented people of these tests have addresses that no server accepts.
+    for (const { person } of [known, stranger])
+      await db
+        .update(user)
+        .set({ email: person.email.replace(/@.*/, '@tester.internal') })
+        .where(eq(user.id, person.id));
+    try {
+      Object.assign(getEnv(), {
+        APP_ENV: 'staging',
+        TESTER_EMAILS: [known.person.email.replace(/@.*/, '@tester.internal').toLowerCase()],
+      });
+      const send = createDelivery(db, service);
+      expect(await send({ notificationId: known.id })).toBe('sent');
+      expect(await send({ notificationId: stranger.id })).toBe('not_a_tester');
+    } finally {
+      Object.assign(getEnv(), original);
+    }
+    expect(service.calls()).toBe(1);
+    expect(await row(stranger.id)).toMatchObject({
+      status: 'cancelled',
+      lastError: 'not_a_tester',
+    });
+  });
+
   it('makes no second copy when the worker stops just after sending', async () => {
     const { id } = await newMessage();
     const service = provider();

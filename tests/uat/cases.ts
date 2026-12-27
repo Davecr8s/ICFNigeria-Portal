@@ -1955,6 +1955,68 @@ export const cases: Case[] = [
       ],
     ],
   },
+  {
+    id: 'UAT-1A-85',
+    area: 'Operations',
+    title: 'A practice copy on a server is closed to the public and writes to its testers only',
+    owner: 'IT reviewer',
+    requirements: ['OPS-01', 'OPS-05', 'SEC-01', 'SEC-04'],
+    steps: [
+      'Open pages and addresses of the copy without its password, and with a wrong one',
+      'Set up the first two officers, follow the emailed link and sign in',
+      'Ask for an account with an address that is not on the list of testers',
+      'Use the same settings for production',
+    ],
+    expected:
+      'Nobody gets in without the password. Every page says that it is a practice copy. Only testers get an email, each message once. Production refuses the settings',
+    observed:
+      'As expected, on one computer with a pretend email service. No server, address or email account exists',
+    tests: [
+      ['scripts/rehearse-staging.ts', 'without the password of the site staging does not start'],
+      ['scripts/rehearse-staging.ts', 'without the password nobody sees a page or an address'],
+      [
+        'scripts/rehearse-staging.ts',
+        'the health address answers a watcher outside, and says nothing else',
+      ],
+      [
+        'scripts/rehearse-staging.ts',
+        'with it each page says that it is a practice copy with draft rules',
+      ],
+      ['scripts/rehearse-staging.ts', 'the first two officers get their email, each once'],
+      [
+        'scripts/rehearse-staging.ts',
+        'it comes from the practice copy, with an address of this staging',
+      ],
+      [
+        'scripts/rehearse-staging.ts',
+        'somebody who is not a tester gets the same answer and no email',
+      ],
+      [
+        'scripts/rehearse-staging.ts',
+        'a message whose answer was lost is tried again, and does not go twice',
+      ],
+      [
+        'scripts/rehearse-staging.ts',
+        'the President follows the link, chooses a password, adds a code and opens Staff access',
+      ],
+      ['scripts/rehearse-staging.ts', 'events and applications are open for a test'],
+      ['scripts/rehearse-staging.ts', 'the same settings in production are refused, each by name'],
+      [
+        'scripts/rehearse-staging.ts',
+        'no address, name, password or key is in what the programs wrote',
+      ],
+      [unit('staging'), '*'],
+      [unit('operations'), 'let visitors reach the portal only through the server in front'],
+      [unit('operations'), 'keep addresses, sign-ins and links out of the log'],
+      [unit('operations'), 'give the key and the login of the owner to the backup only'],
+      [
+        unit('operations'),
+        'start only what a build makes, never as the administrator, and again after a fault',
+      ],
+      [unit('operations'), 'back up every night and look every five minutes'],
+      [data('messages'), 'leaves out everybody who is not a tester, on staging'],
+    ],
+  },
   ...cases1B,
 ];
 
@@ -2207,5 +2269,15 @@ export const defects: Defect[] = [
     problem:
       'On "Minutes and decisions" the button breaks the word "Download" over two lines on a screen of middle width',
     fix: null,
+  },
+  {
+    id: 'DEF-S1-01',
+    case: 'UAT-1A-85',
+    severity: 'Minor',
+    owner: 'Developer',
+    found: 'While the email service was connected, in S1',
+    problem:
+      'The link to confirm a new address was made again at every attempt to send it. If the answer to the first attempt was lost but the email arrived, its link no longer worked',
+    fix: 'The link is the same at every attempt. Covered by tests/integration/handovers.test.ts',
   },
 ];

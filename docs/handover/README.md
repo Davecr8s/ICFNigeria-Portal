@@ -35,14 +35,14 @@ The end of the first build: [comparison with the proposal](../release-comparison
 
 ## Evidence
 
-| What was tested                                        | Where                                                                                                                                                                  |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Every requirement, with the cases and their results    | [UAT register](../uat-register.md), [every test](../evidence/p36/results.json)                                                                                         |
-| Owner, step and test of each requirement               | [Traceability](../traceability.csv)                                                                                                                                    |
-| A move, a busy day, an outage, a restore, the way back | [Migration](../evidence/p36/migration.md), [recovery](../evidence/p36/recovery.md), [operations](../evidence/p36/operations.md), [cutover](../evidence/p36/cutover.md) |
-| Setting up and restoring from these papers             | [Practice of 26 December 2026](../evidence/p39/setup-and-restore.md)                                                                                                   |
-| Security and privacy                                   | [Review of Release 1A](../security-review-1a.md), [later review](../security-review-p34.md)                                                                            |
-| Screens, keyboard and speed                            | [Accessibility review](../accessibility-review-p35.md)                                                                                                                 |
+| What was tested                                        | Where                                                                                                                                                                                                         |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every requirement, with the cases and their results    | [UAT register](../uat-register.md), [every test](../evidence/p36/results.json)                                                                                                                                |
+| Owner, step and test of each requirement               | [Traceability](../traceability.csv)                                                                                                                                                                           |
+| A move, a busy day, an outage, a restore, the way back | [Migration](../evidence/p36/migration.md), [recovery](../evidence/p36/recovery.md), [operations](../evidence/p36/operations.md), [cutover](../evidence/p36/cutover.md), [staging](../evidence/p36/staging.md) |
+| Setting up and restoring from these papers             | [Practice of 26 December 2026](../evidence/p39/setup-and-restore.md)                                                                                                                                          |
+| Security and privacy                                   | [Review of Release 1A](../security-review-1a.md), [later review](../security-review-p34.md)                                                                                                                   |
+| Screens, keyboard and speed                            | [Accessibility review](../accessibility-review-p35.md)                                                                                                                                                        |
 
 All of it is the developer's own work. Nobody independent has checked it, and no owner has accepted anything.
 

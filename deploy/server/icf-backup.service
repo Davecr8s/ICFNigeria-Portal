@@ -1,0 +1,19 @@
+[Unit]
+Description=ICF Nigeria Portal, encrypted backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=icf
+Group=icf
+WorkingDirectory=/srv/icf/current
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/icf/portal.env
+# The key and the login of the owner. The portal and the worker never get this file.
+EnvironmentFile=/etc/icf/commands.env
+ExecStart=/usr/bin/node dist/backup.mjs
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/backups/icf

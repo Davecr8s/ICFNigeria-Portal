@@ -41,7 +41,30 @@ const schema = z
       .transform((value) => value.split(',').flatMap((one) => one.trim() || []))
       .refine((all) => all.every(isRange), 'must list addresses or ranges, such as 10.0.0.0/8'),
     LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error', 'silent']).default('info'),
-    EMAIL_MODE: z.enum(['disabled', 'capture']).default('disabled'),
+    EMAIL_MODE: z.enum(['disabled', 'capture', 'resend']).default('disabled'),
+    RESEND_API_KEY: z
+      .string()
+      .optional()
+      .transform((value) => value || undefined),
+    /** The address that messages come from. Its domain must be confirmed at the service. */
+    EMAIL_FROM: z
+      .union([z.literal(''), z.email()])
+      .optional()
+      .transform((value) => value || undefined),
+    /** The only people who may get an email from staging. */
+    TESTER_EMAILS: z
+      .string()
+      .default('')
+      .transform((value) => value.split(',').flatMap((one) => one.trim().toLowerCase() || []))
+      .pipe(z.array(z.email()).max(25)),
+    /** Asked before every page and address of staging. */
+    SITE_PASSWORD: z
+      .union([
+        z.literal(''),
+        z.string().regex(/^[\x21-\x7e]{16,200}$/, 'needs 16 characters or more, without spaces'),
+      ])
+      .optional()
+      .transform((value) => value || undefined),
     STORAGE_MODE: z.enum(['disabled', 'local']).default('disabled'),
     SCAN_MODE: z.enum(['disabled', 'local']).default('disabled'),
     PAYMENTS_MODE: z.enum(['disabled', 'mock', 'test', 'live']).default('disabled'),
@@ -96,6 +119,8 @@ const schema = z
     const reject = (path: string, message: string) =>
       ctx.addIssue({ code: 'custom', path: [path], message });
     const deployed = env.APP_ENV === 'staging' || env.APP_ENV === 'production';
+    // Draft rules may be tried on staging, behind its password and with emails to its testers only (decision 44).
+    const live = env.APP_ENV === 'production';
     const key = env.PAYSTACK_SECRET_KEY;
 
     if (placeholder.test(env.AUTH_SECRET)) reject('AUTH_SECRET', 'still holds a template value');
@@ -115,6 +140,31 @@ const schema = z
       if (env.PAYMENTS_MODE === 'mock') reject('PAYMENTS_MODE', 'mock is for local use only');
     }
 
+    if (env.SITE_PASSWORD && placeholder.test(env.SITE_PASSWORD))
+      reject('SITE_PASSWORD', 'still holds a template value');
+    if (env.APP_ENV === 'staging' && !env.SITE_PASSWORD)
+      reject('SITE_PASSWORD', 'is required on staging, which is not for the public');
+    if (live && env.SITE_PASSWORD) reject('SITE_PASSWORD', 'is for staging only');
+    // Real people would get no message, and nobody would notice.
+    if (live && env.TESTER_EMAILS.length) reject('TESTER_EMAILS', 'is for staging only');
+
+    if (env.EMAIL_MODE === 'resend') {
+      if (!deployed) reject('EMAIL_MODE', 'resend is for staging only: use capture here');
+      if (live) reject('EMAIL_MODE', 'must stay disabled until the email service is chosen (D18)');
+      if (!/^re_\S{8,}$/.test(env.RESEND_API_KEY ?? ''))
+        reject('RESEND_API_KEY', 'must be a key that starts with re_');
+      if (!env.EMAIL_FROM) reject('EMAIL_FROM', 'is required to send email');
+      if (env.APP_ENV === 'staging' && !env.TESTER_EMAILS.length)
+        reject('TESTER_EMAILS', 'must name who may get an email from staging');
+    }
+    if (
+      env.APP_ENV === 'staging' &&
+      env.EMAIL_MODE !== 'disabled' &&
+      env.MEMBERSHIP_ALERT_EMAIL &&
+      !env.TESTER_EMAILS.includes(env.MEMBERSHIP_ALERT_EMAIL.toLowerCase())
+    )
+      reject('MEMBERSHIP_ALERT_EMAIL', 'must be one of TESTER_EMAILS on staging');
+
     if (deployed && /\.test$/i.test(env.MEMBERSHIP_ALERT_EMAIL ?? ''))
       reject('MEMBERSHIP_ALERT_EMAIL', 'a test address is for local use only');
 
@@ -133,72 +183,72 @@ const schema = z
     }
 
     // Who may suspend or close a membership is only a draft until the Board decides (D28).
-    if (deployed && env.STATUS_CHANGES_MODE === 'open')
+    if (live && env.STATUS_CHANGES_MODE === 'open')
       reject('STATUS_CHANGES_MODE', 'must stay closed until the rules are approved (D28)');
 
     // Which details members may see of each other is not decided.
-    if (deployed && env.DIRECTORY_MODE === 'open')
+    if (live && env.DIRECTORY_MODE === 'open')
       reject('DIRECTORY_MODE', 'must stay closed until its fields are approved (D05)');
 
     // Tiers, fees, terms and activation are not decided, so nobody may be billed or made a member by them.
-    if (deployed && env.INVOICES_MODE === 'open')
+    if (live && env.INVOICES_MODE === 'open')
       reject('INVOICES_MODE', 'must stay closed until fees and terms are approved (D02, D03)');
 
     // Dates, grace, lapsing and reminders are not decided, and January runs on the interim register (D01).
-    if (deployed && env.RENEWALS_MODE === 'open')
+    if (live && env.RENEWALS_MODE === 'open')
       reject('RENEWALS_MODE', 'must stay closed until its dates are approved (D01, D03, D24)');
     if (env.RENEWALS_MODE === 'open' && env.INVOICES_MODE === 'closed')
       reject('RENEWALS_MODE', 'needs INVOICES_MODE to be open');
 
     // Instalments, extra money, refunds and their approvers are not decided.
-    if (deployed && env.CORRECTIONS_MODE === 'open')
+    if (live && env.CORRECTIONS_MODE === 'open')
       reject('CORRECTIONS_MODE', 'must stay closed until its rules are approved (D07)');
     if (env.CORRECTIONS_MODE === 'open' && env.INVOICES_MODE === 'closed')
       reject('CORRECTIONS_MODE', 'needs INVOICES_MODE to be open');
 
     // Who proposes and who approves the owner of a bank transfer is a draft.
-    if (deployed && env.TRANSFERS_MODE === 'open')
+    if (live && env.TRANSFERS_MODE === 'open')
       reject('TRANSFERS_MODE', 'must stay closed until its approvers are ratified (D08, D27)');
     if (env.TRANSFERS_MODE === 'open' && env.INVOICES_MODE === 'closed')
       reject('TRANSFERS_MODE', 'needs INVOICES_MODE to be open');
 
     // Who agrees to a difference is a draft, and no real payout report or bank statement was tested yet.
-    if (deployed && env.RECONCILIATION_MODE === 'open')
+    if (live && env.RECONCILIATION_MODE === 'open')
       reject('RECONCILIATION_MODE', 'must stay closed until its approvers are named (D30)');
     if (env.RECONCILIATION_MODE === 'open' && env.INVOICES_MODE === 'closed')
       reject('RECONCILIATION_MODE', 'needs INVOICES_MODE to be open');
 
     // The Board's rules for events were reported, not received in writing, and guests need an approved privacy notice.
-    if (deployed && env.EVENTS_MODE === 'open')
+    if (live && env.EVENTS_MODE === 'open')
       reject('EVENTS_MODE', 'must stay closed until its rules are confirmed in writing (D12)');
 
     // Reports name everyone who came. No real one was seen yet, and nobody has decided how long to keep them.
-    if (deployed && env.ATTENDANCE_MODE === 'open')
+    if (live && env.ATTENDANCE_MODE === 'open')
       reject('ATTENDANCE_MODE', 'must stay closed until its rules are approved (D13, D21)');
 
     // The minimum attendance, how it is measured and who approves are not decided.
-    if (deployed && env.ELIGIBILITY_MODE === 'open')
+    if (live && env.ELIGIBILITY_MODE === 'open')
       reject('ELIGIBILITY_MODE', 'must stay closed until its rules are approved (D11)');
     if (env.ELIGIBILITY_MODE === 'open' && env.ATTENDANCE_MODE === 'closed')
       reject('ELIGIBILITY_MODE', 'needs ATTENDANCE_MODE to be open');
 
     // The wording, the signature, the approver and any credit are not decided.
-    if (deployed && env.CERTIFICATES_MODE !== 'closed')
+    if (live && env.CERTIFICATES_MODE !== 'closed')
       reject('CERTIFICATES_MODE', 'must stay closed until its rules are approved (D11, D22)');
     if (env.CERTIFICATES_MODE !== 'closed' && env.ELIGIBILITY_MODE === 'closed')
       reject('CERTIFICATES_MODE', 'needs ELIGIBILITY_MODE to be open');
     // Who reads and approves minutes, and how long they are kept, is undecided.
-    if (deployed && env.MINUTES_MODE === 'open')
+    if (live && env.MINUTES_MODE === 'open')
       reject('MINUTES_MODE', 'must stay closed until its rules are approved (D14, D21)');
     // Who agrees to a handover, to support access and to a recovery is undecided.
-    if (deployed && env.HANDOVER_MODE !== 'closed')
+    if (live && env.HANDOVER_MODE !== 'closed')
       reject('HANDOVER_MODE', 'must stay closed until its rules are approved (D15)');
     // Who approves a notice, and which wording and consent apply, is undecided. Staging never sends to many people.
     if (env.APP_ENV === 'staging' && env.NOTICES_MODE === 'open')
       reject('NOTICES_MODE', 'may only be closed or preview on staging: nothing is sent there');
     if (env.APP_ENV === 'production' && env.NOTICES_MODE !== 'closed')
       reject('NOTICES_MODE', 'must stay closed until its rules are approved (D21, D24)');
-    if (deployed && env.RESOURCES_MODE === 'open')
+    if (live && env.RESOURCES_MODE === 'open')
       reject('RESOURCES_MODE', 'must stay closed until ICF Nigeria chooses the resources (D23)');
     if (deployed && env.ZOOM_MODE === 'mock')
       reject('ZOOM_MODE', 'mock is only for development and test');
@@ -210,11 +260,23 @@ const schema = z
       if (env.SCAN_MODE === 'disabled') reject('SCAN_MODE', 'is required before imports open');
     }
 
+    // These start from a file, or make one. Without a real store and scanner they would only fail in front of a tester.
+    if (env.APP_ENV === 'staging')
+      for (const [name, mode] of Object.entries({
+        TRANSFERS_MODE: env.TRANSFERS_MODE,
+        RECONCILIATION_MODE: env.RECONCILIATION_MODE,
+        ATTENDANCE_MODE: env.ATTENDANCE_MODE,
+        CERTIFICATES_MODE: env.CERTIFICATES_MODE,
+        MINUTES_MODE: env.MINUTES_MODE,
+      }))
+        if (mode !== 'closed' && (env.STORAGE_MODE === 'disabled' || env.SCAN_MODE === 'disabled'))
+          reject(name, 'needs STORAGE_MODE and SCAN_MODE, which no service supplies yet (D19)');
+
     // Staging rehearses with invented files. Real history waits for the authorised migration (P38).
     if (env.APP_ENV === 'production' && env.HISTORY_MODE === 'open')
       reject('HISTORY_MODE', 'must stay closed until the authorised migration');
     // Nobody is invited to a record before both directors have signed the totals (P38, decision 40).
-    if (deployed && env.INVITATIONS_MODE === 'open')
+    if (live && env.INVITATIONS_MODE === 'open')
       reject('INVITATIONS_MODE', 'must stay closed until the totals of the move are signed');
     if (env.HISTORY_MODE === 'open' && env.IMPORTS_MODE === 'closed')
       reject('HISTORY_MODE', 'needs IMPORTS_MODE to be open');

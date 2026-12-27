@@ -207,7 +207,7 @@ function addRehearsal(script: string, report: string, { code, written }: Ran) {
 const databases = throwawayDatabases();
 const settings: Record<string, Record<string, string>> = {};
 const shards = [1, 2, 3];
-const rehearsals = ['migration', 'recovery', 'operations', 'cutover'] as const;
+const rehearsals = ['migration', 'recovery', 'operations', 'cutover', 'staging'] as const;
 const rehearse = async (name: (typeof rehearsals)[number], more: string[] = []) => {
   const script = `scripts/rehearse-${name}.ts`;
   const report = inFolder(`${name}.md`);
@@ -257,10 +257,11 @@ try {
     ),
     rehearse('migration'),
   ]);
-  // The next four measure times or wait for pages, so nothing runs beside them.
+  // The next ones measure times or wait for pages, so nothing runs beside them.
   await rehearse('recovery', previousBuild ? [previousBuild] : []);
   await rehearse('operations');
   await rehearse('cutover');
+  await rehearse('staging');
   // WebKit goes last and alone. Beside the heaviest tests of Chromium it is too slow to be judged on this computer.
   for (const [name, engines] of [
     ['Browser tests', ['desktop', 'mobile']],

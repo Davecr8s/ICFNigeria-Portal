@@ -45,6 +45,7 @@
 | [0041 Guides, training and technical handover](0041-guides-and-handover.md)                              | Architecture and policy | Accepted; ICF Nigeria has approved no guide                                                      |
 | [0042 The final comparison and the decision](0042-final-comparison.md)                                   | Architecture and policy | Accepted; both releases are held                                                                 |
 | [0043 How people join, and how an existing member gets an account](0043-joining-and-first-sign-in.md)    | Architecture and policy | Accepted by the product lead; D03, D05 and D07 stay open                                         |
+| [0044 A temporary staging copy in the developer's account](0044-temporary-staging.md)                    | Architecture            | Accepted by the product lead; D17 and D18 stay open for ICF Nigeria                              |
 
 D22 is partly answered by record 0008, and D10 by record 0013 until the Board confirms it. All other questions, D01 to D33, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from

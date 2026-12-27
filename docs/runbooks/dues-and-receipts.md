@@ -51,4 +51,4 @@ Nobody can do any of these by hand. If it does not happen within ten minutes aft
 
 ## For the technical contact
 
-`INVOICES_MODE` and `RENEWALS_MODE` open these features. The code refuses both on staging and production until the decisions are made: see the [settings](../handover/settings.md). Closing them later stops new invoices and renewals. Receipts stay.
+`INVOICES_MODE` and `RENEWALS_MODE` open these features. The code refuses both on production until the decisions are made. On staging they may be opened for a test: see the [settings](../handover/settings.md). Closing them later stops new invoices and renewals. Receipts stay.

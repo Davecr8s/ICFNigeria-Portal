@@ -33,6 +33,7 @@ const filled = (environment: 'staging' | 'production') => ({
   DATABASE_URL: 'postgresql://app:pw@db.invalid/icf?sslmode=verify-full',
   AUTH_SECRET: 'b7'.repeat(32),
   TRUSTED_PROXIES: '10.0.0.0/8',
+  ...(environment === 'staging' && { SITE_PASSWORD: 'invented-words-1234' }),
 });
 
 describe('the settings of a server', () => {
@@ -47,7 +48,8 @@ describe('the settings of a server', () => {
     (environment) => {
       const empty = Object.fromEntries(namesIn(`deploy/${environment}.env.example`));
       for (const name of Object.keys(empty))
-        if (/SECRET|KEY$|DATABASE|_URL$|EMAIL$/.test(name)) expect(empty[name], name).toBe('');
+        if (/SECRET|KEY$|DATABASE|_URL$|EMAIL|PASSWORD/.test(name) && !name.endsWith('_MODE'))
+          expect(empty[name], name).toBe('');
       expect(() => parseEnv(empty)).toThrow(/AUTH_SECRET/);
       const env = parseEnv(filled(environment));
       for (const [name, value] of Object.entries(env))
@@ -98,6 +100,46 @@ describe('the settings of a server', () => {
         PAYMENTS_MODE: 'test',
       }),
     ).toThrow(/PAYSTACK_SECRET_KEY/);
+  });
+});
+
+describe('the files for a server', () => {
+  const text = (name: string) => readFileSync(`deploy/server/${name}`, 'utf8');
+  const units = readdirSync('deploy/server').filter((name) => name.endsWith('.service'));
+  const [portal, worker] = [text('icf-portal.service'), text('icf-worker.service')];
+
+  it('let visitors reach the portal only through the server in front', () => {
+    expect(portal).toContain('next start -H 127.0.0.1 -p 3000');
+    expect(text('Caddyfile')).toContain('reverse_proxy 127.0.0.1:3000');
+  });
+  it('keep addresses, sign-ins and links out of the log', () => {
+    for (const line of [
+      'request>uri regexp \\?.* ""',
+      'request>headers delete',
+      'resp_headers delete',
+    ])
+      expect(text('Caddyfile')).toContain(line);
+  });
+  it('give the key and the login of the owner to the backup only', () => {
+    for (const name of units)
+      expect(text(name).includes('commands.env'), name).toBe(name === 'icf-backup.service');
+  });
+  it('start only what a build makes, never as the administrator, and again after a fault', () => {
+    const built = readFileSync('scripts/build-server.mjs', 'utf8');
+    expect(units).toHaveLength(4);
+    for (const name of units) {
+      expect(text(name)).toMatch(/^User=icf$/m);
+      const [, program] = /dist\/([\w-]+)\.mjs/.exec(text(name)) ?? [];
+      if (program)
+        expect(built).toContain(
+          `scripts/${program}.ts`.replace('scripts/worker', 'src/worker/index'),
+        );
+    }
+    for (const unit of [portal, worker]) expect(unit).toContain('Restart=always');
+  });
+  it('back up every night and look every five minutes', () => {
+    expect(text('icf-backup.timer')).toContain('OnCalendar=*-*-* 01:30:00 UTC');
+    expect(text('icf-monitor.timer')).toContain('OnCalendar=*:0/5');
   });
 });
 

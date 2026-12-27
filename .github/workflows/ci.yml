@@ -55,5 +55,6 @@ jobs:
       # Makes an encrypted backup, restores it into an empty place, and causes each alert. Invented data only.
       - run: npm run rehearse:operations
       - run: npm run rehearse:cutover
+      - run: npm run rehearse:staging
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e

@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Env } from '../config/env';
+import { logger } from '../logging/logger';
 
 export interface EmailMessage {
   /**
@@ -41,6 +42,51 @@ class CaptureSender implements EmailSender {
   }
 }
 
+const service = 'https://api.resend.com/emails';
+/** Shorter than the time after which another worker takes a message over. */
+const patienceMs = 20_000;
+
+/**
+ * Sends through Resend (decision 44). It keeps each key for 24 hours, and our own attempts end after about six. A new
+ * attempt can hold a new link, so its words differ. The service then says that the key was used with other words: the
+ * first one was accepted, and a second copy must not go.
+ */
+class ResendSender implements EmailSender {
+  constructor(
+    private readonly key: string,
+    private readonly from: string,
+  ) {}
+  async send(message: EmailMessage) {
+    // Complaints about news must not stop a reset link, and a separate address for news does not exist.
+    if (message.stream === 'optional') throw new Error('Optional messages have no service');
+    const answer = await fetch(service, {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(patienceMs),
+      headers: {
+        Authorization: `Bearer ${this.key}`,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': message.key,
+        'User-Agent': 'membership-portal',
+      },
+      body: JSON.stringify({
+        from: this.from,
+        to: [message.to],
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+      }),
+    });
+    if (answer.ok) return;
+    const { name } = (await answer.json().catch(() => ({}))) as { name?: unknown };
+    if (answer.status === 409 && name === 'invalid_idempotent_request') return;
+    // Its explanation can repeat an address, so only the number and the short name are kept.
+    const reason = typeof name === 'string' && /^[a-z_]{1,40}$/.test(name) ? name : 'unknown';
+    logger.warn({ status: answer.status, reason }, 'the email service did not accept a message');
+    throw new Error('The email service did not accept the message');
+  }
+}
+
 /** Fails rather than dropping mail. */
 class DisabledSender implements EmailSender {
   async send(): Promise<void> {
@@ -48,12 +94,37 @@ class DisabledSender implements EmailSender {
   }
 }
 
-export const emailReady = (env: Pick<Env, 'EMAIL_MODE'>) => env.EMAIL_MODE === 'capture';
+export const emailReady = (env: Pick<Env, 'EMAIL_MODE'>) => env.EMAIL_MODE !== 'disabled';
+
+/** On staging only the testers may get an email, whatever a record says. */
+export const mayGetEmail = (env: Pick<Env, 'APP_ENV' | 'TESTER_EMAILS'>, address: string) =>
+  env.APP_ENV !== 'staging' || env.TESTER_EMAILS.includes(address.trim().toLowerCase());
+
+/** The last door. Everything that sends goes through it, also what does not ask first. */
+class TestersOnly implements EmailSender {
+  constructor(
+    private readonly sender: EmailSender,
+    private readonly env: Pick<Env, 'APP_ENV' | 'TESTER_EMAILS'>,
+  ) {}
+  async send(message: EmailMessage) {
+    if (!mayGetEmail(this.env, message.to)) throw new Error('This address is not a tester');
+    await this.sender.send(message);
+  }
+}
 
 export function createEmailSender(
-  env: Pick<Env, 'EMAIL_MODE'> & Partial<Pick<Env, 'APP_ENV'>>,
+  env: Pick<Env, 'EMAIL_MODE'> &
+    Partial<Pick<Env, 'APP_ENV' | 'RESEND_API_KEY' | 'EMAIL_FROM' | 'TESTER_EMAILS'>>,
   // Tests keep their messages apart from development.
   directory = path.join('.data', env.APP_ENV === 'test' ? 'test/email' : 'email'),
 ): EmailSender {
-  return emailReady(env) ? new CaptureSender(directory) : new DisabledSender();
+  if (env.EMAIL_MODE === 'capture') return new CaptureSender(directory);
+  const { APP_ENV, RESEND_API_KEY, EMAIL_FROM, TESTER_EMAILS = [] } = env;
+  if (env.EMAIL_MODE !== 'resend' || !APP_ENV || !RESEND_API_KEY || !EMAIL_FROM)
+    return new DisabledSender();
+  const name = APP_ENV === 'production' ? 'ICF Nigeria Portal' : 'ICF Nigeria Portal practice copy';
+  return new TestersOnly(new ResendSender(RESEND_API_KEY, `${name} <${EMAIL_FROM}>`), {
+    APP_ENV,
+    TESTER_EMAILS,
+  });
 }

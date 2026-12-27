@@ -14,12 +14,12 @@ The numbers of people are our planning figures. ICF Nigeria has not confirmed th
 | --------------------------------------------------- | ------- |
 | Member records                                      | 1,000   |
 | People signed in at the same time                   | 50      |
-| Pages opened                                        | 377     |
-| Half of the pages took less than                    | 528 ms  |
-| 95 of 100 pages took less than                      | 1662 ms |
-| Slowest page                                        | 2320 ms |
-| 290 renewals sent in                                | 11.5 s  |
-| All recorded, with the restart of the worker, after | 16.4 s  |
+| Pages opened                                        | 368     |
+| Half of the pages took less than                    | 730 ms  |
+| 95 of 100 pages took less than                      | 1903 ms |
+| Slowest page                                        | 2425 ms |
+| 290 renewals sent in                                | 11.8 s  |
+| All recorded, with the restart of the worker, after | 17.2 s  |
 
 ## 2. The payment provider does not answer
 
@@ -28,7 +28,7 @@ The numbers of people are our planning figures. ICF Nigeria has not confirmed th
 - Passed: the member can still open their invoices, and no receipt is shown
 - Passed: afterwards each payment is recorded once, also those whose notice was lost
 
-Nobody entered anything by hand. The last one was recorded 44.2 s after the provider came back.
+Nobody entered anything by hand. The last one was recorded 44.9 s after the provider came back.
 
 ## 3. The database does not answer
 
@@ -47,16 +47,16 @@ It answered again 0.1 s after the database came back.
 
 | Measured on this computer          | Value                 |
 | ---------------------------------- | --------------------- |
-| Records in the database            | 13,419                |
+| Records in the database            | 13,420                |
 | Size of the backup                 | 1.5 MB, and 200 files |
-| Backup                             | 7.9 s                 |
+| Backup                             | 8.9 s                 |
 | Restore, until the portal answered | 14.1 s                |
 
 ## 5. Back to the previous build
 
 - Passed: the previous build works on the same database, and shows the receipts
 
-It answered 3.3 s after the change.
+It answered 3.9 s after the change.
 
 Every check passed.
 

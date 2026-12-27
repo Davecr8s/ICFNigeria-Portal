@@ -6,7 +6,7 @@ import { isDeployed, isTestIdentity } from '../auth/test-identity';
 import { getEnv } from '../config/env';
 import type { Database } from '../database/client';
 import { emailChange, eventGuest, notification, user } from '../database/schema';
-import type { EmailSender } from '../email/email';
+import { mayGetEmail, type EmailSender } from '../email/email';
 import { JobError } from '../jobs/run';
 import { isMessageKind, messageKind, type MessageKind } from './kinds';
 import { mayReceive, type Mailbox } from './queue';
@@ -151,6 +151,7 @@ export function createDelivery(
     if (!address) return settle('held', 'no_mailbox');
     if (isDeployed(getEnv().APP_ENV) && isTestIdentity(address))
       return settle('cancelled', 'test_address');
+    if (!mayGetEmail(getEnv(), address)) return settle('cancelled', 'not_a_tester');
     if (person && !(await mayReceive(db, kind.stream, person.id)))
       return settle('cancelled', 'not_agreed');
     if (kind.action?.link === 'confirm_email' && person?.emailVerified)

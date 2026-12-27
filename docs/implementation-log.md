@@ -2,6 +2,40 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 27 December 2026: S1 a staging copy, prepared on this computer
+
+**Prepared and rehearsed on this computer only. No staging exists.** No server, address or email account was bought or connected, and nothing was deployed, sent or pushed. Both releases stay No-go. No database change and no new package.
+
+**Done:**
+
+- **[Decision 44](decisions/0044-temporary-staging.md):** staging may run for a time in the developer's company account, with invented records and people who agreed to test.
+- **Email:** a connection to Resend, for staging only. Production refuses it until D18. A message goes only to an address in the list of testers. Optional messages are not sent.
+- **Closed to the public:** staging does not start without a password for the site, asks for it before every page, and says "Practice copy" on each one. Only the health address and the fixed files of the design answer without it.
+- **Draft features** can be opened on staging. Production refuses each of them by name, as before.
+- **Files for a server** in `deploy/server`: address and certificate, restart, nightly backup, a look every five minutes, and logs that end after four weeks.
+- **[Guide](handover/staging.md)** from an empty server to the first two testers. `npm run rehearse:staging` practises it with a pretend email service, and is now part of `npm run uat` and of the checks. Case UAT-1A-85 is new.
+
+**Corrected on the way:**
+
+- **DEF-S1-01:** when the message with the link for a changed address was tried again, it held another link. An email service refuses that as a different message. The link is now the same each time.
+- The framework cuts off a request above 10 MB without a word once the password check covers uploads. The limit is now 11 MB, and a test sends a file of 10 MB and compares what arrives.
+
+**Verified on this computer (developer checks only, invented data):** the second complete run of `npm run uat`: 960 unit, 978 database and 211 browser tests and 113 rehearsal checks passed, none failed, 7 skipped with reasons. 81 cases passed, 18 are blocked and 5 need a person. The build of commit `4856274` worked on the same database.
+
+**The first complete run had 7 failures.** Six tests looked for the record of the staging rehearsal, which that run was the first to make. The seventh, in `tests/e2e/account.spec.ts`, starts staging without a password for the site, and was refused for that reason before the one it checks. It now gives a password. What it checks did not change.
+
+**Rules broken on purpose:** 17, among them a site without its password, an email to somebody who is not a tester, Resend in production, a draft fee in production, and the owner's login given to the portal. Tests noticed all of them.
+
+**Not verified:** the files for a server, because no Linux computer or Caddy was available, and the real Resend, which was built from its public description. A tester with a real address has not used it.
+
+**Not possible on staging:** paying (D09), so no membership becomes active there, and everything that needs a file (D19).
+
+**Open defects:** DEF-39-01 (major, by decision of the product lead unchanged), DEF-39-03 and DEF-35-15 (minor).
+
+**Decisions needed:** **D01 before 1 January 2027.** Resend keeps the text of messages for 30 days in the United States: that belongs to D18 and D21, and testers must agree to it first.
+
+**Suggested next step, not approved yet:** the product lead opens the accounts for a server, an address and email. Then one exact commit is approved for staging.
+
 ## 27 December 2026: P30-A joining, the application form and the first sign-in
 
 **Built and tested on this computer only. Both releases stay No-go, and no owner has accepted anything.** Nothing was deployed, sent or pushed, no real data was used, and live payments stay off. No new package.

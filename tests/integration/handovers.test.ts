@@ -229,6 +229,8 @@ describe('a leadership handover', () => {
       })
       .returning();
     const changeLink = await createEmailChangeLink(db, change!.id);
+    // An attempt whose answer was lost may have arrived, so the next one must not end its link.
+    expect(await createEmailChangeLink(db, change!.id)).toBe(changeLink);
     await db.insert(delegation).values({
       fromUserId: old.id,
       toUserId: asker.id,

@@ -53,7 +53,8 @@ export const services: Service[] = [
   {
     name: 'Email',
     decision: 'D18',
-    tried: 'Messages saved on the computer. Without a service nobody can sign in on a server',
+    tried:
+      'Messages saved on the computer, and a pretend Resend for staging. Without a service nobody can sign in on a server',
     requirements: [
       ...['MEM-01', 'MEM-02', 'MEM-04', 'MEM-12', 'EDU-03', 'SEC-01'],
       ...['MIG-04', 'OPS-04', 'OPS-05'],

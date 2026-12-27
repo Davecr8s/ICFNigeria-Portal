@@ -40,4 +40,4 @@ An approved list cannot be taken back as a whole. Each certificate is withdrawn 
 
 ## For the technical contact
 
-`CERTIFICATES_MODE` is `closed`, `open` or `with_credit`. The code refuses the last two on staging and production for now. Closing it stops new ones. Certificates that exist can still be opened.
+`CERTIFICATES_MODE` is `closed`, `open` or `with_credit`. The code refuses the last two on production, and on staging until files can be stored (D19). Closing it stops new ones. Certificates that exist can still be opened.

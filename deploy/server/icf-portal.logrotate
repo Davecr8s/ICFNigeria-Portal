@@ -1,0 +1,9 @@
+/var/log/icf/portal.log {
+	weekly
+	rotate 4
+	compress
+	missingok
+	notifempty
+	# The programs keep the file open.
+	copytruncate
+}

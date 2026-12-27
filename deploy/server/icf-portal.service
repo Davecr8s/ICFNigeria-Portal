@@ -1,0 +1,26 @@
+[Unit]
+Description=ICF Nigeria Portal
+After=network-online.target postgresql.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=icf
+Group=icf
+WorkingDirectory=/srv/icf/current
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/icf/portal.env
+# Only this server itself can reach the port. Visitors come through Caddy.
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/log/icf/portal.log
+StandardError=append:/var/log/icf/portal.log
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/srv/icf/current/.next /var/log/icf
+
+[Install]
+WantedBy=multi-user.target
