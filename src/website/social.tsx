@@ -29,10 +29,10 @@ export const pages = [
   },
 ];
 
-export function SocialLinks() {
+export function SocialLinks({ label = 'ICF Nigeria on social media' }: { label?: string }) {
   return (
     // The first mark stands above the left edge of the logo, not the empty space around it.
-    <ul aria-label="ICF Nigeria on social media" className="-ml-2.25 flex">
+    <ul aria-label={label} className="-ml-2.25 flex">
       {pages.map(({ name, href, mark }) => (
         <li key={name}>
           <a

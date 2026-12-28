@@ -51,7 +51,7 @@ export function Shell({
       >
         {children}
       </main>
-      <footer className="on-ink bg-indigo-dark text-white print:hidden">
+      <footer className="on-ink bg-graphite text-white print:hidden">
         <div className="px-gutter mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-10 gap-y-4 py-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img

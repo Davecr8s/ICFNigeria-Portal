@@ -17,7 +17,7 @@ export default async function ResetPasswordPage({
   const purpose = linkPurposes.find((one) => one === use);
   const again = purpose === 'join' ? '/join' : '/forgot-password';
   return (
-    <WebsiteFrame>
+    <WebsiteFrame footer="small">
       <div className="grid max-w-md gap-6">
         <h1 className="text-title">Choose a password</h1>
         {purpose === 'join' && (

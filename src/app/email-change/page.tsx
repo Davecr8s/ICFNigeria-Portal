@@ -12,7 +12,7 @@ export default async function EmailChangePage({
 }) {
   const { token } = await searchParams;
   return (
-    <WebsiteFrame>
+    <WebsiteFrame footer="small">
       <div className="grid max-w-md gap-6">
         <h1 className="text-title">Confirm your new email</h1>
         {typeof token === 'string' && token ? (

@@ -30,7 +30,7 @@ export default async function PlacePage({
   const stopped = place && ['cancelled', 'ended'].includes(place.event.state);
   const mayCancel = place?.event.state === 'open' || place?.event.state === 'full';
   return (
-    <WebsiteFrame>
+    <WebsiteFrame footer="small">
       <div className="grid max-w-3xl gap-8">
         <h1 className="text-title">Your place</h1>
         {!place || typeof token !== 'string' ? (

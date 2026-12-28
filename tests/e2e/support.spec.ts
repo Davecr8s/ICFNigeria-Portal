@@ -121,7 +121,7 @@ test('the footer leads to three pages that need no sign-in, from every part of t
   const visit = async (from: string) => {
     for (const [label, path, heading] of publicPages) {
       await page.goto(from);
-      await footer.getByRole('link', { name: label }).click();
+      await footer.getByRole('link', { name: label, exact: true }).click();
       await expect(page, `${label} from ${from}`).toHaveURL(new RegExp(`${path}$`));
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
       await page.getByRole('link', { name: 'Back to Sign In' }).first().click();
@@ -129,6 +129,7 @@ test('the footer leads to three pages that need no sign-in, from every part of t
     }
   };
   for (const from of ['/', '/sign-in', '/missing-page']) await visit(from);
+  await page.goto('/sign-in');
   await expect(footer).toContainText(`© ${new Date().getFullYear()} ICF Nigeria`);
   await signInAs(page.request, 'member');
   await visit('/member');

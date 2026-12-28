@@ -6,6 +6,7 @@ export {
   requestTwoStepReset,
   reviewRemoval,
   setUpFirstOfficers,
+  setUpSuperAdmin,
 } from './access-commands';
 export { auditPageSize, getAccessOverview, getAuditHistory } from './access-queries';
 export { AccessError, type AccessErrorCode } from './errors';

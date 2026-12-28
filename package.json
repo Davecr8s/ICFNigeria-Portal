@@ -61,6 +61,7 @@
     "test:integration": "node scripts/test.mjs --project integration",
     "test:e2e": "playwright test",
     "access:first-officers": "tsx scripts/first-officers.ts",
+    "admin:setup": "tsx scripts/super-admin.ts",
     "uat": "tsx scripts/uat.ts",
     "rehearse:migration": "tsx scripts/rehearse-migration.ts",
     "rehearse:recovery": "tsx scripts/rehearse-recovery.ts",

@@ -267,7 +267,8 @@ describe('the top of a page', () => {
   it('is on every inner page of the website', () => {
     const pages = readdirSync('src/app/(website)', { recursive: true, encoding: 'utf8' })
       .filter((file) => file.endsWith('page.tsx') && file !== 'page.tsx')
-      .map((file) => `src/app/(website)/${file.replaceAll('\\', '/')}`);
+      .map((file) => `src/app/(website)/${file.replaceAll('\\', '/')}`)
+      .concat('src/app/(checkout)/shop/cart/page.tsx');
     expect(pages).toHaveLength(14);
     for (const page of [...pages, 'src/app/events/page.tsx', 'src/app/events/[id]/page.tsx'])
       expect(readFileSync(page, 'utf8'), page).toContain('<PublicPageHero');

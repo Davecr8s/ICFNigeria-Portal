@@ -23,6 +23,7 @@ export const colorPairs: Pair[] = [
   { use: 'Danger button, hover', foreground: 'white', background: 'danger-dark', ratio: 10.28 },
   { use: 'Cyan label', foreground: 'ink', background: 'cyan', ratio: 6.57 },
   { use: 'Text on dark', foreground: 'white', background: 'ink', ratio: 17.87 },
+  { use: 'Text on graphite', foreground: 'white', background: 'graphite', ratio: 14.99 },
   { use: 'Accent on dark', foreground: 'cyan', background: 'ink', ratio: 6.57 },
   { use: 'Button on dark, hover', foreground: 'ink', background: 'white', ratio: 17.87 },
   { use: 'Text on a shaded photograph', foreground: 'white', background: 'shaded', ratio: 8.45 },

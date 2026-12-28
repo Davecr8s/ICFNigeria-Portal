@@ -83,9 +83,9 @@ test('search closes with its button, Escape, the icon and a press outside', asyn
   await open();
   await page.getByRole('banner').locator('summary:visible', { hasText: 'Resources' }).click();
   await expect(panel(page)).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Gallery' })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Gallery' })).toBeVisible();
   await icon(page).click();
-  await expect(page.getByRole('link', { name: 'Gallery' })).toBeHidden();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Gallery' })).toBeHidden();
 });
 
 test('search works by keyboard alone, and the keyboard can always be seen', async ({ page }) => {

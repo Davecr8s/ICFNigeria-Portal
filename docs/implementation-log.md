@@ -2,6 +2,24 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 28 December 2026: W09 global footer and sign-in for administrators
+
+**Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, setting or database change.
+
+**Done:** a dark grey footer with five columns on the website, the small footer in the same colour elsewhere, `/admin` with the first page of the "Administrator Control Dashboard", and `npm run admin:setup`, with which the super admin sets up their own account on this computer. The [tracker](website-progress-tracker.md) has each acceptance point, the changes to files of the portal and to tests. [Decision 48](decisions/0048-global-footer-and-administrators.md) has the reasons.
+
+**Checks:** 1,061 unit and 1,006 database tests passed. The full browser run had 419 passed, 2 failed and 2 skipped. Both failures were corrected in the tests, which then passed; the full run was not repeated. In Safari’s engine 136 tests passed, 8 were skipped, and the known keyboard test of the menu failed, as in W02. Formatting, lint, types, build and the checks for secrets and migrations were clean.
+
+**Not verified:** a real phone, a screen reader used by a person, Firefox and Safari itself. The operations and staging rehearsals did not run.
+
+**Open defects:** unchanged: DEF-39-01, DEF-39-03 and DEF-35-15.
+
+**Decided afterwards:** what the dashboard may do to members, how long enquiries are kept, and the editor package: [decision 49](decisions/0049-what-the-dashboard-may-do.md). None of it is built.
+
+**Decisions needed:** the President and the Secretary confirm the part about members before real members are in the portal. D01 before 1 January 2027 is still the most urgent.
+
+**Next step:** the plan for editing the website from the dashboard, or W10.
+
 ## 28 December 2026: W08 inner pages of the website
 
 **Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package. Migration 0030 adds the table `contact_enquiry` and ran on the development and test databases here. New setting: `CONTACT_EMAIL`.

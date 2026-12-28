@@ -128,10 +128,10 @@ test('a menu opens by mouse, and closes by a press elsewhere, another menu and a
   await page.goto('/support');
   const open = mainMenu(page).locator('details[open]');
   await group(page, 'Resources').click();
-  await expect(page.getByRole('link', { name: 'Gallery' })).toBeInViewport();
+  await expect(header(page).getByRole('link', { name: 'Gallery' })).toBeInViewport();
   await group(page, 'Membership').click();
   await expect(open).toHaveCount(1);
-  await expect(page.getByRole('link', { name: 'Gallery' })).toBeHidden();
+  await expect(header(page).getByRole('link', { name: 'Gallery' })).toBeHidden();
   await page.mouse.click(700, 500);
   await expect(open).toHaveCount(0);
   // Also where nothing can take the keyboard: between the two halves of the blue row.
@@ -141,12 +141,12 @@ test('a menu opens by mouse, and closes by a press elsewhere, another menu and a
   await expect(open).toHaveCount(0);
   // The menu lies above the page, so its links can be pressed.
   await group(page, 'About Us').click();
-  await page.getByRole('link', { name: 'Leadership' }).click();
+  await header(page).getByRole('link', { name: 'Leadership' }).click();
   await expect(page).toHaveURL(/\/leadership$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leadership');
   await expect(group(page, 'About Us')).toHaveAttribute('data-here', 'true');
   await group(page, 'About Us').click();
-  await expect(page.getByRole('link', { name: 'Leadership' })).toHaveAttribute(
+  await expect(header(page).getByRole('link', { name: 'Leadership' })).toHaveAttribute(
     'aria-current',
     'page',
   );
@@ -157,7 +157,7 @@ test('a menu works by keyboard alone, and the keyboard can always be seen', asyn
   const summary = group(page, 'Membership');
   await summary.focus();
   await page.keyboard.press('Enter');
-  const first = page.getByRole('link', { name: 'Membership Directory' });
+  const first = header(page).getByRole('link', { name: 'Membership Directory' });
   await expect(first).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(first).toBeFocused();
@@ -172,7 +172,7 @@ test('a menu works by keyboard alone, and the keyboard can always be seen', asyn
   await header(page).getByRole('link', { name: 'Search' }).focus();
   await page.keyboard.press('Tab');
   await expect(first).toBeHidden();
-  const icon = page.getByRole('link', { name: /Facebook/ });
+  const icon = header(page).getByRole('link', { name: /Facebook/ });
   await icon.focus();
   await expect(icon).toHaveCSS('outline-color', 'rgb(0, 172, 199)');
 });
@@ -282,14 +282,14 @@ test('the phone menu works by touch, stays inside the screen and closes step by 
     const { x, y, width, height } = (await group(page, name).boundingBox())!;
     await page.touchscreen.tap(x + width / 2, y + height / 2);
   }
-  await expect(page.getByRole('link', { name: 'Gallery' })).toBeVisible();
+  await expect(header(page).getByRole('link', { name: 'Gallery' })).toBeVisible();
   const last = header(page).getByRole('link', { name: 'info@icfnigeria.org' });
   await last.scrollIntoViewIfNeeded();
   await expect(last).toBeInViewport();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await group(page, 'Resources').focus();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('link', { name: 'Gallery' })).toBeHidden();
+  await expect(header(page).getByRole('link', { name: 'Gallery' })).toBeHidden();
   await expect(group(page, 'Resources')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(group(page, 'Resources')).toHaveCount(0);

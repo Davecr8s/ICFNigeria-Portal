@@ -355,6 +355,13 @@ export const protectedRoutes = [
     inMenu: true,
   },
   { path: '/staff/jobs', label: 'Background jobs', anyOf: ['jobs:manage'], inMenu: true },
+  // For the super admin. It stands outside the menu of the portal and has the header of the website.
+  {
+    path: '/admin/dashboard',
+    label: 'Administrator Control Dashboard',
+    anyOf: ['system_workspace:view'],
+    inMenu: false,
+  },
   { path: '/board', label: 'Board overview', anyOf: ['board_overview:view'], inMenu: true },
   {
     path: '/board/minutes',
@@ -393,6 +400,7 @@ export const openRoutes = [
   '/events/[id]',
   '/events/place',
   '/sign-in',
+  '/admin',
   '/support',
   '/terms-and-conditions',
   '/privacy',

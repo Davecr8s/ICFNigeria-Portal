@@ -4,14 +4,15 @@ import { useState } from 'react';
 import { authClient } from '@/platform/auth/client';
 import { Button } from '@/ui/button';
 
-export function SignOutButton() {
+/** `to` is the page that the person sees next. */
+export function SignOutButton({ label = 'Sign out', to = '/sign-in' }) {
   const router = useRouter();
   const [failed, setFailed] = useState(false);
 
   async function signOut() {
     const { error } = await authClient.signOut().catch(() => ({ error: true }));
     if (error) return setFailed(true);
-    router.replace('/sign-in');
+    router.replace(to);
     router.refresh();
   }
 
@@ -21,7 +22,7 @@ export function SignOutButton() {
         {failed && 'You are still signed in. Try again.'}
       </span>
       <Button variant="secondary" onClick={signOut} className="max-sm:px-3">
-        Sign out
+        {label}
       </Button>
     </div>
   );

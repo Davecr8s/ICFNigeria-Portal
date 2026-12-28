@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { getEnv } from '@/platform/config/env';
 import { buttonClass } from '@/ui/button';
 import { websiteMenu } from './menu';
@@ -9,8 +10,14 @@ import { email, SocialLinks } from './social';
 const quick =
   'hover:text-cyan flex h-11 items-center underline-offset-4 aria-[current=page]:underline hover:underline focus-visible:-outline-offset-4';
 
-/** Two rows that stay in view together. `portal` adds the word beside the logo, on the sign-in page only. */
-export function WebsiteHeader({ portal }: { portal: boolean }) {
+/** What an administrator's page puts after the main menu. Before signing in there is nothing to put there. */
+export type AdminHeader = { signOut?: ReactNode };
+
+/**
+ * Two rows that stay in view together. `portal` adds the word beside the logo, on the sign-in page only. `admin` leaves
+ * out every link for joining and signing in.
+ */
+export function WebsiteHeader({ portal, admin }: { portal: boolean; admin?: AdminHeader }) {
   const { utility, main } = websiteMenu(getEnv());
   return (
     <header className="website-header z-30 print:hidden">
@@ -18,30 +25,38 @@ export function WebsiteHeader({ portal }: { portal: boolean }) {
         <div className="px-gutter mx-auto flex h-11 max-w-7xl items-center justify-between gap-4">
           <div className="flex items-center">
             <SocialLinks />
-            <span aria-hidden="true" className="mr-4 ml-2 hidden h-5 w-px bg-white/40 lg:block" />
-            <a href={`mailto:${email}`} className={`${quick} max-lg:hidden`}>
+            <span
+              aria-hidden="true"
+              className={`mr-4 ml-2 hidden h-5 w-px bg-white/40 ${admin ? 'sm:block' : 'lg:block'}`}
+            />
+            <a
+              href={`mailto:${email}`}
+              className={`${quick} ${admin ? 'max-sm:hidden' : 'max-lg:hidden'}`}
+            >
               {email}
             </a>
           </div>
-          <nav aria-label="Quick links">
-            <ul className="flex items-center gap-5 lg:gap-6">
-              {utility.map(({ label, href }) => (
-                <li key={label} className="max-md:hidden">
-                  <PageLink href={href} className={quick}>
-                    {label}
+          {!admin && (
+            <nav aria-label="Quick links">
+              <ul className="flex items-center gap-5 lg:gap-6">
+                {utility.map(({ label, href }) => (
+                  <li key={label} className="max-md:hidden">
+                    <PageLink href={href} className={quick}>
+                      {label}
+                    </PageLink>
+                  </li>
+                ))}
+                <li>
+                  <PageLink
+                    href="/sign-in"
+                    className="hover:text-cyan flex h-11 items-center font-semibold transition-colors focus-visible:-outline-offset-2"
+                  >
+                    <span className="rounded-control border border-current px-3 py-1">Sign In</span>
                   </PageLink>
                 </li>
-              ))}
-              <li>
-                <PageLink
-                  href="/sign-in"
-                  className="hover:text-cyan flex h-11 items-center font-semibold transition-colors focus-visible:-outline-offset-2"
-                >
-                  <span className="rounded-control border border-current px-3 py-1">Sign In</span>
-                </PageLink>
-              </li>
-            </ul>
-          </nav>
+              </ul>
+            </nav>
+          )}
         </div>
       </div>
       <div className="border-line relative border-b bg-white">
@@ -70,10 +85,14 @@ export function WebsiteHeader({ portal }: { portal: boolean }) {
               tight={portal}
               phoneOnly={
                 <div className="grid justify-items-start gap-2">
-                  <a href={utility[1]!.href} className={buttonClass()}>
-                    Apply for Membership
-                  </a>
-                  {[utility[0]!, { label: email, href: `mailto:${email}` }].map(
+                  {admin ? (
+                    admin.signOut && <div className="sm:hidden">{admin.signOut}</div>
+                  ) : (
+                    <a href={utility[1]!.href} className={buttonClass()}>
+                      Apply for Membership
+                    </a>
+                  )}
+                  {[...(admin ? [] : [utility[0]!]), { label: email, href: `mailto:${email}` }].map(
                     ({ label, href }) => (
                       <a
                         key={label}
@@ -87,6 +106,9 @@ export function WebsiteHeader({ portal }: { portal: boolean }) {
                 </div>
               }
             />
+            {admin?.signOut && (
+              <div className="whitespace-nowrap max-sm:hidden">{admin.signOut}</div>
+            )}
             <SearchBox />
           </div>
         </div>

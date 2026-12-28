@@ -21,7 +21,7 @@ export default async function SignInPage({
   const { ended, next } = await searchParams;
   const apply = joinLink(getEnv());
   return (
-    <WebsiteFrame edgeToEdge portal>
+    <WebsiteFrame edgeToEdge portal footer="sign-in">
       <div className="grid flex-1 lg:grid-cols-2">
         <div className="on-ink bg-graphite px-gutter py-section lg:pl-half relative isolate grid items-center justify-items-center text-white lg:justify-items-start">
           <SignInPhoto />

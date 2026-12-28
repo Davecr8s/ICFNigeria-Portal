@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { openRoutes, protectedRoutes } from '@/app/routes';
+import { copyright, footerGroups, legalLinks } from '@/website/footer-links';
 import { heroSlides } from '@/website/hero/slides';
 import { websiteMenu } from '@/website/menu';
 
@@ -8,7 +9,11 @@ const filesIn = (folder: string) =>
   readdirSync(folder, { recursive: true, encoding: 'utf8' })
     .filter((file) => /\.(tsx?|css)$/.test(file))
     .map((file) => `${folder}/${file.replaceAll('\\', '/')}`);
-const website = [...filesIn('src/website'), ...filesIn('src/app/(website)')];
+const website = [
+  ...filesIn('src/website'),
+  ...filesIn('src/app/(website)'),
+  ...filesIn('src/app/(checkout)'),
+];
 const read = (file: string) => readFileSync(file, 'utf8');
 /** Approved by name with the plan of W03, and for these files only. */
 const exceptions: Record<string, string[]> = {
@@ -71,6 +76,37 @@ describe('the public website', () => {
       expect(openRoutes, href).toContain(path);
       expect(protectedRoutes.map((route) => route.path as string)).not.toContain(path);
     }
+  });
+
+  it('has a footer with the words and the links of the brief, each to a page that everybody may open', () => {
+    const groups = footerGroups(closed);
+    expect(groups.map(({ title, links }) => [title, ...links.map(({ label }) => label)])).toEqual([
+      ['About', 'ICF Nigeria', 'Leadership', 'Our Impact', 'FAQs', 'Contact Us'],
+      [
+        'Membership',
+        'Membership Directory',
+        'How to Join',
+        'Apply for Membership',
+        'Sign In',
+        'Membership Support',
+      ],
+      ['Resources', 'News & Articles', 'Events', 'International Coaching Week', 'Gallery', 'Shop'],
+    ]);
+    for (const { href } of [...groups.flatMap(({ links }) => links), ...legalLinks])
+      expect(openRoutes, href).toContain(href.split('#')[0]);
+    expect(copyright).toBe(
+      '© 2027 ICF Nigeria Charter Chapter. | Developed by: Davecr8s Expressions UK',
+    );
+    expect(read('src/website/footer.tsx') + read('src/website/footer-links.ts')).not.toMatch(
+      /localhost|https?:/,
+    );
+  });
+
+  it('offers the way to the administrators on the sign-in page only', () => {
+    const users = readdirSync('src', { recursive: true, encoding: 'utf8' })
+      .map((file) => file.replaceAll('\\', '/'))
+      .filter((file) => /\.tsx?$/.test(file) && read(`src/${file}`).includes('footer="sign-in"'));
+    expect(users).toEqual(['app/sign-in/page.tsx']);
   });
 
   it('follows the addresses that ICF Nigeria set for joining and events', () => {

@@ -22,6 +22,7 @@ for (const path of [
   '/activate',
   '/activate/confirm',
   '/sign-in',
+  '/admin',
   '/support',
   '/terms-and-conditions',
   '/privacy',

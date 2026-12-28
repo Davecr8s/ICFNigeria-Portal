@@ -44,9 +44,8 @@ describe('route contract', () => {
     '%s asks for its own permission before anything else',
     async (path) => {
       requirePermission.mockRejectedValue(new Error('refused'));
-      const { default: Page } = await import(
-        /* @vite-ignore */ resolve(`src/app/(portal)${path}/page.tsx`)
-      );
+      const file = files.find((one) => address(one) === path)!;
+      const { default: Page } = await import(/* @vite-ignore */ resolve('src/app', file));
       await expect(Page({})).rejects.toThrow('refused');
       expect(requirePermission.mock.calls).toEqual([accessTo(path)]);
     },

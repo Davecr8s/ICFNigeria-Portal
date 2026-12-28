@@ -1,6 +1,8 @@
+import { hashPassword } from 'better-auth/crypto';
 import { and, eq, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordAudit } from '@/platform/audit/record';
+import { clearLimit } from '@/platform/auth/limits';
 import { linksOf } from '@/platform/auth/links';
 import { isDeployed, isTestIdentity } from '@/platform/auth/test-identity';
 import { getEnv } from '@/platform/config/env';
@@ -508,5 +510,64 @@ export async function setUpFirstOfficers(db: Database, input: unknown): Promise<
         key: 'first-officers',
       });
     }
+  });
+}
+
+// The same limits as the sign-in library.
+const superAdminInput = person.extend({ password: z.string().min(12).max(128) });
+
+/**
+ * Gives one person the role of super admin with a password that they typed themselves, on a computer for development
+ * only. On a server the two officers give this role, and the person chooses a password through a link.
+ * Running it again for the same person replaces the password and signs out every browser. Two-step verification stays.
+ */
+export async function setUpSuperAdmin(
+  db: Database,
+  input: unknown,
+): Promise<'created' | 'changed'> {
+  if (isDeployed(getEnv().APP_ENV)) throw new AccessError('not_allowed');
+  const { name, email: address, password } = parse(superAdminInput, input);
+  const hash = await hashPassword(password);
+  return db.transaction(async (tx) => {
+    await lockAccess(tx);
+    const userId = await findOrCreateUser(tx, address, name);
+    const held = (await getActiveRoles(tx, userId)).includes('it_admin');
+    const why = 'Set up with the command on this computer';
+    if (!held) {
+      await assignRole(tx, { userId, role: 'it_admin', grantReason: why });
+      await recordAudit(tx, {
+        actorId: null,
+        action: 'role.granted',
+        targetType: 'user',
+        targetId: userId,
+        reason: why,
+        metadata: { role: 'it_admin', first: true },
+      });
+    }
+    await tx.update(user).set({ emailVerified: true }).where(eq(user.id, userId));
+    const own = and(eq(account.userId, userId), eq(account.providerId, 'credential'));
+    const changed = await tx
+      .update(account)
+      .set({ password: hash })
+      .where(own)
+      .returning({ id: account.id });
+    if (!changed.length)
+      await tx.insert(account).values({
+        id: crypto.randomUUID(),
+        accountId: userId,
+        providerId: 'credential',
+        userId,
+        password: hash,
+      });
+    await tx.delete(session).where(eq(session.userId, userId));
+    await clearLimit(tx, 'signIn', address);
+    await recordAudit(tx, {
+      actorId: null,
+      action: 'password.reset',
+      targetType: 'user',
+      targetId: userId,
+      reason: why,
+    });
+    return held ? 'changed' : 'created';
   });
 }

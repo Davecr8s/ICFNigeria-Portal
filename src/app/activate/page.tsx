@@ -15,7 +15,7 @@ const link = 'text-indigo inline-block py-1 font-semibold underline';
 export default async function ActivatePage() {
   await connection();
   return (
-    <WebsiteFrame>
+    <WebsiteFrame footer="small">
       <div className="grid max-w-md gap-6">
         <h1 className="text-title">Activate your account</h1>
         {invitationsOpen() ? (

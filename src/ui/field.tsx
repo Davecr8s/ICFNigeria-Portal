@@ -71,8 +71,13 @@ export function PasswordField({
   hint,
   error,
   onInk,
+  eye = false,
   ...props
-}: Omit<ComponentProps<'input'>, 'type'> & Extras) {
+}: Omit<ComponentProps<'input'>, 'type'> &
+  Extras & {
+    /** An eye instead of the word "Show". */
+    eye?: boolean;
+  }) {
   const attributes = useField({ label, hint, error }, props.id);
   const [shown, setShown] = useState(false);
   return (
@@ -94,7 +99,16 @@ export function PasswordField({
           onClick={() => setShown(!shown)}
           className="text-indigo hover:text-indigo-dark rounded-control absolute inset-y-0 right-0 min-w-16 px-3 font-semibold underline underline-offset-4 focus-visible:-outline-offset-4 focus-visible:outline-indigo!"
         >
-          Show<span className="sr-only"> password</span>
+          {eye ? (
+            <>
+              <Icon name={shown ? 'eyeOff' : 'eye'} className="mx-auto size-6" />
+              <span className="sr-only">Show password</span>
+            </>
+          ) : (
+            <>
+              Show<span className="sr-only"> password</span>
+            </>
+          )}
         </button>
       </div>
     </Wrapper>

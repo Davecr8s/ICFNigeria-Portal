@@ -9,15 +9,19 @@ import { AuthForm } from '../auth-form';
 import { authMessage } from '../auth-messages';
 import { linkTo } from './return-to';
 
-/** `next` was checked by the page, and is checked again by the address that it is given to. */
-export function SignInForm({ next }: { next?: string }) {
+/**
+ * `next` was checked by the page, and is checked again by the address that it is given to. `admin` is the same sign-in
+ * with other words, on a light page. Who is an administrator is decided by the page that it leads to.
+ */
+export function SignInForm({ next, admin = false }: { next?: string; admin?: boolean }) {
   const router = useRouter();
   const [step, setStep] = useState<'password' | 'code' | 'backup'>('password');
 
+  const onInk = !admin;
   const [leaving, leave] = useTransition();
   function finish() {
     leave(() => {
-      router.replace(next ? linkTo(next) : '/go');
+      router.replace(admin ? '/admin/dashboard' : next ? linkTo(next) : '/go');
       router.refresh();
     });
   }
@@ -30,7 +34,12 @@ export function SignInForm({ next }: { next?: string }) {
     if (error)
       return error.code === 'EMAIL_NOT_VERIFIED'
         ? 'Confirm your email address first. We have sent you a new link.'
-        : authMessage(error, 'That email and password do not match an active account.');
+        : authMessage(
+            error,
+            admin
+              ? 'That username and password do not match an active account.'
+              : 'That email and password do not match an active account.',
+          );
     if ('twoFactorRedirect' in data) setStep('code');
     else finish();
   }
@@ -50,30 +59,32 @@ export function SignInForm({ next }: { next?: string }) {
         <AuthForm
           key="password"
           submit="Sign in"
-          variant="onInk"
+          variant={admin ? 'primary' : 'onInk'}
           onSend={sendPassword}
           leaving={leaving}
         >
           <Field
-            label="Email address"
+            label={admin ? 'Administrative Username' : 'Email address'}
+            hint={admin ? 'The email address of your account.' : undefined}
             name="email"
             type="email"
             autoComplete="username"
-            onInk
+            onInk={onInk}
             required
           />
           <PasswordField
             label="Password"
             name="password"
             autoComplete="current-password"
-            onInk
+            eye={admin}
+            onInk={onInk}
             required
           />
         </AuthForm>
         <p>
           <Link
             href="/forgot-password"
-            className="hover:text-cyan inline-block py-2 underline underline-offset-4"
+            className={`${admin ? 'text-indigo hover:text-indigo-dark' : 'hover:text-cyan'} inline-block py-2 underline underline-offset-4`}
           >
             Forgotten your password?
           </Link>
@@ -83,7 +94,13 @@ export function SignInForm({ next }: { next?: string }) {
 
   return (
     <>
-      <AuthForm key={step} submit="Continue" variant="onInk" onSend={sendCode} leaving={leaving}>
+      <AuthForm
+        key={step}
+        submit="Continue"
+        variant={admin ? 'primary' : 'onInk'}
+        onSend={sendCode}
+        leaving={leaving}
+      >
         {step === 'code' ? (
           <Field
             label="Code from your authenticator app"
@@ -91,7 +108,7 @@ export function SignInForm({ next }: { next?: string }) {
             name="code"
             inputMode="numeric"
             autoComplete="one-time-code"
-            onInk
+            onInk={onInk}
             autoFocus
             required
           />
@@ -101,17 +118,20 @@ export function SignInForm({ next }: { next?: string }) {
             hint="Each backup code works once."
             name="code"
             autoComplete="off"
-            onInk
+            onInk={onInk}
             autoFocus
             required
           />
         )}
       </AuthForm>
       <div className="-mx-5 flex flex-wrap">
-        <Button variant="quietOnInk" onClick={() => setStep(step === 'code' ? 'backup' : 'code')}>
+        <Button
+          variant={admin ? 'quiet' : 'quietOnInk'}
+          onClick={() => setStep(step === 'code' ? 'backup' : 'code')}
+        >
           {step === 'code' ? 'Use a backup code instead' : 'Use your authenticator app'}
         </Button>
-        <Button variant="quietOnInk" onClick={() => setStep('password')}>
+        <Button variant={admin ? 'quiet' : 'quietOnInk'} onClick={() => setStep('password')}>
           Start again
         </Button>
       </div>

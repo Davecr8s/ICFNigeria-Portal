@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: 'Apply for Membership' };
 export default async function JoinPage() {
   await connection();
   return (
-    <WebsiteFrame>
+    <WebsiteFrame footer="small">
       <h1 className="text-title mb-6">Apply for Membership</h1>
       {applicationsOpen() ? (
         <div className="grid max-w-md gap-6">

@@ -14,7 +14,7 @@ export default async function VerifyEmailPage({
 }) {
   const { confirmed, error } = await searchParams;
   return (
-    <WebsiteFrame>
+    <WebsiteFrame footer="small">
       <div className="grid max-w-md justify-items-start gap-6">
         <h1 className="text-title">Confirm your email</h1>
         {confirmed && !error ? (

@@ -48,6 +48,9 @@ test('Apply for Membership stands in the menu, on the home page and beside the s
   await expect(
     page.getByRole('main').getByRole('link', { name: 'Apply for Membership' }),
   ).toHaveCount(2);
+  await expect(
+    page.getByRole('contentinfo').getByRole('link', { name: 'Apply for Membership' }),
+  ).toHaveCount(1);
   for (const link of await links.all()) await expect(link).toHaveAttribute('href', '/join');
   await page.goto('/sign-in');
   const beside = page.getByRole('region', { name: 'New to ICF Nigeria?' });
@@ -72,7 +75,10 @@ test('unconfirmed links are labelled and cannot be followed', async ({ page }) =
   // Events are open on this server, so they lead to the portal's own calendar and never to another site.
   await expect(panel.getByRole('link', { name: 'Events' })).toHaveAttribute('href', '/events');
   // The website of ICF Nigeria is not confirmed, so the footer does not name it.
+  // The homepage has the footer of the website. This one stands on pages with one task, such as signing in.
+  await page.goto('/sign-in');
   await expect(page.getByRole('contentinfo').getByRole('link')).toHaveText([
+    'ICF Admin (opens in a new tab)',
     'Support',
     'Terms & Conditions',
     'Privacy',
@@ -84,11 +90,18 @@ test('confirmed links open the configured addresses', async ({ page }) => {
   const panel = page.getByRole('region', { name: 'Your membership' });
   for (const [label, href] of Object.entries(links))
     await expect(panel.getByRole('link', { name: label })).toHaveAttribute('href', href);
-  const footer = page.getByRole('contentinfo');
-  for (const label of ['ICF Nigeria website', 'Support', 'Privacy'])
-    await expect(footer.getByRole('link', { name: label })).toBeVisible();
   await expect(page.getByText(/not (open|available) yet/i)).toHaveCount(0);
   await expect(page.getByText('once applications open')).toHaveCount(0);
+  // The footer of the website leads to the configured addresses, and the small one names the website.
+  const footer = page.getByRole('contentinfo');
+  for (const label of ['Apply for Membership', 'Events'] as const)
+    await expect(footer.getByRole('link', { name: label, exact: true })).toHaveAttribute(
+      'href',
+      links[label],
+    );
+  await page.goto(`${confirmed}/sign-in`);
+  for (const label of ['ICF Nigeria website', 'Support', 'Privacy'])
+    await expect(footer.getByRole('link', { name: label })).toBeVisible();
 });
 
 test('every internal link reaches a page and an existing section', async ({ page, request }) => {

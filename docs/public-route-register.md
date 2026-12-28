@@ -1,6 +1,6 @@
 # Public route register
 
-State on 28 December 2026, after W08. The list that the program and its tests use is `src/app/routes.ts`. The addresses follow the brief of W02, which replaced four that W01 proposed.
+State on 28 December 2026, after W09. The list that the program and its tests use is `src/app/routes.ts`. The addresses follow the brief of W02, which replaced four that W01 proposed.
 
 ## 1. Pages for every visitor
 
@@ -21,12 +21,13 @@ State on 28 December 2026, after W08. The list that the program and its tests us
 | `/contact`                                                         | Contact us, with its own form for enquiries                       | Exists                       | W08        |
 | `/search`, `/search/results`                                       | Search, and its results while somebody types                      | Exists                       | -          |
 | `/support`, `/terms-and-conditions`, `/privacy`                    | Support and legal                                                 | Exists                       | -          |
+| `/admin`                                                           | Sign-in for administrators. Reached from the foot of `/sign-in`   | Exists                       | W09        |
 | `/sign-in`, `/forgot-password`, `/reset-password`, `/verify-email` | Sign in and account recovery                                      | Exists, portal function      | -          |
 | `/activate`, `/activate/confirm`, `/events/place`, `/email-change` | Links from emails, account requests                               | Exists, portal function      | -          |
 
 ## 2. Never public
 
-`/application`, `/member`, `/payment`, `/staff`, `/board`, `/measures` and everything below them: 73 pages. Each checks permission on the server, for each person and request. They stay out of the website menu, search and sitemap. Below `/api` the website added one address in W08, `/api/contact`, which only takes an enquiry and shows nothing. `/style-guide` does not exist in production.
+`/application`, `/member`, `/payment`, `/staff`, `/board`, `/measures` and everything below them, and `/admin/dashboard`: 74 pages. Each checks permission on the server, for each person and request. They stay out of the website menu, search and sitemap. Below `/api` the website added one address in W08, `/api/contact`, which only takes an enquiry and shows nothing. `/style-guide` does not exist in production.
 
 ## 3. Conflicts
 

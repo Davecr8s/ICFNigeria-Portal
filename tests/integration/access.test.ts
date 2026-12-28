@@ -11,6 +11,7 @@ import {
   requestTwoStepReset,
   reviewRemoval,
   setUpFirstOfficers,
+  setUpSuperAdmin,
 } from '@/modules/governance';
 import { getDatabase } from '@/platform/database/client';
 import { account, auditEvent, roleAssignment, user } from '@/platform/database/schema';
@@ -20,6 +21,12 @@ import type { Actor } from '@/platform/permissions/policy';
 import { roles, type Role } from '@/platform/permissions/roles';
 import { actorWith } from '../actor';
 import { browser, createPerson, enrol, lastEmailTo, sessionsOf } from './people';
+
+const settings = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
+vi.mock('@/platform/config/env', async (original) => {
+  const actual = await original<typeof import('@/platform/config/env')>();
+  return { ...actual, getEnv: () => ({ ...actual.getEnv(), ...settings.current }) };
+});
 
 const db = getDatabase();
 let president: Actor;
@@ -385,4 +392,58 @@ it('sets up the first officers once, without any password', async () => {
   expect(await codeOf(setUpFirstOfficers(db, input))).toBe('already_held');
   const same = { ...input, secretary: input.president };
   expect(await codeOf(setUpFirstOfficers(db, same))).toBe('invalid_input');
+});
+
+describe('the command that sets up the super admin', () => {
+  const password = 'an invented password';
+  const enter = async (email: string, words: string) =>
+    (await browser().post('/sign-in/email', { email, password: words })).status;
+
+  it('creates the account, with a role, a hidden password and a line in the history', async () => {
+    const email = newEmail();
+    const input = { name: 'Admin Example', email: `  ${email.toUpperCase()} `, password };
+    expect(await setUpSuperAdmin(db, input)).toBe('created');
+    const userId = await idOf(email);
+    expect(await getActiveRoles(db, userId)).toEqual(['it_admin']);
+    const [own] = await db.select().from(account).where(eq(account.userId, userId));
+    expect(own!.password).not.toContain(password);
+    const history = await db.select().from(auditEvent).where(eq(auditEvent.targetId, userId));
+    expect(history.map(({ action }) => action).sort()).toEqual(['password.reset', 'role.granted']);
+    const words = JSON.stringify(history.map((one) => ({ ...one, id: null })));
+    expect(words).not.toContain(password);
+    expect(words).not.toContain(email);
+    // Signs in for real, and only with this password.
+    expect(await enter(email, 'another invented one')).toBe(401);
+    expect(await enter(email, password)).toBe(200);
+  });
+
+  it('replaces the password when it runs again, and signs out every browser', async () => {
+    const email = newEmail();
+    const input = { name: 'Admin Example', email, password };
+    await setUpSuperAdmin(db, input);
+    const userId = await idOf(email);
+    await enter(email, password);
+    expect(await sessionsOf(userId)).toHaveLength(1);
+    const next = 'a second invented password';
+    expect(await setUpSuperAdmin(db, { ...input, password: next })).toBe('changed');
+    expect(await sessionsOf(userId)).toHaveLength(0);
+    expect(await getActiveRoles(db, userId)).toEqual(['it_admin']);
+    expect(await enter(email, password)).toBe(401);
+    expect(await enter(email, next)).toBe(200);
+  });
+
+  it('refuses a short password, a wrong address and every server', async () => {
+    const input = { name: 'Admin Example', email: newEmail(), password };
+    expect(await codeOf(setUpSuperAdmin(db, { ...input, password: 'elevenchars' }))).toBe(
+      'invalid_input',
+    );
+    expect(await codeOf(setUpSuperAdmin(db, { ...input, email: 'admin' }))).toBe('invalid_input');
+    for (const place of ['staging', 'production'] as const) {
+      settings.current = { APP_ENV: place };
+      const answer = await codeOf(setUpSuperAdmin(db, input));
+      settings.current = {};
+      expect(answer).toBe('not_allowed');
+    }
+    expect(await db.select().from(user).where(eq(user.email, input.email))).toEqual([]);
+  });
 });

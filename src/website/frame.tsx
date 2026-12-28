@@ -2,8 +2,8 @@ import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 import { LastAction } from '@/app/last-action';
 import { LoadingNotice } from '@/app/loading-notice';
-import { WebsiteFooter } from './footer';
-import { WebsiteHeader } from './header';
+import { GlobalFooter, SmallFooter } from './footer';
+import { WebsiteHeader, type AdminHeader } from './header';
 import './website.css';
 
 /** The frame of every page that a visitor can open. Signed-in pages keep `PageShell`. */
@@ -11,12 +11,18 @@ export async function WebsiteFrame({
   children,
   edgeToEdge = false,
   portal = false,
+  admin,
+  footer = 'global',
 }: {
   children: ReactNode;
   /** The page fills the space between header and footer itself, without a margin around it. */
   edgeToEdge?: boolean;
   /** Only for the sign-in page. */
   portal?: boolean;
+  /** For administrators: no quick links on top, and room for "Sign Out" after the menu. */
+  admin?: AdminHeader;
+  /** `small` where somebody signs in, joins or orders. `sign-in` is the same with the link for administrators. */
+  footer?: 'global' | 'small' | 'sign-in';
 }) {
   await connection();
   return (
@@ -27,7 +33,7 @@ export async function WebsiteFrame({
       >
         Skip to main content
       </a>
-      <WebsiteHeader portal={portal} />
+      <WebsiteHeader portal={portal} admin={admin} />
       <main
         id="main"
         tabIndex={-1}
@@ -37,7 +43,7 @@ export async function WebsiteFrame({
         <LastAction />
         {children}
       </main>
-      <WebsiteFooter />
+      {footer === 'global' ? <GlobalFooter /> : <SmallFooter admin={footer === 'sign-in'} />}
     </div>
   );
 }
