@@ -32,7 +32,7 @@ export const article: Article = {
     },
     {
       list: [
-        'Sponsorship Surge: Achieved a 275% growth in corporate sponsorship, securing 17 corporate sponsors (compared to 4 previously) including major brands like IHS.',
+        'Sponsorship Surge: Achieved a 325% growth in corporate sponsorship, securing 17 corporate sponsors (compared to 4 previously) including major brands like IHS.',
         'Revenue & Surplus: Generated $21,400 (₦29.5M) in revenue, achieving a healthy budget surplus of $3,750 (₦5.18M) after covering all conference costs.',
         'Post-Conference Support Innovation: Introduced the Manager Nominee Model, allowing sponsors to nominate managers for conference attendance and certificates, backed by ongoing post-conference team coaching and advisory support.',
       ],

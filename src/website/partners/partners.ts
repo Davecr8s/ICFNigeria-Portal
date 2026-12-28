@@ -37,31 +37,31 @@ const of2026 = (
 
 /** In the order in which they appear. From "Our 2026 Partners" on icfnigeria.org, read on 28 December 2026. */
 export const partners: Partner[] = [
-  of2026('Assets Microfinance Bank', 'assets-microfinance-bank', 157, 55),
-  of2026('Canary Point Holding', 'canary-point-holding', 174, 50),
-  of2026('CNM Group', 'cnm-group', 196, 17),
-  of2026('Deekay Group of Companies', 'deekay-group', 192, 45, {
+  of2026('Assets Microfinance Bank', 'assets-microfinance-bank', 110, 39),
+  of2026('Canary Point Holding', 'canary-point-holding', 122, 35),
+  of2026('CNM Group', 'cnm-group', 137, 12),
+  of2026('Deekay Group of Companies', 'deekay-group', 134, 31, {
     website: 'https://www.deekaygroup.com/',
   }),
-  of2026('Empire Leadership', 'empire-leadership', 196, 39, {
+  of2026('Empire Leadership', 'empire-leadership', 137, 27, {
     website: 'https://empireleadership.com/',
   }),
-  of2026('EZ37 Solutions', 'ez37-solutions', 126, 68),
-  of2026('Food Concepts', 'food-concepts', 134, 64, {
+  of2026('EZ37 Solutions', 'ez37-solutions', 88, 48),
+  of2026('Food Concepts', 'food-concepts', 94, 45, {
     alt: 'Food Concepts: Chicken Republic, PieXpress and The Chopbox',
   }),
-  of2026('Heirs Technologies', 'heirs-technologies', 196, 27, {
+  of2026('Heirs Technologies', 'heirs-technologies', 137, 19, {
     website: 'https://heirstechnologies.com/',
   }),
-  of2026('Hallmark HMO', 'hallmark-hmo', 180, 48),
-  of2026('IHS', 'ihs', 123, 70),
-  of2026('Infytel and Netcore', 'infytel-netcore', 196, 42),
-  of2026('MeritAbode', 'meritabode', 112, 77, { website: 'https://meritabode.com/' }),
-  of2026('Precise Financial Systems', 'precise-financial-systems', 81, 84),
-  of2026('Beta Glass', 'beta-glass', 196, 42, { website: 'https://www.betaglass.com/' }),
-  of2026('Body Secrets', 'body-secrets', 84, 84),
-  of2026('TeKnowledge', 'teknowledge', 196, 36, { website: 'https://teknowledge.com/' }),
-  of2026('Huawei', 'huawei', 196, 43, { website: 'https://www.huawei.com/en/' }),
+  of2026('Hallmark HMO', 'hallmark-hmo', 126, 34),
+  of2026('IHS', 'ihs', 86, 49),
+  of2026('Infytel and Netcore', 'infytel-netcore', 137, 29),
+  of2026('MeritAbode', 'meritabode', 78, 54, { website: 'https://meritabode.com/' }),
+  of2026('Precise Financial Systems', 'precise-financial-systems', 57, 59),
+  of2026('Beta Glass', 'beta-glass', 137, 30, { website: 'https://www.betaglass.com/' }),
+  of2026('Body Secrets', 'body-secrets', 59, 59),
+  of2026('TeKnowledge', 'teknowledge', 137, 26, { website: 'https://teknowledge.com/' }),
+  of2026('Huawei', 'huawei', 137, 30, { website: 'https://www.huawei.com/en/' }),
 ];
 
 export const shownPartners = (

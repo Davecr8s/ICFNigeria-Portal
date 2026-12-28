@@ -175,7 +175,7 @@ export function GlobalForm({ credentials, ...props }: StepProps & { credentials:
             />
           </SelectField>
           <Field
-            label="ICF Global ID (optional)"
+            label="ICF Global Identity Number (if applicable)"
             hint="This helps Membership check your record faster."
             autoComplete="off"
             maxLength={40}

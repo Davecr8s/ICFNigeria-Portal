@@ -2,19 +2,19 @@
 
 Only for W00 to W10. The portal keeps its own [log](implementation-log.md) and [requirements](requirements.md). The [plan](website-development-plan.md) describes the steps. Every step follows the [preservation policy](portal-preservation-policy.md).
 
-| Step | Subject                                              | State                                                                             | Portal check                                          |
-| ---- | ---------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| W00  | Preservation audit, checkpoint, baseline             | Done 27 December 2026: [audit](website/w00-audit.md)                              | Only papers added                                     |
-| W01  | Existing system audit and integration plan           | Done and approved 27 December 2026                                                | Only papers changed                                   |
-| W02  | Global header and navigation                         | Done and approved 27 December 2026                                                | Changes listed below. No portal check failed          |
-| W03  | Website search                                       | Done and approved 28 December 2026                                                | Changes listed below. No portal check failed          |
-| W04  | Homepage hero and slider                             | Done and approved 28 December 2026                                                | Changes listed below. No portal check failed          |
-| W05  | Introduction and impact                              | Done and approved 28 December 2026                                                | Changes listed below. No portal check failed          |
-| W06  | Existing portal integration                          | Done 28 December 2026. The section stays; its look changed with the review of W07 | No function changed                                   |
-| W07  | News, ICW, membership steps and partners             | Done and approved 28 December 2026                                                | One file changed, as approved. No portal check failed |
-| W08  | Public inner pages                                   | Not started                                                                       |                                                       |
-| W09  | Global footer                                        | Not started                                                                       |                                                       |
-| W10  | Testing, SEO, accessibility and deployment readiness | Not started                                                                       |                                                       |
+| Step | Subject                                              | State                                                                             | Portal check                                           |
+| ---- | ---------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| W00  | Preservation audit, checkpoint, baseline             | Done 27 December 2026: [audit](website/w00-audit.md)                              | Only papers added                                      |
+| W01  | Existing system audit and integration plan           | Done and approved 27 December 2026                                                | Only papers changed                                    |
+| W02  | Global header and navigation                         | Done and approved 27 December 2026                                                | Changes listed below. No portal check failed           |
+| W03  | Website search                                       | Done and approved 28 December 2026                                                | Changes listed below. No portal check failed           |
+| W04  | Homepage hero and slider                             | Done and approved 28 December 2026                                                | Changes listed below. No portal check failed           |
+| W05  | Introduction and impact                              | Done and approved 28 December 2026                                                | Changes listed below. No portal check failed           |
+| W06  | Existing portal integration                          | Done 28 December 2026. The section stays; its look changed with the review of W07 | No function changed                                    |
+| W07  | News, ICW, membership steps and partners             | Done and approved 28 December 2026                                                | Two files changed, as approved. No portal check failed |
+| W08  | Public inner pages                                   | Not started                                                                       |                                                        |
+| W09  | Global footer                                        | Not started                                                                       |                                                        |
+| W10  | Testing, SEO, accessibility and deployment readiness | Not started                                                                       |                                                        |
 
 ## Approved changes to files of the portal
 
@@ -30,6 +30,7 @@ Each one gets a line here: the file, what changed, why, who approved it and when
 | `src/app/routes.ts`                                                                                                                                     | One line for `/search/results`                                                               | The list holds every address, and this one gives the results                                           | Product lead, 28 December 2026, with the plan of W03                                                                  | W03             |
 | `src/app/joining-steps.tsx`                                                                                                                             | The word `export`                                                                            | Search reads the three steps from the page itself instead of a copy                                    | Product lead, 28 December 2026, with the plan of W03                                                                  | W03             |
 | `src/app/routes.ts`                                                                                                                                     | Two more public addresses: `/news-and-articles/[address]` and `/international-coaching-week` | The list of open pages must name every page                                                            | Product lead, 28 December 2026, with the plan of W07                                                                  | W07             |
+| `src/app/(portal)/application/form/step-forms.tsx`                                                                                                      | The label of one field, now "ICF Global Identity Number (if applicable)"                     | Answer to the question whether the form must ask for the ID                                            | Product lead, 28 December 2026                                                                                        | W07             |
 
 ## Needed
 
@@ -369,16 +370,16 @@ A real phone, a screen reader used by a person, Firefox, and Safari itself.
 The product lead reported these decisions of ICF Nigeria:
 
 - **Approved:** the eight articles, their photographs, and the 17 logos, with the agreement of each partner. They are no drafts any more and would show in production. The written approvals themselves are not in this project.
-- **17 sponsors:** two articles said "15 corporate sponsors" and now say 17. The article on milestones still says "275% growth" from 4 sponsors. That fits 15; with 17 it would be 325%. ICF Nigeria decides about this figure.
+- **17 sponsors:** two articles said "15 corporate sponsors" and "275% growth" from 4 sponsors. They now say 17, and 325%, which fits 17.
 - **Income and surplus** stay in the article on milestones.
 - **Conference: 11 May 2027, Eko Convention Center** is confirmed and stands in the feature and on its page.
-- **ICF Global ID:** "not optional for now", and also "No ICF Global ID? You can still apply." below the button. The form of the portal accepts an application without one, so both sentences on the homepage are true. The form was not changed. Whether it must ask for the ID is an open question.
+- **ICF Global ID:** it stays "if applicable". The application form accepts an application without one, as before, and now calls the field "ICF Global Identity Number (if applicable)" instead of "ICF Global ID (optional)". Only this label changed.
 
 Changes to the look:
 
 - **Section of the portal:** light grey over the whole width. "How to join" became "ICF Portal - How to join", in capitals, white on blue, on the top right corner of the photograph. The three steps follow the photograph without space. The note on the Global ID stands beside the button. `/#how-to-join` leads to the photograph and the steps below it.
 - **Four steps:** no button and no note, less space below the icons and at the end.
-- **Partners:** only the logos, with less space above and below. They are grey, and the one under the pointer or the keyboard shows its colours. The heading remains for people who listen to the page.
+- **Partners:** only the logos, with less space above and below. They are 30% smaller than at first, and grey. The one under the pointer or the keyboard shows its colours. The heading remains for people who listen to the page.
 - **The button "Pause logos" is gone.** The strip still waits for the pointer, the keyboard and a finger, and stands still for people who ask for less movement. WCAG 2.2.2 asks for a way to stop it, as for the slides. Look at both before publishing.
 
 ### How content is kept

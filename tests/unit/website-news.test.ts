@@ -82,6 +82,9 @@ describe('news and articles', () => {
     const said = articles.map(wordsOf).join(' ');
     expect(said.match(/17 corporate sponsors/g)).toHaveLength(2);
     expect(said).not.toContain('15 corporate sponsors');
+    // From 4 to 17.
+    expect(said).toContain('325% growth in corporate sponsorship');
+    expect(said).not.toContain('275%');
   });
 });
 

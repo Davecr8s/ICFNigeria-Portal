@@ -84,6 +84,9 @@ test('a person applies on a phone: starts, leaves, resumes, sends once and follo
   await expect(heading(page, 'ICF Global and credential')).toBeVisible();
   await page.getByLabel('Your ICF credential').selectOption({ value: 'PCC' });
   await page.getByLabel('Are you a member of ICF Global?').selectOption('Yes');
+  const globalId = page.getByLabel('ICF Global Identity Number (if applicable)');
+  await expect(globalId).toBeVisible();
+  await expect(globalId).not.toHaveAttribute('required');
   await page.getByRole('button', { name: nextStep }).click();
 
   await expect(heading(page, 'Your documents')).toBeVisible();
