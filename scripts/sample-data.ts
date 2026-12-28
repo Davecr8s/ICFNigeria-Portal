@@ -362,6 +362,11 @@ async function sampleIdentity(tx: Transaction, staff: Staff, members: Members) {
   // Already sent, so its words are erased.
   await tx.insert(s.supportRequest).values({ category: 'other', erasedAt: new Date() });
   await tx.insert(s.contactEnquiry).values({ category: 'general', erasedAt: new Date() });
+  // Of a page that does not exist, so the website never shows them.
+  await tx.insert(s.websiteDraft).values({ page: 'sample', words: {}, savedBy: staff.it_admin });
+  await tx
+    .insert(s.websiteVersion)
+    .values({ page: 'sample', version: 1, words: {}, publishedBy: staff.it_admin });
   const change = one(
     await tx
       .insert(s.emailChange)

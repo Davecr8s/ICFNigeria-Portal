@@ -13,6 +13,9 @@ export const permissions = [
   'measure:view',
   // How many people wrote through the Contact page, by subject. Never who, or what.
   'enquiry_totals:view',
+  // The words of the public website. Two permissions, so that publishing can go to somebody else later.
+  'website:edit',
+  'website:publish',
   // A person's own records. Staff access to other people's arrives with each feature.
   'own_application:view',
   'own_application:edit',
@@ -395,6 +398,9 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'support_access:request',
     'jobs:manage',
     'enquiry_totals:view',
+    // Publishes alone, as the product lead decided on 28 December 2026.
+    'website:edit',
+    'website:publish',
     // Steps in for events only, as the product lead asked. To ratify (D12, D15).
     ...eventApprover,
   ],

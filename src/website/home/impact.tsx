@@ -1,10 +1,17 @@
 import { buttonClass } from '@/ui/button';
+import type { WordsOf } from '../pages/registry';
+import { RichText } from '../pages/rich-text';
 import { Photo } from './photo';
 import { impact } from './words';
 
 /** What coaching does: a dark band, a photograph that leaves the page on the right, and three areas in one row below. */
-export function Impact() {
-  const { id, label, heading, text, areas, link, more } = impact;
+export function Impact({ words }: { words: WordsOf<'home'> }) {
+  const { id, label, link, more } = impact;
+  const areas = [
+    [words.area1Name, words.area1Words],
+    [words.area2Name, words.area2Words],
+    [words.area3Name, words.area3Words],
+  ];
   return (
     <section
       id={id}
@@ -18,10 +25,10 @@ export function Impact() {
             id={`${id}-heading`}
             className="font-display mt-5 text-4xl leading-none font-black tracking-tight md:text-5xl xl:text-6xl"
           >
-            {heading}
+            {words.impactHeading}
           </h2>
-          <p className="mt-8 text-xl leading-relaxed text-pretty">{text[0]}</p>
-          <p className="mt-5 max-w-prose text-pretty">{text[1]}</p>
+          <p className="mt-8 text-xl leading-relaxed text-pretty">{words.impactLead}</p>
+          <RichText doc={words.impactText} className="mt-5 max-w-prose text-pretty" onInk />
         </div>
         <Photo
           file="listening"
@@ -35,10 +42,10 @@ export function Impact() {
       <div className="px-gutter mx-auto max-w-7xl pb-16 md:pb-20 lg:pb-24">
         {/* The lines start at the photograph. A phone has no room for three columns, so there they lie between the areas. */}
         <ul className="divide-cyan/50 max-md:divide-y md:grid md:grid-cols-3 md:divide-x">
-          {areas.map(([name, words]) => (
-            <li key={name} className="py-7 md:px-6 md:py-8 md:first:pl-0 md:last:pr-0 lg:px-10">
+          {areas.map(([name, text], index) => (
+            <li key={index} className="py-7 md:px-6 md:py-8 md:first:pl-0 md:last:pr-0 lg:px-10">
               <h3 className="font-display text-lg leading-snug font-bold">{name}</h3>
-              <p className="mt-2 text-pretty">{words}</p>
+              <p className="mt-2 text-pretty">{text}</p>
             </li>
           ))}
         </ul>

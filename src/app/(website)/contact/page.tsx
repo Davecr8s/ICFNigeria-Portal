@@ -6,6 +6,8 @@ import { PageState } from '@/ui/page-state';
 import { ContactForm } from '@/website/contact/contact-form';
 import { office } from '@/website/contact/details';
 import { PageBody, PublicPageHero } from '@/website/page-hero';
+import { isPreview, publishedWords } from '@/website/pages/published';
+import { RichText } from '@/website/pages/rich-text';
 import { email, pages } from '@/website/social';
 
 export const metadata = {
@@ -16,7 +18,8 @@ export const metadata = {
 const link =
   'text-indigo hover:text-indigo-dark inline-block py-1 font-semibold underline underline-offset-4';
 
-export default function Page() {
+export default async function Page() {
+  const words = await publishedWords('contact');
   return (
     <>
       <PublicPageHero title="Contact Us" photo="coaching" />
@@ -36,14 +39,20 @@ export default function Page() {
                 ))}
               </address>
               {/* Google gets no address of this page, and the frame cannot lead the page elsewhere. */}
-              <iframe
-                src={office.embeddedMap}
-                title="Map: the office of ICF Nigeria in Ikoyi, Lagos"
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-                className="border-line bg-line mt-5 block h-80 w-full border print:hidden"
-              />
+              {isPreview() ? (
+                <p className="border-line bg-line mt-5 grid h-80 place-items-center border p-6">
+                  The map stands here on the real page.
+                </p>
+              ) : (
+                <iframe
+                  src={office.embeddedMap}
+                  title="Map: the office of ICF Nigeria in Ikoyi, Lagos"
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+                  className="border-line bg-line mt-5 block h-80 w-full border print:hidden"
+                />
+              )}
               <a
                 href={office.map}
                 target="_blank"
@@ -80,12 +89,9 @@ export default function Page() {
             </section>
             <section aria-labelledby="elsewhere" className="border-line border-t pt-8">
               <h2 id="elsewhere" className="text-heading">
-                About your membership or the portal?
+                {words.moreHeading}
               </h2>
-              <p className="mt-2 max-w-prose text-pretty">
-                Questions about an application, a payment, a certificate or signing in go to
-                Support, where many are answered straight away.
-              </p>
+              <RichText doc={words.moreText} className="mt-2 max-w-prose text-pretty" />
               <a href="/support" className={link}>
                 Go to Support
               </a>

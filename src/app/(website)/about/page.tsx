@@ -5,16 +5,25 @@ import { about } from '@/website/about/words';
 import { Photo } from '@/website/home/photo';
 import { howToJoin } from '@/website/menu';
 import { PublicPageHero } from '@/website/page-hero';
+import { publishedWords } from '@/website/pages/published';
+import { RichText } from '@/website/pages/rich-text';
 
-export const metadata = { title: 'About ICF Nigeria', description: about.who.lead };
+export const generateMetadata = async () => ({
+  title: 'About ICF Nigeria',
+  description: (await publishedWords('about')).whoLead,
+});
 
 const wide = 'px-gutter mx-auto w-full max-w-7xl';
 const title = 'font-display text-3xl leading-tight font-black tracking-tight md:text-4xl';
 const link =
   'text-indigo hover:text-indigo-dark inline-block py-2 font-semibold underline underline-offset-4';
 
-export default function Page() {
-  const { who, statements, purpose, offers, global, ethics, value } = about;
+export default async function Page() {
+  const { who, statements, global, ethics } = about;
+  const words = await publishedWords('about');
+  const offers = ([1, 2, 3, 4, 5] as const)
+    .map((number) => [words[`offer${number}Name`], words[`offer${number}Words`]] as const)
+    .filter(([name]) => name);
   return (
     <>
       <PublicPageHero title="About ICF Nigeria" photo="community" />
@@ -24,19 +33,17 @@ export default function Page() {
       >
         <div>
           <h2 id="who" className={title}>
-            {who.heading}
+            {words.whoHeading}
           </h2>
           <p className="text-ink mt-5 text-xl leading-relaxed text-pretty lg:text-2xl lg:leading-normal">
-            {who.lead}
+            {words.whoLead}
           </p>
-          {who.text.map((text) => (
-            <p key={text} className="mt-4 max-w-prose text-pretty">
-              {text}
-            </p>
-          ))}
-          <a href={who.more.href} className={`${link} mt-2`}>
-            {who.more.label}
-          </a>
+          <RichText doc={words.whoText} className="mt-4 max-w-prose text-pretty" />
+          {words.whoMore && (
+            <a href={who.more.href} className={`${link} mt-2`}>
+              {words.whoMore}
+            </a>
+          )}
           <div className="mt-6">
             <a href="/leadership" className={buttonClass()}>
               Meet Our Leadership
@@ -58,11 +65,14 @@ export default function Page() {
         className="on-ink bg-indigo-dark text-white print:bg-white print:text-black"
       >
         <dl className={`${wide} grid gap-10 py-14 md:grid-cols-2 md:gap-16 md:py-20`}>
-          {statements.map(([name, words]) => (
+          {[
+            [statements[0][0], words.vision],
+            [statements[1][0], words.mission],
+          ].map(([name, text]) => (
             <div key={name}>
               <dt className="font-semibold">{name}</dt>
               <dd className="font-display mt-3 text-3xl leading-tight font-bold text-balance lg:text-4xl">
-                {words}
+                {text}
               </dd>
             </div>
           ))}
@@ -74,18 +84,21 @@ export default function Page() {
         className={`${wide} py-section grid gap-10 lg:grid-cols-[5fr_7fr] lg:gap-24`}
       >
         <div>
-          <h2 className={title}>{purpose.heading}</h2>
-          <p className="mt-5 max-w-prose text-lg leading-relaxed text-pretty">{purpose.text}</p>
+          <h2 className={title}>{words.purposeHeading}</h2>
+          <RichText
+            doc={words.purposeText}
+            className="mt-5 max-w-prose text-lg leading-relaxed text-pretty"
+          />
         </div>
         <div>
           <h2 id="offers" className="text-title">
-            {offers.heading}
+            {words.offersHeading}
           </h2>
           <dl className="divide-line border-line mt-5 divide-y border-y">
-            {offers.items.map(([name, words]) => (
+            {offers.map(([name, text]) => (
               <div key={name} className="grid gap-x-8 gap-y-1 py-5 sm:grid-cols-[13rem_1fr]">
                 <dt className="text-ink font-bold">{name}</dt>
-                <dd className="text-pretty">{words}</dd>
+                <dd className="text-pretty">{text}</dd>
               </div>
             ))}
           </dl>
@@ -96,22 +109,18 @@ export default function Page() {
         <div className={`${wide} py-section grid gap-12 lg:grid-cols-2 lg:gap-24`}>
           <section aria-labelledby="global">
             <h2 id="global" className={title}>
-              {global.heading}
+              {words.globalHeading}
             </h2>
-            {global.text.map((text) => (
-              <p key={text} className="mt-4 max-w-prose text-pretty">
-                {text}
-              </p>
-            ))}
+            <RichText doc={words.globalText} className="mt-4 max-w-prose text-pretty" />
             <a href={global.more.href} className={`${link} mt-2`}>
               {global.more.label}
             </a>
           </section>
           <section aria-labelledby="ethics">
             <h2 id="ethics" className={title}>
-              {ethics.heading}
+              {words.ethicsHeading}
             </h2>
-            <p className="mt-4 max-w-prose text-pretty">{ethics.text}</p>
+            <RichText doc={words.ethicsText} className="mt-4 max-w-prose text-pretty" />
             <ul className="font-display text-ink mt-5 grid gap-1 text-2xl font-bold sm:grid-cols-2">
               {ethics.values.map((one) => (
                 <li key={one}>{one}</li>
@@ -126,9 +135,12 @@ export default function Page() {
 
       <section aria-labelledby="value" className={`${wide} py-section`}>
         <h2 id="value" className={title}>
-          {value.heading}
+          {words.valueHeading}
         </h2>
-        <p className="mt-4 max-w-prose text-lg leading-relaxed text-pretty">{value.text}</p>
+        <RichText
+          doc={words.valueText}
+          className="mt-4 max-w-prose text-lg leading-relaxed text-pretty"
+        />
         <div className="mt-8 flex flex-wrap gap-4">
           <a href={joinLink(getEnv()) ?? '/join'} className={buttonClass()}>
             Apply for Membership

@@ -11,6 +11,7 @@ import { Introduction } from '@/website/home/introduction';
 import { Journey, journey } from '@/website/home/journey';
 import { publishedArticles } from '@/website/news/articles';
 import { LatestNews } from '@/website/news/latest';
+import { publishedWords } from '@/website/pages/published';
 import { OurPartners } from '@/website/partners/our-partners';
 import { shownPartners } from '@/website/partners/partners';
 import { eventsLink } from '../events/events-link';
@@ -23,6 +24,7 @@ export default async function HomePage() {
   const env = getEnv();
   const apply = joinLink(env);
   const articles = publishedArticles(env);
+  const [words, week] = [await publishedWords('home'), await publishedWords('coachingWeek')];
   const actions = [
     ['Apply for Membership', apply],
     ['Renew', env.RENEW_URL],
@@ -33,8 +35,8 @@ export default async function HomePage() {
       {/* The slides change, so none of their headings can be the name of the page. */}
       <h1 className="sr-only">ICF Nigeria</h1>
       <HeroSlider slides={heroSlides(env)} />
-      <Introduction />
-      <Impact />
+      <Introduction words={words} />
+      <Impact words={words} />
       <div className="website-portal">
         <div className="px-gutter py-section mx-auto w-full max-w-7xl print:p-0">
           <div className="grid lg:grid-cols-[464fr_720fr] lg:grid-rows-[1fr_auto]">
@@ -102,7 +104,7 @@ export default async function HomePage() {
         className={`px-gutter mx-auto grid w-full max-w-7xl grid-cols-1 gap-14 py-14 md:py-20 lg:gap-16 xl:gap-20 ${articles.length ? 'lg:grid-cols-[3fr_2fr]' : ''}`}
       >
         <LatestNews articles={articles} />
-        <CoachingWeek />
+        <CoachingWeek words={week} />
       </div>
       <Journey />
       <OurPartners partners={shownPartners(env)} />

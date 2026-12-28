@@ -15,6 +15,7 @@ Only for W00 to W10. The portal keeps its own [log](implementation-log.md) and [
 | W08  | Public inner pages                                   | Done and approved 28 December 2026                                                | Changes listed below. No portal check failed after the corrections named there |
 | W09  | Global footer, sign-in for administrators            | Done and approved 28 December 2026                                                | Changes listed below. No portal check failed after the corrections named there |
 | A1   | Dashboard: tabs, overview, change history            | Done and approved 28 December 2026                                                | Changes listed below. No portal check failed                                   |
+| A2   | Dashboard: the page editor                           | Built 28 December 2026                                                            | Changes listed below. No portal check failed after the corrections named there |
 | W10  | Testing, SEO, accessibility and deployment readiness | Not started                                                                       |                                                                                |
 
 ## Approved changes to files of the portal
@@ -45,6 +46,7 @@ Each one gets a line here: the file, what changed, why, who approved it and when
 | `src/modules/governance` (2 files), `scripts/super-admin.ts`, `package.json`                                                                                                                                                                   | The command `npm run admin:setup`                                                                                                | The super admin's account on this computer                                                             | Product lead, 28 December 2026, with the plan of W09                                                                  | W09             |
 | `src/platform/permissions/policy.ts`                                                                                                                                                                                                           | One new permission, `enquiry_totals:view`, for the super admin                                                                   | The number of enquiries on the overview                                                                | Product lead, 28 December 2026, with the plan of A1                                                                   | A1              |
 | `src/modules/governance` (2 files), `src/modules/notifications` (2 files), `src/app/routes.ts`                                                                                                                                                 | Reading the change history and two kinds of totals, and one more address. The audit history of the portal shows what it showed   | The numbers and the history of the dashboard                                                           | Product lead, 28 December 2026, with the plan of A1                                                                   | A1              |
+| New `src/modules/website`, schema `website.ts`, migration 0031, `policy.ts`, `routes.ts`, `sample-data.ts`, `package.json`                                                                                                                     | Two new tables, two permissions for the super admin, two addresses, four packages of Tiptap. No line of the portal was removed   | The page editor                                                                                        | Product lead, 28 December 2026, with the plan of A2                                                                   | A2              |
 
 ## Needed
 
@@ -609,6 +611,34 @@ A real phone, a screen reader used by a person, Firefox and Safari itself.
 **To know:** no change to the website is recorded yet, because nothing can be edited there. The history shows such changes by itself once their names begin with `website.`.
 
 **Not checked:** a real phone, a screen reader used by a person, Firefox and Safari itself.
+
+## A2, dashboard: the page editor, 28 December 2026
+
+**Done:** the tab "Pages", an editor with the words of today in it, drafts, a preview, publishing and earlier versions. [Decision 50](decisions/0050-editing-the-pages.md) has the reasons. Pictures: [list](website/a2/pages-desktop.webp), [editor](website/a2/editor-desktop.webp), [editor on a phone](website/a2/editor-phone.webp) and [preview](website/a2/preview-desktop.webp).
+
+| Asked for in the plan                            | Result                                                                                                                        |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Pages look the same until something is published | Passed: the HTML of 10 pages was compared before and after, and is the same                                                   |
+| Editor under the security rules of the website   | Passed in Chromium and Safari's engine. No rule was loosened                                                                  |
+| Draft, preview, publish, restore                 | Passed: a visitor in another browser saw nothing of the draft, then the new words, then exactly the old page. Search followed |
+| Two windows at once                              | Passed, also at the same moment: one wins, the other keeps its words on the screen                                            |
+| Text from Word                                   | Passed with invented text: headings, lists, bold and secure links stay. Programs, frames, pictures and styles go              |
+| Harmful code and links                           | Passed: 18 kinds of address and 12 kinds of content were refused by the server                                                |
+| Only the super admin                             | Passed: the other twelve roles, and the super admin without the second step, were refused each action                         |
+| Keyboard, phone                                  | Passed: the buttons by keyboard alone, and no page sticks out at five widths from 1440 to 320 pixels                          |
+| Published versions never change                  | Passed: the database refused it                                                                                               |
+
+**News & Articles and Gallery** have no introduction today, so they are not in the list. The buttons, and the note about payment in the shop, stay fixed.
+
+**Checks:** 1,099 unit tests and 1,019 database tests passed. The full browser run passed 430, with 2 skipped and none failed. In Safari's engine the tests of the editor, dashboard, homepage and inner pages ran: 55 passed, 3 were skipped. Formatting, lint, types, build and the checks for secrets, migrations and known weaknesses of packages were clean. The operations rehearsal failed the first time, because the portal did not start within 20 seconds while the development site was using the memory of the computer. With that site stopped, it passed in full. Eight rules were broken on purpose, and tests noticed all of them.
+
+**What the tests found on the way:** text with a heading or a link could not be saved, and the portal may not delete a finished draft. Both are corrected. The second without a new right: the draft is emptied. In the full unit run the test of the borders between modules ran out of time, as before. It passed alone.
+
+**Comparison with the portal:** command 1 lists 79 files. Since A1 lines were only added to files of the portal. Tests changed: the lists of pages, permissions and tabs, and the number of protected tables, each have the new entries. `website-search.test.ts` now allows a second question to the database, and gives its exact words. `admin-dashboard.test.ts` allows the real changes of the website beside its own. `website.test.ts` names the one file that reads the published words. No check was removed.
+
+**To know:** search now also finds the words on the pages about the directory, contact, shop and questions, so a few more results can appear. The published words are only in the database of this computer.
+
+**Not checked:** Word itself, a real phone, a screen reader used by a person, Firefox and Safari itself.
 
 ## At the end of each step
 

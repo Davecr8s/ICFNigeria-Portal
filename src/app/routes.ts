@@ -363,6 +363,18 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/admin/dashboard/pages',
+    label: 'Pages',
+    anyOf: ['website:edit'],
+    inMenu: false,
+  },
+  {
+    path: '/admin/preview',
+    label: 'Preview',
+    anyOf: ['website:edit'],
+    inMenu: false,
+  },
+  {
     path: '/admin/dashboard/history',
     label: 'Change history',
     anyOf: ['system_workspace:view'],

@@ -16,6 +16,8 @@ You keep the portal running and help people. You see no money, minutes, applicat
 | Support access                  | Asking to read a few facts of one member record                                                  |
 | Administrator Control Dashboard | First page after signing in at `/admin`: what waits, how things run, and the way to all of these |
 | Change history                  | What you changed, and every change to the website                                                |
+| Pages                           | Changing the words of the website                                                                |
+| Preview                         | How a page looks with your draft                                                                 |
 | Event approvals                 | Standing in while the Membership Director is away                                                |
 
 ## Each day
@@ -38,6 +40,16 @@ You keep the portal running and help people. You see no money, minutes, applicat
 You cannot open files, payments or minutes this way. If you believe that you need them, the case goes to the department.
 
 ![Asking to read a record](pictures/super-admin-support.webp)
+
+## Change the words of the website
+
+1. Open **Pages** and choose one. The words of today are already there.
+2. Write. Text from Word keeps its headings, lists and links with https; its colours and fonts go.
+3. **Save draft** keeps your work. **Preview** shows the real page, also at the width of a phone. Visitors see neither.
+4. **Publish** shows the words to everybody at once, on the page and in the search.
+5. Something went wrong? Under **Earlier versions**, choose **Restore**, look at it, and publish.
+
+Write only what ICF Nigeria has confirmed, above all days, places, names and fees. If the page says that it was changed in another window, copy your words, reload the page and put them in again.
 
 ## Your approvals
 

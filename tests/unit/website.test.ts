@@ -21,6 +21,12 @@ const exceptions: Record<string, string[]> = {
   'src/app/(website)/search/results/route.ts': ['@/platform/auth/network'],
   // W08: whether the form is open, and the names of its subjects. The form itself sends to `/api/contact`.
   'src/app/(website)/contact/page.tsx': ['@/modules/notifications', '@/platform/messages/support'],
+  // A2: what was published last, for every visitor. Drafts stay behind the permission.
+  'src/website/pages/published.ts': [
+    '@/modules/website',
+    '@/platform/database/client',
+    '@/platform/logging/logger',
+  ],
 };
 const closed = {
   APPLICATIONS_MODE: 'closed',
@@ -39,13 +45,17 @@ describe('the public website', () => {
         if (!exceptions[file]?.includes(from!)) expect(from, file).not.toMatch(private_);
   });
 
-  it('takes one thing from the portal for search: the list of public events', () => {
+  it('takes two things from the portal: the list of public events and the published words', () => {
     for (const [file, allowed] of Object.entries(exceptions))
       for (const from of allowed) expect(read(file), file).toContain(`from '${from}'`);
     const events = read('src/website/search/events.ts');
     expect(events).toMatch(/import \{ listPublicEvents \} from '@\/modules\/education'/);
     // The connection goes to that list and nowhere else.
     expect(events.match(/getDatabase\(\)/g)).toHaveLength(1);
+    const published = read('src/website/pages/published.ts');
+    expect(published).toMatch(/import \{ readPublishedPages \} from '@\/modules\/website'/);
+    expect(published.match(/getDatabase\(\)/g)).toHaveLength(1);
+    expect(published).toContain('readPublishedPages(getDatabase())');
     expect(events).toContain('listPublicEvents(getDatabase())');
     expect(read('src/app/(website)/search/results/route.ts')).toMatch(
       /import \{ networkOf \} from '@\/platform\/auth\/network'/,

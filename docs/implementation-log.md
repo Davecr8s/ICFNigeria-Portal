@@ -2,6 +2,22 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 28 December 2026: A2 the page editor
+
+**Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. New packages: four of Tiptap 3.35.3. Migration 0031 adds `website_draft` and `website_version` and ran on the development and test databases here. Two new permissions, `website:edit` and `website:publish`, for the super admin.
+
+**Done:** the super admin changes the words of eight public pages, with drafts, a preview, publishing and earlier versions. The [tracker](website-progress-tracker.md) has each point of the plan and the changes to files of the portal and to tests. [Decision 50](decisions/0050-editing-the-pages.md) has the reasons.
+
+**Checks:** 1,099 unit and 1,019 database tests passed. The operations rehearsal failed once, because the portal did not start within 20 seconds while the development site was running beside it; with that site stopped it passed in full. The full browser run passed 430, with 2 skipped. In Safari’s engine 55 tests passed and 3 were skipped. Formatting, lint, types, build and the checks for secrets and migrations were clean.
+
+**Not verified:** Word itself, a real phone, a screen reader used by a person, Firefox and Safari itself. The staging rehearsal did not run.
+
+**Open defects:** unchanged: DEF-39-01, DEF-39-03 and DEF-35-15.
+
+**Decisions needed:** who at ICF Nigeria may publish in its name. Whether the words of an enquiry are erased once it is answered or once it is emailed. D01 before 1 January 2027 is still the most urgent.
+
+**Next step:** the plan for A3, lists of content and pictures.
+
 ## 28 December 2026: A1 tabs, overview and change history of the dashboard
 
 **Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, setting or database change. One new permission, `enquiry_totals:view`, for the super admin.

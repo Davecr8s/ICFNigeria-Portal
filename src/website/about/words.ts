@@ -3,6 +3,7 @@
  * Facts on ICF come from coachingfederation.org: its history, Code of Ethics and pages on credentials. Vision and
  * mission are quoted as the chapter publishes them.
  */
+/** Used until others are published: see `src/website/pages/registry.ts`. */
 export const about = {
   who: {
     heading: 'Who we are',

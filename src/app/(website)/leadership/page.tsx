@@ -2,6 +2,7 @@ import { buttonClass } from '@/ui/button';
 import { Icon } from '@/ui/icons';
 import { leaders, type Leader } from '@/website/leadership/leaders';
 import { PageBody, PublicPageHero } from '@/website/page-hero';
+import { publishedWords } from '@/website/pages/published';
 import { OnePicture } from '@/website/picture';
 
 export const metadata = {
@@ -9,14 +10,14 @@ export const metadata = {
   description: 'The officers, directors and trustees who lead ICF Nigeria.',
 };
 
-export default function Page() {
+export default async function Page() {
+  const words = await publishedWords('leadership');
   return (
     <>
       <PublicPageHero title="Leadership" photo="stage" />
       <PageBody>
         <p className="text-ink max-w-3xl text-xl leading-relaxed text-pretty lg:text-2xl lg:leading-normal">
-          ICF Nigeria is led by coaches and professionals who give their time to the chapter. Meet
-          the people who guide its work.
+          {words.introduction}
         </p>
         {leaders.map(({ id, heading, people }) => (
           <section key={id} aria-labelledby={id} className="mt-14 md:mt-20">
@@ -34,7 +35,7 @@ export default function Page() {
           </section>
         ))}
         <div className="border-line mt-16 border-t pt-8">
-          <p className="max-w-prose">Would you like to reach the chapter?</p>
+          <p className="max-w-prose">{words.closing}</p>
           <a href="/contact" className={`${buttonClass()} mt-4`}>
             Contact Us
           </a>

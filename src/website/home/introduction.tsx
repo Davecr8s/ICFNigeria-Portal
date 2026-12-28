@@ -1,10 +1,12 @@
 import { buttonClass } from '@/ui/button';
+import type { WordsOf } from '../pages/registry';
+import { RichText } from '../pages/rich-text';
 import { Photo } from './photo';
 import { introduction } from './words';
 
 /** Who ICF Nigeria is: a tall photograph that carries the name of the section, beside the text with its headline. */
-export function Introduction() {
-  const { id, label, heading, text, link } = introduction;
+export function Introduction({ words }: { words: WordsOf<'home'> }) {
+  const { id, link } = introduction;
   return (
     <section
       id={id}
@@ -14,7 +16,7 @@ export function Introduction() {
       <div className="grid gap-10 md:grid-cols-[5fr_6fr] md:items-center md:gap-12 lg:grid-cols-[5fr_7fr] lg:gap-24">
         <div className="relative">
           <p className="bg-indigo-dark absolute top-0 left-0 px-4 py-2.5 text-xs font-semibold tracking-wide text-white uppercase xl:text-sm xl:tracking-widest">
-            {label}
+            {words.welcomeLabel}
           </p>
           <Photo
             file="conversation"
@@ -31,12 +33,12 @@ export function Introduction() {
             id={`${id}-heading`}
             className="font-display text-[max(1.5rem,calc(var(--text-display)*0.5))] leading-tight font-black tracking-tight"
           >
-            {heading}
+            {words.welcomeHeading}
           </h2>
           <p className="text-ink mt-5 text-xl leading-relaxed text-pretty lg:text-2xl lg:leading-normal">
-            {text[0]}
+            {words.welcomeLead}
           </p>
-          <p className="mt-4 text-pretty lg:text-lg">{text[1]}</p>
+          <RichText doc={words.welcomeText} className="mt-4 text-pretty lg:text-lg" />
           <a href={link.href} className={`${buttonClass()} mt-8 lg:mt-10`}>
             {link.label}
           </a>

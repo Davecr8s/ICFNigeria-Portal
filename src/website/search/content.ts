@@ -9,12 +9,14 @@ import { about } from '../about/words';
 import { office } from '../contact/details';
 import { questionGroups } from '../faqs/questions';
 import { albumPath, albums, galleryPath } from '../gallery/albums';
-import { coachingWeek } from '../home/coaching-week';
+import { coachingWeek } from '../home/coaching-week-words';
 import { impact, introduction } from '../home/words';
 import { leaders } from '../leadership/leaders';
 import { howToJoin } from '../menu';
 import { articlePath, newsPath, publishedArticles } from '../news/articles';
 import type { Article } from '../news/types';
+import { allOriginals, type AllWords } from '../pages/registry';
+import { textsOf } from '../pages/rich';
 import { shownPartners } from '../partners/partners';
 import { productPath, products, shopPath } from '../shop/products';
 import { email } from '../social';
@@ -84,9 +86,10 @@ function legal(
 
 /**
  * Everything that search may find, except public events. Only what is written here can ever be a result. Pages behind
- * the sign-in, records and files do not belong here, whoever is searching.
+ * the sign-in, records and files do not belong here, whoever is searching. `words` is what the editable pages say now.
  */
-export function publicContent(settings: Settings): Entry[] {
+export function publicContent(settings: Settings, words: AllWords = allOriginals()): Entry[] {
+  const { home, directory, contact, faqs } = words;
   const applying = settings.APPLICATIONS_MODE === 'open' || settings.JOIN_URL;
   const articles = publishedArticles(settings);
   const partners = shownPartners(settings);
@@ -99,19 +102,26 @@ export function publicContent(settings: Settings): Entry[] {
       keywords: 'homepage start icf nigeria chapter coaching community',
     },
     {
-      title: introduction.label,
+      title: home.welcomeLabel,
       href: `/#${introduction.id}`,
       category: 'Home',
-      summary: introduction.text[0]!,
-      text: [introduction.heading, ...introduction.text],
+      summary: home.welcomeLead,
+      text: [home.welcomeHeading, home.welcomeLead, ...textsOf(home.welcomeText)],
       keywords: 'about icf nigeria',
     },
     {
       title: impact.label,
       href: `/#${impact.id}`,
       category: 'Home',
-      summary: impact.text[1],
-      text: [impact.heading, ...impact.text, ...impact.areas.flat()],
+      summary: textsOf(home.impactText)[0] ?? home.impactLead,
+      text: [
+        home.impactHeading,
+        home.impactLead,
+        ...textsOf(home.impactText),
+        ...[home.area1Name, home.area1Words],
+        ...[home.area2Name, home.area2Words],
+        ...[home.area3Name, home.area3Words],
+      ],
       keywords: 'what is coaching benefits',
     },
     {
@@ -169,17 +179,22 @@ export function publicContent(settings: Settings): Entry[] {
       title: 'About ICF Nigeria',
       href: '/about',
       category: 'About us',
-      summary: about.who.lead,
+      summary: words.about.whoLead,
       keywords: 'about us chapter history mission vision ethics icf global',
       text: [
-        ...about.who.text,
-        ...about.statements.flat(),
-        about.purpose.text,
-        ...about.offers.items.flat(),
-        ...about.global.text,
-        about.ethics.text,
+        ...textsOf(words.about.whoText),
+        ...[about.statements[0][0], words.about.vision],
+        ...[about.statements[1][0], words.about.mission],
+        ...textsOf(words.about.purposeText),
+        ...[words.about.offer1Name, words.about.offer1Words],
+        ...[words.about.offer2Name, words.about.offer2Words],
+        ...[words.about.offer3Name, words.about.offer3Words],
+        ...[words.about.offer4Name, words.about.offer4Words],
+        ...[words.about.offer5Name, words.about.offer5Words],
+        ...textsOf(words.about.globalText),
+        ...textsOf(words.about.ethicsText),
         ...about.ethics.values,
-        about.value.text,
+        ...textsOf(words.about.valueText),
       ],
     },
     {
@@ -188,10 +203,14 @@ export function publicContent(settings: Settings): Entry[] {
       category: 'About us',
       summary: 'The officers, directors and trustees who lead ICF Nigeria.',
       keywords: 'board president secretary',
-      text: leaders.flatMap(({ heading, people }) => [
-        heading,
-        ...people.map(({ name, office }) => `${name}, ${office}`),
-      ]),
+      text: [
+        words.leadership.introduction,
+        words.leadership.closing,
+        ...leaders.flatMap(({ heading, people }) => [
+          heading,
+          ...people.map(({ name, office }) => `${name}, ${office}`),
+        ]),
+      ],
     },
     {
       title: 'Membership Directory',
@@ -199,6 +218,14 @@ export function publicContent(settings: Settings): Entry[] {
       category: 'Membership',
       summary: 'Where members find each other. It is open to current members, after they sign in.',
       keywords: 'find a coach members',
+      text: [
+        directory.heading,
+        directory.lead,
+        ...textsOf(directory.text),
+        ...[directory.shownHeading, ...textsOf(directory.shownText)],
+        ...[directory.joinHeading, ...textsOf(directory.joinText)],
+        ...[directory.coachHeading, ...textsOf(directory.coachText)],
+      ],
     },
     ...(articles.length
       ? [
@@ -215,8 +242,13 @@ export function publicContent(settings: Settings): Entry[] {
       title: coachingWeek.heading,
       href: '/international-coaching-week',
       category: 'Events',
-      summary: coachingWeek.text,
+      summary: words.coachingWeek.text,
       keywords: 'icw conference',
+      text: [
+        words.coachingWeek.conferenceName,
+        words.coachingWeek.conferencePlace,
+        ...textsOf(words.coachingWeek.news),
+      ],
     },
     ...articles.map((article): Entry => ({
       title: article.title,
@@ -259,6 +291,7 @@ export function publicContent(settings: Settings): Entry[] {
       category: 'Shop',
       summary: 'Impact Magazine and books on coaching. Online payment is not open yet.',
       keywords: 'books magazines buy publications',
+      text: [words.shop.introduction],
     },
     ...products.map((product): Entry => ({
       title: product.title,
@@ -274,6 +307,7 @@ export function publicContent(settings: Settings): Entry[] {
       category: 'FAQs',
       summary: 'Answers about coaching, ICF Nigeria, membership, events and the portal.',
       keywords: 'frequently asked questions',
+      text: [faqs.moreHeading, ...textsOf(faqs.moreText)],
     },
     ...questionGroups.flatMap(({ id, title, questions }) =>
       questions.map(({ question, answer }): Entry => ({
@@ -291,7 +325,7 @@ export function publicContent(settings: Settings): Entry[] {
       category: 'Contact',
       summary: `Write to ${email}, or find our office in Ikoyi, Lagos.`,
       keywords: 'email address phone social enquiry map',
-      text: office.lines,
+      text: [...office.lines, contact.moreHeading, ...textsOf(contact.moreText)],
     },
     {
       title: 'Support',

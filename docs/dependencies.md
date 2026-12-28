@@ -5,21 +5,22 @@ here. Exact versions are in `package-lock.json`.
 
 ## Used by the running portal
 
-| Package                                                            | Version | Licence    | Why it is needed                                                             |
-| ------------------------------------------------------------------ | ------- | ---------- | ---------------------------------------------------------------------------- |
-| `next`                                                             | 16.5    | MIT        | Web framework                                                                |
-| `react`, `react-dom`                                               | 19.3    | MIT        | User interface                                                               |
-| `better-auth`                                                      | 1.7     | MIT        | Sign-in, sessions, two-step verification                                     |
-| `drizzle-orm`                                                      | 0.45    | Apache-2.0 | Typed SQL                                                                    |
-| `pg`                                                               | 8.23    | MIT        | PostgreSQL connection                                                        |
-| `pg-boss`                                                          | 12.43   | MIT        | Background jobs in PostgreSQL                                                |
-| `zod`                                                              | 4.6     | MIT        | Input and settings validation                                                |
-| `pino`                                                             | 10.4    | MIT        | Structured logs with redaction                                               |
-| `sharp`                                                            | 0.35    | Apache-2.0 | Checks pictures and draws headshots again. Next.js already brought it        |
-| `server-only`                                                      | 0.0.1   | MIT        | Stops server code reaching the browser                                       |
-| `pdfkit`                                                           | 0.21.0  | MIT        | Draws the certificates as PDF, with our own font files. Fixed to one version |
-| `uqr`                                                              | 0.1     | MIT        | Draws the two-step QR code in the browser. No dependencies                   |
-| `@fontsource-variable/inter`, `@fontsource-variable/space-grotesk` | 5.3     | OFL-1.1    | Fonts served by us                                                           |
+| Package                                                              | Version | Licence    | Why it is needed                                                             |
+| -------------------------------------------------------------------- | ------- | ---------- | ---------------------------------------------------------------------------- |
+| `next`                                                               | 16.5    | MIT        | Web framework                                                                |
+| `react`, `react-dom`                                                 | 19.3    | MIT        | User interface                                                               |
+| `better-auth`                                                        | 1.7     | MIT        | Sign-in, sessions, two-step verification                                     |
+| `drizzle-orm`                                                        | 0.45    | Apache-2.0 | Typed SQL                                                                    |
+| `pg`                                                                 | 8.23    | MIT        | PostgreSQL connection                                                        |
+| `pg-boss`                                                            | 12.43   | MIT        | Background jobs in PostgreSQL                                                |
+| `zod`                                                                | 4.6     | MIT        | Input and settings validation                                                |
+| `pino`                                                               | 10.4    | MIT        | Structured logs with redaction                                               |
+| `sharp`                                                              | 0.35    | Apache-2.0 | Checks pictures and draws headshots again. Next.js already brought it        |
+| `server-only`                                                        | 0.0.1   | MIT        | Stops server code reaching the browser                                       |
+| `pdfkit`                                                             | 0.21.0  | MIT        | Draws the certificates as PDF, with our own font files. Fixed to one version |
+| `uqr`                                                                | 0.1     | MIT        | Draws the two-step QR code in the browser. No dependencies                   |
+| `@tiptap/core`, `@tiptap/pm`, `@tiptap/react`, `@tiptap/starter-kit` | 3.35.3  | MIT        | The page editor. Loaded only there. Fixed to one version                     |
+| `@fontsource-variable/inter`, `@fontsource-variable/space-grotesk`   | 5.3     | OFL-1.1    | Fonts served by us                                                           |
 
 ## Used to build and test
 

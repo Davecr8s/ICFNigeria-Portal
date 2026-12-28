@@ -9,6 +9,7 @@ type Item = { label: string; href: string };
 /** What the dashboard itself holds. A part gets its place here when it is built. */
 const own: Item[] = [
   { label: 'Overview', href: '/admin/dashboard' },
+  { label: 'Pages', href: '/admin/dashboard/pages' },
   { label: 'Change history', href: '/admin/dashboard/history' },
 ];
 

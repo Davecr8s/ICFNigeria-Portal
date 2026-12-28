@@ -176,6 +176,7 @@ test('the dashboard has tabs on the left, real numbers and a history', async ({ 
   if (page.viewportSize()!.width < 1024) await tabs.locator('summary').click();
   await expect(shown).toHaveText([
     'Overview',
+    'Pages',
     'Change history',
     'Staff home',
     'Event approvals',
@@ -204,7 +205,7 @@ test('the dashboard has tabs on the left, real numbers and a history', async ({ 
 test('the tabs become one button on a small screen, and nothing sticks out', async ({ page }) => {
   test.setTimeout(90_000);
   await signInAs(page.request, 'it_admin');
-  for (const path of ['/admin/dashboard', '/admin/dashboard/history']) {
+  for (const path of ['/admin/dashboard', '/admin/dashboard/pages', '/admin/dashboard/history']) {
     await openPage(page, path);
     await page.waitForLoadState('networkidle');
     for (const width of [1920, 1440, 1024, 768, 390, 320]) {

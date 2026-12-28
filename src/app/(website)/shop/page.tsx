@@ -1,4 +1,5 @@
 import { PageBody, PublicPageHero } from '@/website/page-hero';
+import { publishedWords } from '@/website/pages/published';
 import { OnePicture } from '@/website/picture';
 import { AddToCart, CartLink } from '@/website/shop/cart';
 import { Price } from '@/website/shop/price';
@@ -9,15 +10,15 @@ export const metadata = {
   description: 'Impact Magazine and books on coaching from ICF Nigeria.',
 };
 
-export default function Page() {
+export default async function Page() {
+  const words = await publishedWords('shop');
   return (
     <>
       <PublicPageHero title="Shop" photo="development" />
       <PageBody>
         <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5">
           <p className="text-ink max-w-2xl text-xl leading-relaxed text-pretty">
-            Read more about coaching in Nigeria and across Africa, in the publications of the
-            chapter.
+            {words.introduction}
           </p>
           <div className="website-needs-scripts">
             <CartLink />

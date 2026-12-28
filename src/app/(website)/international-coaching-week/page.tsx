@@ -1,16 +1,23 @@
 import { eventsLink } from '@/app/events/events-link';
 import { getEnv } from '@/platform/config/env';
 import { buttonClass } from '@/ui/button';
-import { coachingWeek, CoachingWeekDay } from '@/website/home/coaching-week';
+import { CoachingWeekDay } from '@/website/home/coaching-week';
+import { coachingWeek } from '@/website/home/coaching-week-words';
 import { articlePath, dayOf, publishedArticles } from '@/website/news/articles';
 import { PageBody, PublicPageHero } from '@/website/page-hero';
+import { publishedWords } from '@/website/pages/published';
+import { RichText } from '@/website/pages/rich-text';
 import { Picture } from '@/website/picture';
 
-export const metadata = { title: coachingWeek.heading, description: coachingWeek.text };
+export const generateMetadata = async () => ({
+  title: coachingWeek.heading,
+  description: (await publishedWords('coachingWeek')).text,
+});
 
-export default function Page() {
+export default async function Page() {
+  const words = await publishedWords('coachingWeek');
   const env = getEnv();
-  const { heading, text, picture, news } = coachingWeek;
+  const { heading, picture } = coachingWeek;
   const reports = publishedArticles(env).filter(({ title }) => title.includes(heading));
   return (
     <>
@@ -18,9 +25,9 @@ export default function Page() {
       <PageBody>
         <div className="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-20">
           <div>
-            <p className="max-w-prose text-xl leading-relaxed text-pretty">{text}</p>
-            <CoachingWeekDay className="mt-6 text-xl font-semibold" />
-            <p className="mt-3 max-w-prose text-pretty">{news}</p>
+            <p className="max-w-prose text-xl leading-relaxed text-pretty">{words.text}</p>
+            <CoachingWeekDay words={words} className="mt-6 text-xl font-semibold" />
+            <RichText doc={words.news} className="mt-3 max-w-prose text-pretty" />
             <a href={eventsLink(env) ?? '/events'} className={`${buttonClass()} mt-8`}>
               Explore Events
             </a>

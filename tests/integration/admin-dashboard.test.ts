@@ -57,7 +57,9 @@ describe('the change history', () => {
       ['job.retried', 'My own reason'],
     ]);
     expect(rows.map(({ reason }) => reason)).not.toContain(secret);
-    expect(actions).toEqual(['job.retried', 'website.page_published']);
+    // Other tests change the website too, and all of that belongs here. Of the rest only this person's own change does.
+    expect(actions).toContain('website.page_published');
+    expect(actions.filter((one) => !one.startsWith('website.'))).toEqual(['job.retried']);
   });
 
   it('filters by a known change only, turns pages, and gives a few lines for the overview', async () => {

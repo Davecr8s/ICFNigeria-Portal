@@ -11,7 +11,7 @@ export const introduction = {
     'Whether you are beginning your coaching journey or building on years of experience, there is an opportunity to grow alongside a community that understands your ambition.',
   ],
   link: { label: 'Discover ICF Nigeria', href: '/about' },
-};
+} as const;
 
 export const impact = {
   id: 'our-impact',

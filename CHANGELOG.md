@@ -6,7 +6,8 @@ Newest first. How each step was tested, and what it left open, is in the [implem
 
 | Step                                                                                                 | Day        | Commit       | Database changes |
 | ---------------------------------------------------------------------------------------------------- | ---------- | ------------ | ---------------- |
-| A1: tabs, overview and change history of the dashboard                                               | 2026-12-28 | The next one | None             |
+| A2: the page editor, with drafts, preview and earlier versions                                       | 2026-12-28 | The next one | 0031             |
+| A1: tabs, overview and change history of the dashboard                                               | 2026-12-28 | `c303e76`    | None             |
 | W09: footer of all pages, sign-in and first page for administrators                                  | 2026-12-28 | `46e3f94`    | None             |
 | W08: the inner pages of the website, enquiries, the way back after signing in                        | 2026-12-28 | `06635ea`    | 0030             |
 | W08: a white field in the search                                                                     | 2026-12-28 | `abb12d9`    | None             |

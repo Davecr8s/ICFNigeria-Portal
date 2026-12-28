@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { needsDocument, readAnswers } from '@/modules/membership/fields';
-import { coachingWeek } from '@/website/home/coaching-week';
+import { coachingWeek } from '@/website/home/coaching-week-words';
 import { journey } from '@/website/home/journey';
 import { articles, dayOf, publishedArticles } from '@/website/news/articles';
 import { LatestNews } from '@/website/news/latest';
@@ -90,9 +90,12 @@ describe('news and articles', () => {
 
 describe('International Coaching Week', () => {
   it('names the confirmed day and place, and promises nothing else', () => {
-    const { name, day, dayText, place } = coachingWeek.when;
-    expect([name, dayText, place]).toEqual(['Conference', '11 May 2027', 'Eko Convention Center']);
-    expect(dayOf({ date: day })).toBe(dayText);
+    const { name, day, place } = coachingWeek.when;
+    expect([name, dayOf({ date: day }), place]).toEqual([
+      'Conference',
+      '11 May 2027',
+      'Eko Convention Center',
+    ]);
     const said = `${coachingWeek.text} ${coachingWeek.news}`;
     expect(said).not.toMatch(/\d|register|sponsor|speaker/i);
   });

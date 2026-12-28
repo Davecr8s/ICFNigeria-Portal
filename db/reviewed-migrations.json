@@ -99,5 +99,8 @@
   },
   "0030_contact_enquiry.sql": {
     "sha256": "8d0bb03e6e0cccf3bfb51fed7c673073b3777962a9beb6e7ca7bbda412863d71"
+  },
+  "0031_website_pages.sql": {
+    "sha256": "2afb42690d9e5d6fa96b8b6170d25e1ad010a7870d2c84125cbe0c2b991e046a"
   }
 }

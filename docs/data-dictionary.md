@@ -1456,6 +1456,32 @@ A document or web page for current members. Members see it only after somebody e
 | `created_at`, `published_at`                | When it was added, and when members could first open it                                         |
 | `removed_at`, `removed_by`, `remove_reason` | When it was taken away from members, by whom and why                                            |
 
+## Website
+
+The words of the public pages. Nothing here is about a person, except who saved or published. See [decision 50](decisions/0050-editing-the-pages.md).
+
+### `website_draft`
+
+The words of a page that visitors do not see yet, one row for each page. When they are published or thrown away the row stays, with empty words.
+
+| Column                 | Meaning                                                                          |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `page`                 | Key: the name of the page in the registry                                        |
+| `copy`                 | New with each save. A window with an older one cannot save                       |
+| `words`                | Each place of the page with its text. Checked by the server before it comes here |
+| `saved_by`, `saved_at` | Who and when                                                                     |
+
+### `website_version`
+
+Append-only. Every published version of a page. Visitors read the newest.
+
+| Column                       | Meaning                              |
+| ---------------------------- | ------------------------------------ |
+| `id`, `page`, `version`      | Key, page, and its number from 1     |
+| `words`                      | Each place of the page with its text |
+| `note`                       | What changed, if the person said so  |
+| `published_by`, `created_at` | Who and when                         |
+
 ## Views
 
 Worked out each time they are read, so they cannot go out of date.

@@ -17,14 +17,14 @@ flowchart LR
 
 ## Layout
 
-| Folder          | Holds                                                                        | May import                              |
-| --------------- | ---------------------------------------------------------------------------- | --------------------------------------- |
-| `src/app`       | Routes and pages                                                             | modules, platform, ui                   |
-| `src/modules/*` | Business areas, each behind an `index.ts`                                    | other modules' `index.ts`, platform, ui |
-| `src/platform`  | Settings, database, sign-in, permissions, audit, jobs, messages, files, logs | platform                                |
-| `src/ui`        | Design tokens and shared components                                          | ui                                      |
-| `src/worker`    | Background job entry point                                                   | modules, platform                       |
-| `db/migrations` | Reviewed SQL, applied in order                                               |                                         |
+| Folder          | Holds                                                                        | May import                                                                                                            |
+| --------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `src/app`       | Routes and pages                                                             | modules, platform, ui                                                                                                 |
+| `src/modules/*` | Business areas, each behind an `index.ts`                                    | other modules' `index.ts`, platform, ui. The module `website` also the list of editable places in `src/website/pages` |
+| `src/platform`  | Settings, database, sign-in, permissions, audit, jobs, messages, files, logs | platform                                                                                                              |
+| `src/ui`        | Design tokens and shared components                                          | ui                                                                                                                    |
+| `src/worker`    | Background job entry point                                                   | modules, platform                                                                                                     |
+| `db/migrations` | Reviewed SQL, applied in order                                               |                                                                                                                       |
 
 ## How a request is authorised
 

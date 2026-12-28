@@ -404,3 +404,65 @@ html:has(.website-header) main:has(> .website-page-hero) {
     top: calc(var(--website-header) + 1.5rem);
   }
 }
+
+/* The page editor of the dashboard. The editor would write these styles into the page itself, which the security policy
+   refuses, so the ones that it needs stand here. */
+.website-writing {
+  min-height: 7rem;
+  padding: 0.75rem 1rem;
+  color: var(--color-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-variant-ligatures: none;
+}
+.website-writing:focus-visible {
+  outline-offset: -3px;
+}
+.website-writing > * + * {
+  margin-top: 0.75rem;
+}
+.website-writing h3 {
+  font-size: 1.25rem;
+}
+.website-writing h4 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.website-writing :is(ul, ol) {
+  padding-left: 1.5rem;
+}
+.website-writing ul {
+  list-style: disc;
+}
+.website-writing ol {
+  list-style: decimal;
+}
+.website-writing blockquote {
+  border-left: 4px solid var(--color-cyan);
+  padding-left: 1rem;
+}
+.website-writing a {
+  color: var(--color-indigo);
+  text-decoration: underline;
+}
+.website-writing-bar {
+  z-index: 10;
+}
+/* Always in reach, but not where two fixed rows would leave no room for the text. */
+@media (min-height: 40rem) and (min-width: 40rem) {
+  .website-tools {
+    position: sticky;
+    top: var(--website-header);
+    z-index: 5;
+  }
+}
+@media (min-height: 40rem) {
+  .website-writing-bar {
+    position: sticky;
+    bottom: 0;
+  }
+  html:has(.website-header):has(.website-writing-bar) {
+    scroll-padding-top: calc(var(--website-header) + 8rem);
+    scroll-padding-bottom: 9rem;
+  }
+}

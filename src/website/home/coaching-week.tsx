@@ -1,46 +1,27 @@
 import { buttonClass } from '@/ui/button';
+import type { WordsOf } from '../pages/registry';
 import { Picture } from '../picture';
+import { coachingWeek } from './coaching-week-words';
 
-/**
- * The feature on International Coaching Week. For a new campaign change the words, the picture or the link here: it may
- * lead to a public event instead. Dates, places and speakers enter only once ICF Nigeria has confirmed them.
- * The day and the place of 2027 were confirmed on 28 December 2026.
- */
-export const coachingWeek = {
-  heading: 'International Coaching Week',
-  text: 'Celebrating the power of professional coaching and the possibilities it creates for individuals, organisations and communities.',
-  when: {
-    name: 'Conference',
-    day: '2027-05-11',
-    dayText: '11 May 2027',
-    place: 'Eko Convention Center',
-  },
-  link: { label: 'Explore International Coaching Week', href: '/international-coaching-week' },
-  picture: {
-    path: '/images/coaching-week/community',
-    width: 1280,
-    height: 1067,
-    // Generated: never call these people members, leaders or guests of an event.
-    alt: 'Four people laughing together at a social event',
-  },
-  /** On its own page, until there is more to announce. */
-  news: 'The programme will be published here once ICF Nigeria has confirmed it.',
-};
+type Words = WordsOf<'coachingWeek'>;
+const longDay = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
 
-/** The confirmed day and place. */
-export function CoachingWeekDay({ className }: { className: string }) {
-  const { name, day, dayText, place } = coachingWeek.when;
+/** The confirmed day and place, or nothing once they are taken away. */
+export function CoachingWeekDay({ words, className }: { words: Words; className: string }) {
+  const { conferenceName, conferenceDay, conferencePlace } = words;
+  if (!conferenceName || !conferenceDay) return null;
   return (
     <p className={className}>
-      {name}: <time dateTime={day}>{dayText}</time>
+      {conferenceName}:{' '}
+      <time dateTime={conferenceDay}>{longDay.format(new Date(conferenceDay))}</time>
       <span className="sr-only">, </span>
-      <span className="block">{place}</span>
+      <span className="block">{conferencePlace}</span>
     </p>
   );
 }
 
-export function CoachingWeek() {
-  const { heading, text, link, picture } = coachingWeek;
+export function CoachingWeek({ words }: { words: Words }) {
+  const { heading, link, picture } = coachingWeek;
   return (
     <section
       id="international-coaching-week"
@@ -59,8 +40,8 @@ export function CoachingWeek() {
         >
           {heading}
         </h2>
-        <p className="mt-5 max-w-prose text-lg text-pretty">{text}</p>
-        <CoachingWeekDay className="mt-5 text-lg font-semibold" />
+        <p className="mt-5 max-w-prose text-lg text-pretty">{words.text}</p>
+        <CoachingWeekDay words={words} className="mt-5 text-lg font-semibold" />
         <a href={link.href} className={`${buttonClass('onInk')} mt-7 max-w-full wrap-anywhere`}>
           {link.label}
         </a>

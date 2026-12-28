@@ -183,7 +183,7 @@ describe('structure', () => {
         'environment_mark',
       ]),
     );
-    expect(fixed.length).toBe(57);
+    expect(fixed.length).toBe(58);
   });
 
   it('protects history from the owner role too', async () => {

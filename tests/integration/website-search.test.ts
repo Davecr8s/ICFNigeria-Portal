@@ -245,7 +245,7 @@ describe('private records', () => {
     }
   });
 
-  it('are never even asked for: the database sees one question, about events', async () => {
+  it('are never even asked for: the database sees two questions, about events and published words', async () => {
     const asked: string[] = [];
     const real = db.$client.query.bind(db.$client);
     const spy = vi.spyOn(db.$client, 'query').mockImplementation(((
@@ -258,8 +258,15 @@ describe('private records', () => {
     for (const query of ['member', 'invoice', 'president', 'certificate'])
       await (await ask(query, new Headers({ cookie: 'better-auth.session_token=x' }))).text();
     spy.mockRestore();
-    expect(asked).toHaveLength(4);
-    for (const text of asked) {
+    expect(asked).toHaveLength(8);
+    const words = asked.filter((text) => text.includes('website_'));
+    expect(words).toHaveLength(4);
+    // The page, its number and its words. Never a draft, a note or who published it.
+    for (const text of words)
+      expect(text).toBe(
+        'select distinct on ("website_version"."page") "page", "version", "words" from "website_version" order by "website_version"."page", "website_version"."version" desc',
+      );
+    for (const text of asked.filter((one) => !words.includes(one))) {
       const tables = [...text.matchAll(/\b(?:from|join|into|update)\s+"?(\w+)"?/gi)].map(
         ([, name]) => name!,
       );
