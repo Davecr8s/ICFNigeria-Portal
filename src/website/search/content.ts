@@ -82,6 +82,7 @@ export function publicContent(settings: Settings): Entry[] {
       category: 'Home',
       summary: introduction.text[0]!,
       text: [introduction.heading, ...introduction.text],
+      keywords: 'about icf nigeria',
     },
     {
       title: impact.label,

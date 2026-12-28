@@ -4,7 +4,7 @@
  */
 export const introduction = {
   id: 'about-icf-nigeria',
-  label: 'About ICF Nigeria',
+  label: 'Welcome to ICF Nigeria Chapter',
   heading: 'A coaching community that empowers you to thrive',
   text: [
     'At ICF Nigeria Charter Chapter, we bring coaches together to learn, connect and grow. Through professional development, meaningful relationships and a shared commitment to coaching excellence, we create an environment where coaches can thrive personally and professionally.',

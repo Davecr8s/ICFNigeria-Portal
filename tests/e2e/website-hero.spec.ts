@@ -330,6 +330,30 @@ for (const width of [320, 390, 640, 768, 1024, 1440, 1920, 2560])
     }
   });
 
+test('the headlines are 30% larger on a computer, each half on one line', async ({ page }) => {
+  for (const [width, size] of [
+    [390, 21.59],
+    [768, 40.768],
+    [1024, 1.3 * 47.424],
+    [1366, 1.3 * 56],
+    [1920, 1.3 * 56],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const seen = await hero(page).evaluate((area) =>
+      [...area.querySelectorAll('h2')].map((one) => {
+        const { fontSize, lineHeight } = getComputedStyle(one);
+        return { size: parseFloat(fontSize), lines: one.clientHeight / parseFloat(lineHeight) };
+      }),
+    );
+    expect(seen).toHaveLength(5);
+    for (const one of seen) {
+      expect(one.size, `at ${width}`).toBeCloseTo(size, 1);
+      expect(Math.round(one.lines), `lines at ${width}`).toBe(2);
+    }
+  }
+});
+
 test('enlarged text makes the slides higher and cuts nothing off', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/');
@@ -349,68 +373,72 @@ test('enlarged text makes the slides higher and cuts nothing off', async ({ page
 });
 
 for (const width of [320, 390, 639, 768, 1024, 1440, 1920, 2560])
-  test(`words stay readable on a white photograph at ${width} pixels`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto('/');
-    await button(page, /^Slide 4/).click();
-    await shows(page, 4);
-    const spots = await hero(page).evaluate((area) => {
-      const box = area.getBoundingClientRect();
-      for (const picture of area.querySelectorAll<HTMLElement>('.website-hero-picture'))
-        picture.style.background = 'white';
-      for (const image of area.querySelectorAll('img')) image.style.visibility = 'hidden';
-      const seen = [...area.querySelectorAll('[data-on] :is(h2, p), button')].filter(
-        (one) => one.getBoundingClientRect().width > 1,
-      );
-      const found = seen.map((one) => {
-        // The letters themselves, not the empty rest of their line.
-        const range = document.createRange();
-        range.selectNodeContents(one);
-        const { x, y, width, height } = range.getBoundingClientRect();
-        // WCAG: 3 to 1 for the signs on buttons and for bold letters from 18.66 pixels, otherwise 4.5 to 1.
-        const large = one.matches('h2') && parseFloat(getComputedStyle(one).fontSize) >= 18.66;
-        const needs = large || one.matches('button') ? 3 : 4.5;
-        return { x: x - box.x, y: y - box.y, width, height, needs };
-      });
-      for (const one of area.querySelectorAll<HTMLElement>('.website-hero-words, button > *'))
-        one.style.visibility = 'hidden';
-      return found;
-    });
-    const picture = (await hero(page).screenshot()).toString('base64');
-    const lowest = await page.evaluate(
-      async ([picture, spots]) => {
-        const image = new Image();
-        image.src = `data:image/png;base64,${picture}`;
-        await image.decode();
-        const canvas = document.createElement('canvas');
-        canvas.width = image.width;
-        canvas.height = image.height;
-        const paper = canvas.getContext('2d')!;
-        paper.drawImage(image, 0, 0);
-        const light = (part: number) =>
-          part / 255 <= 0.04045 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4;
-        // Some screens draw two dots for each pixel.
-        const dots = devicePixelRatio;
-        return spots.map(({ x, y, width, height }) => {
-          const { data } = paper.getImageData(x * dots, y * dots, width * dots, height * dots);
-          let brightest = 0;
-          for (let at = 0; at < data.length; at += 4)
-            brightest = Math.max(
-              brightest,
-              0.2126 * light(data[at]!) +
-                0.7152 * light(data[at + 1]!) +
-                0.0722 * light(data[at + 2]!),
-            );
-          return 1.05 / (brightest + 0.05);
+  // The first slide has the longest line, the fourth the longest paragraph.
+  for (const slide of [1, 4])
+    test(`words of slide ${slide} stay readable on a white photograph at ${width} pixels`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      await button(page, new RegExp(`^Slide ${slide}:`)).click();
+      await shows(page, slide);
+      const spots = await hero(page).evaluate((area) => {
+        const box = area.getBoundingClientRect();
+        for (const picture of area.querySelectorAll<HTMLElement>('.website-hero-picture'))
+          picture.style.background = 'white';
+        for (const image of area.querySelectorAll('img')) image.style.visibility = 'hidden';
+        const seen = [...area.querySelectorAll('[data-on] :is(h2, p), button')].filter(
+          (one) => one.getBoundingClientRect().width > 1,
+        );
+        const found = seen.map((one) => {
+          // The letters themselves, not the empty rest of their line.
+          const range = document.createRange();
+          range.selectNodeContents(one);
+          const { x, y, width, height } = range.getBoundingClientRect();
+          // WCAG: 3 to 1 for the signs on buttons and for bold letters from 18.66 pixels, otherwise 4.5 to 1.
+          const large = one.matches('h2') && parseFloat(getComputedStyle(one).fontSize) >= 18.66;
+          const needs = large || one.matches('button') ? 3 : 4.5;
+          return { x: x - box.x, y: y - box.y, width, height, needs };
         });
-      },
-      [picture, spots] as const,
-    );
-    expect(lowest.length).toBe(width < 640 ? 8 : 9);
-    for (const [at, contrast] of lowest.entries())
-      expect(contrast, `part ${at + 1}`).toBeGreaterThanOrEqual(spots[at]!.needs);
-  });
+        for (const one of area.querySelectorAll<HTMLElement>('.website-hero-words, button > *'))
+          one.style.visibility = 'hidden';
+        return found;
+      });
+      const picture = (await hero(page).screenshot()).toString('base64');
+      const lowest = await page.evaluate(
+        async ([picture, spots]) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${picture}`;
+          await image.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = image.width;
+          canvas.height = image.height;
+          const paper = canvas.getContext('2d')!;
+          paper.drawImage(image, 0, 0);
+          const light = (part: number) =>
+            part / 255 <= 0.04045 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4;
+          // Some screens draw two dots for each pixel.
+          const dots = devicePixelRatio;
+          return spots.map(({ x, y, width, height }) => {
+            const { data } = paper.getImageData(x * dots, y * dots, width * dots, height * dots);
+            let brightest = 0;
+            for (let at = 0; at < data.length; at += 4)
+              brightest = Math.max(
+                brightest,
+                0.2126 * light(data[at]!) +
+                  0.7152 * light(data[at + 1]!) +
+                  0.0722 * light(data[at + 2]!),
+              );
+            return 1.05 / (brightest + 0.05);
+          });
+        },
+        [picture, spots] as const,
+      );
+      expect(lowest.length).toBe(width < 640 ? 8 : 9);
+      for (const [at, contrast] of lowest.entries())
+        expect(contrast, `part ${at + 1}`).toBeGreaterThanOrEqual(spots[at]!.needs);
+    });
 
 test('the first photograph comes first, the others only before their turn', async ({
   page,

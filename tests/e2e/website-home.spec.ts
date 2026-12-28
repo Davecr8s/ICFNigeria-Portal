@@ -12,9 +12,9 @@ test('both sections say exactly what the brief says, and no figure', async ({ pa
   const read = async (section: ReturnType<typeof intro>) =>
     (await section.locator('p, h2, h3, a').allTextContents()).map((words) => words.trim());
   expect(await read(intro(page))).toEqual([
-    'About ICF Nigeria',
-    'At ICF Nigeria Charter Chapter, we bring coaches together to learn, connect and grow. Through professional development, meaningful relationships and a shared commitment to coaching excellence, we create an environment where coaches can thrive personally and professionally.',
+    'Welcome to ICF Nigeria Chapter',
     'A coaching community that empowers you to thrive',
+    'At ICF Nigeria Charter Chapter, we bring coaches together to learn, connect and grow. Through professional development, meaningful relationships and a shared commitment to coaching excellence, we create an environment where coaches can thrive personally and professionally.',
     'Whether you are beginning your coaching journey or building on years of experience, there is an opportunity to grow alongside a community that understands your ambition.',
     'Discover ICF Nigeria',
   ]);
@@ -83,7 +83,8 @@ test('every link opens the page of the brief', async ({ page }) => {
 test('search finds both sections and leads to them', async ({ page }) => {
   for (const [words, title, section] of [
     ['organisational performance', 'Our Impact', impact],
-    ['about icf nigeria', 'About ICF Nigeria', intro],
+    ['about icf nigeria', 'Welcome to ICF Nigeria Chapter', intro],
+    ['welcome to icf nigeria', 'Welcome to ICF Nigeria Chapter', intro],
   ] as const) {
     await page.goto(`/search?q=${encodeURIComponent(words)}`);
     await page.getByRole('main').getByRole('link', { name: title }).first().click();
@@ -146,24 +147,34 @@ for (const width of [320, 390, 768, 1024, 1440, 1920, 2560])
 test('the name of the first section stands on the top left corner of its photograph', async ({
   page,
 }) => {
-  for (const [width, size] of [
-    [390, 24],
-    [1440, 36],
+  for (const [width, size, space] of [
+    [390, 24, 32],
+    [768, 25.008, 48],
+    [1024, 29.744, 64],
+    [1440, 36, 64],
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
-    const label = intro(page).getByText('About ICF Nigeria');
+    const label = intro(page).getByText('Welcome to ICF Nigeria Chapter');
     const [name, photo] = [
       (await label.boundingBox())!,
       (await intro(page).getByRole('img').boundingBox())!,
     ];
     expect([name.x - photo.x, name.y - photo.y]).toEqual([0, 0]);
     expect(name.width).toBeLessThan(photo.width);
+    expect(name.height, 'one line').toBeLessThan(45);
+    // Half of the space that stood after the slides and after the button before.
+    await expect(intro(page)).toHaveCSS('padding-top', `${space}px`);
+    await expect(intro(page)).toHaveCSS('padding-bottom', `${space}px`);
     await expect(label).toHaveCSS('background-color', 'rgb(31, 40, 115)');
     await expect(label).toHaveCSS('color', 'rgb(255, 255, 255)');
     // Half of the 72 pixels that it had before, in the same letters.
     const heading = intro(page).getByRole('heading');
-    await expect(heading).toHaveCSS('font-size', `${size}px`);
+    // Safari's engine rounds the last digits in another way.
+    expect(await heading.evaluate((one) => parseFloat(getComputedStyle(one).fontSize))).toBeCloseTo(
+      size,
+      2,
+    );
     await expect(heading).toHaveCSS('font-family', /^"?Inter Variable/);
   }
 });

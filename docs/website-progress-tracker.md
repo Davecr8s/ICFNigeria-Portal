@@ -301,6 +301,13 @@ Asked for by the product lead, who approved the commit with them:
 - "About ICF Nigeria" stands on the top left corner of the photograph, on the darker blue of the header and footer (`#1F2873`).
 - No space between the photograph of "Our Impact" and the three areas. The areas stand in one row, with vertical lines at half strength and their words below each name. The names have half their size, 18 pixels. On a phone they stand below each other with horizontal lines.
 
+### Changes after the second review, 28 December 2026
+
+- The headline "A coaching community that empowers you to thrive" stands above the first paragraph.
+- The photograph carries "Welcome to ICF Nigeria Chapter". Search shows the section under this name and still finds it by "About ICF Nigeria".
+- Half the space after the slides and after the button "Discover ICF Nigeria": 64 pixels on a computer, 48 on a tablet, 32 on a phone.
+- The headlines of the slides are 30% larger from 1024 pixels: 73 pixels instead of 56 on most computers. Tablets and phones keep theirs. The blue behind the words reaches further to the right, because the end of the longest line would have been hard to read on a bright photograph. The test of this checked only slide 4 and now checks slide 1 too.
+
 ### Acceptance
 
 All in `website-home.spec.ts`, except where another file is named.
@@ -322,17 +329,17 @@ All in `website-home.spec.ts`, except where another file is named.
 | --------------------------------------- | -------------- | -------------- | -------------- |
 | Unit tests                              | 989            | 1,024          | 1,024          |
 | Database tests                          | 987            | 994            | 994            |
-| Browser tests                           | 226, 1 skipped | 290, 1 skipped | 310, 1 skipped |
+| Browser tests                           | 226, 1 skipped | 290, 1 skipped | 319, 1 skipped |
 | Formatting, lint, types, build, secrets | Clean          | Clean          | Clean          |
 
-The numbers are from the last full runs. Unit and browser tests ran after the changes above, the database tests before them: the changes touch only the two sections.
+The numbers are from the last full runs. Unit and browser tests ran after the changes above, the database tests before them: the changes touch only the slides and the two sections.
 
 Two tests had to be corrected on the way:
 
 - The slider's test of downloads counted every photograph of the page and met the two new ones. It now counts those of the slides, and `entry.spec.ts` names all the others.
 - "A member moves their sign-in to a new email" in `identity.spec.ts` failed now and then, once in the full run and once in four repeats. The portal was right: it limits sign-ins from one network address within a few seconds, and tests that run side by side shared one address. The test now has its own address, as other test files already do. Its checks are the same. It then passed 12 times out of 12.
 
-In Safari's engine 70 website tests passed, 4 were skipped, and the known keyboard test of the menu failed, as in W02.
+In Safari's engine 79 website tests passed, 4 were skipped, and the known keyboard test of the menu failed, as in W02. One of the 79 failed at first, because that engine rounds a letter size in another way. It now compares to a hundredth of a pixel, and passed when it ran again.
 
 **Rules broken on purpose:** 7, among them an invented success rate, a wrong link, a stretched photograph and another colour. Tests noticed all of them.
 
