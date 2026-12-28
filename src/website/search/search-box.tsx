@@ -163,7 +163,7 @@ function Panel({ close, leave }: { close: () => void; leave: () => void }) {
             {!asked.words && (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 grid content-center px-4 text-center leading-snug text-white/85 sm:hidden"
+                className="pointer-events-none absolute inset-0 grid content-center px-4 text-center leading-snug text-muted sm:hidden"
               >
                 <span>What are you looking for?</span>
                 <span className="text-sm">Search all of icfnigeria.org</span>
@@ -181,7 +181,7 @@ function Panel({ close, leave }: { close: () => void; leave: () => void }) {
               placeholder="What are you looking for? Search all of icfnigeria.org"
               value={asked.words}
               onChange={(event) => ask(event.target.value, waitMs)}
-              className="rounded-control border-ink/50 bg-ink/50 focus-visible:outline-ink/50 min-h-14 w-full border px-4 text-center text-base text-white caret-white placeholder:text-white/85 placeholder:opacity-100 max-sm:min-h-16 max-sm:placeholder:text-transparent sm:text-lg"
+              className="rounded-control text-ink caret-ink placeholder:text-muted min-h-14 w-full border border-white bg-white px-4 text-center text-base focus-visible:outline-white placeholder:opacity-100 max-sm:min-h-16 max-sm:placeholder:text-transparent sm:text-lg"
             />
           </div>
           <button

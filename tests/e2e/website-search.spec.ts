@@ -196,7 +196,7 @@ test('a signed-in administrator finds what a visitor finds, and no person', asyn
   await visitor.context().close();
 });
 
-test('the icon is white on a blue circle, and the panel and its field let the page show through', async ({
+test('the icon is white on a blue circle, and the panel lets the page show through, its field does not', async ({
   page,
 }) => {
   await page.goto('/');
@@ -217,12 +217,10 @@ test('the icon is white on a blue circle, and the panel and its field let the pa
   expect(dark.solid).toBe(80);
   for (const [i, value] of [36, 39, 43].entries())
     expect(Math.abs(dark.rgb[i]! - value)).toBeLessThanOrEqual(2);
-  const inner = await painted(field(page));
-  expect(inner.solid).toBe(50);
-  for (const [i, value] of [15, 23, 41].entries())
-    expect(Math.abs(inner.rgb[i]! - value)).toBeLessThanOrEqual(2);
+  // The field is solid white, so it stands out from the dark panel.
+  expect(await painted(field(page))).toEqual({ rgb: [255, 255, 255], solid: 100 });
   await expect(field(page)).toHaveCSS('text-align', 'center');
-  await expect(field(page)).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(field(page)).toHaveCSS('color', 'rgb(15, 23, 41)');
   /** How far the middle of the field is from the middle of the panel. */
   const offCentre = () =>
     page.evaluate(() => {

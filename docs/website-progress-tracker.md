@@ -205,6 +205,8 @@ Pictures: [computer](website/w03/open-desktop.webp), [tablet](website/w03/open-t
 
 **Checks:** 1,023 unit tests passed. All browser tests ran again: 258 passed, 1 skipped, none failed. The search tests passed in Safari's engine too. Formatting, lint, types, build and secrets were clean. The database tests did not run again, because nothing they check changed.
 
+**White field, 28 December 2026.** The field where people type is now solid white with dark words, so that it stands out from the dark panel, which stays as it is. All 12 browser tests of the search passed.
+
 ## W04, 28 December 2026
 
 **Result:** five slides as wide as the screen, 700 pixels high on a computer, 500 on a tablet and 200 on a phone, directly below the header. The section of the portal stands below them, looking as before. The whole homepage on a [computer](website/w04/page-desktop.webp), [tablet](website/w04/page-tablet.webp) and [phone](website/w04/page-phone.webp).
