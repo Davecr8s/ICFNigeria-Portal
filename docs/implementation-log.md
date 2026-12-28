@@ -2,6 +2,22 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 28 December 2026: W04 slides of the homepage
+
+**Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, setting or database change, and no change to a file of the portal.
+
+**Done:** five slides with the words of the brief at the top of the homepage, 700, 500 and 200 pixels high. After a first look the product lead changed the height, moved the arrows to the sides and removed the pause button. The section of the portal stands below them, looking as before. The [tracker](website-progress-tracker.md) has the pictures, each acceptance point and the comparison with the portal.
+
+**Checks:** 1,024 unit, 994 database and 290 browser tests passed, 1 skipped. The database tests ran before the changes after the first look, which touch only the slider. In Safari's engine 51 header, search and slider tests passed, 3 were skipped, and the known keyboard test of the menu failed, as in W02. Formatting, lint, types, build and the check for secrets were clean. The staging rehearsal did not run, because nothing about the server or the settings changed.
+
+**Not verified:** a real phone, a screen reader used by a person, Firefox and Safari itself.
+
+**Open defects:** unchanged: DEF-39-01, DEF-39-03 and DEF-35-15.
+
+**Decisions needed:** whether a small pause button comes back, which WCAG 2.2.2 asks for; larger photographs for wide screens; the name "Charter Chapter" on slide 5; approved words for `/about` and `/leadership`, where two slides lead. D01 before 1 January 2027 is still the most urgent.
+
+**Next step:** W05, introduction and impact. It needs figures that somebody confirmed.
+
 ## 28 December 2026: W03 search of the public website
 
 **Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, setting or database change.

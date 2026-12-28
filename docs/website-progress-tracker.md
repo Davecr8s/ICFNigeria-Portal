@@ -8,7 +8,7 @@ Only for W00 to W10. The portal keeps its own [log](implementation-log.md) and [
 | W01  | Existing system audit and integration plan           | Done and approved 27 December 2026                   | Only papers changed                          |
 | W02  | Global header and navigation                         | Done and approved 27 December 2026                   | Changes listed below. No portal check failed |
 | W03  | Website search                                       | Done and approved 28 December 2026                   | Changes listed below. No portal check failed |
-| W04  | Homepage hero and slider                             | Not started                                          |                                              |
+| W04  | Homepage hero and slider                             | Done and approved 28 December 2026                   | Changes listed below. No portal check failed |
 | W05  | Introduction and impact                              | Not started                                          |                                              |
 | W06  | Existing portal integration                          | Not started                                          |                                              |
 | W07  | News, ICW, membership steps and partners             | Not started                                          |                                              |
@@ -136,16 +136,16 @@ A test fails when a page gets its words and its entry here does not follow.
 
 ### Acceptance
 
-| Asked for                                                                       | Result                                                                                                    | Shown by                                                    |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Opens in the page, ready to type, closes in three ways                          | Passed                                                                                                    | `website-search.spec.ts`, "the icon opens", "search closes" |
-| Exact titles first, then keywords and content; capitals, variations, half words | Passed                                                                                                    | `website-search.test.ts` (unit), "what search finds"        |
-| Title, description, category, link                                              | Passed. Each result leads to a page and place that exist and that everybody may open                      | the same, "what search may find"                            |
-| Loading, nothing found, error                                                   | Passed, also for too many searches and no connection                                                      | `website-search.spec.ts`, "search says when"                |
-| Waits for a pause, cancels old requests                                         | Passed: 250 milliseconds, and an old answer never replaces a new one                                      | the same, "typing asks once"                                |
-| Keyboard and screen reader messages                                             | Passed: arrow keys, Enter, Escape, visible outline, and places for messages that exist before the message | the same, "by keyboard alone"                               |
-| Computer, tablet, phone                                                         | Passed at seven sizes, and with simulated touch                                                           | the same, "the panel fits", "by touch"                      |
-| Private data stays private                                                      | Passed, see below                                                                                         | `website-search.test.ts` (database)                         |
+| Asked for                                                                       | Result                                                                                                                                                               | Shown by                                                    |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Opens in the page, ready to type, closes in three ways                          | Passed                                                                                                                                                               | `website-search.spec.ts`, "the icon opens", "search closes" |
+| Exact titles first, then keywords and content; capitals, variations, half words | Passed                                                                                                                                                               | `website-search.test.ts` (unit), "what search finds"        |
+| Title, description, category, link                                              | Passed. Each result leads to a page and place that exist and that everybody may open                                                                                 | the same, "what search may find"                            |
+| Loading                                                                         | Passed. A phone gets one photograph of the slider with the page, 10 to 26 KB. Each other one comes three seconds before its turn. Nothing moves while the page loads |
+| Waits for a pause, cancels old requests                                         | Passed: 250 milliseconds, and an old answer never replaces a new one                                                                                                 | the same, "typing asks once"                                |
+| Keyboard and screen reader messages                                             | Passed: arrow keys, Enter, Escape, visible outline, and places for messages that exist before the message                                                            | the same, "by keyboard alone"                               |
+| Computer, tablet, phone                                                         | Passed at seven sizes, and with simulated touch                                                                                                                      | the same, "the panel fits", "by touch"                      |
+| Private data stays private                                                      | Passed, see below                                                                                                                                                    | `website-search.test.ts` (database)                         |
 
 ### Private data
 
@@ -202,6 +202,90 @@ Asked for by the product lead after W03. Only `src/website/search/search-box.tsx
 Pictures: [computer](website/w03/open-desktop.webp), [tablet](website/w03/open-tablet.webp) and [phone](website/w03/open-phone.webp).
 
 **Checks:** 1,023 unit tests passed. All browser tests ran again: 258 passed, 1 skipped, none failed. The search tests passed in Safari's engine too. Formatting, lint, types, build and secrets were clean. The database tests did not run again, because nothing they check changed.
+
+## W04, 28 December 2026
+
+**Result:** five slides as wide as the screen, 700 pixels high on a computer, 500 on a tablet and 200 on a phone, directly below the header. The section of the portal stands below them, looking as before. The whole homepage on a [computer](website/w04/page-desktop.webp), [tablet](website/w04/page-tablet.webp) and [phone](website/w04/page-phone.webp).
+
+| Slide                   | Computer                                                                        | Tablet                                 | Phone                                 | Leads to                      |
+| ----------------------- | ------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------- | ----------------------------- |
+| 1 Empowering Coaches.   | [1440](website/w04/slide-1-desktop.webp), [1920](website/w04/slide-1-wide.webp) | [768](website/w04/slide-1-tablet.webp) | [390](website/w04/slide-1-phone.webp) | `/about`, in preparation      |
+| 2 Great Coaching Starts | [1440](website/w04/slide-2-desktop.webp), [1920](website/w04/slide-2-wide.webp) | [768](website/w04/slide-2-tablet.webp) | [390](website/w04/slide-2-phone.webp) | `/#how-to-join`               |
+| 3 Learn More.           | [1440](website/w04/slide-3-desktop.webp), [1920](website/w04/slide-3-wide.webp) | [768](website/w04/slide-3-tablet.webp) | [390](website/w04/slide-3-phone.webp) | `/events`                     |
+| 4 Leadership That       | [1440](website/w04/slide-4-desktop.webp), [1920](website/w04/slide-4-wide.webp) | [768](website/w04/slide-4-tablet.webp) | [390](website/w04/slide-4-phone.webp) | `/leadership`, in preparation |
+| 5 Find Your Coaching    | [1440](website/w04/slide-5-desktop.webp), [1920](website/w04/slide-5-wide.webp) | [768](website/w04/slide-5-tablet.webp) | [390](website/w04/slide-5-phone.webp) | `/join`                       |
+
+**New:** `src/website/hero`, `public/hero/website` and `website-hero.spec.ts`. **Changed:** the homepage, `website.css`, and `hero-photos.tsx`, where the photographs of the section now load after the first slide. No new package, setting, table or migration.
+
+### Photographs
+
+- The slides use the whole photographs of 1800 by 1500 pixels that the section below uses already, drawn as wide as the screen. A higher slider shows more of a photograph and enlarges nothing. `public/hero/website` holds copies for browsers that cannot show the lighter format. The files in `images/` did not change.
+- **All five need a larger source for screens wider than about 1800 pixels, and for very sharp ones.** Nothing breaks there, the picture gets softer. Best: 3840 by 3200 pixels, the same shape as now, with the people in the right half.
+- On a computer the people on the left stand partly behind the blue and the words.
+- The people are generated. Descriptions name the scene only.
+
+### Changes after the first review, 28 December 2026
+
+The product lead saw the first version, 500 pixels high everywhere, and asked for these:
+
+- 700, 500 and 200 pixels, with more of each photograph and without zooming.
+- The slides start by themselves, go on under the pointer and after somebody chose one. The play button is gone. The speed stays.
+- The arrows stand at the two sides.
+- Slide 4 no longer says "Illustrative photograph" beside "Meet Our Leadership".
+
+What follows from that:
+
+- **On a phone the paragraph is not shown**, because 200 pixels have no room for it. Screen readers still read it.
+- **Slide 4:** nothing on the slide says that its people are generated. Whoever approves the website for publishing should know this, because the words speak of the real leadership.
+- **Accessibility:** WCAG 2.2.2 (level A) asks for a way to pause what moves by itself for more than five seconds. Without the button only keyboard users have one, because the slides wait while the keyboard is on them. For people whose device asks for less movement the slides stand still. For everybody else the rule is not met. W10 must record this or bring a small button back.
+
+### Acceptance
+
+All in `website-hero.spec.ts`, except where another file is named.
+
+| Asked for                                                     | Result                                                                                                                                                          |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 700, 500 and 200 pixels, edge to edge, no stretching, no zoom | Passed at eight widths from 320 to 2560, for every slide. Only somebody who enlarges the text gets a higher slider, so that no word is cut off                  |
+| Words, links and destinations of the brief                    | Passed. Each link was opened. Addresses that ICF Nigeria sets for joining and events go first (`website.test.ts`)                                               |
+| Slides by itself every seven seconds, begins again            | Passed. The crossfade was looked at, not measured                                                                                                               |
+| Goes on under the pointer                                     | Passed. It waits for the keyboard, an open menu, open search, another browser tab, and when the slider is out of view. The browser tab was not tested           |
+| Arrows at the sides, markers, swipe                           | Passed. A chosen slide gets its seven seconds, then the slides go on. Swiping was simulated                                                                     |
+| Less movement                                                 | Passed: stands still, without fading                                                                                                                            |
+| Readable words                                                | Passed at eight widths with a white photograph behind them: 4.5 to 1, large letters and buttons 3 to 1                                                          |
+| Loading                                                       | Passed. A phone gets one photograph of the slider, 32 KB, with the page. Each other one comes three seconds before its turn. Nothing moves while the page loads |
+| Few redraws                                                   | While the slider waits, nothing is drawn again. By design, not measured                                                                                         |
+| Without scripts                                               | Passed: first slide and its link, without dead buttons                                                                                                          |
+
+### Checks beside the baseline
+
+| Check                                   | W00            | W03            | W04            |
+| --------------------------------------- | -------------- | -------------- | -------------- |
+| Unit tests                              | 989            | 1,023          | 1,024          |
+| Database tests                          | 987            | 994            | 994            |
+| Browser tests                           | 226, 1 skipped | 258, 1 skipped | 290, 1 skipped |
+| Formatting, lint, types, build, secrets | Clean          | Clean          | Clean          |
+
+In Safari's engine at computer size 51 of the header, search and slider tests passed, 3 were skipped and 1 failed: the keyboard test of the menu, for the reason given in W02. The three that were skipped measure things that this engine on Windows cannot do: two need AVIF pictures, one measures movement of the page.
+
+**The database tests ran with the first version** and not again, because the changes after the review touch only the slider.
+
+**Rules broken on purpose:** 12 in the first version and 6 in the second, among them stopping under the pointer, no fresh seven seconds after a choice, all photographs at once, a weaker blue and stretched pictures. Tests noticed all of them.
+
+**Found and corrected while building:** the slide that was fading out could still be reached by keyboard and screen reader for almost a second; the words came late for people who ask for less movement; a long word in very large letters left the screen of a phone; a button in doubled letters left a small phone.
+
+### Comparison with the portal
+
+Command 1 of the policy lists the same 17 files as after W03, and none of them changed in W04. Command 2 adds one change: in `entry.spec.ts` two tests of what a phone downloads from the homepage now also name the size that the first slide needs. They still name every file.
+
+### To know
+
+- The name of the page for screen readers is "ICF Nigeria". "Connect with your coaching community." looks the same and is now a heading of the second level.
+- The same five photographs appear in the slider and in the section below. W06 can decide about that.
+- Slide 5 says "ICF Nigeria Charter Chapter" as the brief does. The logo says "Nigeria Chapter". ICF Nigeria should confirm the name.
+
+### Not checked
+
+A real phone, a real finger, a screen reader used by a person, Firefox, and Safari itself.
 
 ## At the end of each step
 

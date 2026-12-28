@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { openRoutes, protectedRoutes } from '@/app/routes';
+import { heroSlides } from '@/website/hero/slides';
 import { websiteMenu } from '@/website/menu';
 
 const filesIn = (folder: string) =>
@@ -80,6 +81,30 @@ describe('the public website', () => {
       '/#how-to-join',
       'https://www.example.test/join',
       'https://www.example.test/events',
+    ]);
+  });
+
+  it('has slides whose photographs exist and whose links everybody may open', () => {
+    const slides = heroSlides(closed);
+    expect(slides).toHaveLength(5);
+    for (const { photo, link, alt } of slides) {
+      for (const width of [390, 720, 768, 1080, 1800])
+        expect(existsSync(`public/hero/${photo}-${width}.avif`), photo).toBe(true);
+      expect(existsSync(`public/hero/website/${photo}-1800.webp`), photo).toBe(true);
+      expect(openRoutes, link.href).toContain(link.href.split('#')[0]);
+      expect(alt.length).toBeGreaterThan(20);
+    }
+    const own = heroSlides({
+      ...closed,
+      JOIN_URL: 'https://www.example.test/join',
+      EVENTS_URL: 'https://www.example.test/events',
+    }).map(({ link }) => link.href);
+    expect(own).toEqual([
+      '/about',
+      '/#how-to-join',
+      'https://www.example.test/events',
+      '/leadership',
+      'https://www.example.test/join',
     ]);
   });
 });

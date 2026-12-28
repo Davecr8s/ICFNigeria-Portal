@@ -40,7 +40,7 @@ export function HeroPhotos() {
             width={720}
             height={600}
             alt={photo.alt}
-            fetchPriority={index === 0 ? 'high' : 'auto'}
+            loading="lazy"
             className="aspect-[6/5] h-auto w-full object-cover lg:absolute lg:inset-0 lg:h-full"
           />
         </picture>

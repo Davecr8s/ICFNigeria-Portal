@@ -161,7 +161,7 @@ test('a phone with a very sharp screen gets no heavier photograph', async ({ bro
   await context.close();
 });
 
-test('a phone downloads a phone-sized photograph and each font once', async ({ browser }) => {
+test('a phone downloads phone-sized photographs and each font once', async ({ browser }) => {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
@@ -170,7 +170,10 @@ test('a phone downloads a phone-sized photograph and each font once', async ({ b
   const files: string[] = [];
   page.on('request', (request) => files.push(new URL(request.url()).pathname));
   await page.goto(process.env.APP_URL!, { waitUntil: 'networkidle' });
-  expect(files.filter((file) => file.startsWith('/hero/'))).toEqual(['/hero/networking-720.avif']);
+  expect(files.filter((file) => file.startsWith('/hero/'))).toEqual([
+    '/hero/networking-768.avif',
+    '/hero/networking-720.avif',
+  ]);
   const fonts = files.filter((file) => file.endsWith('.woff2'));
   expect(new Set(fonts).size).toBe(fonts.length);
   expect(fonts).toHaveLength(2);

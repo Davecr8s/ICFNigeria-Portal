@@ -31,7 +31,7 @@ This paper names no members. Their public pages were not opened or saved.
 | Portraits           | 14 leaders                                      | Not yet            | Each person agrees                                                     |
 | Partner logos       | 17, for 2026. The pictures carry no names       | Not yet            | Names, permission of each partner, and whether they are still partners |
 | Covers and flyers   | Publications and events                         | Not yet            | Permission                                                             |
-| Our own photographs | Five, approved and generated                    | Yes, for mood only | Never shown as members, leaders or events                              |
+| Our own photographs | Five, approved and generated                    | Yes, for mood only | Never shown as members, leaders or events. On the slides since W04     |
 
 Files in the folder `Designs/Downloads/Copyrights`, outside this project, look like examples taken from other websites. **They are not used.**
 

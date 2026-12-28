@@ -23,7 +23,7 @@ energy only; none of its assets, wording or layouts are used.
 - Two buttons on one page never have the same words. Give `ActionForm` an `about`.
 - A long list has pages, or says where it stops ([decision 38](decisions/0038-loading-messages-and-caching.md)).
 - Check new pages at 320 pixels, with text at double size, with a long name and in high contrast.
-- Photographs change only when someone asks. Nothing plays by itself.
+- Photographs change only when someone asks. Nothing plays by itself. One exception, by the brief of W04: the slides of the homepage. They stand still for people who ask for less movement.
 - Write the fewest words that work.
 
 ## Logo and photographs
@@ -37,6 +37,8 @@ Originals stay in `images/`, outside Git.
 | `public/hero/` (five photographs, five AVIF sizes each, one WebP fallback) | Home page. Networking also on the sign-in page | Nothing                                                                       |
 
 The photographs are generated. Describe the scene in alternative text, and never present the people as members.
+
+`public/hero/website/` holds WebP copies for the slides of the homepage, which otherwise use the same files. Wishes for better sources are in the [website tracker](website-progress-tracker.md), W04.
 
 Supply a new hero photograph at 1800 by 1500 pixels, with faces away from the bottom right corner. Make AVIF copies (quality 48) 390,
 720, 768, 1080 and 1800 pixels wide, and a WebP copy 720 wide.
