@@ -10,7 +10,7 @@ Newest first. Record what was done, what was verified and what was not.
 
 **Checks:** 1,023 unit, 994 database and 257 browser tests passed, 1 skipped, and the staging rehearsal passed. In Safari's engine 21 of 22 header and search tests passed: Tab does not reach the menu links there, as in W02. The first full run had two database failures, caused by rows that the new test left behind. The test was corrected and all database tests ran again. Formatting, lint, types, build and the check for secrets were clean.
 
-**New look, the same day:** the product lead asked for a blue circle around the icon and a see-through grey panel of 400 pixels. The tracker has the details and the checks.
+**New look, the same day:** the product lead asked for a blue circle around the icon and a dark see-through panel of 400 pixels. The tracker has the details and the checks.
 
 **Not verified:** a real phone, a screen reader used by a person, and Firefox.
 

@@ -214,7 +214,7 @@ test('the icon is white on a blue circle, and the panel and its field let the pa
       return { rgb: [r!, g!, b!], solid: Math.round((a! / 255) * 100) };
     });
   const dark = await painted(panel(page));
-  expect(dark.solid).toBe(60);
+  expect(dark.solid).toBe(80);
   for (const [i, value] of [36, 39, 43].entries())
     expect(Math.abs(dark.rgb[i]! - value)).toBeLessThanOrEqual(2);
   const inner = await painted(field(page));
@@ -235,11 +235,26 @@ test('the icon is white on a blue circle, and the panel and its field let the pa
       ].map(Math.round);
     });
   expect(await offCentre()).toEqual([0, 0]);
-  // Answers stand on solid white.
+  const wide = async () => Math.round((await field(page).boundingBox())!.width);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  expect(await wide()).toBe(1382);
+  expect(await offCentre()).toEqual([0, 0]);
+  // The close icon stays below the search icon.
+  const middle = async (of: ReturnType<typeof icon>) => {
+    const box = (await of.boundingBox())!;
+    return Math.round(box.x + box.width / 2);
+  };
+  expect(await middle(panel(page).getByRole('button', { name: 'Close search' }))).toBe(
+    await middle(icon(page)),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  expect(await wide()).toBe(1344);
+  // Answers stand on solid white, as wide as the field.
   await field(page).fill('member');
   await expect(results(page)).not.toHaveCount(0);
   const card = panel(page).locator('div:has(> [role=status])');
   expect(await painted(card)).toEqual({ rgb: [255, 255, 255], solid: 100 });
+  expect(Math.round((await card.boundingBox())!.width)).toBe(1344);
   // On a computer the field does not move when answers come.
   expect(await offCentre()).toEqual([0, 0]);
   await page.setViewportSize({ width: 390, height: 844 });

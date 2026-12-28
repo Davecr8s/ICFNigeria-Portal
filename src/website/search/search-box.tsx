@@ -139,10 +139,10 @@ function Panel({ close, leave }: { close: () => void; leave: () => void }) {
       aria-label="Website"
       ref={panel}
       onKeyDown={onKeyDown}
-      className="website-search bg-graphite/60 absolute inset-x-0 top-full"
+      className="website-search bg-graphite/80 absolute inset-x-0 top-full"
     >
       <div
-        className={`px-gutter relative mx-auto flex h-full max-w-7xl flex-col items-center justify-center ${
+        className={`px-gutter relative flex h-full flex-col items-center justify-center ${
           // A phone needs the room below, where its keyboard is. A larger screen shows answers under the field.
           state.kind === 'idle' ? '' : 'gap-4 max-lg:justify-start max-lg:pt-16 max-lg:pb-5'
         }`}
@@ -153,7 +153,7 @@ function Panel({ close, leave }: { close: () => void; leave: () => void }) {
             event.preventDefault();
             ask(asked.words, 0);
           }}
-          className="w-full max-w-3xl"
+          className="w-full max-w-[86.4rem]"
         >
           <label htmlFor="website-search-words" className="sr-only">
             Search the website
@@ -187,7 +187,7 @@ function Panel({ close, leave }: { close: () => void; leave: () => void }) {
           <button
             type="button"
             onClick={close}
-            className="hover:bg-graphite rounded-control right-gutter absolute top-3 grid size-11 place-items-center text-white transition-colors focus-visible:outline-white"
+            className="hover:bg-graphite rounded-control website-search-close absolute top-3 grid size-11 place-items-center text-white transition-colors focus-visible:outline-white"
           >
             <span className="sr-only">Close search</span>
             <Icon name="close" className="size-6" />
@@ -198,7 +198,7 @@ function Panel({ close, leave }: { close: () => void; leave: () => void }) {
           className={
             state.kind === 'idle'
               ? ''
-              : 'website-answers rounded-panel min-h-0 w-full max-w-3xl overflow-y-auto overscroll-contain bg-white px-4 py-3 shadow-lg md:px-6 md:py-4 lg:absolute lg:inset-x-0 lg:top-[calc(50%+2.75rem)] lg:mx-auto'
+              : 'website-answers rounded-panel min-h-0 w-full max-w-[86.4rem] overflow-y-auto overscroll-contain bg-white px-4 py-3 shadow-lg md:px-6 md:py-4 lg:inset-x-gutter lg:absolute lg:top-[calc(50%+2.75rem)] lg:mx-auto lg:w-auto'
           }
         >
           <div role="status" className="text-muted empty:sr-only">

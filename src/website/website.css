@@ -20,6 +20,10 @@ html:has(.website-header) {
 .website-search {
   height: min(25rem, 100dvh - var(--website-header));
 }
+/* Below the search icon, although the field is wider than the rows above it. */
+.website-search-close {
+  right: max(var(--spacing-gutter), 50% - 40rem + var(--spacing-gutter));
+}
 /* Below the field, which stays in the middle of the panel, down to the edge of the screen. */
 @media (min-width: 64rem) {
   .website-answers {
