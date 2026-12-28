@@ -5,7 +5,7 @@ import type { Env } from '@/platform/config/env';
 export type MenuLink = { label: string; href: string };
 export type MenuEntry = MenuLink | { label: string; items: MenuLink[] };
 
-const howToJoin = '/#how-to-join';
+export const howToJoin = '/#how-to-join';
 
 /** The menus of the public website. An address that ICF Nigeria set for joining or events goes before our own page. */
 export function websiteMenu(

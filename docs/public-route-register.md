@@ -19,7 +19,7 @@ State on 27 December 2026, after W02. "In preparation" means that the address op
 | `/shop`                                                            | Shop, without selling                                            | In preparation                               | W08        |
 | `/faqs`                                                            | FAQs                                                             | In preparation                               | W08        |
 | `/contact`                                                         | Contact us. The form is `/support`                               | In preparation                               | W08        |
-| `/search`                                                          | Search                                                           | In preparation                               | W03        |
+| `/search`, `/search/results`                                       | Search, and its results while somebody types                     | Exists                                       | -          |
 | `/support`, `/terms-and-conditions`, `/privacy`                    | Support and legal                                                | Exists                                       | -          |
 | `/sign-in`, `/forgot-password`, `/reset-password`, `/verify-email` | Sign in and account recovery                                     | Exists, portal function                      | -          |
 | `/activate`, `/activate/confirm`, `/events/place`, `/email-change` | Links from emails, account requests                              | Exists, portal function                      | -          |

@@ -2,6 +2,22 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 28 December 2026: W03 search of the public website
+
+**Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, setting or database change.
+
+**Done:** search in the header and at `/search`, over a written list of public content and the public events. The [tracker](website-progress-tracker.md) has the searches that were tried, the proof about private data and each change to a file or test of the portal.
+
+**Checks:** 1,023 unit, 994 database and 257 browser tests passed, 1 skipped, and the staging rehearsal passed. In Safari's engine 21 of 22 header and search tests passed: Tab does not reach the menu links there, as in W02. The first full run had two database failures, caused by rows that the new test left behind. The test was corrected and all database tests ran again. Formatting, lint, types, build and the check for secrets were clean.
+
+**Not verified:** a real phone, a screen reader used by a person, and Firefox.
+
+**Open defects:** unchanged: DEF-39-01, DEF-39-03 and DEF-35-15.
+
+**Decisions needed:** approved words for membership benefits and the pages in preparation. D01 before 1 January 2027 is still the most urgent.
+
+**Next step:** W04, the homepage hero and slider, after its plan is approved.
+
 ## 27 December 2026: W02 header and navigation of the public website
 
 **Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, setting or database change.

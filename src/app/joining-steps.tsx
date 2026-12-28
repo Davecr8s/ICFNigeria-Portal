@@ -1,4 +1,4 @@
-const steps = [
+export const steps = [
   ['Apply', 'Send your details and supporting documents.'],
   ['Review', 'The Membership team checks your application and may ask for more.'],
   ['Pay', 'If you are approved, you receive an invoice. Membership follows confirmed payment.'],

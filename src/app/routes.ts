@@ -380,6 +380,7 @@ export const openRoutes = [
   '/faqs',
   '/contact',
   '/search',
+  '/search/results',
   '/join',
   '/activate',
   '/activate/confirm',

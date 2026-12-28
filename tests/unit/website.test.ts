@@ -9,6 +9,11 @@ const filesIn = (folder: string) =>
     .map((file) => `${folder}/${file.replaceAll('\\', '/')}`);
 const website = [...filesIn('src/website'), ...filesIn('src/app/(website)')];
 const read = (file: string) => readFileSync(file, 'utf8');
+/** Approved by name with the plan of W03, and for these files only. */
+const exceptions: Record<string, string[]> = {
+  'src/website/search/events.ts': ['@/modules/education', '@/platform/database/client'],
+  'src/app/(website)/search/results/route.ts': ['@/platform/auth/network'],
+};
 const closed = {
   APPLICATIONS_MODE: 'closed',
   EVENTS_MODE: 'closed',
@@ -23,7 +28,20 @@ describe('the public website', () => {
       /(modules\/|platform\/(?!config\/env|limits)|drizzle|server-only|next\/headers|\(portal\))/;
     for (const file of website)
       for (const [, from] of read(file).matchAll(/(?:from|import)\s*\(?\s*'([^']+)'/g))
-        expect(from, file).not.toMatch(private_);
+        if (!exceptions[file]?.includes(from!)) expect(from, file).not.toMatch(private_);
+  });
+
+  it('takes one thing from the portal for search: the list of public events', () => {
+    for (const [file, allowed] of Object.entries(exceptions))
+      for (const from of allowed) expect(read(file), file).toContain(`from '${from}'`);
+    const events = read('src/website/search/events.ts');
+    expect(events).toMatch(/import \{ listPublicEvents \} from '@\/modules\/education'/);
+    // The connection goes to that list and nowhere else.
+    expect(events.match(/getDatabase\(\)/g)).toHaveLength(1);
+    expect(events).toContain('listPublicEvents(getDatabase())');
+    expect(read('src/app/(website)/search/results/route.ts')).toMatch(
+      /import \{ networkOf \} from '@\/platform\/auth\/network'/,
+    );
   });
 
   it('gives its styles only to pages with its own header', () => {

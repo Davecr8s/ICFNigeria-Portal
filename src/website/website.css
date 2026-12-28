@@ -33,6 +33,7 @@ html:has(.website-header) {
 .website-header details:not([open]) > .website-drop {
   display: none;
 }
+.website-search,
 .website-header details[open] > .website-drop {
   animation: website-drop 150ms ease-out;
 }

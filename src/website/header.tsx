@@ -3,29 +3,8 @@ import { getEnv } from '@/platform/config/env';
 import { buttonClass } from '@/ui/button';
 import { websiteMenu } from './menu';
 import { MainNavigation, PageLink } from './navigation';
+import { SearchBox } from './search/search-box';
 import { email, SocialLinks } from './social';
-
-function SearchLink({ className }: { className: string }) {
-  return (
-    <PageLink
-      href="/search"
-      className={`text-ink hover:text-indigo aria-[current=page]:text-indigo rounded-control size-11 place-items-center transition-colors ${className}`}
-    >
-      <span className="sr-only">Search</span>
-      <svg
-        viewBox="0 0 20 20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        aria-hidden="true"
-        className="size-5"
-      >
-        <path d="M14 8.5a5.5 5.5 0 11-11 0 5.5 5.5 0 0111 0zM12.5 12.5L17 17" />
-      </svg>
-    </PageLink>
-  );
-}
 
 const quick =
   'hover:text-cyan flex h-11 items-center underline-offset-4 aria-[current=page]:underline hover:underline focus-visible:-outline-offset-4';
@@ -86,7 +65,6 @@ export function WebsiteHeader({ portal }: { portal: boolean }) {
             )}
           </Link>
           <div className="flex items-center gap-1 sm:gap-2">
-            <SearchLink className="grid lg:hidden" />
             <MainNavigation
               entries={main}
               tight={portal}
@@ -109,7 +87,7 @@ export function WebsiteHeader({ portal }: { portal: boolean }) {
                 </div>
               }
             />
-            <SearchLink className="hidden lg:grid" />
+            <SearchBox />
           </div>
         </div>
       </div>

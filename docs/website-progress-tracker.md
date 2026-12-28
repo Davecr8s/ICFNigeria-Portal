@@ -7,7 +7,7 @@ Only for W00 to W10. The portal keeps its own [log](implementation-log.md) and [
 | W00  | Preservation audit, checkpoint, baseline             | Done 27 December 2026: [audit](website/w00-audit.md) | Only papers added                            |
 | W01  | Existing system audit and integration plan           | Done and approved 27 December 2026                   | Only papers changed                          |
 | W02  | Global header and navigation                         | Done and approved 27 December 2026                   | Changes listed below. No portal check failed |
-| W03  | Website search                                       | Not started                                          |                                              |
+| W03  | Website search                                       | Done and approved 28 December 2026                   | Changes listed below. No portal check failed |
 | W04  | Homepage hero and slider                             | Not started                                          |                                              |
 | W05  | Introduction and impact                              | Not started                                          |                                              |
 | W06  | Existing portal integration                          | Not started                                          |                                              |
@@ -27,6 +27,8 @@ Each one gets a line here: the file, what changed, why, who approved it and when
 | Page files of `/join`, `/events` (2), `/support` and `legal-page.tsx`                                                                                   | Only the frame around the page: `PageShell` becomes `WebsiteFrame` | Website header on these pages (answer 1 of W01)                                                        | Product lead, 27 December 2026                                                                                        | W02             |
 | Page files of `/sign-in`, `/activate` (2), `/forgot-password`, `/reset-password`, `/verify-email`, `/email-change`, `/events/place` and `not-found.tsx` | The same, only the frame                                           | "Portal" beside the logo on `/sign-in` only (brief of W02). The old frame shows the word on every page | Product lead, 27 December 2026, at the review of W02. The plan of W01 had said that these pages keep the portal frame | W02             |
 | `scripts/secret-shapes.ts`                                                                                                                              | The check for secrets lets exactly `info@icfnigeria.org` pass      | The brief publishes this address in the header                                                         | Product lead, 27 December 2026, at the review of W02                                                                  | W02             |
+| `src/app/routes.ts`                                                                                                                                     | One line for `/search/results`                                     | The list holds every address, and this one gives the results                                           | Product lead, 28 December 2026, with the plan of W03                                                                  | W03             |
+| `src/app/joining-steps.tsx`                                                                                                                             | The word `export`                                                  | Search reads the three steps from the page itself instead of a copy                                    | Product lead, 28 December 2026, with the plan of W03                                                                  | W03             |
 
 ## Needed
 
@@ -97,6 +99,94 @@ Command 2 lists four tests of the portal:
 ### Not checked
 
 A real phone, a screen reader used by a person, Firefox, and the social pages themselves. In Safari, Tab reaches links only if the user's settings allow it, on every website. So the keyboard test of the menu does not pass there: the menu opens, Escape closes it, but Tab moves past its links.
+
+## W03, 28 December 2026
+
+**Result:** the search icon opens a panel below the header on the same page, with results while somebody types. `/search` shows every result and works without scripts. Pictures: results on a [computer](website/w03/results-desktop.webp), [tablet](website/w03/results-tablet.webp) and [phone](website/w03/results-phone.webp); [nothing found](website/w03/nothing-desktop.webp); [the search page](website/w03/page-desktop.webp).
+
+**New:** `src/website/search`, `/search/results`, and three test files named `website-search`. No new package, setting, table or migration.
+
+### What it searches
+
+`src/website/search/content.ts` lists every source by name. Nothing else can become a result.
+
+| Content of the brief                                                   | Today                                                                                             |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Homepage, joining, applying, activating, signing in                    | Found                                                                                             |
+| Support                                                                | Every question and answer                                                                         |
+| Public events                                                          | The list that `/events` shows to everybody, read at each search                                   |
+| Terms, privacy                                                         | Every section, marked "Draft". In production nothing of them until ICF Nigeria approves the words |
+| ICF Nigeria, leadership, directory, news, gallery, shop, FAQs, contact | By title and a few other names, marked "In preparation"                                           |
+| Membership benefits                                                    | Nothing. No approved words exist                                                                  |
+
+A test fails when a page gets its words and its entry here does not follow.
+
+### Searches that were tried
+
+| Typed                          | First result                                           |
+| ------------------------------ | ------------------------------------------------------ |
+| "How to join"                  | How to join, on the homepage                           |
+| "membership"                   | Apply for Membership                                   |
+| "RECEIPT", "receip", "reciept" | I paid, but there is no receipt (Support)              |
+| "log in"                       | Sign In                                                |
+| "lost my phone"                | I lost the phone with my codes (Support)               |
+| "delete my account"            | Data correction and deletion requests (Privacy, draft) |
+| "find a coach"                 | Membership Directory, in preparation                   |
+| "xyzzy", "??", "Ada Example"   | None, with the message of the brief                    |
+
+### Acceptance
+
+| Asked for                                                                       | Result                                                                                                    | Shown by                                                    |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Opens in the page, ready to type, closes in three ways                          | Passed                                                                                                    | `website-search.spec.ts`, "the icon opens", "search closes" |
+| Exact titles first, then keywords and content; capitals, variations, half words | Passed                                                                                                    | `website-search.test.ts` (unit), "what search finds"        |
+| Title, description, category, link                                              | Passed. Each result leads to a page and place that exist and that everybody may open                      | the same, "what search may find"                            |
+| Loading, nothing found, error                                                   | Passed, also for too many searches and no connection                                                      | `website-search.spec.ts`, "search says when"                |
+| Waits for a pause, cancels old requests                                         | Passed: 250 milliseconds, and an old answer never replaces a new one                                      | the same, "typing asks once"                                |
+| Keyboard and screen reader messages                                             | Passed: arrow keys, Enter, Escape, visible outline, and places for messages that exist before the message | the same, "by keyboard alone"                               |
+| Computer, tablet, phone                                                         | Passed at seven sizes, and with simulated touch                                                           | the same, "the panel fits", "by touch"                      |
+| Private data stays private                                                      | Passed, see below                                                                                         | `website-search.test.ts` (database)                         |
+
+### Private data
+
+- Invented records were made of each kind: account, member, profile, Chapter ID, application, payer, invoice, minutes, support question, audit entry, attendance and certificate. Their exact words, and the first letters of them, gave no result, no count and no hint to a visitor, a member, an administrator and the President.
+- Draft events, waiting events, events for members, past events and joining links were not found either.
+- During a search the database gets one question. It reads only the tables of events and places, where it counts the places taken.
+- Search never reads a cookie. An administrator and a visitor get the same answer, letter for letter.
+- What people type is not kept or logged by the portal. On `/search` the words are in the address. The settings for the server leave that part out of its log.
+
+### Checks beside the baseline
+
+| Check                                   | W00            | W02            | W03            |
+| --------------------------------------- | -------------- | -------------- | -------------- |
+| Unit tests                              | 989            | 994            | 1,023          |
+| Database tests                          | 987            | 987            | 994            |
+| Browser tests                           | 226, 1 skipped | 243, 1 skipped | 257, 1 skipped |
+| Formatting, lint, types, build, secrets | Clean          | Clean          | Clean          |
+
+The header and search tests also ran in Safari's engine at computer size: 21 of 22 passed. The other is the keyboard test of the menu from W02, for the same reason as there. The keyboard test of search passes, because the arrow keys reach every result.
+
+**The first full run had two database failures, both caused by the new test.** It left an application with an invented reference and an event without decisions, and two tests of the portal look at all rows. The new test now uses the real steps. The tests of the portal did not change, and all database tests ran again.
+
+**Rules broken on purpose:** 14, among them names of members in the results, drafts in production, no limit, no cancelling, and a panel that does not close. Tests noticed all of them.
+
+### Comparison with the portal
+
+Beside the files of W02, command 1 of the policy lists only `src/app/joining-steps.tsx` (one word) and one more line in `src/app/routes.ts`. Command 2 lists two more changes to tests of the portal: `guides.test.ts` leaves out the name in brackets of the website folder when it compares addresses with `docs/contracts.md`, as `routes.test.ts` does already, and `pages.spec.ts` opens one more page.
+
+The website's own rule "reads nothing of the portal" has three named exceptions, for two files: the list of public events, the database connection for it, and the function that tells networks apart for the limit. A second test holds them to that.
+
+### To know
+
+- On phones the search icon now stands to the right of "Menu", at the far end as on a computer.
+- A draft or a page in preparation comes after pages that people can use, unless the title is exact.
+- One network may search 120 times a minute. The count is kept in memory only.
+- Whatever staff write into a public event can be found by everybody, as on `/events`.
+- "Frequently asked questions" leads to a page in preparation, so the message also names Support.
+
+### Not checked
+
+A real phone, a screen reader used by a person, and Firefox.
 
 ## At the end of each step
 

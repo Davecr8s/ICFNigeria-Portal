@@ -32,7 +32,7 @@ Public layout, menu, homepage, information pages, search, news, gallery, partner
 - Website pages go in `src/app/(website)`, with their own layout. Website components and content files go in `src/website`.
 - The website may use the colours, fonts and components of `src/ui`. It does not change them.
 - Website styles stay inside the website layout. `globals.css` and `src/ui/theme.css` do not change.
-- The website reads no portal data. Its search covers website content only. Nothing private goes into a page, a search result, page details or a public address.
+- The website reads no portal data, except the list of public events that `/events` shows to everybody (product lead, 27 December 2026). Its search covers that list and website content only. Nothing private goes into a page, a search result, page details or a public address.
 - The website links to `/join`, `/sign-in`, `/events`, `/support`, `/terms-and-conditions` and `/privacy`. It does not copy what they do.
 - `/#how-to-join` keeps working. The homepage is the only existing page that may be restructured.
 

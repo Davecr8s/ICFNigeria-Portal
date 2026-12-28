@@ -134,7 +134,9 @@ describe('the papers', () => {
       .map((file) => file.replaceAll('\\', '/'))
       .filter((file) => file.endsWith('/route.ts'));
     const real = files.flatMap((file) => {
-      const address = `/${file.replace(/\/route\.ts$/, '')}`.replace(/\[\.\.\..+\]/, '*');
+      const address = `/${file.replace(/\/route\.ts$/, '')}`
+        .replace(/\/\([^)]+\)/g, '')
+        .replace(/\[\.\.\..+\]/, '*');
       if (address.endsWith('*')) return [address];
       const methods = [
         ...read(`src/app/${file}`).matchAll(/^export .*?\b(GET|POST|PUT|DELETE)\b/gm),

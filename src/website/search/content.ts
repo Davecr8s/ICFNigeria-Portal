@@ -1,0 +1,178 @@
+import { joinLink } from '@/app/join/join-link';
+import { steps } from '@/app/joining-steps';
+import { anchorOf, approvals, mayShow, type Approval, type LegalSection } from '@/app/legal';
+import { privacy } from '@/app/privacy/words';
+import { topics } from '@/app/support/answers';
+import { terms } from '@/app/terms-and-conditions/words';
+import type { Env } from '@/platform/config/env';
+import { howToJoin } from '../menu';
+import type { Entry } from './engine';
+
+type Settings = Pick<
+  Env,
+  'APP_ENV' | 'JOIN_URL' | 'APPLICATIONS_MODE' | 'EVENTS_URL' | 'EVENTS_MODE'
+>;
+
+/** A page of the menu without approved words. Once it has them, give it its real text and drop the note. */
+const inPreparation = (
+  title: string,
+  href: string,
+  category: string,
+  keywords?: string,
+): Entry => ({
+  title,
+  href,
+  category,
+  keywords,
+  summary: 'This page is being prepared. It opens once ICF Nigeria has approved what it says.',
+  note: 'In preparation',
+});
+
+function legal(
+  title: string,
+  href: string,
+  summary: string,
+  keywords: string,
+  sections: LegalSection[],
+  approval: Approval,
+  settings: Settings,
+): Entry[] {
+  if (!mayShow(settings, approval)) return [];
+  const note = approval ? undefined : ('Draft' as const);
+  return [
+    { title, href, category: title, summary, keywords, note },
+    ...sections.map((section): Entry => {
+      const text = section.parts.flatMap((part) =>
+        typeof part === 'string'
+          ? [part]
+          : 'list' in part
+            ? part.list
+            : [`To be decided: ${part.open}`],
+      );
+      return {
+        title: section.title,
+        href: `${href}#${anchorOf(section.title)}`,
+        category: title,
+        summary: text[0] ?? summary,
+        text,
+        note,
+      };
+    }),
+  ];
+}
+
+/**
+ * Everything that search may find, except public events. Only what is written here can ever be a result. Pages behind
+ * the sign-in, records and files do not belong here, whoever is searching.
+ */
+export function publicContent(settings: Settings): Entry[] {
+  const applying = settings.APPLICATIONS_MODE === 'open' || settings.JOIN_URL;
+  return [
+    {
+      title: 'Home',
+      href: '/',
+      category: 'Home',
+      summary: 'Connect with your coaching community. Sign in, apply for membership or see events.',
+      keywords: 'homepage start icf nigeria chapter coaching community',
+    },
+    {
+      title: 'How to join',
+      href: howToJoin,
+      category: 'Membership',
+      summary: steps.map(([title, text]) => `${title}: ${text}`).join(' '),
+      keywords: 'how to become a member steps',
+    },
+    {
+      title: 'Apply for Membership',
+      href: joinLink(settings) ?? '/join',
+      category: 'Membership',
+      summary: applying
+        ? 'Start with your name and email. You then fill in a form, and can stop and come back.'
+        : 'Applications are not open here yet.',
+      keywords: 'become a member',
+    },
+    {
+      title: 'Activate your account',
+      href: '/activate',
+      category: 'Membership',
+      summary: 'For members of ICF Nigeria who have not used the portal yet.',
+      keywords: 'existing member',
+    },
+    {
+      title: 'Sign In',
+      href: '/sign-in',
+      category: 'Account',
+      summary: 'For members, applicants and the team of ICF Nigeria.',
+      keywords: 'login portal account',
+    },
+    {
+      title: 'Choose a new password',
+      href: '/forgot-password',
+      category: 'Account',
+      summary: 'If you have forgotten your password, get a link by email.',
+      keywords: 'forgot forgotten reset',
+    },
+    // Only our own list. Events that ICF Nigeria keeps elsewhere are not searched.
+    ...(settings.EVENTS_URL
+      ? []
+      : [
+          {
+            title: 'Events',
+            href: '/events',
+            category: 'Events',
+            summary:
+              settings.EVENTS_MODE === 'open'
+                ? 'Public events of ICF Nigeria, and how to get a place.'
+                : 'Events are not open here yet.',
+          },
+        ]),
+    inPreparation('ICF Nigeria', '/about', 'About us', 'about us chapter history mission vision'),
+    inPreparation('Leadership', '/leadership', 'About us', 'board president'),
+    inPreparation(
+      'Membership Directory',
+      '/membership-directory',
+      'Membership',
+      'find a coach members',
+    ),
+    inPreparation('News & Articles', '/news-and-articles', 'News', 'announcements'),
+    inPreparation('Gallery', '/gallery', 'Gallery'),
+    inPreparation('Shop', '/shop', 'Shop', 'books magazines buy'),
+    inPreparation('FAQs', '/faqs', 'FAQs', 'frequently asked questions'),
+    inPreparation('Contact Us', '/contact', 'Contact', 'email address phone social'),
+    {
+      title: 'Support',
+      href: '/support',
+      category: 'Support',
+      summary: 'Answers to common questions, and how to ask for help with the portal.',
+      keywords: 'contact problem',
+    },
+    ...topics.flatMap((topic) =>
+      topic.answers.map(({ question, answer }): Entry => ({
+        title: question,
+        href: `/support#${topic.id}`,
+        category: 'Support',
+        summary: answer[0]!,
+        text: answer,
+        keywords: topic.title,
+      })),
+    ),
+    ...legal(
+      'Terms & Conditions',
+      '/terms-and-conditions',
+      'The rules for using the portal and for membership.',
+      'terms and conditions rules legal',
+      terms,
+      approvals.terms,
+      settings,
+    ),
+    ...legal(
+      'Privacy',
+      '/privacy',
+      'How the portal uses personal data, and what you can ask for.',
+      'privacy policy personal data protection ndpa gdpr legal',
+      privacy,
+      approvals.privacy,
+      settings,
+    ),
+  ];
+}

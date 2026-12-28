@@ -1,6 +1,13 @@
 'use client';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  type ComponentProps,
+  type FocusEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { Icon } from '@/ui/icons';
 import type { MenuEntry, MenuLink } from './menu';
 
@@ -9,21 +16,9 @@ const isHere = (href: string, pathname: string) =>
   href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
 
 /** A link that knows whether it leads to this page. */
-export function PageLink({
-  href,
-  className,
-  children,
-}: {
-  href: string;
-  className: string;
-  children: ReactNode;
-}) {
+export function PageLink({ href, ...props }: ComponentProps<'a'> & { href: string }) {
   const here = isHere(href, usePathname());
-  return (
-    <a href={href} aria-current={here ? 'page' : undefined} className={className}>
-      {children}
-    </a>
-  );
+  return <a href={href} aria-current={here ? 'page' : undefined} {...props} />;
 }
 
 function Chevron({ className }: { className: string }) {

@@ -4,6 +4,7 @@ for (const path of [
   '/',
   '/about',
   '/search',
+  '/search?q=membership',
   '/join',
   '/activate',
   '/activate/confirm',
