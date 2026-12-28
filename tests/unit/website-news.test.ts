@@ -9,11 +9,19 @@ import { articles, dayOf, publishedArticles } from '@/website/news/articles';
 import { LatestNews } from '@/website/news/latest';
 import type { Article } from '@/website/news/types';
 import { OurPartners } from '@/website/partners/our-partners';
-import { partners, partnerYear, shownPartners } from '@/website/partners/partners';
+import { firstList, type ListContent } from '@/website/lists/registry';
+import { partnersOf } from '@/website/lists/views';
+import { partnerApproval, partners, partnerYear } from '@/website/partners/partners';
+import { ownPicture } from '@/website/pictures/own';
 import { publicContent } from '@/website/search/content';
 
 // Website step W07: news, International Coaching Week, the way to membership and partners.
 const here = { APP_ENV: 'test' } as const;
+const shownPartners = (
+  env: Parameters<typeof partnersOf>[2],
+  content: ListContent = firstList('partners'),
+  approval: typeof partnerApproval | null = partnerApproval,
+) => partnersOf(content, ownPicture, env, approval);
 const live = { APP_ENV: 'production' } as const;
 const wordsOf = ({ body }: Article) =>
   body
@@ -127,12 +135,13 @@ describe('partners', () => {
     expect(partnerYear).toBe(2026);
     const shown = shownPartners(here);
     expect(shown).toHaveLength(17);
-    expect(new Set(shown.map(({ logo }) => logo)).size).toBe(17);
+    expect(new Set(shown.map(({ src }) => src)).size).toBe(17);
     expect(new Set(shown.map(({ name }) => name)).size).toBe(17);
     expect(readdirSync('public/images/partners').sort()).toEqual(
       partners.map(({ logo }) => logo).sort(),
     );
-    for (const { logo, width, height, website } of shown) {
+    for (const { src, width, height, website } of shown) {
+      const logo = src.replace('/images/partners/', '');
       const file = readFileSync(`public/images/partners/${logo}`);
       expect(statSync(`public/images/partners/${logo}`).size, logo).toBeLessThan(40_000);
       // Lossless WebP: 14 bits each for width and height, less one.
@@ -146,12 +155,15 @@ describe('partners', () => {
     }
   });
 
-  it('leaves out other years, archived ones, and all of them in production until approved', () => {
-    const [one] = partners;
-    const next = { ...one!, year: 2027 };
-    const old = { ...one!, state: 'archived' as const };
-    expect(shownPartners(here, [one!, next, old])).toEqual([one]);
-    expect(shownPartners(live, partners, null)).toEqual([]);
+  it('leaves out other years, and all of them in production until approved', () => {
+    const first = firstList('partners');
+    const [one, two] = first.groups[0]!.items;
+    const next = { ...two!, values: { ...two!.values, year: '2027' } };
+    const both = { ...first, groups: [{ ...first.groups[0]!, items: [one!, next] }] };
+    expect(shownPartners(here, both).map(({ id }) => id)).toEqual([one!.id]);
+    const moved = { ...both, settings: { year: '2027' } };
+    expect(shownPartners(here, moved).map(({ id }) => id)).toEqual([two!.id]);
+    expect(shownPartners(live, first, null)).toEqual([]);
     expect(shownPartners(live)).toHaveLength(17);
     expect(renderToStaticMarkup(createElement(OurPartners, { partners: [] }))).toBe('');
   });

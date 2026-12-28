@@ -1,5 +1,4 @@
-import { mayShow, type Approval } from '@/app/legal';
-import type { Env } from '@/platform/config/env';
+import type { Approval } from '@/app/legal';
 
 export type Partner = {
   name: string;
@@ -14,10 +13,9 @@ export type Partner = {
   website?: string;
   /** The year this partnership was announced for. A partner of one year is not shown as a partner of the next. */
   year: number;
-  state: 'active' | 'archived';
 };
 
-/** The year that the homepage shows. Move it on only once ICF Nigeria has confirmed partners for the new year. */
+/** The year that the homepage shows at first. The dashboard moves it on. */
 export const partnerYear = 2026;
 
 /** ICF Nigeria confirmed that every company agrees to its logo here. With null, production would show none. */
@@ -33,7 +31,7 @@ const of2026 = (
   width: number,
   height: number,
   more: Pick<Partner, 'alt' | 'website'> = {},
-): Partner => ({ name, logo: `${logo}.webp`, width, height, ...more, year: 2026, state: 'active' });
+): Partner => ({ name, logo: `${logo}.webp`, width, height, ...more, year: 2026 });
 
 /** In the order in which they appear. From "Our 2026 Partners" on icfnigeria.org, read on 28 December 2026. */
 export const partners: Partner[] = [
@@ -63,12 +61,3 @@ export const partners: Partner[] = [
   of2026('TeKnowledge', 'teknowledge', 137, 26, { website: 'https://teknowledge.com/' }),
   of2026('Huawei', 'huawei', 137, 30, { website: 'https://www.huawei.com/en/' }),
 ];
-
-export const shownPartners = (
-  env: Pick<Env, 'APP_ENV'>,
-  all = partners,
-  approval: Approval = partnerApproval,
-) =>
-  mayShow(env, approval)
-    ? all.filter(({ year, state }) => year === partnerYear && state === 'active')
-    : [];

@@ -10,6 +10,8 @@ type Item = { label: string; href: string };
 const own: Item[] = [
   { label: 'Overview', href: '/admin/dashboard' },
   { label: 'Pages', href: '/admin/dashboard/pages' },
+  { label: 'Content', href: '/admin/dashboard/content' },
+  { label: 'Pictures', href: '/admin/dashboard/pictures' },
   { label: 'Change history', href: '/admin/dashboard/history' },
 ];
 

@@ -7,18 +7,18 @@ import { terms } from '@/app/terms-and-conditions/words';
 import type { Env } from '@/platform/config/env';
 import { about } from '../about/words';
 import { office } from '../contact/details';
-import { questionGroups } from '../faqs/questions';
 import { albumPath, albums, galleryPath } from '../gallery/albums';
 import { coachingWeek } from '../home/coaching-week-words';
 import { impact, introduction } from '../home/words';
-import { leaders } from '../leadership/leaders';
+import { firstLists } from '../lists/registry';
+import { leadersOf, partnersOf, productsOf, topicsOf } from '../lists/views';
 import { howToJoin } from '../menu';
 import { articlePath, newsPath, publishedArticles } from '../news/articles';
 import type { Article } from '../news/types';
 import { allOriginals, type AllWords } from '../pages/registry';
 import { textsOf } from '../pages/rich';
-import { shownPartners } from '../partners/partners';
-import { productPath, products, shopPath } from '../shop/products';
+import { ownPicture } from '../pictures/own';
+import { productPath, shopPath } from '../shop/products';
 import { email } from '../social';
 import type { Entry } from './engine';
 
@@ -86,13 +86,26 @@ function legal(
 
 /**
  * Everything that search may find, except public events. Only what is written here can ever be a result. Pages behind
- * the sign-in, records and files do not belong here, whoever is searching. `words` is what the editable pages say now.
+ * the sign-in, records and files do not belong here, whoever is searching. `words` and `lists` are what the editable
+ * pages and lists say now.
  */
-export function publicContent(settings: Settings, words: AllWords = allOriginals()): Entry[] {
+export function publicContent(
+  settings: Settings,
+  words: AllWords = allOriginals(),
+  lists = firstLists(),
+): Entry[] {
   const { home, directory, contact, faqs } = words;
   const applying = settings.APPLICATIONS_MODE === 'open' || settings.JOIN_URL;
   const articles = publishedArticles(settings);
-  const partners = shownPartners(settings);
+  const none = () => undefined;
+  // Whether an added logo can be shown is not known here. Its name may be found all the same.
+  const partners = partnersOf(
+    lists.partners,
+    (id) => ownPicture(id) ?? { id, src: '', width: 1, height: 1, description: '' },
+    settings,
+  );
+  const leaders = leadersOf(lists.leaders, none);
+  const products = productsOf(lists.products, none);
   return [
     {
       title: 'Home',
@@ -298,7 +311,7 @@ export function publicContent(settings: Settings, words: AllWords = allOriginals
       href: productPath(product),
       category: 'Shop',
       summary: product.summary,
-      text: product.text,
+      text: textsOf(product.text),
       keywords: product.category,
     })),
     {
@@ -309,13 +322,13 @@ export function publicContent(settings: Settings, words: AllWords = allOriginals
       keywords: 'frequently asked questions',
       text: [faqs.moreHeading, ...textsOf(faqs.moreText)],
     },
-    ...questionGroups.flatMap(({ id, title, questions }) =>
-      questions.map(({ question, answer }): Entry => ({
+    ...topicsOf(lists.questions).flatMap(({ id, title, questions }) =>
+      questions.map(({ question, words: said }): Entry => ({
         title: question,
         href: `/faqs#${id}`,
         category: 'FAQs',
-        summary: answer[0]!,
-        text: answer,
+        summary: said[0] ?? question,
+        text: said,
         keywords: title,
       })),
     ),

@@ -1,7 +1,7 @@
 import { buttonClass } from '@/ui/button';
-import { questionGroups } from '@/website/faqs/questions';
 import { QuestionsList } from '@/website/faqs/questions-list';
 import { PageBody, PublicPageHero } from '@/website/page-hero';
+import { publishedQuestions } from '@/website/lists/published';
 import { publishedWords } from '@/website/pages/published';
 import { RichText } from '@/website/pages/rich-text';
 
@@ -16,7 +16,7 @@ export default async function Page() {
     <>
       <PublicPageHero title="Frequently Asked Questions" photo="coaching" />
       <PageBody>
-        <QuestionsList groups={questionGroups} />
+        <QuestionsList groups={await publishedQuestions()} />
         <section
           aria-labelledby="more"
           className="border-line mt-16 flex flex-wrap items-center justify-between gap-x-10 gap-y-5 border-t pt-8"

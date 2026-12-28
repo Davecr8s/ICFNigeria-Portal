@@ -367,6 +367,22 @@ async function sampleIdentity(tx: Transaction, staff: Staff, members: Members) {
   await tx
     .insert(s.websiteVersion)
     .values({ page: 'sample', version: 1, words: {}, publishedBy: staff.it_admin });
+  // A picture that never finished its check, so no page can show it.
+  const picture = one(
+    await tx
+      .insert(s.storedFile)
+      .values({
+        kind: 'website_picture',
+        storageKey: `files/website_picture/${randomUUID()}`,
+        originalName: 'sample.png',
+        contentType: 'image/png',
+        byteSize: 1,
+        sha256: '0'.repeat(64),
+        uploadedBy: staff.it_admin,
+      })
+      .returning(),
+  );
+  await tx.insert(s.websitePicture).values({ fileId: picture.id, description: `${label} picture` });
   const change = one(
     await tx
       .insert(s.emailChange)

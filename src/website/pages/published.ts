@@ -1,10 +1,19 @@
 import { cache } from 'react';
-import { readPublishedPages } from '@/modules/website';
+import { readPictures, readPublishedPages, type SubjectId } from '@/modules/website';
 import { getDatabase } from '@/platform/database/client';
 import { logger } from '@/platform/logging/logger';
 import {
-  allOriginals,
+  firstList,
+  isListId,
+  listIds,
+  readList,
+  type ListContent,
+  type ListId,
+} from '../lists/registry';
+import { isAdded, type Picture } from '../pictures/pictures';
+import {
   originalWords,
+  pageIds,
   readWords,
   type AllWords,
   type PageId,
@@ -25,39 +34,64 @@ const stored = cache(async (): Promise<{ page: string; version: number; words: u
   }
 });
 
-function wordsIn<Id extends PageId>(id: Id, rows: Awaited<ReturnType<typeof stored>>): WordsOf<Id> {
+type Shown<Id extends SubjectId> = Id extends PageId ? WordsOf<Id> : ListContent;
+
+function contentIn<Id extends SubjectId>(
+  id: Id,
+  rows: Awaited<ReturnType<typeof stored>>,
+): Shown<Id> {
   const row = rows.find(({ page }) => page === id);
-  if (!row) return originalWords(id);
-  try {
-    return readWords(id, row.words);
-  } catch {
-    logger.error({ page: id, version: row.version }, 'The published words of a page do not fit');
-    return originalWords(id);
-  }
+  if (row)
+    try {
+      return (isListId(id) ? readList(id, row.words) : readWords(id, row.words)) as Shown<Id>;
+    } catch {
+      logger.error({ page: id, version: row.version }, 'The published words of a page do not fit');
+    }
+  return (isListId(id) ? firstList(id) : originalWords(id)) as Shown<Id>;
 }
 
-const previews = cache(() => new Map<PageId, unknown>());
-/** Shows other words, during this one request only. For the preview, after it has checked who is asking. */
-export const previewWords = <Id extends PageId>(id: Id, words: WordsOf<Id>) =>
-  void previews().set(id, words);
+const previews = cache(() => new Map<SubjectId, unknown>());
+/** Shows other content, during this one request only. For the preview, after it has checked who is asking. */
+export const previewContent = (id: SubjectId, content: unknown) => void previews().set(id, content);
 export const isPreview = () => previews().size > 0;
 
-/** The words of a page for visitors: the last published ones, or the first ones from the project. */
-export async function publishedWords<Id extends PageId>(id: Id): Promise<WordsOf<Id>> {
-  return (previews().get(id) as WordsOf<Id> | undefined) ?? wordsIn(id, await stored());
-}
+/** The words of a page or a list for visitors: the last published version, or the first one from the project. */
+export const publishedContent = async <Id extends SubjectId>(id: Id): Promise<Shown<Id>> =>
+  (previews().get(id) as Shown<Id> | undefined) ?? contentIn(id, await stored());
+export const publishedWords = <Id extends PageId>(id: Id): Promise<WordsOf<Id>> =>
+  publishedContent(id) as Promise<WordsOf<Id>>;
 
 /** For search. `version` changes with every publication. */
-export async function allPublishedWords(): Promise<{ version: string; words: AllWords }> {
+export async function allPublishedWords(): Promise<{
+  version: string;
+  words: AllWords;
+  lists: Record<ListId, ListContent>;
+}> {
   const rows = await stored();
-  const words = allOriginals();
-  for (const id of Object.keys(words) as PageId[])
-    Object.assign(words, { [id]: wordsIn(id, rows) });
   return {
     version: rows
       .map(({ page, version }) => `${page} ${version}`)
       .sort()
       .join(),
-    words,
+    words: Object.fromEntries(pageIds.map((id) => [id, contentIn(id, rows)])) as AllWords,
+    lists: Object.fromEntries(listIds.map((id) => [id, contentIn(id, rows)])) as Record<
+      ListId,
+      ListContent
+    >,
   };
+}
+
+/** Of these pictures the added ones that can be shown. Without the database there are none, and the fault is logged. */
+export async function addedPictures(ids: string[]): Promise<Map<string, Picture>> {
+  const added = ids.filter(isAdded);
+  if (!added.length) return new Map();
+  try {
+    return new Map((await readPictures(getDatabase(), added)).map((one) => [one.id, one]));
+  } catch (error) {
+    logger.error(
+      { kind: error instanceof Error ? error.name : 'unknown' },
+      'The pictures of the website could not be read',
+    );
+    return new Map();
+  }
 }

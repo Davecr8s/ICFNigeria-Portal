@@ -37,6 +37,7 @@ import {
   transferEvidence,
   verifiedCredential,
   verifiedGlobalId,
+  websitePicture,
 } from '../database/schema';
 import {
   decide,
@@ -341,6 +342,19 @@ const links: Readonly<Record<FileKind, readonly Link[]>> = {
           .where(or(eq(event.imageFileId, id), eq(eventChange.imageFileId, id)));
         return used.map(() => ({ ownerId: null }));
       },
+    },
+  ],
+  // Visitors get a smaller copy from the website itself, and only while a published page uses it.
+  website_picture: [
+    {
+      staff: 'website:edit',
+      find: async (db, id) =>
+        (
+          await db
+            .select({ id: websitePicture.id })
+            .from(websitePicture)
+            .where(eq(websitePicture.fileId, id))
+        ).map(() => ({ ownerId: null })),
     },
   ],
   attendance_report: [

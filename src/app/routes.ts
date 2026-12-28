@@ -369,6 +369,18 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/admin/dashboard/content',
+    label: 'Content',
+    anyOf: ['website:edit'],
+    inMenu: false,
+  },
+  {
+    path: '/admin/dashboard/pictures',
+    label: 'Pictures',
+    anyOf: ['website:edit'],
+    inMenu: false,
+  },
+  {
     path: '/admin/preview',
     label: 'Preview',
     anyOf: ['website:edit'],
@@ -453,6 +465,8 @@ export const openRoutes = [
   '/api/email-change',
   '/api/events',
   '/api/event-picture/[id]',
+  '/api/website-picture',
+  '/api/website-picture/[id]',
   '/api/attendance-template',
   '/api/certificate-sample',
   '/api/guest-certificate',

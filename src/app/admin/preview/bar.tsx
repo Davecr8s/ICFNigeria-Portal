@@ -6,7 +6,16 @@ const small = 'icf-phone-width';
 const never = () => () => undefined;
 
 /** Says that this is not the real page, and shows it at the width of a phone in a window of its own. */
-export function PreviewBar({ what, back }: { what: string; back: string }) {
+export function PreviewBar({
+  what,
+  back,
+  more,
+}: {
+  what: string;
+  back: string;
+  /** Other pages of the same draft. */
+  more?: { label: string; href: string; on: boolean }[];
+}) {
   const inSmall = useSyncExternalStore(
     never,
     () => window.name === small,
@@ -37,6 +46,23 @@ export function PreviewBar({ what, back }: { what: string; back: string }) {
               Back to the editor
             </a>
           </div>
+        )}
+        {more && (
+          <nav aria-label="Pages of this preview" className="w-full">
+            <ul className="flex flex-wrap gap-x-6">
+              {more.map(({ label, href, on }) => (
+                <li key={href}>
+                  <a
+                    href={href}
+                    aria-current={on ? 'page' : undefined}
+                    className="text-indigo hover:text-indigo-dark aria-[current=page]:text-ink inline-block py-2 underline underline-offset-4 aria-[current=page]:font-bold aria-[current=page]:no-underline"
+                  >
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         )}
       </div>
     </aside>

@@ -218,17 +218,17 @@ Unsent jobs are kept for 14 days and finished ones for a day. After the last att
 
 Details of a private file. The file itself lives in private storage. A file is checked once, and the row is never deleted. Serves SEC-07.
 
-| Column                                              | Meaning                                                                         |
-| --------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `id`, `storage_key`                                 | Key, and the unique place in storage                                            |
-| `kind`                                              | One of the sixteen kinds. Empty for rows made before P09, which nobody can open |
-| `original_name`                                     | **P** Name when uploaded                                                        |
-| `content_type`, `byte_size`, `sha256`               | Type, size and fingerprint                                                      |
-| `scan_status`                                       | pending, clean or rejected                                                      |
-| `uploaded_by`, `created_at`                         | Who and when                                                                    |
-| `checked_at`, `refusal`                             | When it was checked, and why it was refused                                     |
-| `released_type`, `released_size`, `released_sha256` | The file people can open. A redrawn headshot differs from the upload            |
-| `removed_at`, `remove_reason`                       | The file was refused, or removed for a reason given. This row stays             |
+| Column                                              | Meaning                                                                           |
+| --------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `id`, `storage_key`                                 | Key, and the unique place in storage                                              |
+| `kind`                                              | One of the seventeen kinds. Empty for rows made before P09, which nobody can open |
+| `original_name`                                     | **P** Name when uploaded                                                          |
+| `content_type`, `byte_size`, `sha256`               | Type, size and fingerprint                                                        |
+| `scan_status`                                       | pending, clean or rejected                                                        |
+| `uploaded_by`, `created_at`                         | Who and when                                                                      |
+| `checked_at`, `refusal`                             | When it was checked, and why it was refused                                       |
+| `released_type`, `released_size`, `released_sha256` | The file people can open. A redrawn headshot differs from the upload              |
+| `removed_at`, `remove_reason`                       | The file was refused, or removed for a reason given. This row stays               |
 
 ### `notification`
 
@@ -1458,22 +1458,22 @@ A document or web page for current members. Members see it only after somebody e
 
 ## Website
 
-The words of the public pages. Nothing here is about a person, except who saved or published. See [decision 50](decisions/0050-editing-the-pages.md).
+The words, lists and added pictures of the public website. The leaders, slides and pictures can show people, who agreed to it. See [decision 50](decisions/0050-editing-the-pages.md) and [decision 51](decisions/0051-lists-and-pictures.md).
 
 ### `website_draft`
 
-The words of a page that visitors do not see yet, one row for each page. When they are published or thrown away the row stays, with empty words.
+The words of a page or list that visitors do not see yet, one row for each. When they are published or thrown away the row stays, with empty words.
 
-| Column                 | Meaning                                                                          |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| `page`                 | Key: the name of the page in the registry                                        |
-| `copy`                 | New with each save. A window with an older one cannot save                       |
-| `words`                | Each place of the page with its text. Checked by the server before it comes here |
-| `saved_by`, `saved_at` | Who and when                                                                     |
+| Column                 | Meaning                                                                                                                    |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `page`                 | Key: the name of the page or list. The database also accepts one with an address behind it, for articles and albums (A3.2) |
+| `copy`                 | New with each save. A window with an older one cannot save                                                                 |
+| `words`                | Each place of the page with its text, or the groups and entries of a list. Checked by the server before it comes here      |
+| `saved_by`, `saved_at` | Who and when                                                                                                               |
 
 ### `website_version`
 
-Append-only. Every published version of a page. Visitors read the newest.
+Append-only. Every published version of a page or list. Visitors read the newest.
 
 | Column                       | Meaning                              |
 | ---------------------------- | ------------------------------------ |
@@ -1481,6 +1481,19 @@ Append-only. Every published version of a page. Visitors read the newest.
 | `words`                      | Each place of the page with its text |
 | `note`                       | What changed, if the person said so  |
 | `published_by`, `created_at` | Who and when                         |
+
+### `website_picture`
+
+What the website says about a picture that the super admin added. The file, who added it, its check and its erasure are in `stored_file`. The row is never deleted. The app may change only the description and the size.
+
+| Column            | Meaning                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| `id`              | Key. Pages, lists and the address of the picture use it                                     |
+| `file_id`         | The `stored_file`, one for each picture                                                     |
+| `description`     | What it shows, for people who cannot see it. 1 to 300 characters                            |
+| `agreed_at`       | When the person who added it confirmed that the people in it agree, or that nobody is in it |
+| `width`, `height` | Of the checked file, in pixels. Empty until the check is over                               |
+| `created_at`      | When it was added                                                                           |
 
 ## Views
 

@@ -2,6 +2,7 @@ export {
   discardDraft,
   getPage,
   getVersion,
+  listLists,
   listPages,
   publishPage,
   readPublishedPages,
@@ -10,3 +11,13 @@ export {
   versionsShown,
 } from './pages';
 export { WebsiteError, type WebsiteProblem } from './errors';
+export {
+  addPicture,
+  createPictureMeasure,
+  describePicture,
+  erasePicture,
+  listPictures,
+  readPictureCopy,
+  readPictures,
+} from './pictures';
+export type { SubjectId } from './subjects';

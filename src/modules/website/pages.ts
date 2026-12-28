@@ -4,19 +4,21 @@ import { recordAudit } from '@/platform/audit/record';
 import type { Database, Executor, Transaction } from '@/platform/database/client';
 import { user, websiteDraft, websiteVersion } from '@/platform/database/schema';
 import { decide, type Actor, type Permission } from '@/platform/permissions/policy';
-import {
-  fieldsOf,
-  isPageId,
-  missingIn,
-  originalWords,
-  pageIds,
-  readWords,
-  WordsError,
-  type PageId,
-  type StoredWords,
-} from '@/website/pages/registry';
-import { linksOf } from '@/website/pages/rich';
+import { isListId, listIds } from '@/website/lists/registry';
+import { pageIds } from '@/website/pages/registry';
 import { WebsiteError } from './errors';
+import { checkPictures, holdPictures } from './pictures';
+import {
+  checkComplete,
+  finished,
+  isSubject,
+  linksIn,
+  original,
+  read as check,
+  type Content,
+  type ContentOf,
+  type SubjectId,
+} from './subjects';
 
 /** How many earlier versions a page lists. Older ones stay in the database. */
 export const versionsShown = 50;
@@ -26,10 +28,10 @@ function allow(actor: Actor, permission: Permission) {
 }
 
 /** One change of a page at a time, also when it has no row yet. */
-const lockPage = (tx: Transaction, page: PageId) =>
+const lockPage = (tx: Transaction, page: SubjectId) =>
   tx.execute(sql`select pg_advisory_xact_lock(72419100, hashtext(${page}))`);
 
-const draftOf = async (db: Executor, page: PageId) =>
+const draftOf = async (db: Executor, page: SubjectId) =>
   (
     await db
       .select({
@@ -42,7 +44,7 @@ const draftOf = async (db: Executor, page: PageId) =>
       .innerJoin(user, eq(user.id, websiteDraft.savedBy))
       .where(and(eq(websiteDraft.page, page), sql`${websiteDraft.words} <> '{}'`))
   )[0];
-const versionsOf = (db: Executor, page: PageId, limit: number) =>
+const versionsOf = (db: Executor, page: SubjectId, limit: number) =>
   db
     .select({
       version: websiteVersion.version,
@@ -61,26 +63,18 @@ const baseOf = (draft: { copy: string } | undefined, version: number | undefined
   `${draft?.copy ?? 'none'}:${version ?? 0}`;
 
 /** The words that a version had. Number 0 is the text from before the first publication. */
-async function wordsOf(db: Executor, page: PageId, version: number): Promise<StoredWords> {
-  if (version === 0) return originalWords(page);
+async function wordsOf<Id extends SubjectId>(
+  db: Executor,
+  page: Id,
+  version: number,
+): Promise<ContentOf<Id>> {
+  if (version === 0) return original(page);
   const [row] = await db
     .select({ words: websiteVersion.words })
     .from(websiteVersion)
     .where(and(eq(websiteVersion.page, page), eq(websiteVersion.version, version)));
   if (!row) throw new WebsiteError('not_found');
   return check(page, row.words);
-}
-
-function check(page: PageId, words: unknown): StoredWords {
-  try {
-    return readWords(page, words);
-  } catch (error) {
-    if (!(error instanceof WordsError)) throw error;
-    throw new WebsiteError(
-      error.problem === 'invalid' ? 'invalid_input' : error.problem,
-      error.field ? [error.field] : [],
-    );
-  }
 }
 
 /**
@@ -98,10 +92,14 @@ export const readPublishedPages = (db: Database) =>
     .orderBy(websiteVersion.page, desc(websiteVersion.version));
 
 /** Every page that can be edited, and how each one stands. */
-export async function listPages(db: Database, actor: Actor) {
+export const listPages = (db: Database, actor: Actor) => standingOf(db, actor, pageIds);
+/** The same for the lists. */
+export const listLists = (db: Database, actor: Actor) => standingOf(db, actor, listIds);
+
+async function standingOf<Id extends SubjectId>(db: Database, actor: Actor, ids: readonly Id[]) {
   allow(actor, 'website:edit');
   return Promise.all(
-    pageIds.map(async (page) => {
+    ids.map(async (page) => {
       const draft = await draftOf(db, page);
       const [last] = await versionsOf(db, page, 1);
       return {
@@ -114,7 +112,7 @@ export async function listPages(db: Database, actor: Actor) {
 }
 
 /** What the editor of one page starts with: the draft if there is one, otherwise what visitors read now. */
-export async function getPage(db: Database, actor: Actor, page: PageId) {
+export async function getPage<Id extends SubjectId>(db: Database, actor: Actor, page: Id) {
   allow(actor, 'website:edit');
   const draft = await draftOf(db, page);
   const versions = await versionsOf(db, page, versionsShown);
@@ -128,7 +126,7 @@ export async function getPage(db: Database, actor: Actor, page: PageId) {
     throw error;
   });
   return {
-    words: readable ?? (originalWords(page) as StoredWords),
+    words: readable ?? original(page),
     unreadable: readable === null,
     base: baseOf(draft, current),
     draft: draft && { savedAt: draft.savedAt, savedBy: draft.savedBy },
@@ -137,12 +135,17 @@ export async function getPage(db: Database, actor: Actor, page: PageId) {
 }
 
 /** The words of one version, to look at. */
-export async function getVersion(db: Database, actor: Actor, page: PageId, version: number) {
+export async function getVersion<Id extends SubjectId>(
+  db: Database,
+  actor: Actor,
+  page: Id,
+  version: number,
+) {
   allow(actor, 'website:edit');
   return wordsOf(db, page, version);
 }
 
-const target = z.object({ page: z.custom<PageId>(isPageId), base: z.string().min(1).max(60) });
+const target = z.object({ page: z.custom<SubjectId>(isSubject), base: z.string().min(1).max(60) });
 const note = z
   .string()
   .transform((value) => value.replace(/\s+/g, ' ').trim())
@@ -158,7 +161,7 @@ function read<Shape extends z.ZodType>(shape: Shape, input: unknown): z.output<S
 /** Runs one change of a page, if the window that asks for it still shows the latest words. */
 async function change<Result>(
   db: Database,
-  { page, base }: { page: PageId; base: string },
+  { page, base }: { page: SubjectId; base: string },
   work: (tx: Transaction, now: { draft: boolean; version: number }) => Promise<Result>,
 ) {
   return db.transaction(async (tx) => {
@@ -170,7 +173,7 @@ async function change<Result>(
   });
 }
 
-async function writeDraft(tx: Transaction, actor: Actor, page: PageId, words: StoredWords) {
+async function writeDraft(tx: Transaction, actor: Actor, page: SubjectId, words: Content) {
   const values = { words, savedBy: actor.userId, savedAt: new Date() };
   const [row] = await tx
     .insert(websiteDraft)
@@ -184,33 +187,29 @@ async function writeDraft(tx: Transaction, actor: Actor, page: PageId, words: St
 }
 
 /** A page without a draft. Nothing is deleted: the row waits for the next one. */
-const endDraft = (tx: Transaction, page: PageId) =>
+const endDraft = (tx: Transaction, page: SubjectId) =>
   tx.update(websiteDraft).set({ words: {} }).where(eq(websiteDraft.page, page));
 
 const audit = (
   tx: Transaction,
   actor: Actor,
   action: string,
-  page: PageId,
+  page: SubjectId,
   more: { reason?: string; metadata?: Record<string, number> } = {},
 ) =>
   recordAudit(tx, {
     actorId: actor.userId,
     action: `website.${action}`,
-    targetType: 'website_page',
+    targetType: isListId(page) ? 'website_list' : 'website_page',
     targetId: page,
     ...more,
   });
 
 /** Links to our own pages must lead to one that visitors can open. The caller knows which there are. */
-function checkOwnLinks(page: PageId, words: StoredWords, isOwnPage: (path: string) => boolean) {
-  for (const [key] of fieldsOf(page)) {
-    const value = words[key]!;
-    if (typeof value === 'string') continue;
-    for (const href of linksOf(value))
-      if (href.startsWith('/') && !isOwnPage(new URL(href, 'https://own.invalid').pathname))
-        throw new WebsiteError('own_page', [key]);
-  }
+function checkOwnLinks(page: SubjectId, words: Content, isOwnPage: (path: string) => boolean) {
+  for (const [place, href] of linksIn(page, words))
+    if (href.startsWith('/') && !isOwnPage(new URL(href, 'https://own.invalid').pathname))
+      throw new WebsiteError('own_page', [place]);
 }
 
 /** Keeps the words for later. Visitors see nothing of it. */
@@ -245,13 +244,16 @@ export async function publishPage(
     words: sent,
     note: why,
   } = read(target.extend({ words: z.unknown(), note }), input);
-  const words = check(page, sent);
-  checkOwnLinks(page, words, isOwnPage);
-  const missing = missingIn(page, words);
-  if (missing.length) throw new WebsiteError('missing', missing);
+  const checked = check(page, sent);
+  checkOwnLinks(page, checked, isOwnPage);
+  checkComplete(page, checked);
+  const words = finished(page, checked);
   return change(db, { page, base }, async (tx, { version }) => {
     if (sameWords(words, await wordsOf(tx, page, version).catch(() => ({}))))
       throw new WebsiteError('nothing_new');
+    // Until this is over, none of its pictures can be erased.
+    await holdPictures(tx);
+    await checkPictures(tx, page, checked);
     const next = version + 1;
     await tx
       .insert(websiteVersion)
@@ -266,7 +268,7 @@ export async function publishPage(
 }
 
 /** The database keeps the names inside a text in its own order, so they are compared sorted. */
-const sameWords = (one: StoredWords, other: StoredWords) => sorted(one) === sorted(other);
+const sameWords = (one: object, other: object) => sorted(one) === sorted(other);
 const sorted = (value: unknown) =>
   JSON.stringify(value, (_, one: unknown) =>
     typeof one === 'object' && one !== null && !Array.isArray(one)

@@ -32,9 +32,10 @@ export function createFileCheck(db: Database, storage: PrivateStorage, scanner: 
     let refusal: Refusal | null =
       (await scanner.scan(bytes)) === 'infected' ? 'unsafe' : await inspect(bytes, type);
     let released = { type, body: bytes };
-    if (!refusal && kindRules[file.kind].rebuild) {
+    const { rebuild, quiet } = kindRules[file.kind];
+    if (!refusal && rebuild) {
       try {
-        released = await rebuildImage(bytes);
+        released = await rebuildImage(bytes, rebuild === 'large' ? type : undefined);
       } catch {
         refusal = 'damaged';
       }
@@ -78,7 +79,7 @@ export function createFileCheck(db: Database, storage: PrivateStorage, scanner: 
         targetId: file.id,
         metadata: { kind: file.kind, ...(refusal && { refusal }) },
       });
-      if (file.uploadedBy)
+      if (file.uploadedBy && !quiet)
         await queueMessage(tx, {
           kind: refusal ? 'file.refused' : 'file.ready',
           to: file.uploadedBy,

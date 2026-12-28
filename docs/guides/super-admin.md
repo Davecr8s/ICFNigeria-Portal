@@ -17,6 +17,8 @@ You keep the portal running and help people. You see no money, minutes, applicat
 | Administrator Control Dashboard | First page after signing in at `/admin`: what waits, how things run, and the way to all of these |
 | Change history                  | What you changed, and every change to the website                                                |
 | Pages                           | Changing the words of the website                                                                |
+| Content                         | Changing the questions, leaders, partners, homepage slides and shop                              |
+| Pictures                        | Adding, describing and erasing pictures for the website                                          |
 | Preview                         | How a page looks with your draft                                                                 |
 | Event approvals                 | Standing in while the Membership Director is away                                                |
 
@@ -50,6 +52,17 @@ You cannot open files, payments or minutes this way. If you believe that you nee
 5. Something went wrong? Under **Earlier versions**, choose **Restore**, look at it, and publish.
 
 Write only what ICF Nigeria has confirmed, above all days, places, names and fees. If the page says that it was changed in another window, copy your words, reload the page and put them in again.
+
+## Change the lists and pictures of the website
+
+1. Open **Content** and choose a list. **Edit** opens an entry, the arrows move it, and **Add** and **Remove** do what they say.
+2. For a new picture, use **Choose a picture**, then **Add a new picture**. Say what it shows. Tick the box only if the people in it agree, and for a child a parent or guardian. It is ready after a short check.
+3. **Save draft**, **Preview**, **Publish** and **Restore** work as for the pages.
+
+- **Remove** takes an entry off the page. Earlier versions keep it. Its address then shows "Page not found".
+- To erase a picture for good, take it off every published page. Then open **Pictures** and choose **Erase**. Backups keep it until they expire. If somebody no longer agrees to a picture, do both on the same day.
+- Pictures under **Part of the website** can be taken off a page. Only the developer can erase them.
+- A price is what visitors see. Nothing can be bought until payment is connected.
 
 ## Your approvals
 

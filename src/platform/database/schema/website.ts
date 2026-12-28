@@ -1,7 +1,20 @@
 import { sql } from 'drizzle-orm';
-import { check, integer, jsonb, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
+import {
+  check,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  unique,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
 import { user } from './access';
 import { createdAt, instant, key } from './columns';
+import { storedFile } from './shared';
+
+/** A page or list, such as `about`. An article and an album have their address behind it: `article:a-new-year`. */
+const name = (column: AnyPgColumn) => sql`${column} ~ '^[a-zA-Z]{1,40}(:[a-z0-9-]{1,120})?$'`;
 
 const by = (name: string) =>
   text(name)
@@ -23,7 +36,7 @@ export const websiteDraft = pgTable(
     savedAt: instant('saved_at').notNull().defaultNow(),
   },
   (t) => [
-    check('website_draft_page', sql`${t.page} ~ '^[a-zA-Z]{1,40}$'`),
+    check('website_draft_page', name(t.page)),
     check(
       'website_draft_words',
       sql`jsonb_typeof(${t.words}) = 'object' and octet_length(${t.words}::text) <= 400000`,
@@ -46,11 +59,41 @@ export const websiteVersion = pgTable(
   (t) => [
     unique('website_version_number').on(t.page, t.version),
     check('website_version_positive', sql`${t.version} > 0`),
-    check('website_version_page', sql`${t.page} ~ '^[a-zA-Z]{1,40}$'`),
+    check('website_version_page', name(t.page)),
     check(
       'website_version_words',
       sql`jsonb_typeof(${t.words}) = 'object' and octet_length(${t.words}::text) <= 400000`,
     ),
     check('website_version_note', sql`length(${t.note}) <= 200`),
+  ],
+);
+
+/**
+ * What the website says about a picture that the super admin added. The file itself is a `stored_file`, which also says
+ * who added it, whether it passed the check, and when and why it was erased.
+ */
+export const websitePicture = pgTable(
+  'website_picture',
+  {
+    id: key(),
+    fileId: uuid('file_id')
+      .notNull()
+      .unique()
+      .references(() => storedFile.id, { onDelete: 'restrict' }),
+    /** For people who cannot see it. */
+    description: text('description').notNull(),
+    /** When the person who added it confirmed that the people in it agree, or that nobody is in it. */
+    agreedAt: instant('agreed_at').notNull().defaultNow(),
+    /** Of the checked file, in pixels. Empty until the check is over. */
+    width: integer('width'),
+    height: integer('height'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check('website_picture_description', sql`length(${t.description}) between 1 and 300`),
+    check(
+      'website_picture_size',
+      sql`(${t.width} is null) = (${t.height} is null) and ${t.width} > 0 and ${t.height} > 0`,
+    ),
   ],
 );

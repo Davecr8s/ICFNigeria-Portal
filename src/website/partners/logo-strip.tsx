@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, type PointerEvent } from 'react';
-import type { Partner } from './partners';
+import type { ShownPartner } from '../lists/views';
 
 /** Pixels in a second. */
 const speed = 36;
@@ -8,16 +8,16 @@ const speed = 36;
 const space = 72;
 const widest = 4000;
 
-function Logo({ partner, copy }: { partner: Partner; copy: boolean }) {
-  const { name, logo, width, height, alt, website } = partner;
+function Logo({ partner, copy }: { partner: ShownPartner; copy: boolean }) {
+  const { name, src, width, height, alt, website } = partner;
   const image = (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       loading="lazy"
-      src={`/images/partners/${logo}`}
+      src={src}
       width={width}
       height={height}
-      alt={copy ? '' : (alt ?? name)}
+      alt={copy ? '' : alt || name}
       draggable={false}
       className="max-w-none"
     />
@@ -29,7 +29,7 @@ function Logo({ partner, copy }: { partner: Partner; copy: boolean }) {
       target="_blank"
       rel="noreferrer"
       tabIndex={copy ? -1 : undefined}
-      aria-label={copy ? undefined : `${alt ?? name} (opens in a new tab)`}
+      aria-label={copy ? undefined : `${alt || name} (opens in a new tab)`}
       draggable={false}
       className="grid min-h-11 place-items-center"
     >
@@ -42,7 +42,7 @@ function Logo({ partner, copy }: { partner: Partner; copy: boolean }) {
  * Logos that pass from right to left without an end. They wait under the pointer, for the keyboard and under a finger,
  * which can also push them. For people who ask for less movement, and without scripts, the styles show them all in rows.
  */
-export function LogoStrip({ partners }: { partners: Partner[] }) {
+export function LogoStrip({ partners }: { partners: ShownPartner[] }) {
   const track = useRef<HTMLDivElement>(null);
   const motion = useRef<Animation>(null);
   const holds = useRef(new Set<string>());
@@ -130,7 +130,7 @@ export function LogoStrip({ partners }: { partners: Partner[] }) {
         {Array.from({ length: copies }, (_, copy) => (
           <ul key={copy} aria-hidden={copy > 0 || undefined} className="website-partners-logos">
             {partners.map((partner) => (
-              <li key={partner.logo}>
+              <li key={partner.id}>
                 <Logo partner={partner} copy={copy > 0} />
               </li>
             ))}

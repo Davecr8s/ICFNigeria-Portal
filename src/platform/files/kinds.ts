@@ -18,6 +18,7 @@ export const fileKinds = [
   'credit_evidence',
   'handover_evidence',
   'member_resource',
+  'website_picture',
 ] as const;
 export type FileKind = (typeof fileKinds)[number];
 
@@ -41,8 +42,13 @@ export interface KindRule {
   hint?: string;
   /** Who may add one. Null means that only the portal itself creates it. */
   upload: Permission | null;
-  /** Drawn again as a new image, which drops hidden details such as the place it was taken. */
-  rebuild?: boolean;
+  /**
+   * Drawn again as a new image, which drops hidden details such as the place it was taken. `large` is for a picture as
+   * wide as a screen, and keeps the see-through parts of a logo.
+   */
+  rebuild?: true | 'large';
+  /** Whoever added it gets no email about the check, because the page they work on shows it. */
+  quiet?: true;
 }
 
 export const kindRules: Readonly<Record<FileKind, KindRule>> = {
@@ -150,6 +156,14 @@ export const kindRules: Readonly<Record<FileKind, KindRule>> = {
     types: ['text/csv'],
     hint: 'As Zoom gives it, or with the headings of our template.',
     upload: 'attendance:manage',
+  },
+  website_picture: {
+    label: 'Picture for the website',
+    maxBytes: 10 * megabyte,
+    types: ['image/jpeg', 'image/png'],
+    upload: 'website:edit',
+    rebuild: 'large',
+    quiet: true,
   },
 };
 export const largestFile = Math.max(...fileKinds.map((kind) => kindRules[kind].maxBytes));

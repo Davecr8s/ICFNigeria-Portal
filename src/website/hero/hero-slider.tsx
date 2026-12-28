@@ -2,7 +2,7 @@
 import { memo, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import { buttonClass } from '@/ui/button';
 import { Icon } from '@/ui/icons';
-import type { Slide } from './slides';
+import type { ShownSlide } from '../lists/views';
 
 const slideMs = 7000;
 /** The next photograph is fetched this long before its turn, not with the page. */
@@ -29,9 +29,30 @@ function isHeld(root: HTMLElement) {
   );
 }
 
-const Photo = memo(function Photo({ slide, first }: { slide: Slide; first: boolean }) {
+const Photo = memo(function Photo({ slide, first }: { slide: ShownSlide; first: boolean }) {
+  const { picture } = slide;
+  if (!picture) return null;
+  if (!picture.id.startsWith('hero/'))
+    return (
+      <picture>
+        {picture.avif && <source type="image/avif" srcSet={picture.avif} sizes="100vw" />}
+        {/* next/image writes inline styles, which the security policy blocks. */}
+        <img
+          src={picture.src}
+          srcSet={picture.webp}
+          sizes="100vw"
+          width={picture.width}
+          height={picture.height}
+          alt={slide.alt}
+          fetchPriority={first ? 'high' : 'low'}
+          draggable={false}
+          className="website-hero-photo"
+        />
+      </picture>
+    );
+  const photo = picture.id.slice(5);
   const copies = (widths: number[]) =>
-    widths.map((width) => `/hero/${slide.photo}-${width}.avif ${width}w`).join(', ');
+    widths.map((width) => `/hero/${photo}-${width}.avif ${width}w`).join(', ');
   return (
     <picture>
       {/* The whole photograph, as wide as the screen: a higher slider shows more of it and enlarges nothing. */}
@@ -45,17 +66,17 @@ const Photo = memo(function Photo({ slide, first }: { slide: Slide; first: boole
       <source
         type="image/webp"
         media="(min-width: 640px)"
-        srcSet={`/hero/website/${slide.photo}-1800.webp`}
+        srcSet={`/hero/website/${photo}-1800.webp`}
       />
       {/* next/image writes inline styles, which the security policy blocks. */}
       <img
-        src={`/hero/${slide.photo}-720.webp`}
+        src={`/hero/${photo}-720.webp`}
         width={720}
         height={600}
         alt={slide.alt}
         fetchPriority={first ? 'high' : 'low'}
         draggable={false}
-        className={`website-hero-photo website-hero-${slide.photo}`}
+        className={`website-hero-photo website-hero-${photo}`}
       />
     </picture>
   );
@@ -68,7 +89,7 @@ const SlideView = memo(function SlideView({
   on,
   drawn,
 }: {
-  slide: Slide;
+  slide: ShownSlide;
   number: number;
   of: number;
   on: boolean;
@@ -125,7 +146,7 @@ function Arrow({ side, onClick }: { side: 'left' | 'right'; onClick: () => void 
  * Only for people who ask for less movement they stand still.
  * All of it but the photographs is in the page from the start, so nothing moves when a slide changes.
  */
-export function HeroSlider({ slides }: { slides: Slide[] }) {
+export function HeroSlider({ slides }: { slides: ShownSlide[] }) {
   const count = slides.length;
   const root = useRef<HTMLElement>(null);
   const start = useRef<{ x: number; y: number }>(null);
@@ -195,7 +216,7 @@ export function HeroSlider({ slides }: { slides: Slide[] }) {
       <div aria-live={chosen ? 'polite' : 'off'} className="website-hero-slides">
         {slides.map((slide, at) => (
           <SlideView
-            key={slide.photo}
+            key={slide.id}
             slide={slide}
             number={at + 1}
             of={count}
@@ -212,7 +233,7 @@ export function HeroSlider({ slides }: { slides: Slide[] }) {
       >
         {slides.map((slide, at) => (
           <button
-            key={slide.photo}
+            key={slide.id}
             type="button"
             aria-label={`Slide ${at + 1}: ${slide.heading.join(' ')}`}
             aria-current={at === index || undefined}

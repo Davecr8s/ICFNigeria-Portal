@@ -1,8 +1,8 @@
 import { LogoStrip } from './logo-strip';
-import type { Partner } from './partners';
+import type { ShownPartner } from '../lists/views';
 
 /** Only the logos. The name of the section is there for people who listen to the page. */
-export function OurPartners({ partners }: { partners: Partner[] }) {
+export function OurPartners({ partners }: { partners: ShownPartner[] }) {
   if (partners.length === 0) return null;
   return (
     <section

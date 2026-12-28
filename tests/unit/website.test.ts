@@ -21,7 +21,7 @@ const exceptions: Record<string, string[]> = {
   'src/app/(website)/search/results/route.ts': ['@/platform/auth/network'],
   // W08: whether the form is open, and the names of its subjects. The form itself sends to `/api/contact`.
   'src/app/(website)/contact/page.tsx': ['@/modules/notifications', '@/platform/messages/support'],
-  // A2: what was published last, for every visitor. Drafts stay behind the permission.
+  // A2 and A3: what was published last, for every visitor, and the added pictures in it. Drafts stay behind the permission.
   'src/website/pages/published.ts': [
     '@/modules/website',
     '@/platform/database/client',
@@ -45,7 +45,7 @@ describe('the public website', () => {
         if (!exceptions[file]?.includes(from!)) expect(from, file).not.toMatch(private_);
   });
 
-  it('takes two things from the portal: the list of public events and the published words', () => {
+  it('takes three things from the portal: the public events, the published words and the pictures on them', () => {
     for (const [file, allowed] of Object.entries(exceptions))
       for (const from of allowed) expect(read(file), file).toContain(`from '${from}'`);
     const events = read('src/website/search/events.ts');
@@ -53,9 +53,12 @@ describe('the public website', () => {
     // The connection goes to that list and nowhere else.
     expect(events.match(/getDatabase\(\)/g)).toHaveLength(1);
     const published = read('src/website/pages/published.ts');
-    expect(published).toMatch(/import \{ readPublishedPages \} from '@\/modules\/website'/);
-    expect(published.match(/getDatabase\(\)/g)).toHaveLength(1);
+    expect(published).toMatch(
+      /import \{ readPictures, readPublishedPages, type SubjectId \} from '@\/modules\/website'/,
+    );
+    expect(published.match(/getDatabase\(\)/g)).toHaveLength(2);
     expect(published).toContain('readPublishedPages(getDatabase())');
+    expect(published).toContain('readPictures(getDatabase(), added)');
     expect(events).toContain('listPublicEvents(getDatabase())');
     expect(read('src/app/(website)/search/results/route.ts')).toMatch(
       /import \{ networkOf \} from '@\/platform\/auth\/network'/,

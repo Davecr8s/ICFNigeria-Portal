@@ -21,6 +21,7 @@ import {
   reminderStillNeeded,
   sendDueNotices,
 } from '@/modules/notifications';
+import { createPictureMeasure } from '@/modules/website';
 import { getEnv } from '@/platform/config/env';
 import { checkStartup } from '@/platform/config/startup';
 import { getDatabase } from '@/platform/database/client';
@@ -66,11 +67,18 @@ await runQueue(
       : reminderStillNeeded(db, target),
   ),
 );
-await runQueue(
-  boss,
-  'file.check',
-  ready.files ? createFileCheck(db, createStorage(env), createScanner(env)) : notConfigured,
-);
+function checkFile() {
+  const storage = createStorage(env);
+  const check = createFileCheck(db, storage, createScanner(env));
+  const measure = createPictureMeasure(db, storage);
+  return async (job: { fileId: string }) => {
+    const outcome = await check(job);
+    // Also after a check that was over already, in case an earlier attempt stopped between the two.
+    if (outcome === 'released' || outcome === 'already_checked') await measure(job.fileId);
+    return outcome;
+  };
+}
+await runQueue(boss, 'file.check', ready.files ? checkFile() : notConfigured);
 await runQueue(
   boss,
   'file.erase',

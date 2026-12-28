@@ -3,14 +3,14 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button, buttonClass } from '@/ui/button';
 import { SelectField } from '@/ui/field';
 import { PageState } from '@/ui/page-state';
-import { OnePicture } from '../picture';
+import type { ShownProduct } from '../lists/views';
+import { ShownPicture } from '../pictures/shown-picture';
 import {
   cartPath,
   countOf,
   mostOfOne,
   priceOf,
   productPath,
-  products,
   readCart,
   shopPath,
   totalOf,
@@ -48,13 +48,14 @@ function follow(tell: () => void) {
 }
 const waiting = 'waiting';
 /** Undefined until the browser was asked, because the server cannot know. */
-function useCart(): Cart | undefined {
+function useCart(known: readonly string[]): Cart | undefined {
   const text = useSyncExternalStore(follow, kept, () => waiting);
-  return text === waiting ? undefined : readCart(text);
+  return text === waiting ? undefined : readCart(text, known);
 }
 
-export function CartLink() {
-  const cart = useCart();
+/** `known` are the numbers of the products on sale. */
+export function CartLink({ known }: { known: readonly string[] }) {
+  const cart = useCart(known);
   const count = cart ? countOf(cart) : 0;
   return (
     <a href={cartPath} className={buttonClass('secondary')}>
@@ -63,7 +64,15 @@ export function CartLink() {
   );
 }
 
-export function AddToCart({ id, title }: { id: string; title: string }) {
+export function AddToCart({
+  id,
+  title,
+  known,
+}: {
+  id: string;
+  title: string;
+  known: readonly string[];
+}) {
   const [said, setSaid] = useState<'added' | 'full' | 'refused'>();
   useEffect(() => {
     if (!said) return;
@@ -71,7 +80,7 @@ export function AddToCart({ id, title }: { id: string; title: string }) {
     return () => clearTimeout(timer);
   }, [said]);
   function add() {
-    const cart = readCart(kept());
+    const cart = readCart(kept(), known);
     const count = cart[id] ?? 0;
     if (count >= mostOfOne) return setSaid('full');
     setSaid(keep({ ...cart, [id]: count + 1 }) ? 'added' : 'refused');
@@ -101,8 +110,8 @@ export function AddToCart({ id, title }: { id: string; title: string }) {
 }
 
 /** The cart, up to the point where paying would begin. There it says plainly that nothing can be bought yet. */
-export function CartContent() {
-  const cart = useCart();
+export function CartContent({ products }: { products: ShownProduct[] }) {
+  const cart = useCart(products.map(({ id }) => id));
   if (!cart) return <p role="status">Opening your cart…</p>;
   const lines = products.filter(({ id }) => cart[id]);
   const change = (id: string, count: number) => {
@@ -130,7 +139,11 @@ export function CartContent() {
           const count = cart[product.id]!;
           return (
             <li key={product.id} className="grid grid-cols-[5rem_1fr] gap-5 py-6 sm:gap-8">
-              <OnePicture path={`/images/shop/${product.id}`} {...product.picture} alt="" />
+              {product.picture ? (
+                <ShownPicture picture={product.picture} alt="" sizes="80px" />
+              ) : (
+                <span />
+              )}
               <div className="grid content-start gap-3">
                 <h2 className="text-heading">
                   <a
@@ -170,7 +183,7 @@ export function CartContent() {
         <p className="border-ink flex items-baseline justify-between gap-4 border-t-4 pt-4">
           <span className="text-heading">Total</span>
           <span role="status" className="text-ink text-2xl font-bold">
-            {priceOf(totalOf(cart))}
+            {priceOf(totalOf(cart, products))}
           </span>
         </p>
         <h2 id="payment" className="text-title">

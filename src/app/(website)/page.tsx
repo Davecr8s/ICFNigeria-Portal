@@ -4,16 +4,15 @@ import { getEnv } from '@/platform/config/env';
 import { buttonClass } from '@/ui/button';
 import { Icon } from '@/ui/icons';
 import { HeroSlider } from '@/website/hero/hero-slider';
-import { heroSlides } from '@/website/hero/slides';
 import { CoachingWeek } from '@/website/home/coaching-week';
 import { Impact } from '@/website/home/impact';
 import { Introduction } from '@/website/home/introduction';
 import { Journey, journey } from '@/website/home/journey';
+import { publishedPartners, publishedSlides } from '@/website/lists/published';
 import { publishedArticles } from '@/website/news/articles';
 import { LatestNews } from '@/website/news/latest';
 import { publishedWords } from '@/website/pages/published';
 import { OurPartners } from '@/website/partners/our-partners';
-import { shownPartners } from '@/website/partners/partners';
 import { eventsLink } from '../events/events-link';
 import { HeroPhotos } from '../hero-photos';
 import { joinLink } from '../join/join-link';
@@ -34,7 +33,7 @@ export default async function HomePage() {
     <>
       {/* The slides change, so none of their headings can be the name of the page. */}
       <h1 className="sr-only">ICF Nigeria</h1>
-      <HeroSlider slides={heroSlides(env)} />
+      <HeroSlider slides={await publishedSlides(env)} />
       <Introduction words={words} />
       <Impact words={words} />
       <div className="website-portal">
@@ -107,7 +106,7 @@ export default async function HomePage() {
         <CoachingWeek words={week} />
       </div>
       <Journey />
-      <OurPartners partners={shownPartners(env)} />
+      <OurPartners partners={await publishedPartners(env)} />
     </>
   );
 }

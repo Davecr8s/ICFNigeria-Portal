@@ -1,5 +1,5 @@
 /**
- * The catalogue. Prices were confirmed by the product lead on 28 December 2026. Nothing can be bought here: the cart is
+ * The first catalogue: the dashboard changes it. Prices were confirmed by the product lead on 28 December 2026. Nothing can be bought here: the cart is
  * a list in the visitor's own browser, and no order or payment exists. Publications are not membership dues.
  */
 export type Product = {
@@ -78,8 +78,11 @@ export const priceOf = (minor: bigint) => `₦${naira.format(minor / 100n)}`;
 
 export type Cart = Record<string, number>;
 
-/** Reads what the browser kept. Anything that is not a product of ours, or not a sensible number, is left out. */
-export function readCart(kept: string | null): Cart {
+/**
+ * Reads what the browser kept. Anything that is not a product on sale, by its number in `known`, or not a sensible
+ * number, is left out.
+ */
+export function readCart(kept: string | null, known: readonly string[]): Cart {
   let value: unknown;
   try {
     value = JSON.parse(kept ?? '{}');
@@ -88,7 +91,7 @@ export function readCart(kept: string | null): Cart {
   }
   if (typeof value !== 'object' || value === null) return {};
   const cart: Cart = {};
-  for (const { id } of products) {
+  for (const id of known) {
     const count: unknown = Object.hasOwn(value, id) ? (value as Cart)[id] : undefined;
     if (Number.isInteger(count) && Number(count) > 0) cart[id] = Math.min(Number(count), mostOfOne);
   }
@@ -96,5 +99,5 @@ export function readCart(kept: string | null): Cart {
 }
 
 export const countOf = (cart: Cart) => Object.values(cart).reduce((sum, count) => sum + count, 0);
-export const totalOf = (cart: Cart) =>
+export const totalOf = (cart: Cart, products: readonly Pick<Product, 'id' | 'priceMinor'>[]) =>
   products.reduce((sum, { id, priceMinor }) => sum + priceMinor * BigInt(cart[id] ?? 0), 0n);

@@ -1,15 +1,17 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { publishedProducts } from '@/website/lists/published';
 import { PageBody, PublicPageHero } from '@/website/page-hero';
-import { OnePicture } from '@/website/picture';
+import { RichText } from '@/website/pages/rich-text';
+import { ShownPicture } from '@/website/pictures/shown-picture';
 import { AddToCart, CartLink } from '@/website/shop/cart';
 import { Price } from '@/website/shop/price';
-import { products, shopPath } from '@/website/shop/products';
+import { shopPath } from '@/website/shop/products';
 
 type Props = { params: Promise<{ item: string }> };
 const find = async ({ params }: Props) => {
   const { item } = await params;
-  return products.find(({ id }) => id === item);
+  return (await publishedProducts()).find(({ id }) => id === item);
 };
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -20,6 +22,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function Page(props: Props) {
   const product = await find(props);
   if (!product) notFound();
+  const known = (await publishedProducts()).map(({ id }) => id);
   return (
     <>
       <PublicPageHero
@@ -30,24 +33,26 @@ export default async function Page(props: Props) {
       <PageBody>
         <div className="grid gap-10 md:grid-cols-2 md:gap-16 lg:gap-24">
           <div className="website-portal grid place-items-center p-8 md:p-14">
-            <OnePicture
-              path={`/images/shop/${product.id}`}
-              {...product.picture}
-              className="website-shop-cover"
-            />
+            {product.picture && (
+              <ShownPicture
+                picture={product.picture}
+                alt={product.alt}
+                sizes="(min-width: 768px) 420px, 80vw"
+                className="website-shop-cover"
+              />
+            )}
           </div>
           <div className="grid content-start gap-5">
             <p className="text-muted">{product.category}</p>
-            {product.text.map((text) => (
-              <p key={text} className="max-w-prose text-lg leading-relaxed text-pretty">
-                {text}
-              </p>
-            ))}
+            <RichText
+              doc={product.text}
+              className="max-w-prose text-lg leading-relaxed text-pretty"
+            />
             <Price product={product} />
             <div className="flex flex-wrap items-start gap-4">
-              <AddToCart id={product.id} title={product.title} />
+              <AddToCart id={product.id} title={product.title} known={known} />
               <div className="website-needs-scripts">
-                <CartLink />
+                <CartLink known={known} />
               </div>
             </div>
             <p className="border-line border-t pt-5">

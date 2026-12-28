@@ -52,6 +52,7 @@
 | [0048 The global footer and the sign-in for administrators](0048-global-footer-and-administrators.md)           | Architecture and policy | Accepted by the product lead                                                                              |
 | [0049 What the Administrator Control Dashboard may do](0049-what-the-dashboard-may-do.md)                       | Architecture and policy | Accepted by the product lead; not built; the part about members waits for the President and the Secretary |
 | [0050 Editing the pages of the website](0050-editing-the-pages.md)                                              | Architecture and policy | Accepted by the product lead; ends the rule of record 46 against a content system                         |
+| [0051 Lists and pictures of the website](0051-lists-and-pictures.md)                                            | Architecture and policy | Accepted by the product lead                                                                              |
 
 D22 is partly answered by record 0008, and D10 by record 0013 until the Board confirms it. All other questions, D01 to D33, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from

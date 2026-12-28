@@ -2,6 +2,22 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 28 December 2026: A3.1 lists and pictures of the website
+
+**Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, setting or permission. Migration 0032 adds `website_picture`, lets `stored_file` hold such pictures and the tables of A2 hold articles and albums later. It ran on the development and test databases here.
+
+**Done:** the super admin changes the questions, leaders, partners, homepage slides and shop, and adds, describes and erases pictures. The [tracker](website-progress-tracker.md) has each point of the plan and the changes to files of the portal and to tests. [Decision 51](decisions/0051-lists-and-pictures.md) has the reasons.
+
+**Checks:** 1,135 unit and 1,028 database tests passed, and the operations rehearsal. The full browser run passed 434, with 2 skipped. In Safari’s engine 108 passed, 6 were skipped and 1 failed: it stopped for a minute at an album of the gallery while other tests ran. Alone it passed three times out of three. The cause is not known. Formatting, lint, types, build and the checks for secrets, migrations and packages were clean.
+
+**Not verified:** a real phone, a photograph straight from its camera, a screen reader used by a person, Firefox and Safari itself. The staging rehearsal did not run.
+
+**Open defects:** unchanged: DEF-39-01, DEF-39-03 and DEF-35-15.
+
+**Decisions needed:** unchanged. D01 before 1 January 2027 is still the most urgent.
+
+**Next step:** A3.2, News & Articles and the Gallery. Its plan is approved.
+
 ## 28 December 2026: A2 the page editor
 
 **Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. New packages: four of Tiptap 3.35.3. Migration 0031 adds `website_draft` and `website_version` and ran on the development and test databases here. Two new permissions, `website:edit` and `website:publish`, for the super admin.

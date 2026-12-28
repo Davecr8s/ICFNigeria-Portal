@@ -74,10 +74,24 @@ export async function inspect(bytes: Uint8Array, type: FileType): Promise<Refusa
   return type === 'application/pdf' ? inspectPdf(bytes) : inspectImage(bytes, type);
 }
 
+/** For a place as wide as a screen. A PNG stays one, so that a logo keeps its see-through parts. */
+async function rebuildLarge(bytes: Uint8Array, type: FileType) {
+  const picture = open(bytes)
+    .rotate()
+    .resize({ width: 2560, height: 2560, fit: 'inside', withoutEnlargement: true });
+  const body = await (
+    type === 'image/png' ? picture.png() : picture.jpeg({ quality: 90 })
+  ).toBuffer();
+  return { type, body };
+}
+
 /** Draws the picture again. Location, camera details and anything hidden in the file are left behind. */
 export async function rebuildImage(
   bytes: Uint8Array,
+  /** Its own type, if it stays large. */
+  large?: FileType,
 ): Promise<{ type: FileType; body: Uint8Array }> {
+  if (large) return rebuildLarge(bytes, large);
   const body = await open(bytes)
     .rotate() // Applies the camera's rotation before that detail is dropped.
     .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
@@ -88,11 +102,17 @@ export async function rebuildImage(
 }
 
 /** For a wide place on a page. */
-export const wideCopy = (bytes: Uint8Array, size: 800 | 1200 = 1200) =>
+export const wideCopy = (bytes: Uint8Array, size: 400 | 800 | 1200 | 1800 = 1200) =>
   open(bytes)
     .resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true })
     .webp({ quality: 80 })
     .toBuffer();
+
+/** How large a checked picture is. */
+export async function sizeOf(bytes: Uint8Array) {
+  const { width, height } = await open(bytes).metadata();
+  return { width, height };
+}
 
 /** A small square copy for lists and pages, so the full picture never leaves for another member. */
 export const smallCopy = (bytes: Uint8Array) =>

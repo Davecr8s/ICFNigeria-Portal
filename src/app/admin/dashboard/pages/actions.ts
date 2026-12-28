@@ -24,6 +24,11 @@ const problems: Record<WebsiteProblem, string> = {
   long: 'This text is too long. Shorten it, then try again.',
   missing: 'Some places are still empty. Fill them in, then publish.',
   nothing_new: 'These are the words that visitors read already. There is nothing to publish.',
+  number: 'One of the numbers cannot be used. Nothing was changed.',
+  count: 'There are too few or too many entries for visitors. Nothing was published.',
+  price: 'An earlier price is not higher than the price. Correct it, then publish.',
+  picture: 'One of the pictures cannot be shown yet, or no longer. Nothing was published.',
+  in_use: 'Visitors still see this picture. Take it off the page first.',
 };
 
 export type Refused = { error: string; code: WebsiteProblem; fields: string[] };

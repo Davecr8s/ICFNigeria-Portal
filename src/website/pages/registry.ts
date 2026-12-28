@@ -154,7 +154,7 @@ export const fieldsOf = (id: PageId): [string, PageField][] => Object.entries(pa
 export class WordsError extends Error {
   constructor(
     readonly field: string,
-    readonly problem: 'link' | 'long' | 'invalid',
+    readonly problem: 'link' | 'long' | 'number' | 'invalid',
   ) {
     super(problem);
     this.name = 'WordsError';
@@ -183,11 +183,12 @@ export const originalWords = <Id extends PageId>(id: Id) => readWords(id, {});
 export const allOriginals = () =>
   Object.fromEntries(pageIds.map((id) => [id, originalWords(id)])) as AllWords;
 
-/** The fields that still need words before visitors may see the page. */
-export function missingIn(id: PageId, words: StoredWords): string[] {
-  const fields = fieldsOf(id);
-  const filled = (key: string) => !isEmpty(words[key]!);
-  return fields
+/** The fields that still need words. Of fields that belong together, one with words asks for the others. */
+export const fieldsMissing = (
+  fields: [string, { optional?: true; group?: string }][],
+  filled: (key: string) => boolean,
+) =>
+  fields
     .filter(
       ([key, { optional, group }]) =>
         !filled(key) &&
@@ -196,4 +197,7 @@ export function missingIn(id: PageId, words: StoredWords): string[] {
             fields.some(([other, field]) => field.group === group && filled(other)))),
     )
     .map(([key]) => key);
-}
+
+/** What still has to be filled in before visitors may see the page. */
+export const missingIn = (id: PageId, words: StoredWords): string[] =>
+  fieldsMissing(fieldsOf(id), (key) => !isEmpty(words[key]!));

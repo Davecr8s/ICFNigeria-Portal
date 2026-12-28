@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Field } from '@/ui/field';
 import { Icon } from '@/ui/icons';
 import { PageState } from '@/ui/page-state';
-import type { QuestionGroup } from './questions';
+import type { ShownTopic } from '../lists/views';
+import { RichText } from '../pages/rich-text';
 
 const plain = (text: string) => text.replaceAll('’', "'").toLowerCase();
 
 /** Every question is on the page from the start, so it also works without scripts. Typing leaves out what does not fit. */
-export function QuestionsList({ groups }: { groups: QuestionGroup[] }) {
+export function QuestionsList({ groups }: { groups: ShownTopic[] }) {
   const [typed, setTyped] = useState('');
   const field = useRef<HTMLInputElement>(null);
   // On a slow connection people type before the scripts are here.
@@ -17,8 +18,8 @@ export function QuestionsList({ groups }: { groups: QuestionGroup[] }) {
   const shown = groups
     .map((group) => ({
       ...group,
-      questions: group.questions.filter(({ question, answer }) => {
-        const text = plain([group.title, question, ...answer].join(' '));
+      questions: group.questions.filter(({ question, words: said }) => {
+        const text = plain([group.title, question, ...said].join(' '));
         return words.every((word) => text.includes(word));
       }),
     }))
@@ -77,18 +78,14 @@ export function QuestionsList({ groups }: { groups: QuestionGroup[] }) {
               {title}
             </h2>
             <div className="border-line mt-3 border-b">
-              {questions.map(({ question, answer, link }) => (
-                <details key={question} className="group border-line border-t">
+              {questions.map(({ id: key, question, answer, link }) => (
+                <details key={key} className="group border-line border-t">
                   <summary className="text-ink hover:text-indigo flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-3 text-lg font-semibold [&::-webkit-details-marker]:hidden">
                     {question}
                     <Icon name="right" className="size-4 rotate-90 group-open:-rotate-90" />
                   </summary>
                   <div className="grid max-w-prose gap-3 pb-5">
-                    {answer.map((line) => (
-                      <p key={line} className="text-pretty">
-                        {line}
-                      </p>
-                    ))}
+                    <RichText doc={answer} className="text-pretty" />
                     {link && (
                       <p>
                         <a

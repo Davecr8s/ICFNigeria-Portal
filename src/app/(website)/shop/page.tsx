@@ -1,9 +1,10 @@
+import { publishedProducts } from '@/website/lists/published';
 import { PageBody, PublicPageHero } from '@/website/page-hero';
 import { publishedWords } from '@/website/pages/published';
-import { OnePicture } from '@/website/picture';
+import { ShownPicture } from '@/website/pictures/shown-picture';
 import { AddToCart, CartLink } from '@/website/shop/cart';
 import { Price } from '@/website/shop/price';
-import { productPath, products } from '@/website/shop/products';
+import { productPath } from '@/website/shop/products';
 
 export const metadata = {
   title: 'Shop',
@@ -12,6 +13,8 @@ export const metadata = {
 
 export default async function Page() {
   const words = await publishedWords('shop');
+  const products = await publishedProducts();
+  const known = products.map(({ id }) => id);
   return (
     <>
       <PublicPageHero title="Shop" photo="development" />
@@ -21,18 +24,21 @@ export default async function Page() {
             {words.introduction}
           </p>
           <div className="website-needs-scripts">
-            <CartLink />
+            <CartLink known={known} />
           </div>
         </div>
         <ul className="mt-10 grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
           {products.map((product) => (
             <li key={product.id} className="grid content-start gap-4">
               <div className="website-portal grid aspect-[4/5] place-items-center p-8">
-                <OnePicture
-                  path={`/images/shop/${product.id}`}
-                  {...product.picture}
-                  className="website-shop-cover"
-                />
+                {product.picture && (
+                  <ShownPicture
+                    picture={product.picture}
+                    alt={product.alt}
+                    sizes="320px"
+                    className="website-shop-cover"
+                  />
+                )}
               </div>
               <div className="grid gap-2">
                 <p className="text-muted">{product.category}</p>
@@ -47,7 +53,7 @@ export default async function Page() {
                 <p className="text-pretty">{product.summary}</p>
                 <Price product={product} />
               </div>
-              <AddToCart id={product.id} title={product.title} />
+              <AddToCart id={product.id} title={product.title} known={known} />
             </li>
           ))}
         </ul>

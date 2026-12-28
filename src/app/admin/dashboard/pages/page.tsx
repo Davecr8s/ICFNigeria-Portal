@@ -6,7 +6,8 @@ import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { Alert, Chip } from '@/ui/status';
 import { fieldsOf, isPageId, pages, type PageId } from '@/website/pages/registry';
-import { PageEditor, type EditorNews } from './editor';
+import type { EditorNews } from '../writing';
+import { PageEditor } from './editor';
 
 const path = '/admin/dashboard/pages';
 type Query = { searchParams: Promise<{ page?: string | string[]; now?: string | string[] }> };
@@ -67,9 +68,9 @@ export default async function PagesPage({ searchParams }: Query) {
         ))}
       </ul>
       <p className="text-muted max-w-prose">
-        Questions, leaders, news, albums, products, partners, slides and pictures are not here yet.
-        The Terms and the Privacy policy are left out, because ICF Nigeria has to approve their
-        exact words.
+        Questions, leaders, products, partners and slides are under Content. News and albums are not
+        here yet. The Terms and the Privacy policy are left out, because ICF Nigeria has to approve
+        their exact words.
       </p>
     </>
   );

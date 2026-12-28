@@ -30,4 +30,4 @@ The words of the website stood in the program, so every change needed somebody w
 - Each page of the website that can be edited reads the database once. Before, only events and search did.
 - Published words exist only in the database. They are in its backup, and not in the code. Moving them to a server is a step of its own.
 - The name of a place is stored with each version and must never change.
-- Questions, leaders, news, albums, products, partners, slides and pictures follow in A3. The Terms and the Privacy policy stay out, because ICF Nigeria approves their exact words.
+- Questions, leaders, products, partners, slides and pictures followed in A3.1: [record 51](0051-lists-and-pictures.md). News and albums follow in A3.2. The Terms and the Privacy policy stay out, because ICF Nigeria approves their exact words.

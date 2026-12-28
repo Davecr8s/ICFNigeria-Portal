@@ -150,6 +150,7 @@ describe('the pictures of the pages', () => {
 });
 
 describe('the cart', () => {
+  const known = products.map(({ id }) => id);
   const [magazine, , book] = products as [(typeof products)[0], unknown, (typeof products)[0]];
 
   it('has the confirmed prices, and adds them up exactly', () => {
@@ -159,18 +160,18 @@ describe('the cart', () => {
       '₦9,960',
     ]);
     const cart = { [magazine.id]: 3, [book.id]: 2 };
-    expect(priceOf(totalOf(cart))).toBe('₦32,370');
+    expect(priceOf(totalOf(cart, products))).toBe('₦32,370');
     expect(countOf(cart)).toBe(5);
-    expect(totalOf({})).toBe(0n);
+    expect(totalOf({}, products)).toBe(0n);
   });
 
   it('believes nothing that the browser kept, except numbers of our own products', () => {
     for (const kept of [null, '', 'null', '7', '[]', '{', '"x"', '{"other":2}'])
-      expect(readCart(kept), String(kept)).toEqual({});
+      expect(readCart(kept, known), String(kept)).toEqual({});
     for (const count of [0, -1, 1.5, '2', null, {}])
-      expect(readCart(JSON.stringify({ [book.id]: count })), String(count)).toEqual({});
-    expect(readCart(JSON.stringify({ [book.id]: 2, other: 1 }))).toEqual({ [book.id]: 2 });
-    expect(readCart(JSON.stringify({ [book.id]: 5000 }))).toEqual({ [book.id]: mostOfOne });
+      expect(readCart(JSON.stringify({ [book.id]: count }), known), String(count)).toEqual({});
+    expect(readCart(JSON.stringify({ [book.id]: 2, other: 1 }), known)).toEqual({ [book.id]: 2 });
+    expect(readCart(JSON.stringify({ [book.id]: 5000 }), known)).toEqual({ [book.id]: mostOfOne });
   });
 
   it('cannot order or pay: the shop sends nothing and leads to no payment', () => {
