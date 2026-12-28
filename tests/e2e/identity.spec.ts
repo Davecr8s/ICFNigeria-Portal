@@ -176,6 +176,8 @@ test('the President suspends on the Director’s request, and it works on the ne
 });
 
 test('a member moves their sign-in to a new email', async ({ page, request }) => {
+  // Its own address, so tests running beside it do not use up its share of sign-ins.
+  await page.setExtraHTTPHeaders({ 'x-forwarded-for': `10.${randomBytes(3).join('.')}` });
   const id = tag();
   const { email } = await signInAs(page.request, 'member');
   const next = `moved-${id.toLowerCase()}@example.test`;

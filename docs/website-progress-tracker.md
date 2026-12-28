@@ -9,7 +9,7 @@ Only for W00 to W10. The portal keeps its own [log](implementation-log.md) and [
 | W02  | Global header and navigation                         | Done and approved 27 December 2026                   | Changes listed below. No portal check failed |
 | W03  | Website search                                       | Done and approved 28 December 2026                   | Changes listed below. No portal check failed |
 | W04  | Homepage hero and slider                             | Done and approved 28 December 2026                   | Changes listed below. No portal check failed |
-| W05  | Introduction and impact                              | Not started                                          |                                              |
+| W05  | Introduction and impact                              | Done and approved 28 December 2026                   | Changes listed below. No portal check failed |
 | W06  | Existing portal integration                          | Not started                                          |                                              |
 | W07  | News, ICW, membership steps and partners             | Not started                                          |                                              |
 | W08  | Public inner pages                                   | Not started                                          |                                              |
@@ -286,6 +286,69 @@ Command 1 of the policy lists the same 17 files as after W03, and none of them c
 ### Not checked
 
 A real phone, a real finger, a screen reader used by a person, Firefox, and Safari itself.
+
+## W05, 28 December 2026
+
+**Result:** two sections between the slides and the section of the portal. "About ICF Nigeria" is light, with a tall photograph beside the text. "Our Impact" is dark, with a photograph that runs to the right edge and three areas in one row below it. The whole homepage on a [computer](website/w05/page-desktop.webp), [wide screen](website/w05/page-wide.webp), [tablet](website/w05/page-tablet.webp) and [phone](website/w05/page-phone.webp).
+
+**New:** `src/website/home`, six pictures in `public/hero/website` and `website-home.spec.ts`. **Changed:** the homepage and the list of what search finds. No new package, setting, colour, table or migration, and no script for the visitor.
+
+### Changes after the first review, 28 December 2026
+
+Asked for by the product lead, who approved the commit with them:
+
+- The headline "A coaching community that empowers you to thrive" stands below the first paragraph, at half its size: 36 pixels on a computer. On a phone half would be smaller than the text around it, so it is 24 pixels there.
+- "About ICF Nigeria" stands on the top left corner of the photograph, on the darker blue of the header and footer (`#1F2873`).
+- No space between the photograph of "Our Impact" and the three areas. The areas stand in one row, with vertical lines at half strength and their words below each name. The names have half their size, 18 pixels. On a phone they stand below each other with horizontal lines.
+
+### Acceptance
+
+All in `website-home.spec.ts`, except where another file is named.
+
+| Asked for                           | Result                                                                                                                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Words of the brief                  | Passed, letter for letter. The names of the three areas are written "Personal Growth", not in capitals                                                                                            |
+| Nothing invented                    | Passed: no figure, quote, count or accreditation                                                                                                                                                  |
+| Links                               | Passed. All three were opened: `/about`, `/membership-directory`, `/faqs`. **All three are still in preparation**, until W08                                                                      |
+| Different from each other, no cards | Looked at. The row, its lines and the place of the label are tested                                                                                                                               |
+| Fits every screen                   | Passed at seven widths from 320 to 2560: words apart from photographs, nothing stretched or drawn larger than it is. Also with letters of double size on a phone                                  |
+| Accessible                          | Passed: headings in order, approved colours, visible outline for the keyboard, descriptions of the photographs                                                                                    |
+| Photographs                         | Passed: marked to load late, and nothing moves when they arrive. A phone gets files made for phones (`entry.spec.ts`). Chrome fetched them soon after the page all the same, about 53 KB for both |
+| Search                              | Passed: finds both sections and leads to them                                                                                                                                                     |
+
+### Checks beside the baseline
+
+| Check                                   | W00            | W04            | W05            |
+| --------------------------------------- | -------------- | -------------- | -------------- |
+| Unit tests                              | 989            | 1,024          | 1,024          |
+| Database tests                          | 987            | 994            | 994            |
+| Browser tests                           | 226, 1 skipped | 290, 1 skipped | 310, 1 skipped |
+| Formatting, lint, types, build, secrets | Clean          | Clean          | Clean          |
+
+The numbers are from the last full runs. Unit and browser tests ran after the changes above, the database tests before them: the changes touch only the two sections.
+
+Two tests had to be corrected on the way:
+
+- The slider's test of downloads counted every photograph of the page and met the two new ones. It now counts those of the slides, and `entry.spec.ts` names all the others.
+- "A member moves their sign-in to a new email" in `identity.spec.ts` failed now and then, once in the full run and once in four repeats. The portal was right: it limits sign-ins from one network address within a few seconds, and tests that run side by side shared one address. The test now has its own address, as other test files already do. Its checks are the same. It then passed 12 times out of 12.
+
+In Safari's engine 70 website tests passed, 4 were skipped, and the known keyboard test of the menu failed, as in W02.
+
+**Rules broken on purpose:** 7, among them an invented success rate, a wrong link, a stretched photograph and another colour. Tests noticed all of them.
+
+### Comparison with the portal
+
+Command 1 of the policy lists the same 17 files as after W03, and none of them changed in W05. Command 2: the two tests in `entry.spec.ts` of what a phone downloads name the two new photographs too. The slide must still come first; the others may come in any order. The test in `identity.spec.ts` got its own network address, as explained above.
+
+### To know
+
+- The library has five photographs, and all are in the slides. These two are other cuts of slides 1 and 2, and the first one also stands in the section of the portal. New photographs, about 2400 pixels on the longer side, would be better.
+- "Explore Our Coaching Community" leads to the page about the directory. Only members can open the directory itself.
+- ICF Nigeria approves the words before publishing: they say in general what coaching does, and use the name "Charter Chapter".
+
+### Not checked
+
+A real phone, a screen reader used by a person, Firefox, and Safari itself.
 
 ## At the end of each step
 

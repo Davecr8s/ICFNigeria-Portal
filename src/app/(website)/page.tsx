@@ -5,6 +5,8 @@ import { buttonClass } from '@/ui/button';
 import { Icon } from '@/ui/icons';
 import { HeroSlider } from '@/website/hero/hero-slider';
 import { heroSlides } from '@/website/hero/slides';
+import { Impact } from '@/website/home/impact';
+import { Introduction } from '@/website/home/introduction';
 import { eventsLink } from '../events/events-link';
 import { HeroPhotos } from '../hero-photos';
 import { joinLink } from '../join/join-link';
@@ -24,6 +26,8 @@ export default async function HomePage() {
       {/* The slides change, so none of their headings can be the name of the page. */}
       <h1 className="sr-only">ICF Nigeria</h1>
       <HeroSlider slides={heroSlides(env)} />
+      <Introduction />
+      <Impact />
       <div className="px-gutter py-section mx-auto w-full max-w-7xl print:p-0">
         <div className="grid lg:grid-cols-[464fr_720fr] lg:grid-rows-[1fr_auto]">
           <h2 className="font-display text-display pb-8 font-black md:pb-12 lg:pr-6">

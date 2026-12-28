@@ -5,6 +5,7 @@ import { privacy } from '@/app/privacy/words';
 import { openRoutes } from '@/app/routes';
 import { topics } from '@/app/support/answers';
 import { terms } from '@/app/terms-and-conditions/words';
+import { impact, introduction } from '@/website/home/words';
 import { publicContent } from '@/website/search/content';
 import { find, indexOf, nearlySame, plain, type Entry } from '@/website/search/engine';
 import { createSearchLimit } from '@/website/search/limit';
@@ -114,7 +115,7 @@ describe('what search finds', () => {
 describe('what search may find', () => {
   it('is only on pages that everybody may open, at places that exist', () => {
     const places: Record<string, string[]> = {
-      '/': ['how-to-join'],
+      '/': ['how-to-join', introduction.id, impact.id],
       '/support': topics.map(({ id }) => id),
       '/terms-and-conditions': terms.map(({ title }) => anchorOf(title)),
       '/privacy': privacy.map(({ title }) => anchorOf(title)),

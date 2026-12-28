@@ -157,7 +157,13 @@ test('a phone with a very sharp screen gets no heavier photograph', async ({ bro
   const files: string[] = [];
   page.on('request', (request) => files.push(new URL(request.url()).pathname));
   await page.goto(process.env.APP_URL!, { waitUntil: 'networkidle' });
-  expect(files.filter((file) => file.startsWith('/hero/'))).toEqual(['/hero/networking-768.avif']);
+  const [first, ...later] = files.filter((file) => file.startsWith('/hero/'));
+  expect(first).toBe('/hero/networking-768.avif');
+  // Those further down come in any order.
+  expect(later.sort()).toEqual([
+    '/hero/website/conversation-720.avif',
+    '/hero/website/listening-780.avif',
+  ]);
   await context.close();
 });
 
@@ -170,9 +176,13 @@ test('a phone downloads phone-sized photographs and each font once', async ({ br
   const files: string[] = [];
   page.on('request', (request) => files.push(new URL(request.url()).pathname));
   await page.goto(process.env.APP_URL!, { waitUntil: 'networkidle' });
-  expect(files.filter((file) => file.startsWith('/hero/'))).toEqual([
-    '/hero/networking-768.avif',
+  const [first, ...later] = files.filter((file) => file.startsWith('/hero/'));
+  expect(first).toBe('/hero/networking-768.avif');
+  // Those further down come in any order.
+  expect(later.sort()).toEqual([
     '/hero/networking-720.avif',
+    '/hero/website/conversation-720.avif',
+    '/hero/website/listening-780.avif',
   ]);
   const fonts = files.filter((file) => file.endsWith('.woff2'));
   expect(new Set(fonts).size).toBe(fonts.length);

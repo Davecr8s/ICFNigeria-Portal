@@ -6,7 +6,8 @@ Newest first. How each step was tested, and what it left open, is in the [implem
 
 | Step                                                                                                 | Day        | Commit       | Database changes |
 | ---------------------------------------------------------------------------------------------------- | ---------- | ------------ | ---------------- |
-| W04: slides at the top of the homepage                                                               | 2026-12-28 | The next one | None             |
+| W05: introduction and impact on the homepage                                                         | 2026-12-28 | The next one | None             |
+| W04: slides at the top of the homepage                                                               | 2026-12-28 | `982f5b2`    | None             |
 | W03: darker and wider search                                                                         | 2026-12-28 | `d18c4ec`    | None             |
 | W03: new look of the search                                                                          | 2026-12-28 | `4372fc2`    | None             |
 | W03: search of the public website                                                                    | 2026-12-28 | `877b001`    | None             |

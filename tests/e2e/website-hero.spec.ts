@@ -18,11 +18,13 @@ const shows = (page: Page, number: number) =>
   expect(heading(page)).toHaveText(slides[number - 1]![0]);
 /** Moves the clock of the page. The slider looks at it four times a second. */
 const wait = (page: Page, seconds: number) => page.clock.runFor(seconds * 1000);
+/** Photographs of the slides. entry.spec.ts names every photograph that a phone gets, also those further down. */
 const files = (page: Page) => {
   const seen: string[] = [];
   page.on('request', (request) => {
     const { pathname } = new URL(request.url());
-    if (pathname.startsWith('/hero/')) seen.push(pathname.split('/').at(-1)!);
+    if (/^\/hero\/(?!website\/(conversation|listening)-)/.test(pathname))
+      seen.push(pathname.split('/').at(-1)!);
   });
   return seen;
 };

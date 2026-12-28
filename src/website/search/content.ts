@@ -5,6 +5,7 @@ import { privacy } from '@/app/privacy/words';
 import { topics } from '@/app/support/answers';
 import { terms } from '@/app/terms-and-conditions/words';
 import type { Env } from '@/platform/config/env';
+import { impact, introduction } from '../home/words';
 import { howToJoin } from '../menu';
 import type { Entry } from './engine';
 
@@ -74,6 +75,21 @@ export function publicContent(settings: Settings): Entry[] {
       category: 'Home',
       summary: 'Connect with your coaching community. Sign in, apply for membership or see events.',
       keywords: 'homepage start icf nigeria chapter coaching community',
+    },
+    {
+      title: introduction.label,
+      href: `/#${introduction.id}`,
+      category: 'Home',
+      summary: introduction.text[0]!,
+      text: [introduction.heading, ...introduction.text],
+    },
+    {
+      title: impact.label,
+      href: `/#${impact.id}`,
+      category: 'Home',
+      summary: impact.text[1],
+      text: [impact.heading, ...impact.text, ...impact.areas.flat()],
+      keywords: 'what is coaching benefits',
     },
     {
       title: 'How to join',

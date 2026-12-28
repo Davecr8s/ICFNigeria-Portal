@@ -1,0 +1,47 @@
+import { buttonClass } from '@/ui/button';
+import { Photo } from './photo';
+import { introduction } from './words';
+
+/** Who ICF Nigeria is: a tall photograph that carries the name of the section, beside the text with its headline. */
+export function Introduction() {
+  const { id, label, heading, text, link } = introduction;
+  return (
+    <section
+      id={id}
+      aria-labelledby={`${id}-heading`}
+      className="px-gutter mx-auto w-full max-w-7xl py-16 md:py-24 lg:py-32 print:p-0"
+    >
+      <div className="grid gap-10 md:grid-cols-[5fr_6fr] md:items-center md:gap-12 lg:grid-cols-[5fr_7fr] lg:gap-24">
+        <div className="relative">
+          <p className="bg-indigo-dark absolute top-0 left-0 px-4 py-2.5 text-sm font-semibold tracking-widest text-white uppercase">
+            {label}
+          </p>
+          <Photo
+            file="conversation"
+            widths={[720, 960]}
+            height={1200}
+            alt="Two people laughing together over coffee"
+            sizes="(min-width: 1280px) 460px, (min-width: 768px) 40vw, calc(100vw - 2.5rem)"
+            className="aspect-[4/5]"
+          />
+        </div>
+        <div className="max-w-prose">
+          <p className="text-ink text-xl leading-relaxed text-pretty lg:text-2xl lg:leading-normal">
+            {text[0]}
+          </p>
+          {/* Half the size of a headline on this page, but never smaller than the text around it. */}
+          <h2
+            id={`${id}-heading`}
+            className="font-display mt-8 text-[max(1.5rem,calc(var(--text-display)*0.5))] leading-tight font-black tracking-tight"
+          >
+            {heading}
+          </h2>
+          <p className="mt-4 text-pretty lg:text-lg">{text[1]}</p>
+          <a href={link.href} className={`${buttonClass()} mt-8 lg:mt-10`}>
+            {link.label}
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}

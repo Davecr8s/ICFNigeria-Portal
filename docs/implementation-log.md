@@ -2,6 +2,22 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 28 December 2026: W05 introduction and impact on the homepage
+
+**Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, setting or database change, and no change to a file of the portal.
+
+**Done:** "About ICF Nigeria" and "Our Impact" below the slides, with the words of the brief and no figures. The [tracker](website-progress-tracker.md) has the pictures, each acceptance point and the comparison with the portal.
+
+**Checks:** 1,024 unit and 994 database tests passed. The full browser run passed 310, with 1 skipped. The database tests ran before the changes the product lead asked for after a first look, which touch only the two sections. Two tests were corrected: one counted the new photographs as slides, and one of the portal shared its network address with other tests and sometimes met the limit on sign-ins. The tracker explains both. In Safari's engine 70 website tests passed, 4 were skipped, and the known keyboard test of the menu failed, as in W02. Formatting, lint, types, build and the check for secrets were clean.
+
+**Not verified:** a real phone, a screen reader used by a person, Firefox and Safari itself.
+
+**Open defects:** unchanged: DEF-39-01, DEF-39-03 and DEF-35-15.
+
+**Decisions needed:** approval of the words of both sections; words for `/about`, `/membership-directory` and `/faqs`, where their links lead; two new photographs. D01 before 1 January 2027 is still the most urgent.
+
+**Next step:** W06, the section of the portal in the new homepage.
+
 ## 28 December 2026: W04 slides of the homepage
 
 **Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, setting or database change, and no change to a file of the portal.
