@@ -25,7 +25,10 @@ test('the icon opens search on the same page, ready to type, with results as you
   await icon(page).click();
   await expect(icon(page)).toHaveAttribute('aria-expanded', 'true');
   await expect(field(page)).toBeFocused();
-  await expect(field(page)).toHaveAttribute('placeholder', 'What are you looking for?');
+  await expect(field(page)).toHaveAttribute(
+    'placeholder',
+    'What are you looking for? Search all of icfnigeria.org',
+  );
   await page.keyboard.type('receipt', { delay: 30 });
   await expect(says(page)).toHaveText(/^\d+ results$/);
   const first = results(page).first();
@@ -193,6 +196,59 @@ test('a signed-in administrator finds what a visitor finds, and no person', asyn
   await visitor.context().close();
 });
 
+test('the icon is white on a blue circle, and the panel and its field let the page show through', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(icon(page)).toHaveCSS('background-color', 'rgb(43, 55, 155)');
+  await expect(icon(page)).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await icon(page).click();
+  await expect(panel(page)).toHaveCSS('height', '400px');
+  /** The colour as the browser paints it: red, green, blue and how solid it is. */
+  const painted = (of: ReturnType<typeof panel>) =>
+    of.evaluate((element) => {
+      const canvas = document.createElement('canvas').getContext('2d')!;
+      canvas.fillStyle = getComputedStyle(element).backgroundColor;
+      canvas.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data;
+      return { rgb: [r!, g!, b!], solid: Math.round((a! / 255) * 100) };
+    });
+  const dark = await painted(panel(page));
+  expect(dark.solid).toBe(60);
+  for (const [i, value] of [36, 39, 43].entries())
+    expect(Math.abs(dark.rgb[i]! - value)).toBeLessThanOrEqual(2);
+  const inner = await painted(field(page));
+  expect(inner.solid).toBe(50);
+  for (const [i, value] of [15, 23, 41].entries())
+    expect(Math.abs(inner.rgb[i]! - value)).toBeLessThanOrEqual(2);
+  await expect(field(page)).toHaveCSS('text-align', 'center');
+  await expect(field(page)).toHaveCSS('color', 'rgb(255, 255, 255)');
+  /** How far the middle of the field is from the middle of the panel. */
+  const offCentre = () =>
+    page.evaluate(() => {
+      const [a, b] = ['#website-search', '#website-search-words'].map((one) =>
+        document.querySelector(one)!.getBoundingClientRect(),
+      );
+      return [
+        Math.abs(a!.left + a!.width / 2 - b!.left - b!.width / 2),
+        Math.abs(a!.top + a!.height / 2 - b!.top - b!.height / 2),
+      ].map(Math.round);
+    });
+  expect(await offCentre()).toEqual([0, 0]);
+  // Answers stand on solid white.
+  await field(page).fill('member');
+  await expect(results(page)).not.toHaveCount(0);
+  const card = panel(page).locator('div:has(> [role=status])');
+  expect(await painted(card)).toEqual({ rgb: [255, 255, 255], solid: 100 });
+  // On a computer the field does not move when answers come.
+  expect(await offCentre()).toEqual([0, 0]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await field(page).fill('');
+  expect(await offCentre()).toEqual([0, 0]);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(panel(page)).toHaveCSS('height', '400px');
+});
+
 test('the panel fits every screen and can be scrolled to its end', async ({ page }) => {
   for (const [width, height] of [
     [1920, 1080],
@@ -270,8 +326,10 @@ test('the search page works without scripts, and shows words as words', async ({
 });
 
 test('pictures of search', async ({ page }) => {
-  await page.goto('/about');
+  await page.goto('/');
   await icon(page).click();
+  await panel(page).evaluate((one) => Promise.all(one.getAnimations().map((a) => a.finished)));
+  await shotAt(page, 'w03-open');
   await field(page).fill('membership');
   await expect(results(page)).not.toHaveCount(0);
   await shotAt(page, 'w03-results');

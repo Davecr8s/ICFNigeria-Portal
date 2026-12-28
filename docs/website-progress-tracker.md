@@ -188,6 +188,20 @@ The website's own rule "reads nothing of the portal" has three named exceptions,
 
 A real phone, a screen reader used by a person, and Firefox.
 
+### New look of the search, 28 December 2026
+
+Asked for by the product lead after W03. Only `src/website/search/search-box.tsx`, `src/website/website.css` and the tests of the search changed. No file of the portal did.
+
+- The icon is white on a circle in the brand blue (`#2B379B`), and darker while search is open.
+- The panel is 400 pixels high, or what is left of a lower screen, in dark grey (`#24272B`) at 60 percent, so the page shows through.
+- The field stands in the middle of the panel with its words in the middle. The field and its outline are dark (`#0F1729`) at 50 percent. The words are "What are you looking for? Search all of icfnigeria.org", on two lines on a phone.
+- The words are soft white, with a contrast of about 7 to 1 on a white page and more on a dark one. The dark outline is quiet by request: the white text cursor also shows where the keyboard is.
+- Answers stand on a solid white card, because words straight on the panel would be hard to read. On a computer it opens below the field, which does not move. On a phone and a tablet the field moves up, to leave room above the keyboard of the phone.
+
+Pictures: [computer](website/w03/open-desktop.webp), [tablet](website/w03/open-tablet.webp) and [phone](website/w03/open-phone.webp).
+
+**Checks:** 1,023 unit tests passed. All browser tests ran again: 258 passed, 1 skipped, none failed. The search tests passed in Safari's engine too. Formatting, lint, types, build and secrets were clean. The database tests did not run again, because nothing they check changed.
+
 ## At the end of each step
 
 Write here: files changed, the output of both comparisons in the policy, results of the checks beside the baseline, what was not checked, and any change to a test with its reason.

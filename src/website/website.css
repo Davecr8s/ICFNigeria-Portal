@@ -16,6 +16,16 @@ html:has(.website-header) {
     --website-header: 7.8125rem;
   }
 }
+/* 400 pixels, or what is left of a low screen. */
+.website-search {
+  height: min(25rem, 100dvh - var(--website-header));
+}
+/* Below the field, which stays in the middle of the panel, down to the edge of the screen. */
+@media (min-width: 64rem) {
+  .website-answers {
+    max-height: max(16rem, 100dvh - var(--website-header) - 16.25rem);
+  }
+}
 /* On a phone held sideways, or with the page enlarged four times, two fixed rows would hide what people came to read. */
 @media (max-height: 25rem) {
   html:has(.website-header) {
@@ -26,6 +36,9 @@ html:has(.website-header) {
   }
   .website-drawer {
     max-height: none;
+  }
+  .website-search {
+    height: 25rem;
   }
 }
 
