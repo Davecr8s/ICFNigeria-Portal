@@ -234,6 +234,90 @@ html:has(.website-header) main:has(> .website-hero) {
   }
 }
 
+/* The top of the inner pages: over the whole width, directly below the header. The page brings its own margins. */
+html:has(.website-header) main:has(> .website-page-hero) {
+  max-width: none;
+  padding: 0;
+}
+.website-page-hero {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  align-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 200px;
+}
+.website-page-hero-picture,
+.website-page-hero-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.website-page-hero-photo {
+  object-fit: cover;
+}
+/* The faces, where only a strip of the photograph shows. */
+.website-page-hero-networking {
+  object-position: 50% 28%;
+}
+.website-page-hero-coaching {
+  object-position: 50% 27%;
+}
+.website-page-hero-development {
+  object-position: 50% 43%;
+}
+.website-page-hero-community {
+  object-position: 50% 26%;
+}
+.website-page-hero-conference {
+  object-position: 50% 45%;
+}
+.website-page-hero-stage {
+  object-position: 50% 33%;
+}
+.website-page-hero-anniversary {
+  object-position: 50% 38%;
+}
+/* Enough blue behind white words, whatever the photograph shows there. */
+.website-page-hero-picture::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--color-indigo-dark) 92%, transparent) 30%,
+    color-mix(in srgb, var(--color-indigo-dark) 72%, transparent) 75%,
+    color-mix(in srgb, var(--color-indigo-dark) 45%, transparent)
+  );
+}
+@media (max-width: 63.99rem) {
+  .website-page-hero-picture::after {
+    background: color-mix(in srgb, var(--color-indigo-dark) 82%, transparent);
+  }
+}
+
+/* A photograph of the gallery at its full size. */
+.website-lightbox {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  touch-action: pan-y pinch-zoom;
+}
+.website-lightbox::backdrop {
+  background: transparent;
+}
+.website-lightbox-photo {
+  /* The first cell. A `source` beside it can take one too, and then the height has no limit. */
+  grid-area: 1 / 1;
+  width: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
 /* The section of the portal on the homepage: light grey, between two parts on the paler ground of the page. */
 .website-portal {
   background: color-mix(in srgb, var(--color-line) 65%, white);
@@ -298,5 +382,25 @@ html:has(.website-header) main:has(> .website-hero) {
   }
   .website-partners-logos > li {
     margin-right: 0;
+  }
+}
+
+/* Without scripts a cart, a button for it or a search as you type would do nothing. */
+@media (scripting: none) {
+  .website-needs-scripts {
+    display: none;
+  }
+}
+/* Covers of different shapes stand on grounds of one size. */
+.website-shop-cover {
+  width: auto;
+  max-width: 100%;
+  max-height: 24rem;
+}
+/* The search and the topics stay beside the questions, if they fit on the screen. */
+@media (min-width: 64rem) and (min-height: 50rem) {
+  .website-faqs-tools {
+    position: sticky;
+    top: calc(var(--website-header) + 1.5rem);
   }
 }

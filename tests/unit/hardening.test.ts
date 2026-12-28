@@ -66,6 +66,27 @@ describe('formulas in other forms (P34-05)', () => {
   });
 });
 
+describe('what a page may load', () => {
+  it('is only our own, except the map of Google on the Contact page', () => {
+    const policy = (path: string) =>
+      proxy(new NextRequest(`http://localhost${path}`)).headers.get('content-security-policy')!;
+    for (const path of [
+      '/',
+      '/contact/',
+      '/contact/x',
+      '/Contact',
+      '/support',
+      '/sign-in',
+      '/member',
+    ])
+      expect(policy(path), path).not.toMatch(/frame-src|https?:/);
+    const allowed = policy('/contact').match(/https?:[^ ;]+/g);
+    expect(allowed).toEqual(['https://www.google.com/maps/embed']);
+    expect(policy('/contact')).toContain('; frame-src https://www.google.com/maps/embed;');
+    expect(policy('/contact')).toContain("frame-ancestors 'none'");
+  });
+});
+
 describe('pages fetched ahead (P34-06)', () => {
   it('get the same protection as every other page', () => {
     expect(JSON.stringify(config.matcher)).not.toContain('prefetch');

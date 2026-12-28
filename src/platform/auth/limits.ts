@@ -18,6 +18,7 @@ export const limits = {
   join: { max: 10, seconds: 60 * minute },
   activate: { max: 10, seconds: 60 * minute },
   askSupport: { max: 5, seconds: 60 * minute },
+  askContact: { max: 5, seconds: 60 * minute },
   newApplication: { max: 3, seconds: 12 * 60 * minute },
   saveApplication: { max: 120, seconds: 60 * minute },
   changeEmail: { max: 3, seconds: 60 * minute },

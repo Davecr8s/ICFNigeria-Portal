@@ -3,6 +3,7 @@ import type { Article } from '../types';
 export const article: Article = {
   address: 'icfnigeria-and-henleybusinessschool',
   title: 'ICF Nigeria Makes Strides in Building Partnerships!',
+  category: 'Chapter news',
   date: '2024-10-17',
   excerpt:
     'On Friday, October 4th, 2024, the ICF Nigeria Charter Chapter made a remarkable contribution to Henley Business School’s prestigious Greenlands Library by presenting a copy of their publication, “The World of Coaching – An African Experience”.',

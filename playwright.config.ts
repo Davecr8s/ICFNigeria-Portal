@@ -65,6 +65,7 @@ export default defineConfig({
         ZOOM_MODE: 'disabled',
         PAYMENTS_MODE: 'disabled',
         SUPPORT_EMAIL: '',
+        CONTACT_EMAIL: '',
       },
     },
   ],

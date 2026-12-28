@@ -47,10 +47,19 @@ test('the newest article leads, three more follow, and every link opens its arti
   await page.goto('/');
   await news(page).getByRole('link', { name: 'View All Articles' }).click();
   await expect(page).toHaveURL(/\/news-and-articles$/);
-  const titles = page.getByRole('main').getByRole('heading', { level: 2 }).getByRole('link');
-  await expect(titles).toHaveCount(8);
-  for (const link of await titles.all()) {
-    const href = (await link.getAttribute('href'))!;
+  // Six on the first page, the newest of them above the others, and two on the second.
+  const hrefs = new Set<string>();
+  const titles = page.getByRole('main').locator('h2, h3').getByRole('link');
+  for (const [path, count] of [
+    ['/news-and-articles', 6],
+    ['/news-and-articles?page=2', 2],
+  ] as const) {
+    await page.goto(path);
+    await expect(titles).toHaveCount(count);
+    for (const link of await titles.all()) hrefs.add((await link.getAttribute('href'))!);
+  }
+  expect(hrefs.size).toBe(8);
+  for (const href of hrefs) {
     const answer = await page.request.get(href);
     expect(answer.status(), href).toBe(200);
   }
@@ -65,10 +74,11 @@ test('an article shows its day, its author if known, its picture and its parts',
   );
   const main = page.getByRole('main');
   await expect(main.getByText('30 November 2026 · Yetunde Anibaba')).toBeVisible();
-  await expect(main.getByRole('heading', { level: 2 })).toHaveCount(5);
+  const words = main.getByRole('article');
+  await expect(words.getByRole('heading', { level: 2 })).toHaveCount(5);
   await expect(main.locator('blockquote')).toContainText('say less and listen more');
-  await expect(main.getByRole('listitem')).toHaveCount(8);
-  const image = main.getByRole('img');
+  await expect(words.getByRole('listitem')).toHaveCount(8);
+  const image = words.getByRole('img');
   await expect.poll(() => image.evaluate((one: HTMLImageElement) => one.naturalWidth)).not.toBe(0);
   await main.getByRole('link', { name: 'News & Articles' }).click();
   await expect(page).toHaveURL(/\/news-and-articles$/);

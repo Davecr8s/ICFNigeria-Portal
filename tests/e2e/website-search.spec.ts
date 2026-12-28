@@ -32,13 +32,17 @@ test('the icon opens search on the same page, ready to type, with results as you
   await page.keyboard.type('receipt', { delay: 30 });
   await expect(says(page)).toHaveText(/^\d+ results$/);
   const first = results(page).first();
-  await expect(first).toContainText('I paid, but there is no receipt.');
-  await expect(first).toContainText('Support');
-  await expect(first).toContainText('Your receipt then appears under “Your receipts”.');
+  await expect(first).toContainText('I have paid. Why is there no receipt yet?');
+  await expect(first).toContainText('FAQs');
+  await expect(first).toContainText('A receipt appears once the payment is confirmed.');
+  // The help of the portal is still found too.
+  await expect(results(page).filter({ hasText: 'I paid, but there is no receipt.' })).toHaveCount(
+    1,
+  );
   await expect(page).toHaveURL(/\/leadership$/);
   await first.click();
-  await expect(page).toHaveURL(/\/support#payments$/);
-  await expect(page.getByRole('heading', { name: 'Payments and receipts' })).toBeInViewport();
+  await expect(page).toHaveURL(/\/faqs#payments$/);
+  await expect(page.getByRole('heading', { name: 'Payments', exact: true })).toBeInViewport();
 });
 
 test('a result further down the same page closes search and shows its place', async ({ page }) => {
@@ -318,6 +322,8 @@ test('the search page works without scripts, and shows words as words', async ({
     javaScriptEnabled: false,
   });
   const page = await context.newPage();
+  // Not the way back at the top of the page.
+  const found = page.getByRole('main').locator('li:not(nav li)');
   await page.goto('/about');
   await icon(page).click();
   await expect(page).toHaveURL(/\/search$/);
@@ -325,10 +331,8 @@ test('the search page works without scripts, and shows words as words', async ({
   await main.getByLabel('Search the website').fill('refund');
   await main.getByRole('button', { name: 'Search' }).click();
   await expect(main.getByRole('heading', { level: 2 })).toHaveText(/^\d+ results? for “refund”$/);
-  await expect(main.getByRole('listitem').first()).toContainText(
-    'Refund and cancellation policies',
-  );
-  await expect(main.getByRole('listitem').first()).toContainText('Draft');
+  await expect(found.first()).toContainText('Refund and cancellation policies');
+  await expect(found.first()).toContainText('Draft');
   await main.getByLabel('Search the website').fill('<b id="x">xyzzy</b>');
   await main.getByRole('button', { name: 'Search' }).click();
   await expect(main).toContainText('We could not find a match.');

@@ -32,6 +32,7 @@ export const privacy: LegalSection[] = [
           'Contact and profile: phone, city or town and country. A birthday, photo, biography, coaching niche and LinkedIn address only if you add them.',
           'Messages: which messages the portal sent you, and whether you read them in the portal.',
           'Support: what you write in the form on the Support page. The portal erases it once the email to the support team has been sent.',
+          'Enquiries: what you write in the form on the Contact page of the website: your name, email address, message and, if you give it, telephone number. It is erased here once the email to ICF Nigeria has been sent.',
           'Privacy requests: what you asked for and what was answered.',
         ],
       },
@@ -102,6 +103,7 @@ export const privacy: LegalSection[] = [
     parts: [
       'The portal sets only the cookies that it needs to sign you in and keep you signed in. A session ends after 20 minutes without activity, and after 8 hours at most.',
       'There are no cookies for advertising, and no analytics. The portal loads nothing from social networks.',
+      'The Contact page of the website shows a map from Google. When the map loads, Google receives your network address and details of your browser, and may set cookies of its own.',
     ],
   },
   {
@@ -115,6 +117,7 @@ export const privacy: LegalSection[] = [
           'File storage and the check for harmful files: not chosen (D19).',
           'Online payment: Paystack is prepared for tests, and no account is connected (D09).',
           'Online events: Zoom is planned, and not connected (D13).',
+          'Map on the Contact page of the website: Google.',
         ],
       },
       { open: 'The final list, with what each company does and where.' },

@@ -3,6 +3,7 @@ import type { Article } from '../types';
 export const article: Article = {
   address: 'celebrating-a-year-of-influence',
   title: 'Celebrating a Year of Influence',
+  category: 'Chapter news',
   date: '2026-12-14',
   author: 'The Governing Board',
   excerpt:

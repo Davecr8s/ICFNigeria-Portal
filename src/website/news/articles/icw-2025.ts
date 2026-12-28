@@ -4,6 +4,7 @@ export const article: Article = {
   address: 'icw-2025',
   title:
     'A Decade of Impact: ICF Nigeria Chapter Celebrates 10th Anniversary with Transformative International Coaching Week 2025',
+  category: 'Chapter news',
   date: '2025-06-04',
   excerpt:
     'The International Coaching Federation (ICF) Nigeria Charter Chapter recently concluded its landmark 10th-anniversary celebration, coinciding with the annual International Coaching Week (ICW).',

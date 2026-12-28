@@ -17,7 +17,7 @@ export const supportOpen = () => {
 };
 
 /** Keeps the lines, and cleans each one. */
-const tidyLines = (value: unknown) =>
+export const tidyLines = (value: unknown) =>
   typeof value === 'string'
     ? value
         .split(/\r\n?|\n/)

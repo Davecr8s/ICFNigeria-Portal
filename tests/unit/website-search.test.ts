@@ -5,11 +5,14 @@ import { privacy } from '@/app/privacy/words';
 import { openRoutes } from '@/app/routes';
 import { topics } from '@/app/support/answers';
 import { terms } from '@/app/terms-and-conditions/words';
+import { questionGroups } from '@/website/faqs/questions';
+import { albumPath, albums } from '@/website/gallery/albums';
 import { impact, introduction } from '@/website/home/words';
 import { articlePath, publishedArticles } from '@/website/news/articles';
 import { publicContent } from '@/website/search/content';
 import { find, indexOf, nearlySame, plain, type Entry } from '@/website/search/engine';
 import { createSearchLimit } from '@/website/search/limit';
+import { productPath, products } from '@/website/shop/products';
 
 // Website step W03: search over public words.
 const settings = {
@@ -58,7 +61,7 @@ describe('what search finds', () => {
 
   it('does not mind capitals, accents, signs, half words and one wrong letter', () => {
     const usual = first('receipt');
-    expect(usual).toBe('/support#payments');
+    expect(usual).toBe('/faqs#payments');
     for (const query of ['RECEIPT', '  réceipt?! ', 'receip', 'receipts', 'reciept', 'recepit'])
       expect(first(query), query).toBe(usual);
     expect(nearlySame('coach', 'couch')).toBe(true);
@@ -92,7 +95,7 @@ describe('what search finds', () => {
     expect(titles('coaching')[0]).toBe('Coaching three');
     // An exact title still wins.
     expect(titles('coaching one')[0]).toBe('Coaching one');
-    expect(first('membership')).toBe('/join');
+    expect(first('apply for')).toBe('/join');
   });
 
   it('shows the part of a page that answers, never more than a few lines', () => {
@@ -121,14 +124,20 @@ describe('what search may find', () => {
       '/support': topics.map(({ id }) => id),
       '/terms-and-conditions': terms.map(({ title }) => anchorOf(title)),
       '/privacy': privacy.map(({ title }) => anchorOf(title)),
+      '/faqs': questionGroups.map(({ id }) => id),
     };
-    const articles = publishedArticles(settings).map(articlePath);
+    const patterns = new Map([
+      ...publishedArticles(settings).map((one) => [
+        articlePath(one),
+        '/news-and-articles/[address]',
+      ]),
+      ...albums.map((one) => [albumPath(one), '/gallery/[album]']),
+      ...products.map((one) => [productPath(one), '/shop/[item]']),
+    ] as [string, string][]);
     expect(content.length).toBeGreaterThan(80);
     for (const { href } of content) {
       const [path, place] = href.split('#') as [string, string?];
-      expect(openRoutes, href).toContain(
-        articles.includes(path) ? '/news-and-articles/[address]' : path,
-      );
+      expect(openRoutes, href).toContain(patterns.get(path) ?? path);
       expect(path).not.toMatch(/^\/(api|account|style-guide|no-access|go)\b/);
       if (place) expect(places[path], href).toContain(place);
     }

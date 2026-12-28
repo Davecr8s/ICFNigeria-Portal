@@ -86,6 +86,11 @@ const schema = z
       .union([z.literal(''), z.email()])
       .optional()
       .transform((value) => value || undefined),
+    /** Where the form on the Contact page of the website leads. Without it the page says that the form is not open. */
+    CONTACT_EMAIL: z
+      .union([z.literal(''), z.email()])
+      .optional()
+      .transform((value) => value || undefined),
     PRIVACY_NOTICE_VERSION: z
       .union([z.literal(''), z.string().regex(/^[\w.-]{1,40}$/)])
       .optional()
@@ -161,7 +166,7 @@ const schema = z
       if (env.APP_ENV === 'staging' && !env.TESTER_EMAILS.length)
         reject('TESTER_EMAILS', 'must name who may get an email from staging');
     }
-    for (const name of ['MEMBERSHIP_ALERT_EMAIL', 'SUPPORT_EMAIL'] as const) {
+    for (const name of ['MEMBERSHIP_ALERT_EMAIL', 'SUPPORT_EMAIL', 'CONTACT_EMAIL'] as const) {
       const mailbox = env[name];
       if (!mailbox) continue;
       if (

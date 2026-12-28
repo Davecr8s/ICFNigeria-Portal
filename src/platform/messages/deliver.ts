@@ -5,13 +5,20 @@ import { createActivationLink, createGuestLink, createPasswordLink } from '../au
 import { isDeployed, isTestIdentity } from '../auth/test-identity';
 import { getEnv } from '../config/env';
 import type { Database, Executor } from '../database/client';
-import { emailChange, eventGuest, notification, supportRequest, user } from '../database/schema';
+import {
+  contactEnquiry,
+  emailChange,
+  eventGuest,
+  notification,
+  supportRequest,
+  user,
+} from '../database/schema';
 import { mayGetEmail, type EmailSender } from '../email/email';
 import { JobError } from '../jobs/run';
 import { isMessageKind, messageKind, type MessageKind } from './kinds';
 import { mayReceive, type Mailbox } from './queue';
 import { renderMessage } from './render';
-import { quoteRequest } from './support';
+import { quoteEnquiry, quoteRequest } from './support';
 
 /** An attempt older than this was cut off, so another may take over. Longer than any send should take. */
 export const claimSeconds = 120;
@@ -20,7 +27,25 @@ type Person = { id: string; email: string; emailVerified: boolean };
 
 /** Shared mailboxes are settings, so a change applies to messages that are still waiting. */
 export const mailboxAddress = (name: Mailbox) =>
-  ({ membership: getEnv().MEMBERSHIP_ALERT_EMAIL, support: getEnv().SUPPORT_EMAIL })[name];
+  ({
+    membership: getEnv().MEMBERSHIP_ALERT_EMAIL,
+    support: getEnv().SUPPORT_EMAIL,
+    enquiries: getEnv().CONTACT_EMAIL,
+  })[name];
+
+/** What a visitor wrote, as lines for the email. Nothing once it was erased. */
+async function quotedLines(
+  db: Database,
+  from: NonNullable<MessageKind['quotes']>,
+  id: string,
+): Promise<string[] | undefined> {
+  if (from === 'contact_enquiry') {
+    const [row] = await db.select().from(contactEnquiry).where(eq(contactEnquiry.id, id));
+    return row && !row.erasedAt ? quoteEnquiry(row) : undefined;
+  }
+  const [row] = await db.select().from(supportRequest).where(eq(supportRequest.id, id));
+  return row && !row.erasedAt ? quoteRequest(row) : undefined;
+}
 
 async function linkFor(
   db: Database,
@@ -147,10 +172,8 @@ export function createDelivery(
     if (kind.sentTo && !change) return settle('cancelled', 'no_recipient');
     if (kind.sentTo === 'new_address' && (change!.settledAt || change!.expiresAt < new Date()))
       return settle('cancelled', 'not_needed');
-    const [question] = kind.quotes
-      ? await db.select().from(supportRequest).where(eq(supportRequest.id, message.targetId))
-      : [];
-    if (kind.quotes && (!question || question.erasedAt)) return settle('cancelled', 'not_needed');
+    const quoted = kind.quotes && (await quotedLines(db, kind.quotes, message.targetId));
+    if (kind.quotes && !quoted) return settle('cancelled', 'not_needed');
     const address = change
       ? change[kind.sentTo === 'new_address' ? 'newEmail' : 'oldEmail']
       : (person?.email ?? guest?.email ?? mailboxAddress(mailbox!));
@@ -192,19 +215,27 @@ export function createDelivery(
         key: `${message.kind}-${message.id}`,
         stream: kind.stream,
         to: address,
-        ...renderMessage(kind, link, Boolean(guest), question && quoteRequest(question)),
+        ...renderMessage(kind, link, Boolean(guest), quoted),
       });
     } catch {
       await settle('queued', 'not_sent');
       throw new JobError('not_sent');
     }
     // The email has it now, so the portal keeps no second copy.
-    if (question)
+    if (kind.quotes)
       return db.transaction(async (tx) => {
-        await tx
-          .update(supportRequest)
-          .set({ fullName: null, email: null, subject: null, message: null, erasedAt: new Date() })
-          .where(eq(supportRequest.id, question.id));
+        const erased = { fullName: null, email: null, subject: null, message: null };
+        const erasedAt = new Date();
+        if (kind.quotes === 'contact_enquiry')
+          await tx
+            .update(contactEnquiry)
+            .set({ ...erased, phone: null, erasedAt })
+            .where(eq(contactEnquiry.id, message.targetId));
+        else
+          await tx
+            .update(supportRequest)
+            .set({ ...erased, erasedAt })
+            .where(eq(supportRequest.id, message.targetId));
         return settle('sent', null, tx);
       });
     return settle('sent', null);

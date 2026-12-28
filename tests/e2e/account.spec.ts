@@ -313,6 +313,7 @@ test('staging and production refuse a database that holds test accounts', () => 
         ZOOM_MODE: 'disabled',
         MEMBERSHIP_ALERT_EMAIL: '',
         SUPPORT_EMAIL: '',
+        CONTACT_EMAIL: '',
         TRUSTED_PROXIES: '10.0.0.0/8',
         SITE_PASSWORD: 'invented-site-password',
       },

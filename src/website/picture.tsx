@@ -37,3 +37,32 @@ export function Picture({
     </picture>
   );
 }
+
+/** A small picture in one size: `path.avif` and `path.webp`. */
+export function OnePicture({
+  path,
+  width,
+  height,
+  alt,
+  className = '',
+}: {
+  path: string;
+  width: number;
+  height: number;
+  alt: string;
+  className?: string;
+}) {
+  return (
+    <picture>
+      <source type="image/avif" srcSet={`${path}.avif`} />
+      <img
+        loading="lazy"
+        src={`${path}.webp`}
+        width={width}
+        height={height}
+        alt={alt}
+        className={`h-auto w-full ${className}`}
+      />
+    </picture>
+  );
+}

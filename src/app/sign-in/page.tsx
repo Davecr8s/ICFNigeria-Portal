@@ -7,6 +7,7 @@ import { Alert } from '@/ui/status';
 import { ChapterNote } from '../chapter-note';
 import { joinLink } from '../join/join-link';
 import { WebsiteFrame } from '@/website/frame';
+import { returnTo } from './return-to';
 import { SignInForm } from './sign-in-form';
 import { SignInPhoto } from './sign-in-photo';
 
@@ -15,9 +16,9 @@ export const metadata: Metadata = { title: 'Sign in' };
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ended?: string }>;
+  searchParams: Promise<{ ended?: string; next?: string | string[] }>;
 }) {
-  const { ended } = await searchParams;
+  const { ended, next } = await searchParams;
   const apply = joinLink(getEnv());
   return (
     <WebsiteFrame edgeToEdge portal>
@@ -37,7 +38,7 @@ export default async function SignInPage({
                 {longestSessionHours} hours, or when your access changes.
               </Alert>
             )}
-            <SignInForm />
+            <SignInForm next={returnTo(next)} />
             <ChapterNote onInk />
           </div>
         </div>

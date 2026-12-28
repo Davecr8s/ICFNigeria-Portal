@@ -3,10 +3,15 @@ import type { Approval } from '@/app/legal';
 /** A paragraph, a heading inside the article, a list or a quotation. */
 export type ArticlePart = string | { heading: string } | { list: string[] } | { quote: string };
 
+/** As on the earlier website, where the first was called "Articles". */
+export const categories = ['Chapter news', 'Member contributions'] as const;
+export type Category = (typeof categories)[number];
+
 export type Article = {
   /** The last part of its address. For older articles the same as on the earlier website. */
   address: string;
   title: string;
+  category: Category;
   /** Day of publication, as 2026-12-24. */
   date: string;
   /** Only where the article or its earlier address names the person. */

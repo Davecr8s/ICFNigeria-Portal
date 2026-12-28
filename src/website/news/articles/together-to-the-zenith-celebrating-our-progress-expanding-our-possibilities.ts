@@ -3,6 +3,7 @@ import type { Article } from '../types';
 export const article: Article = {
   address: 'together-to-the-zenith-celebrating-our-progress-expanding-our-possibilities',
   title: 'Together to the Zenith – Celebrating Our Progress, Expanding Our Possibilities',
+  category: 'Chapter news',
   date: '2026-12-17',
   author: 'The Governing Board',
   excerpt:

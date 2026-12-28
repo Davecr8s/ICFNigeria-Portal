@@ -3,6 +3,7 @@ import type { Article } from '../types';
 export const article: Article = {
   address: 'icf-nigeria-2026-chapter-milestones',
   title: 'ICF Nigeria 2026 Chapter Milestones',
+  category: 'Chapter news',
   date: '2026-12-13',
   excerpt:
     'All through the year we have moved from strength to strength. And we would not have done all these without support from our amazing partners, who worked with us for ICW 2026 and throughout the entire year.',

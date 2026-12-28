@@ -38,6 +38,8 @@ export function proxy(request: NextRequest) {
     "img-src 'self' blob: data:",
     "font-src 'self'",
     "object-src 'none'",
+    // The only page with something from another website: the map of the office.
+    ...(pathname === '/contact' ? ['frame-src https://www.google.com/maps/embed'] : []),
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",

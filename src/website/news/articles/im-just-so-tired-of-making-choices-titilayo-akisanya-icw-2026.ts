@@ -3,6 +3,7 @@ import type { Article } from '../types';
 export const article: Article = {
   address: 'im-just-so-tired-of-making-choices-titilayo-akisanya-icw-2026',
   title: '“I’m Just So Tired Of Making Choices”',
+  category: 'Member contributions',
   date: '2026-11-30',
   author: 'Titilayo Akisanya',
   excerpt:

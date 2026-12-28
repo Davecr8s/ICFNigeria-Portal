@@ -42,7 +42,10 @@ const visitorPages = [
   '/news-and-articles/icw-2025',
   '/international-coaching-week',
   '/gallery',
+  '/gallery/icw-2026',
   '/shop',
+  '/shop/the-world-of-coaching',
+  '/shop/cart',
   '/faqs',
   '/contact',
   '/search',
@@ -274,8 +277,12 @@ test('the phone menu works by touch, stays inside the screen and closes step by 
     page.getByRole('navigation', { name: 'Quick links' }).getByRole('link', { name: 'Sign In' }),
   ).toBeInViewport();
   const button = group(page, 'Menu');
-  await button.tap();
-  await group(page, 'Resources').tap();
+  // Where a finger would press. `tap` first scrolls the page by itself, and here it must not move.
+  for (const name of ['Menu', 'Resources']) {
+    const { x, y, width, height } = (await group(page, name).boundingBox())!;
+    await page.touchscreen.tap(x + width / 2, y + height / 2);
+  }
+  await expect(page.getByRole('link', { name: 'Gallery' })).toBeVisible();
   const last = header(page).getByRole('link', { name: 'info@icfnigeria.org' });
   await last.scrollIntoViewIfNeeded();
   await expect(last).toBeInViewport();

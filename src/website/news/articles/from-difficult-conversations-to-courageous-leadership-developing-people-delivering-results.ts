@@ -5,6 +5,7 @@ export const article: Article = {
     'from-difficult-conversations-to-courageous-leadership-developing-people-delivering-results',
   title:
     'From Difficult Conversations to Courageous Leadership: Developing People, Delivering Results',
+  category: 'Chapter news',
   date: '2026-12-24',
   excerpt:
     'How do we equip technical leaders to navigate challenging conversations, strengthen accountability and build high-performing teams?',

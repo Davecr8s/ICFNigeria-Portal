@@ -6,7 +6,8 @@ Newest first. How each step was tested, and what it left open, is in the [implem
 
 | Step                                                                                                 | Day        | Commit       | Database changes |
 | ---------------------------------------------------------------------------------------------------- | ---------- | ------------ | ---------------- |
-| W08: a white field in the search                                                                     | 2026-12-28 | The next one | None             |
+| W08: the inner pages of the website, enquiries, the way back after signing in                        | 2026-12-28 | The next one | 0030             |
+| W08: a white field in the search                                                                     | 2026-12-28 | `abb12d9`    | None             |
 | W07: smaller logos, growth in the article on milestones, a label of the application form             | 2026-12-28 | `fcf248b`    | None             |
 | W07: news, International Coaching Week, membership steps and partners on the homepage                | 2026-12-28 | `6ceb4f2`    | None             |
 | W05: second review of the homepage                                                                   | 2026-12-28 | `e483992`    | None             |

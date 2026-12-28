@@ -7,15 +7,17 @@ import { Button } from '@/ui/button';
 import { Field, PasswordField } from '@/ui/field';
 import { AuthForm } from '../auth-form';
 import { authMessage } from '../auth-messages';
+import { linkTo } from './return-to';
 
-export function SignInForm() {
+/** `next` was checked by the page, and is checked again by the address that it is given to. */
+export function SignInForm({ next }: { next?: string }) {
   const router = useRouter();
   const [step, setStep] = useState<'password' | 'code' | 'backup'>('password');
 
   const [leaving, leave] = useTransition();
   function finish() {
     leave(() => {
-      router.replace('/go');
+      router.replace(next ? linkTo(next) : '/go');
       router.refresh();
     });
   }

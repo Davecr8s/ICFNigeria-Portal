@@ -324,6 +324,7 @@ try {
     SITE_PASSWORD: randomBytes(16).toString('hex'),
     MEMBERSHIP_ALERT_EMAIL: '',
     SUPPORT_EMAIL: '',
+    CONTACT_EMAIL: '',
     DATABASE_URL: appAt(server),
     DATABASE_MIGRATION_URL: ownerAt(server),
   };

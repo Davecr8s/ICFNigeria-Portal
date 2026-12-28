@@ -50,7 +50,7 @@ Then `\password icf_owner` and `\password icf_app`. The first login owns the tab
    | `commands.env` | `DATABASE_MIGRATION_URL`, `BACKUP_KEY`, `BACKUP_DIR=/var/backups/icf`, `BACKUP_KEEP_DAYS`                                    | The backup only             |
    | `monitor.env`  | `BACKUP_DIR=/var/backups/icf`, `ALERT_EMAIL`, `ERROR_LOG=/var/log/icf/portal.log`, `MONITOR_STATE=/var/lib/icf/monitor.json` | The look every five minutes |
 
-2. Fill in `APP_URL`, `DATABASE_URL`, `AUTH_SECRET`, `SITE_PASSWORD` and `TRUSTED_PROXIES=127.0.0.1`. Without them the portal stops and names what is missing. For email: `EMAIL_MODE=resend`, `RESEND_API_KEY`, `EMAIL_FROM` and `TESTER_EMAILS`. `ALERT_EMAIL`, `MEMBERSHIP_ALERT_EMAIL` and `SUPPORT_EMAIL` must be testers too.
+2. Fill in `APP_URL`, `DATABASE_URL`, `AUTH_SECRET`, `SITE_PASSWORD` and `TRUSTED_PROXIES=127.0.0.1`. Without them the portal stops and names what is missing. For email: `EMAIL_MODE=resend`, `RESEND_API_KEY`, `EMAIL_FROM` and `TESTER_EMAILS`. `ALERT_EMAIL`, `MEMBERSHIP_ALERT_EMAIL`, `SUPPORT_EMAIL` and `CONTACT_EMAIL` must be testers too.
 3. Both database addresses end in `?sslmode=verify-full`, unless the database is on the same computer.
 4. `DATABASE_MIGRATION_URL`, `BACKUP_KEY` and `BACKUP_DIR` go only to the commands, never to the running portal or worker.
 

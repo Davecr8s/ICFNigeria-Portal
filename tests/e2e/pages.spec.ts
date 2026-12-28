@@ -3,6 +3,19 @@ import { expect, test } from '@playwright/test';
 for (const path of [
   '/',
   '/about',
+  '/leadership',
+  '/membership-directory',
+  '/news-and-articles',
+  '/news-and-articles/icw-2025',
+  '/international-coaching-week',
+  '/events',
+  '/gallery',
+  '/gallery/icw-2026',
+  '/shop',
+  '/shop/the-world-of-coaching',
+  '/shop/cart',
+  '/faqs',
+  '/contact',
   '/search',
   '/search?q=membership',
   '/join',
@@ -26,6 +39,10 @@ for (const path of [
       if (message.type() === 'error' && !message.text().includes('status of 404'))
         problems.push(message.text());
     });
+    // The map on the Contact page. No test needs the internet, or fails because a map did.
+    await page.route('https://www.google.com/**', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<p>An invented map</p>' }),
+    );
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const overflow = await page.evaluate(

@@ -4,6 +4,7 @@ export const article: Article = {
   address:
     'the-manager-as-a-coach-leadership-for-the-future-of-work-yetunde-anibaba-impact-magazine-2025',
   title: 'The Manager as a Coach: Leadership For The Future Of Work',
+  category: 'Member contributions',
   date: '2026-11-30',
   author: 'Yetunde Anibaba',
   excerpt:

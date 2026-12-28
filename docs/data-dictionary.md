@@ -234,14 +234,14 @@ Details of a private file. The file itself lives in private storage. A file is c
 
 One row per intended message, so none is sent twice. The job queue delivers it. Serves OPS-05, MEM-12.
 
-| Column                                                         | Meaning                                                                                                                                                 |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`, `dedupe_key`                                             | Key, and a unique name for the message, such as one reminder for one person and day                                                                     |
-| `kind`, `target_type`, `target_id`                             | What it is about                                                                                                                                        |
-| `recipient_user_id`, `recipient_mailbox`, `recipient_guest_id` | Who receives it: one person, a shared mailbox (`membership` or `support`), or a guest of an event, by email only. The address is looked up when sending |
-| `status`, `created_at`, `settled_at`                           | queued, sending, held (no email service), sent, failed or cancelled, with times. Sent and cancelled are final                                           |
-| `by_email`, `in_portal`, `read_at`                             | Where it appears, and when the person read it                                                                                                           |
-| `attempts`, `claimed_at`, `last_error`                         | Number of tries, when the last began, and a short code. Never an address                                                                                |
+| Column                                                         | Meaning                                                                                                                                                              |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`, `dedupe_key`                                             | Key, and a unique name for the message, such as one reminder for one person and day                                                                                  |
+| `kind`, `target_type`, `target_id`                             | What it is about                                                                                                                                                     |
+| `recipient_user_id`, `recipient_mailbox`, `recipient_guest_id` | Who receives it: one person, a shared mailbox (`membership`, `support` or `enquiries`), or a guest of an event, by email only. The address is looked up when sending |
+| `status`, `created_at`, `settled_at`                           | queued, sending, held (no email service), sent, failed or cancelled, with times. Sent and cancelled are final                                                        |
+| `by_email`, `in_portal`, `read_at`                             | Where it appears, and when the person read it                                                                                                                        |
+| `attempts`, `claimed_at`, `last_error`                         | Number of tries, when the last began, and a short code. Never an address                                                                                             |
 
 ### `support_request`
 
@@ -253,6 +253,19 @@ in another way, or deleted. Serves OPS-11. See [decision 45](decisions/0045-supp
 | `id`, `category`                           | Key, from which the reference is made, and what it is about  |
 | `full_name`, `email`, `subject`, `message` | **P** As typed, and not checked. Empty once erased           |
 | `created_at`, `erased_at`                  | When asked, and when the email had gone and this was emptied |
+
+### `contact_enquiry`
+
+What somebody wrote on the Contact page of the website, until the email with it has gone. Then the words are erased, and the row stays. It
+cannot be changed in another way, or deleted. Kept apart from questions to support. Serves OPS-11. See
+[decision 47](decisions/0047-website-pages-and-enquiries.md).
+
+| Column                                     | Meaning                                                        |
+| ------------------------------------------ | -------------------------------------------------------------- |
+| `id`, `category`                           | Key, from which the reference is made, and what it is about    |
+| `full_name`, `email`, `subject`, `message` | **P** As typed, and not checked. Empty once erased             |
+| `phone`                                    | **P** Only if the person gave one. Empty once erased           |
+| `created_at`, `erased_at`                  | When written, and when the email had gone and this was emptied |
 
 ### `optional_message_choice`
 

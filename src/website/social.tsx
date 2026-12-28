@@ -1,7 +1,7 @@
 /** The pages of ICF Nigeria, in the order that it asked for. The marks belong to their owners. */
 export const email = 'info@icfnigeria.org';
 
-const pages = [
+export const pages = [
   {
     name: 'Facebook',
     href: 'https://web.facebook.com/icfnigeria',

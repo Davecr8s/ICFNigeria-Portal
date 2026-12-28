@@ -2,6 +2,22 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 28 December 2026: W08 inner pages of the website
+
+**Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package. Migration 0030 adds the table `contact_enquiry` and ran on the development and test databases here. New setting: `CONTACT_EMAIL`.
+
+**Done:** all inner pages with their content, a cart without a sale, a contact form with its own mailbox, and the way back to the member directory after signing in. The [tracker](website-progress-tracker.md) has each acceptance point, the changes to files of the portal and the comparison. [Decision 47](decisions/0047-website-pages-and-enquiries.md) has the reasons.
+
+**Checks:** 1,057 unit and 1,003 database tests passed, and the operations rehearsal. The last full browser run had 405 passed, 1 failed and 2 skipped. The failure was corrected in the test. One part of the questions page changed after that run; all tests of the pages then passed, and the full run was not repeated. In Safari’s engine 126 website tests passed, 7 were skipped, and the known keyboard test of the menu failed, as in W02. Formatting, lint, types, build and the checks for secrets and migrations were clean.
+
+**Not verified:** a real phone, a screen reader used by a person, Firefox, Safari itself and email through a real service. The staging rehearsal did not run.
+
+**Open defects:** unchanged: DEF-39-01, DEF-39-03 and DEF-35-15.
+
+**Decisions needed:** whether visitors must agree before the Google map loads (D21); an approval of the words by ICF Nigeria itself; the mailbox for enquiries (D20) and how long it keeps them (D21); a way to stop the logos and slides before publishing (WCAG 2.2.2). D01 before 1 January 2027 is still the most urgent.
+
+**Next step:** W09, the footer.
+
 ## 28 December 2026: W07 news, International Coaching Week, membership steps and partners
 
 **Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, setting or database change. Two files of the portal changed as approved: `src/app/routes.ts` names two more public pages, and one label of the application form has other words.

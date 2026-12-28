@@ -13,7 +13,7 @@ const paragraph = (text: string) =>
 
 /** The same words as a page and as plain text. No pictures, so nothing is blocked or tracks the reader. */
 export function renderMessage(
-  kind: Pick<MessageKind, 'subject' | 'heading' | 'paragraphs' | 'action'>,
+  kind: Pick<MessageKind, 'subject' | 'heading' | 'paragraphs' | 'action' | 'quotes'>,
   link: string | null,
   /** For someone without an account. */
   guest = false,
@@ -23,7 +23,9 @@ export function renderMessage(
   const label = kind.action?.label;
   const [first = '', ...rest] = [...kind.paragraphs, ...quoted];
   const about = quoted.length
-    ? 'a question from its Support page'
+    ? kind.quotes === 'contact_enquiry'
+      ? 'an enquiry from the Contact page of the website'
+      : 'a question from its Support page'
     : guest
       ? 'a place on an event that was asked for with this address'
       : 'your account';

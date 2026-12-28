@@ -78,9 +78,9 @@ test('the sections stand between the slides and the section of the portal, with 
 
 test('every link opens the page of the brief', async ({ page }) => {
   for (const [section, label, href, title] of [
-    [intro, 'Discover ICF Nigeria', '/about', 'ICF Nigeria'],
+    [intro, 'Discover ICF Nigeria', '/about', 'About ICF Nigeria'],
     [impact, 'Explore Our Coaching Community', '/membership-directory', 'Membership Directory'],
-    [impact, 'Learn More About Coaching', '/faqs', 'FAQs'],
+    [impact, 'Learn More About Coaching', '/faqs', 'Frequently Asked Questions'],
   ] as const) {
     await page.goto('/');
     await section(page).getByRole('link', { name: label }).click();

@@ -14,6 +14,8 @@ const read = (file: string) => readFileSync(file, 'utf8');
 const exceptions: Record<string, string[]> = {
   'src/website/search/events.ts': ['@/modules/education', '@/platform/database/client'],
   'src/app/(website)/search/results/route.ts': ['@/platform/auth/network'],
+  // W08: whether the form is open, and the names of its subjects. The form itself sends to `/api/contact`.
+  'src/app/(website)/contact/page.tsx': ['@/modules/notifications', '@/platform/messages/support'],
 };
 const closed = {
   APPLICATIONS_MODE: 'closed',

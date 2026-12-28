@@ -62,7 +62,7 @@ export const storedFile = pgTable(
   ],
 );
 
-export const mailboxes = ['membership', 'support'] as const;
+export const mailboxes = ['membership', 'support', 'enquiries'] as const;
 
 const notificationStatuses = ['queued', 'sending', 'held', 'sent', 'failed', 'cancelled'] as const;
 
@@ -149,6 +149,48 @@ export const supportRequest = pgTable(
     check(
       'support_request_size',
       sql`length(${t.subject}) <= 120 and length(${t.message}) <= 2000`,
+    ),
+  ],
+);
+
+export const enquiryCategories = [
+  'general',
+  'coaching',
+  'events',
+  'partnership',
+  'media',
+  'shop',
+  'other',
+] as const;
+
+/**
+ * What a visitor asked on the Contact page of the website, until the email with it has gone. Kept apart from questions
+ * to support, and erased in the same way.
+ */
+export const contactEnquiry = pgTable(
+  'contact_enquiry',
+  {
+    id: key(),
+    category: text('category', { enum: enquiryCategories }).notNull(),
+    fullName: text('full_name'),
+    email: text('email'),
+    /** Only if the person gave one. */
+    phone: text('phone'),
+    subject: text('subject'),
+    message: text('message'),
+    createdAt: createdAt(),
+    erasedAt: instant('erased_at'),
+  },
+  (t) => [
+    oneOf('contact_enquiry_category', t.category, enquiryCategories),
+    check(
+      'contact_enquiry_whole',
+      sql`num_nonnulls(${t.fullName}, ${t.email}, ${t.subject}, ${t.message}) = case when ${t.erasedAt} is null then 4 else 0 end`,
+    ),
+    check('contact_enquiry_phone', sql`${t.phone} is null or ${t.erasedAt} is null`),
+    check(
+      'contact_enquiry_size',
+      sql`length(${t.subject}) <= 120 and length(${t.message}) <= 2000 and length(${t.phone}) <= 40`,
     ),
   ],
 );

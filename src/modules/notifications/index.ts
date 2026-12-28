@@ -29,5 +29,6 @@ export {
 } from './resources';
 export { countUnread, getInbox, inboxSize, markAllRead } from './inbox';
 export { queueReminders, reminderStillNeeded } from './reminders';
+export { askContact, contactOpen, type ContactField, type ContactResult } from './contact';
 export { askSupport, supportOpen, type SupportField, type SupportResult } from './support';
 export { getJobOverview, JobActionError, retryFailedJob, type JobProblem } from './jobs';

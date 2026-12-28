@@ -5,12 +5,19 @@ import { privacy } from '@/app/privacy/words';
 import { topics } from '@/app/support/answers';
 import { terms } from '@/app/terms-and-conditions/words';
 import type { Env } from '@/platform/config/env';
+import { about } from '../about/words';
+import { office } from '../contact/details';
+import { questionGroups } from '../faqs/questions';
+import { albumPath, albums, galleryPath } from '../gallery/albums';
 import { coachingWeek } from '../home/coaching-week';
 import { impact, introduction } from '../home/words';
+import { leaders } from '../leadership/leaders';
 import { howToJoin } from '../menu';
 import { articlePath, newsPath, publishedArticles } from '../news/articles';
 import type { Article } from '../news/types';
 import { shownPartners } from '../partners/partners';
+import { productPath, products, shopPath } from '../shop/products';
+import { email } from '../social';
 import type { Entry } from './engine';
 
 type Settings = Pick<
@@ -158,14 +165,41 @@ export function publicContent(settings: Settings): Entry[] {
                 : 'Events are not open here yet.',
           },
         ]),
-    inPreparation('ICF Nigeria', '/about', 'About us', 'about us chapter history mission vision'),
-    inPreparation('Leadership', '/leadership', 'About us', 'board president'),
-    inPreparation(
-      'Membership Directory',
-      '/membership-directory',
-      'Membership',
-      'find a coach members',
-    ),
+    {
+      title: 'About ICF Nigeria',
+      href: '/about',
+      category: 'About us',
+      summary: about.who.lead,
+      keywords: 'about us chapter history mission vision ethics icf global',
+      text: [
+        ...about.who.text,
+        ...about.statements.flat(),
+        about.purpose.text,
+        ...about.offers.items.flat(),
+        ...about.global.text,
+        about.ethics.text,
+        ...about.ethics.values,
+        about.value.text,
+      ],
+    },
+    {
+      title: 'Leadership',
+      href: '/leadership',
+      category: 'About us',
+      summary: 'The officers, directors and trustees who lead ICF Nigeria.',
+      keywords: 'board president secretary',
+      text: leaders.flatMap(({ heading, people }) => [
+        heading,
+        ...people.map(({ name, office }) => `${name}, ${office}`),
+      ]),
+    },
+    {
+      title: 'Membership Directory',
+      href: '/membership-directory',
+      category: 'Membership',
+      summary: 'Where members find each other. It is open to current members, after they sign in.',
+      keywords: 'find a coach members',
+    },
     ...(articles.length
       ? [
           {
@@ -205,10 +239,60 @@ export function publicContent(settings: Settings): Entry[] {
           },
         ]
       : []),
-    inPreparation('Gallery', '/gallery', 'Gallery'),
-    inPreparation('Shop', '/shop', 'Shop', 'books magazines buy'),
-    inPreparation('FAQs', '/faqs', 'FAQs', 'frequently asked questions'),
-    inPreparation('Contact Us', '/contact', 'Contact', 'email address phone social'),
+    {
+      title: 'Gallery',
+      href: galleryPath,
+      category: 'Gallery',
+      summary: 'Photographs of the events of ICF Nigeria.',
+      keywords: 'photos pictures albums',
+    },
+    ...albums.map((album): Entry => ({
+      title: album.title,
+      href: albumPath(album),
+      category: 'Gallery',
+      summary: album.summary,
+      keywords: `photos pictures album ${album.year} ${album.place}`,
+    })),
+    {
+      title: 'Shop',
+      href: shopPath,
+      category: 'Shop',
+      summary: 'Impact Magazine and books on coaching. Online payment is not open yet.',
+      keywords: 'books magazines buy publications',
+    },
+    ...products.map((product): Entry => ({
+      title: product.title,
+      href: productPath(product),
+      category: 'Shop',
+      summary: product.summary,
+      text: product.text,
+      keywords: product.category,
+    })),
+    {
+      title: 'FAQs',
+      href: '/faqs',
+      category: 'FAQs',
+      summary: 'Answers about coaching, ICF Nigeria, membership, events and the portal.',
+      keywords: 'frequently asked questions',
+    },
+    ...questionGroups.flatMap(({ id, title, questions }) =>
+      questions.map(({ question, answer }): Entry => ({
+        title: question,
+        href: `/faqs#${id}`,
+        category: 'FAQs',
+        summary: answer[0]!,
+        text: answer,
+        keywords: title,
+      })),
+    ),
+    {
+      title: 'Contact Us',
+      href: '/contact',
+      category: 'Contact',
+      summary: `Write to ${email}, or find our office in Ikoyi, Lagos.`,
+      keywords: 'email address phone social enquiry map',
+      text: office.lines,
+    },
     {
       title: 'Support',
       href: '/support',

@@ -21,8 +21,8 @@ export interface MessageKind {
   };
   /** For a change of address: which of the two gets it. Otherwise the person's current one. */
   sentTo?: 'new_address' | 'old_address';
-  /** Carries what somebody wrote on the Support page. The only message that repeats anybody's own words. */
-  quotes?: 'support_request';
+  /** Carries what somebody wrote on the Support or the Contact page. No other message repeats anybody's own words. */
+  quotes?: 'support_request' | 'contact_enquiry';
   /** How long a one-time link works, in hours. */
   linkHours?: number;
 }
@@ -67,6 +67,18 @@ export const messageKinds = {
     paragraphs: [
       'Answer with a new email to the address below. A reply to this message does not reach the person.',
       'Nobody has checked who wrote this. Give no details of a membership or a payment until you are sure, and open no link in it.',
+    ],
+  },
+  'contact.asked': {
+    stream: 'transactional',
+    inPortal: false,
+    byEmail: true,
+    quotes: 'contact_enquiry',
+    subject: 'An enquiry from the Contact page',
+    heading: 'Somebody has an enquiry',
+    paragraphs: [
+      'Answer with a new email to the address below. A reply to this message does not reach the person.',
+      'Nobody has checked who wrote this. Give no details of a membership or a payment, and open no link in it.',
     ],
   },
   'join.start': {

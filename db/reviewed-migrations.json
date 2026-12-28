@@ -96,5 +96,8 @@
   },
   "0029_support_request.sql": {
     "sha256": "52f1186d49afbc5db5aee0623f8768d896c770a94e1eaa8bb6656bb1b6623a9d"
+  },
+  "0030_contact_enquiry.sql": {
+    "sha256": "8d0bb03e6e0cccf3bfb51fed7c673073b3777962a9beb6e7ca7bbda412863d71"
   }
 }
