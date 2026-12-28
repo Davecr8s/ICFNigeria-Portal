@@ -5,8 +5,12 @@ import { privacy } from '@/app/privacy/words';
 import { topics } from '@/app/support/answers';
 import { terms } from '@/app/terms-and-conditions/words';
 import type { Env } from '@/platform/config/env';
+import { coachingWeek } from '../home/coaching-week';
 import { impact, introduction } from '../home/words';
 import { howToJoin } from '../menu';
+import { articlePath, newsPath, publishedArticles } from '../news/articles';
+import type { Article } from '../news/types';
+import { shownPartners } from '../partners/partners';
 import type { Entry } from './engine';
 
 type Settings = Pick<
@@ -28,6 +32,15 @@ const inPreparation = (
   summary: 'This page is being prepared. It opens once ICF Nigeria has approved what it says.',
   note: 'In preparation',
 });
+
+const wordsOf = (article: Article) =>
+  article.body.flatMap((part) =>
+    typeof part === 'string'
+      ? [part]
+      : 'list' in part
+        ? part.list
+        : ['heading' in part ? part.heading : part.quote],
+  );
 
 function legal(
   title: string,
@@ -68,6 +81,8 @@ function legal(
  */
 export function publicContent(settings: Settings): Entry[] {
   const applying = settings.APPLICATIONS_MODE === 'open' || settings.JOIN_URL;
+  const articles = publishedArticles(settings);
+  const partners = shownPartners(settings);
   return [
     {
       title: 'Home',
@@ -151,7 +166,45 @@ export function publicContent(settings: Settings): Entry[] {
       'Membership',
       'find a coach members',
     ),
-    inPreparation('News & Articles', '/news-and-articles', 'News', 'announcements'),
+    ...(articles.length
+      ? [
+          {
+            title: 'News & Articles',
+            href: newsPath,
+            category: 'News',
+            summary: 'News of ICF Nigeria, and articles by its members.',
+            keywords: 'announcements blog',
+          },
+        ]
+      : [inPreparation('News & Articles', newsPath, 'News', 'announcements')]),
+    {
+      title: coachingWeek.heading,
+      href: '/international-coaching-week',
+      category: 'Events',
+      summary: coachingWeek.text,
+      keywords: 'icw conference',
+    },
+    ...articles.map((article): Entry => ({
+      title: article.title,
+      href: articlePath(article),
+      category: 'News',
+      summary: article.excerpt,
+      text: wordsOf(article),
+      keywords: article.author,
+      note: article.approval ? undefined : 'Draft',
+    })),
+    ...(partners.length
+      ? [
+          {
+            title: 'Our Partners',
+            href: '/#our-partners',
+            category: 'Home',
+            summary: `Partners of ICF Nigeria: ${partners.map(({ name }) => name).join(', ')}.`,
+            keywords: 'sponsors',
+            text: partners.map(({ name }) => name),
+          },
+        ]
+      : []),
     inPreparation('Gallery', '/gallery', 'Gallery'),
     inPreparation('Shop', '/shop', 'Shop', 'books magazines buy'),
     inPreparation('FAQs', '/faqs', 'FAQs', 'frequently asked questions'),

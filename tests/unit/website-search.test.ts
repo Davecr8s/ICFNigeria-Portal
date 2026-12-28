@@ -6,6 +6,7 @@ import { openRoutes } from '@/app/routes';
 import { topics } from '@/app/support/answers';
 import { terms } from '@/app/terms-and-conditions/words';
 import { impact, introduction } from '@/website/home/words';
+import { articlePath, publishedArticles } from '@/website/news/articles';
 import { publicContent } from '@/website/search/content';
 import { find, indexOf, nearlySame, plain, type Entry } from '@/website/search/engine';
 import { createSearchLimit } from '@/website/search/limit';
@@ -38,6 +39,7 @@ describe('what search finds', () => {
     ['membership directory', '/membership-directory'],
     ['apply for membership', '/join'],
     ['news', '/news-and-articles'],
+    ['coaching week', '/international-coaching-week'],
     ['events', '/events'],
     ['gallery', '/gallery'],
     ['shop', '/shop'],
@@ -115,15 +117,18 @@ describe('what search finds', () => {
 describe('what search may find', () => {
   it('is only on pages that everybody may open, at places that exist', () => {
     const places: Record<string, string[]> = {
-      '/': ['how-to-join', introduction.id, impact.id],
+      '/': ['how-to-join', introduction.id, impact.id, 'our-partners'],
       '/support': topics.map(({ id }) => id),
       '/terms-and-conditions': terms.map(({ title }) => anchorOf(title)),
       '/privacy': privacy.map(({ title }) => anchorOf(title)),
     };
+    const articles = publishedArticles(settings).map(articlePath);
     expect(content.length).toBeGreaterThan(80);
     for (const { href } of content) {
       const [path, place] = href.split('#') as [string, string?];
-      expect(openRoutes, href).toContain(path);
+      expect(openRoutes, href).toContain(
+        articles.includes(path) ? '/news-and-articles/[address]' : path,
+      );
       expect(path).not.toMatch(/^\/(api|account|style-guide|no-access|go)\b/);
       if (place) expect(places[path], href).toContain(place);
     }
@@ -146,7 +151,6 @@ describe('what search may find', () => {
       'about',
       'leadership',
       'membership-directory',
-      'news-and-articles',
       'gallery',
       'shop',
       'faqs',

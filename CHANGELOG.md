@@ -6,7 +6,9 @@ Newest first. How each step was tested, and what it left open, is in the [implem
 
 | Step                                                                                                 | Day        | Commit       | Database changes |
 | ---------------------------------------------------------------------------------------------------- | ---------- | ------------ | ---------------- |
-| W05: introduction and impact on the homepage                                                         | 2026-12-28 | The next one | None             |
+| W07: news, International Coaching Week, membership steps and partners on the homepage                | 2026-12-28 | The next one | None             |
+| W05: second review of the homepage                                                                   | 2026-12-28 | `e483992`    | None             |
+| W05: introduction and impact on the homepage                                                         | 2026-12-28 | `49eeaef`    | None             |
 | W04: slides at the top of the homepage                                                               | 2026-12-28 | `982f5b2`    | None             |
 | W03: darker and wider search                                                                         | 2026-12-28 | `d18c4ec`    | None             |
 | W03: new look of the search                                                                          | 2026-12-28 | `4372fc2`    | None             |

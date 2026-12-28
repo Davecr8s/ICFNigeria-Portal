@@ -375,6 +375,8 @@ export const openRoutes = [
   '/leadership',
   '/membership-directory',
   '/news-and-articles',
+  '/news-and-articles/[address]',
+  '/international-coaching-week',
   '/gallery',
   '/shop',
   '/faqs',

@@ -1,28 +1,28 @@
 # Public route register
 
-State on 27 December 2026, after W02. "In preparation" means that the address opens a page that says only that. The list that the program and its tests use is `src/app/routes.ts`. The addresses follow the brief of W02, which replaced four that W01 proposed.
+State on 28 December 2026, after W07. "In preparation" means that the address opens a page that says only that. The list that the program and its tests use is `src/app/routes.ts`. The addresses follow the brief of W02, which replaced four that W01 proposed.
 
 ## 1. Pages for every visitor
 
-| Address                                                            | Page                                                             | State                                        | Step       |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------- | -------------------------------------------- | ---------- |
-| `/`                                                                | Home                                                             | Exists, in the website frame                 | W04 to W07 |
-| `/#how-to-join`                                                    | How to join, on the homepage. Also "How to Become a Member"      | Exists, must keep working                    | W07        |
-| `/about`                                                           | ICF Nigeria                                                      | In preparation                               | W08        |
-| `/leadership`                                                      | Leadership                                                       | In preparation                               | W08        |
-| `/membership-directory`                                            | About the members' directory. No member is shown                 | In preparation                               | W08        |
-| `/join`                                                            | Membership application, first step                               | Exists, portal function                      | -          |
-| `/news-and-articles`, `/news-and-articles/[address]`               | News and articles                                                | In preparation. Single articles do not exist | W07, W08   |
-| Not decided                                                        | International Coaching Week. The menu of W02 has no place for it | Does not exist                               | W07        |
-| `/events`, `/events/[id]`                                          | Public events                                                    | Exists, portal function                      | -          |
-| `/gallery`                                                         | Gallery                                                          | In preparation                               | W08        |
-| `/shop`                                                            | Shop, without selling                                            | In preparation                               | W08        |
-| `/faqs`                                                            | FAQs                                                             | In preparation                               | W08        |
-| `/contact`                                                         | Contact us. The form is `/support`                               | In preparation                               | W08        |
-| `/search`, `/search/results`                                       | Search, and its results while somebody types                     | Exists                                       | -          |
-| `/support`, `/terms-and-conditions`, `/privacy`                    | Support and legal                                                | Exists                                       | -          |
-| `/sign-in`, `/forgot-password`, `/reset-password`, `/verify-email` | Sign in and account recovery                                     | Exists, portal function                      | -          |
-| `/activate`, `/activate/confirm`, `/events/place`, `/email-change` | Links from emails, account requests                              | Exists, portal function                      | -          |
+| Address                                                            | Page                                                              | State                        | Step       |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------- | ---------------------------- | ---------- |
+| `/`                                                                | Home                                                              | Exists, in the website frame | W04 to W07 |
+| `/#how-to-join`                                                    | How to join, on the homepage. Also "How to Become a Member"       | Exists, must keep working    | W07        |
+| `/about`                                                           | ICF Nigeria                                                       | In preparation               | W08        |
+| `/leadership`                                                      | Leadership                                                        | In preparation               | W08        |
+| `/membership-directory`                                            | About the members' directory. No member is shown                  | In preparation               | W08        |
+| `/join`                                                            | Membership application, first step                                | Exists, portal function      | -          |
+| `/news-and-articles`, `/news-and-articles/[address]`               | News and articles                                                 | Exist                        | W07, W08   |
+| `/international-coaching-week`                                     | International Coaching Week. Reached from the homepage and search | Exists                       | W07        |
+| `/events`, `/events/[id]`                                          | Public events                                                     | Exists, portal function      | -          |
+| `/gallery`                                                         | Gallery                                                           | In preparation               | W08        |
+| `/shop`                                                            | Shop, without selling                                             | In preparation               | W08        |
+| `/faqs`                                                            | FAQs                                                              | In preparation               | W08        |
+| `/contact`                                                         | Contact us. The form is `/support`                                | In preparation               | W08        |
+| `/search`, `/search/results`                                       | Search, and its results while somebody types                      | Exists                       | -          |
+| `/support`, `/terms-and-conditions`, `/privacy`                    | Support and legal                                                 | Exists                       | -          |
+| `/sign-in`, `/forgot-password`, `/reset-password`, `/verify-email` | Sign in and account recovery                                      | Exists, portal function      | -          |
+| `/activate`, `/activate/confirm`, `/events/place`, `/email-change` | Links from emails, account requests                               | Exists, portal function      | -          |
 
 ## 2. Never public
 
@@ -50,7 +50,7 @@ Kept where possible, so that links and search results still work. The rest needs
 | `/membership/`                                                            | 1      | `/membership-directory`                                 |
 | `/become-a-member/`                                                       | 1      | `/#how-to-join`                                         |
 | `/blog/` and articles directly below `/`                                  | 14     | `/news-and-articles` and `/news-and-articles/[address]` |
-| `/icwconference/` and four older pages about ICW                          | 5      | Decided in W07                                          |
+| `/icwconference/` and four older pages about ICW                          | 5      | `/international-coaching-week`                          |
 | `/event/...`                                                              | 5      | `/events`                                               |
 | `/photo-collection/...`                                                   | 2      | `/gallery`                                              |
 | `/product/...`                                                            | 3      | `/shop`                                                 |

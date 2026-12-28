@@ -39,6 +39,8 @@ const visitorPages = [
   '/leadership',
   '/membership-directory',
   '/news-and-articles',
+  '/news-and-articles/icw-2025',
+  '/international-coaching-week',
   '/gallery',
   '/shop',
   '/faqs',

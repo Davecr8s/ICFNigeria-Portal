@@ -2,6 +2,22 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 28 December 2026: W07 news, International Coaching Week, membership steps and partners
+
+**Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, setting or database change. One file of the portal changed as approved: `src/app/routes.ts` names two more public pages.
+
+**Done:** eight articles with their own pages, a feature and a page for International Coaching Week, four steps to membership in the order of the portal, and 17 partner logos of 2026. W06 needed no work. After a review the section of the portal became grey with its name on the photograph, the partners show as grey logos only, and ICF Nigeria approved the articles, photographs, logos and the day of the conference, as the product lead reported. The [tracker](website-progress-tracker.md) has the sources, each acceptance point and the comparison with the portal.
+
+**Checks:** 1,035 unit, 994 database and 346 browser tests passed, 1 skipped, all after the review. An earlier full run had five failures: one check of clipped content met the moving logos and got an exception for them, and one start-up check ran out of time once. In Safari's engine 105 website tests passed, 5 were skipped, and the known keyboard test of the menu failed, as in W02. Formatting, lint, types, build and the check for secrets were clean.
+
+**Not verified:** a real phone, a screen reader used by a person, Firefox and Safari itself.
+
+**Open defects:** unchanged: DEF-39-01, DEF-39-03 and DEF-35-15.
+
+**Decisions needed:** whether the application form must ask for an ICF Global ID, which would change the portal; whether "275% growth" becomes 325% now that the article says 17 sponsors; a way to stop the logos and the slides before publishing (WCAG 2.2.2). D01 before 1 January 2027 is still the most urgent.
+
+**Next step:** W08, the inner pages.
+
 ## 28 December 2026: W05 introduction and impact on the homepage
 
 **Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, setting or database change, and no change to a file of the portal.

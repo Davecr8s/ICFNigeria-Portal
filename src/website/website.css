@@ -233,3 +233,70 @@ html:has(.website-header) main:has(> .website-hero) {
     transition: none;
   }
 }
+
+/* The section of the portal on the homepage: light grey, between two parts on the paler ground of the page. */
+.website-portal {
+  background: color-mix(in srgb, var(--color-line) 65%, white);
+}
+/* The steps stand directly below the photograph. */
+.website-portal-steps > ol {
+  margin-top: 0;
+}
+
+/* The logos of partners. Clipped and not scrolled, so that a browser never moves the strip by itself. */
+.website-partners-window {
+  overflow-x: clip;
+  touch-action: pan-y pinch-zoom;
+}
+.website-partners-track {
+  display: flex;
+  position: relative;
+  width: max-content;
+}
+.website-partners-logos {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+.website-partners-logos > li {
+  flex: none;
+  /* The same as `space` in logo-strip.tsx. */
+  margin-right: 72px;
+}
+/* Grey, until the pointer or the keyboard is on one. */
+.website-partners-logos img {
+  filter: grayscale(1);
+}
+.website-partners-logos a:focus-visible img {
+  filter: none;
+}
+@media (hover: hover) {
+  .website-partners-logos img:hover {
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .website-partners-logos img {
+    transition: filter 200ms ease-out;
+  }
+}
+/* All logos in rows, once each. */
+@media (prefers-reduced-motion: reduce), (scripting: none), print {
+  .website-partners-logos[aria-hidden] {
+    display: none;
+  }
+  .website-partners-track {
+    width: auto;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: var(--spacing-gutter);
+  }
+  .website-partners-logos {
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    gap: 2rem 3.5rem;
+  }
+  .website-partners-logos > li {
+    margin-right: 0;
+  }
+}

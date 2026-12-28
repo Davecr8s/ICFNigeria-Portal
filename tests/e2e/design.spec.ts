@@ -19,6 +19,8 @@ for (const width of [320, 390, 768, 1440]) {
           .filter((element) => {
             const box = element.getBoundingClientRect();
             if (box.width <= 1 || element.closest('.sr-only')) return false;
+            // Logos pass through their window on purpose. website-community.spec.ts checks them standing still.
+            if (element.closest('.website-partners-track')) return false;
             return box.right > limit + 1 || box.left < -1;
           })
           .map((element) => `${element.tagName} ${element.textContent?.slice(0, 40)}`);

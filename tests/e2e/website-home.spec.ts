@@ -54,10 +54,19 @@ test('the sections stand between the slides and the section of the portal, with 
     'H3 Organisational Performance',
     'H2 Connect with your coaching community.',
     'H2 Your membership',
-    'H2 How to join',
+    'H2 ICF Portal - How to join',
     'H3 1. Apply',
     'H3 2. Review',
     'H3 3. Pay',
+    'H2 News & Articles',
+    'H3 From Difficult Conversations to Courageous Leadership: Developing People, Delivering Results',
+    'H2 International Coaching Week',
+    'H2 How to Become a Member of ICF Nigeria Charter Chapter',
+    'H3 Create Your Account',
+    'H3 Apply for Membership',
+    'H3 Get Approved, Then Pay',
+    'H3 Get Onboarded',
+    'H2 Our Partners',
   ]);
   for (const alt of await page
     .locator('#about-icf-nigeria img, #our-impact img')

@@ -2,33 +2,34 @@
 
 Only for W00 to W10. The portal keeps its own [log](implementation-log.md) and [requirements](requirements.md). The [plan](website-development-plan.md) describes the steps. Every step follows the [preservation policy](portal-preservation-policy.md).
 
-| Step | Subject                                              | State                                                | Portal check                                 |
-| ---- | ---------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------- |
-| W00  | Preservation audit, checkpoint, baseline             | Done 27 December 2026: [audit](website/w00-audit.md) | Only papers added                            |
-| W01  | Existing system audit and integration plan           | Done and approved 27 December 2026                   | Only papers changed                          |
-| W02  | Global header and navigation                         | Done and approved 27 December 2026                   | Changes listed below. No portal check failed |
-| W03  | Website search                                       | Done and approved 28 December 2026                   | Changes listed below. No portal check failed |
-| W04  | Homepage hero and slider                             | Done and approved 28 December 2026                   | Changes listed below. No portal check failed |
-| W05  | Introduction and impact                              | Done and approved 28 December 2026                   | Changes listed below. No portal check failed |
-| W06  | Existing portal integration                          | Not started                                          |                                              |
-| W07  | News, ICW, membership steps and partners             | Not started                                          |                                              |
-| W08  | Public inner pages                                   | Not started                                          |                                              |
-| W09  | Global footer                                        | Not started                                          |                                              |
-| W10  | Testing, SEO, accessibility and deployment readiness | Not started                                          |                                              |
+| Step | Subject                                              | State                                                                             | Portal check                                          |
+| ---- | ---------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| W00  | Preservation audit, checkpoint, baseline             | Done 27 December 2026: [audit](website/w00-audit.md)                              | Only papers added                                     |
+| W01  | Existing system audit and integration plan           | Done and approved 27 December 2026                                                | Only papers changed                                   |
+| W02  | Global header and navigation                         | Done and approved 27 December 2026                                                | Changes listed below. No portal check failed          |
+| W03  | Website search                                       | Done and approved 28 December 2026                                                | Changes listed below. No portal check failed          |
+| W04  | Homepage hero and slider                             | Done and approved 28 December 2026                                                | Changes listed below. No portal check failed          |
+| W05  | Introduction and impact                              | Done and approved 28 December 2026                                                | Changes listed below. No portal check failed          |
+| W06  | Existing portal integration                          | Done 28 December 2026. The section stays; its look changed with the review of W07 | No function changed                                   |
+| W07  | News, ICW, membership steps and partners             | Done and approved 28 December 2026                                                | One file changed, as approved. No portal check failed |
+| W08  | Public inner pages                                   | Not started                                                                       |                                                       |
+| W09  | Global footer                                        | Not started                                                                       |                                                       |
+| W10  | Testing, SEO, accessibility and deployment readiness | Not started                                                                       |                                                       |
 
 ## Approved changes to files of the portal
 
 Each one gets a line here: the file, what changed, why, who approved it and when.
 
-| File                                                                                                                                                    | What may change                                                    | Why                                                                                                    | Approved                                                                                                              | Used in         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | --------------- |
-| `src/app/routes.ts`                                                                                                                                     | New lines for public pages in the list of open pages. Nothing else | A test needs every page in the list (F1)                                                               | Product lead, 27 December 2026                                                                                        | W02: nine lines |
-| Browser tests of the homepage                                                                                                                           | Only checks of the homepage, each explained, never weaker          | The homepage will change (F3)                                                                          | Product lead, 27 December 2026                                                                                        | W02: two checks |
-| Page files of `/join`, `/events` (2), `/support` and `legal-page.tsx`                                                                                   | Only the frame around the page: `PageShell` becomes `WebsiteFrame` | Website header on these pages (answer 1 of W01)                                                        | Product lead, 27 December 2026                                                                                        | W02             |
-| Page files of `/sign-in`, `/activate` (2), `/forgot-password`, `/reset-password`, `/verify-email`, `/email-change`, `/events/place` and `not-found.tsx` | The same, only the frame                                           | "Portal" beside the logo on `/sign-in` only (brief of W02). The old frame shows the word on every page | Product lead, 27 December 2026, at the review of W02. The plan of W01 had said that these pages keep the portal frame | W02             |
-| `scripts/secret-shapes.ts`                                                                                                                              | The check for secrets lets exactly `info@icfnigeria.org` pass      | The brief publishes this address in the header                                                         | Product lead, 27 December 2026, at the review of W02                                                                  | W02             |
-| `src/app/routes.ts`                                                                                                                                     | One line for `/search/results`                                     | The list holds every address, and this one gives the results                                           | Product lead, 28 December 2026, with the plan of W03                                                                  | W03             |
-| `src/app/joining-steps.tsx`                                                                                                                             | The word `export`                                                  | Search reads the three steps from the page itself instead of a copy                                    | Product lead, 28 December 2026, with the plan of W03                                                                  | W03             |
+| File                                                                                                                                                    | What may change                                                                              | Why                                                                                                    | Approved                                                                                                              | Used in         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | --------------- |
+| `src/app/routes.ts`                                                                                                                                     | New lines for public pages in the list of open pages. Nothing else                           | A test needs every page in the list (F1)                                                               | Product lead, 27 December 2026                                                                                        | W02: nine lines |
+| Browser tests of the homepage                                                                                                                           | Only checks of the homepage, each explained, never weaker                                    | The homepage will change (F3)                                                                          | Product lead, 27 December 2026                                                                                        | W02: two checks |
+| Page files of `/join`, `/events` (2), `/support` and `legal-page.tsx`                                                                                   | Only the frame around the page: `PageShell` becomes `WebsiteFrame`                           | Website header on these pages (answer 1 of W01)                                                        | Product lead, 27 December 2026                                                                                        | W02             |
+| Page files of `/sign-in`, `/activate` (2), `/forgot-password`, `/reset-password`, `/verify-email`, `/email-change`, `/events/place` and `not-found.tsx` | The same, only the frame                                                                     | "Portal" beside the logo on `/sign-in` only (brief of W02). The old frame shows the word on every page | Product lead, 27 December 2026, at the review of W02. The plan of W01 had said that these pages keep the portal frame | W02             |
+| `scripts/secret-shapes.ts`                                                                                                                              | The check for secrets lets exactly `info@icfnigeria.org` pass                                | The brief publishes this address in the header                                                         | Product lead, 27 December 2026, at the review of W02                                                                  | W02             |
+| `src/app/routes.ts`                                                                                                                                     | One line for `/search/results`                                                               | The list holds every address, and this one gives the results                                           | Product lead, 28 December 2026, with the plan of W03                                                                  | W03             |
+| `src/app/joining-steps.tsx`                                                                                                                             | The word `export`                                                                            | Search reads the three steps from the page itself instead of a copy                                    | Product lead, 28 December 2026, with the plan of W03                                                                  | W03             |
+| `src/app/routes.ts`                                                                                                                                     | Two more public addresses: `/news-and-articles/[address]` and `/international-coaching-week` | The list of open pages must name every page                                                            | Product lead, 28 December 2026, with the plan of W07                                                                  | W07             |
 
 ## Needed
 
@@ -352,6 +353,92 @@ Command 1 of the policy lists the same 17 files as after W03, and none of them c
 - The library has five photographs, and all are in the slides. These two are other cuts of slides 1 and 2, and the first one also stands in the section of the portal. New photographs, about 2400 pixels on the longer side, would be better.
 - "Explore Our Coaching Community" leads to the page about the directory. Only members can open the directory itself.
 - ICF Nigeria approves the words before publishing: they say in general what coaching does, and use the name "Charter Chapter".
+
+### Not checked
+
+A real phone, a screen reader used by a person, Firefox, and Safari itself.
+
+## W07, 28 December 2026
+
+**Result:** three parts below the section of the portal: news beside International Coaching Week, four steps to membership, and a moving strip of partner logos. New pages: the list of articles, one page for each article, and `/international-coaching-week`. The homepage on a [computer](website/w07/home-desktop.webp), [tablet](website/w07/home-tablet.webp) and [phone](website/w07/home-phone.webp); the [list of articles](website/w07/news-desktop.webp).
+
+**New:** `src/website/news`, `src/website/partners`, `home/coaching-week.tsx`, `home/journey.tsx`, `picture.tsx`, `draft.tsx`, `public/images`, `website-news.test.ts` and `website-community.spec.ts`. **Changed:** the homepage, the page of the news, search, `website.css` and `src/app/routes.ts`. No new package, setting, table or migration.
+
+### Decisions and changes at the review, 28 December 2026
+
+The product lead reported these decisions of ICF Nigeria:
+
+- **Approved:** the eight articles, their photographs, and the 17 logos, with the agreement of each partner. They are no drafts any more and would show in production. The written approvals themselves are not in this project.
+- **17 sponsors:** two articles said "15 corporate sponsors" and now say 17. The article on milestones still says "275% growth" from 4 sponsors. That fits 15; with 17 it would be 325%. ICF Nigeria decides about this figure.
+- **Income and surplus** stay in the article on milestones.
+- **Conference: 11 May 2027, Eko Convention Center** is confirmed and stands in the feature and on its page.
+- **ICF Global ID:** "not optional for now", and also "No ICF Global ID? You can still apply." below the button. The form of the portal accepts an application without one, so both sentences on the homepage are true. The form was not changed. Whether it must ask for the ID is an open question.
+
+Changes to the look:
+
+- **Section of the portal:** light grey over the whole width. "How to join" became "ICF Portal - How to join", in capitals, white on blue, on the top right corner of the photograph. The three steps follow the photograph without space. The note on the Global ID stands beside the button. `/#how-to-join` leads to the photograph and the steps below it.
+- **Four steps:** no button and no note, less space below the icons and at the end.
+- **Partners:** only the logos, with less space above and below. They are grey, and the one under the pointer or the keyboard shows its colours. The heading remains for people who listen to the page.
+- **The button "Pause logos" is gone.** The strip still waits for the pointer, the keyboard and a finger, and stands still for people who ask for less movement. WCAG 2.2.2 asks for a way to stop it, as for the slides. Look at both before publishing.
+
+### How content is kept
+
+- **Articles:** one file each in `src/website/news/articles`, and its name in `articles.ts`. The homepage, the list and search follow by themselves once the website is published again. Staff cannot do this in a browser: that needs a table and its own approval.
+- **International Coaching Week:** words, picture and link stand together in `coaching-week.tsx`.
+- **Partners:** `partners.ts` holds name, logo, description, address, year, order and state. The homepage shows the partners of one year, 2026. Nobody becomes a partner of 2027 by itself.
+- **Drafts:** an article without an approval is marked "Draft, not approved" here and on staging, and production leaves it out. The same holds for the logos as a group. Each approval names who gave it and on what day.
+
+### Where it comes from
+
+Read on icfnigeria.org on 28 December 2026.
+
+- **Eight of 13 articles**, word for word except for the number of sponsors, with the day the website gives. Not taken: four older pieces by members, one with a picture from a film, and a notice about the week of 2025. Galleries inside two articles were left out, and the last line of the article on Henley, which held the email address of its library.
+- **Authors:** the website names a technical account. Two articles name their author in their address, two are signed by the Governing Board. The others show no author.
+- **17 logos**, each stood there four or five times. No SVG exists. They were cut to their edges and made smaller, without a change of colour. Seven link to a website that was opened and compared with the logo: Deekay, Empire Leadership, Heirs Technologies, MeritAbode, Beta Glass, TeKnowledge and Huawei. The other ten have no link.
+
+### The four steps
+
+The brief proposed an ICF Global ID, then payment to ICF Global, then application and payment, then admission. The portal asks for no Global ID, and nobody pays before approval. The product lead approved these words instead: create an account, apply, get approved and then pay, get onboarded. A test compares them with the rules of the application form. The three steps of the portal stay above, so the homepage explains joining twice.
+
+### Acceptance
+
+| Asked for                                                         | Result                                                                       |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Two columns, 60 to 40, below each other on small screens          | Passed at six widths from 320 to 2560                                        |
+| Newest article first, new ones by themselves                      | Passed, also with an invented newer one                                      |
+| Links                                                             | Passed: every article, the list and the week                                 |
+| No invented day, place or speaker of the week                     | Passed: only the confirmed day and place                                     |
+| One `how-to-join` on the page                                     | Passed. The new part is `membership-journey`                                 |
+| Logos: no jump, no gap, same visual size, undistorted             | Passed, up to 2560 pixels                                                    |
+| Logos wait for the pointer and the keyboard; a finger pushes them | Passed. The finger was tested in Chromium only                               |
+| Less movement, or no scripts                                      | Passed: all 17 logos in rows, nothing moves                                  |
+| Copies hidden from people who listen to the page                  | Passed                                                                       |
+| Nothing from other websites                                       | Passed                                                                       |
+| Letters of double size on a small phone                           | Passed after a correction: the steps and one button left the screen at first |
+
+### Checks beside the baseline
+
+| Check                                   | W00            | W05            | W07            |
+| --------------------------------------- | -------------- | -------------- | -------------- |
+| Unit tests                              | 989            | 1,024          | 1,035          |
+| Database tests                          | 987            | 994            | 994            |
+| Browser tests                           | 226, 1 skipped | 319, 1 skipped | 346, 1 skipped |
+| Formatting, lint, types, build, secrets | Clean          | Clean          | Clean          |
+
+The first full browser run had five failures. Four were one check at four sizes, "nothing is clipped" in `design.spec.ts`: it met logos that wait beside the screen for their turn. It now leaves out what is inside the moving strip, and only that; a test of W07 checks that all logos fit when the strip stands still. The fifth, "the server refuses to start with unsafe settings", ran out of its 20 seconds. Alone it passed three times in about a second. Other work ran on the computer at that moment, which may be the reason but is not proven. The whole run was repeated and passed, and ran once more after the review.
+
+The numbers above are from the runs after the review. In Safari's engine 105 website tests passed, 5 were skipped, and the known keyboard test of the menu failed, as in W02.
+
+**Rules broken on purpose:** 7, among them drafts in production, a required Global ID, an invented date and a stretched logo. Tests noticed all of them.
+
+### Comparison with the portal
+
+Command 1 of the policy lists the same 17 files as after W05. Only `src/app/routes.ts` changed again, by two lines, as approved. Command 2: `entry.spec.ts` is as before, and `design.spec.ts` has the exception above. Tests of the website follow the new headings and pages.
+
+### To know
+
+- **Files in `public/images` can be opened by their address, also while an article is a draft.** Take out what is not approved before a release.
+- The picture of the week is generated, and also stands on slide 5.
 
 ### Not checked
 
