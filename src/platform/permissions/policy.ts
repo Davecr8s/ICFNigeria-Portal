@@ -11,6 +11,8 @@ export const permissions = [
   'board_overview:view',
   // How the portal does against what ICF Nigeria wants to reach. Totals only.
   'measure:view',
+  // How many people wrote through the Contact page, by subject. Never who, or what.
+  'enquiry_totals:view',
   // A person's own records. Staff access to other people's arrives with each feature.
   'own_application:view',
   'own_application:edit',
@@ -392,6 +394,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'handover:stand_in',
     'support_access:request',
     'jobs:manage',
+    'enquiry_totals:view',
     // Steps in for events only, as the product lead asked. To ratify (D12, D15).
     ...eventApprover,
   ],

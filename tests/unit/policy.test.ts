@@ -211,6 +211,7 @@ const matrix: Record<Role, string[]> = {
     'handover:stand_in',
     'support_access:request',
     'jobs:manage',
+    'enquiry_totals:view',
     ...eventApprover,
   ],
 };

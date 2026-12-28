@@ -362,6 +362,12 @@ export const protectedRoutes = [
     anyOf: ['system_workspace:view'],
     inMenu: false,
   },
+  {
+    path: '/admin/dashboard/history',
+    label: 'Change history',
+    anyOf: ['system_workspace:view'],
+    inMenu: false,
+  },
   { path: '/board', label: 'Board overview', anyOf: ['board_overview:view'], inMenu: true },
   {
     path: '/board/minutes',

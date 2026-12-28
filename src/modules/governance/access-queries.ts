@@ -8,6 +8,7 @@ import {
   inArray,
   isNull,
   like,
+  notLike,
   or,
   sql,
   type SQL,
@@ -163,6 +164,24 @@ export async function getAuditHistory(
         ),
         inArray(auditEvent.action, technicalActions),
       );
+  const history = await readHistory(db, visible, filter, auditPageSize);
+  await recordAudit(db, {
+    actorId: actor.userId,
+    action: 'audit.viewed',
+    targetType: 'page',
+    targetId: 'audit_history',
+    metadata: { action: history.action ?? 'all', page: history.page },
+  });
+  return history;
+}
+
+/** One page of the events that `visible` lets through, newest first. */
+async function readHistory(
+  db: Database,
+  visible: SQL | undefined,
+  filter: { action?: string; page?: number },
+  size: number,
+) {
   const actions = (
     await db
       .selectDistinct({ action: auditEvent.action })
@@ -193,16 +212,69 @@ export async function getAuditHistory(
     .leftJoin(target, and(eq(auditEvent.targetType, 'user'), eq(target.id, auditEvent.targetId)))
     .where(where)
     .orderBy(desc(auditEvent.id))
-    .limit(auditPageSize)
-    .offset((page - 1) * auditPageSize);
+    .limit(size)
+    .offset((page - 1) * size);
   const [total] = await db.select({ value: count() }).from(auditEvent).where(where);
-
-  await recordAudit(db, {
-    actorId: actor.userId,
-    action: 'audit.viewed',
-    targetType: 'page',
-    targetId: 'audit_history',
-    metadata: { action: action ?? 'all', page },
-  });
   return { rows, actions, action, page, total: total!.value };
+}
+
+/** Looking at something, signing in and being refused are not changes. */
+const notChanges = [
+  '%.viewed',
+  '%.opened',
+  '%.listed',
+  '%.read',
+  '%.failed',
+  '%.refused',
+  'session.%',
+  'sign\\_in.%',
+  'identity.%',
+];
+
+/**
+ * For the administrators' dashboard: what this person changed, and what anybody changed on the website. Decisions of
+ * other people in the portal are never in it. `latest` gives a few lines for the overview, which are not recorded as a
+ * view: the full page is.
+ */
+export async function getChangeHistory(
+  db: Database,
+  actor: Actor,
+  filter: { action?: string; page?: number; latest?: number },
+) {
+  if (decide(actor, 'system_workspace:view') !== 'allowed') throw new AccessError('not_allowed');
+  const visible = and(
+    or(eq(auditEvent.actorId, actor.userId), like(auditEvent.action, 'website.%')),
+    ...notChanges.map((pattern) => notLike(auditEvent.action, pattern)),
+  );
+  const history = await readHistory(db, visible, filter, filter.latest ?? auditPageSize);
+  if (!filter.latest)
+    await recordAudit(db, {
+      actorId: actor.userId,
+      action: 'audit.viewed',
+      targetType: 'page',
+      targetId: 'change_history',
+      metadata: { action: history.action ?? 'all', page: history.page },
+    });
+  return history;
+}
+
+/** Wrong passwords and codes, and pages that somebody was refused, in the last days. Totals only. */
+export async function countSignInProblems(db: Database, actor: Actor, days: number) {
+  if (decide(actor, 'audit_technical:view') !== 'allowed') throw new AccessError('not_allowed');
+  const rows = await db
+    .select({ action: auditEvent.action, total: count() })
+    .from(auditEvent)
+    .where(
+      and(
+        inArray(auditEvent.action, ['sign_in.failed', 'two_step.failed', 'access.refused']),
+        sql`${auditEvent.occurredAt} > now() - make_interval(days => ${days})`,
+      ),
+    )
+    .groupBy(auditEvent.action);
+  const of = (action: string) => rows.find((row) => row.action === action)?.total ?? 0;
+  return {
+    passwords: of('sign_in.failed'),
+    codes: of('two_step.failed'),
+    refused: of('access.refused'),
+  };
 }

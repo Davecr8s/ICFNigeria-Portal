@@ -27,7 +27,7 @@ State on 28 December 2026, after W09. The list that the program and its tests us
 
 ## 2. Never public
 
-`/application`, `/member`, `/payment`, `/staff`, `/board`, `/measures` and everything below them, and `/admin/dashboard`: 74 pages. Each checks permission on the server, for each person and request. They stay out of the website menu, search and sitemap. Below `/api` the website added one address in W08, `/api/contact`, which only takes an enquiry and shows nothing. `/style-guide` does not exist in production.
+`/application`, `/member`, `/payment`, `/staff`, `/board`, `/measures` and everything below them, and `/admin/dashboard` with its history: 75 pages. Each checks permission on the server, for each person and request. They stay out of the website menu, search and sitemap. Below `/api` the website added one address in W08, `/api/contact`, which only takes an enquiry and shows nothing. `/style-guide` does not exist in production.
 
 ## 3. Conflicts
 

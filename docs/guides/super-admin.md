@@ -6,16 +6,17 @@ You keep the portal running and help people. You see no money, minutes, applicat
 
 ## Your pages
 
-| Page                            | What it is for                                                   |
-| ------------------------------- | ---------------------------------------------------------------- |
-| Staff home                      | What waits for your decision                                     |
-| Background jobs                 | Work that the portal does by itself, and what failed             |
-| Audit history                   | Sign-ins, sessions and refused access                            |
-| Staff access                    | Approving a role or a reset for the President or the Secretary   |
-| Handovers                       | Second person when only one of the three offices is free         |
-| Support access                  | Asking to read a few facts of one member record                  |
-| Administrator Control Dashboard | First page after signing in at `/admin`: the way to all of these |
-| Event approvals                 | Standing in while the Membership Director is away                |
+| Page                            | What it is for                                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Staff home                      | What waits for your decision                                                                     |
+| Background jobs                 | Work that the portal does by itself, and what failed                                             |
+| Audit history                   | Sign-ins, sessions and refused access                                                            |
+| Staff access                    | Approving a role or a reset for the President or the Secretary                                   |
+| Handovers                       | Second person when only one of the three offices is free                                         |
+| Support access                  | Asking to read a few facts of one member record                                                  |
+| Administrator Control Dashboard | First page after signing in at `/admin`: what waits, how things run, and the way to all of these |
+| Change history                  | What you changed, and every change to the website                                                |
+| Event approvals                 | Standing in while the Membership Director is away                                                |
 
 ## Each day
 

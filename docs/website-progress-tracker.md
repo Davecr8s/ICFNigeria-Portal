@@ -14,6 +14,7 @@ Only for W00 to W10. The portal keeps its own [log](implementation-log.md) and [
 | W07  | News, ICW, membership steps and partners             | Done and approved 28 December 2026                                                | Two files changed, as approved. No portal check failed                         |
 | W08  | Public inner pages                                   | Done and approved 28 December 2026                                                | Changes listed below. No portal check failed after the corrections named there |
 | W09  | Global footer, sign-in for administrators            | Done and approved 28 December 2026                                                | Changes listed below. No portal check failed after the corrections named there |
+| A1   | Dashboard: tabs, overview, change history            | Done and approved 28 December 2026                                                | Changes listed below. No portal check failed                                   |
 | W10  | Testing, SEO, accessibility and deployment readiness | Not started                                                                       |                                                                                |
 
 ## Approved changes to files of the portal
@@ -42,6 +43,8 @@ Each one gets a line here: the file, what changed, why, who approved it and when
 | `src/app/sign-in/sign-in-form.tsx`, `src/app/sign-out-button.tsx`, `src/ui/field.tsx`, `src/ui/icons.tsx`, `src/ui/color-pairs.ts`                                                                                                             | Options for the administrators' pages: other words, an eye, another page after signing out. Without them everything is as before | One sign-in instead of two                                                                             | Product lead, 28 December 2026, with the plan of W09                                                                  | W09             |
 | `src/app/routes.ts`                                                                                                                                                                                                                            | `/admin` and `/admin/dashboard`                                                                                                  | The list must name every address                                                                       | Product lead, 28 December 2026, with the plan of W09                                                                  | W09             |
 | `src/modules/governance` (2 files), `scripts/super-admin.ts`, `package.json`                                                                                                                                                                   | The command `npm run admin:setup`                                                                                                | The super admin's account on this computer                                                             | Product lead, 28 December 2026, with the plan of W09                                                                  | W09             |
+| `src/platform/permissions/policy.ts`                                                                                                                                                                                                           | One new permission, `enquiry_totals:view`, for the super admin                                                                   | The number of enquiries on the overview                                                                | Product lead, 28 December 2026, with the plan of A1                                                                   | A1              |
+| `src/modules/governance` (2 files), `src/modules/notifications` (2 files), `src/app/routes.ts`                                                                                                                                                 | Reading the change history and two kinds of totals, and one more address. The audit history of the portal shows what it showed   | The numbers and the history of the dashboard                                                           | Product lead, 28 December 2026, with the plan of A1                                                                   | A1              |
 
 ## Needed
 
@@ -585,6 +588,27 @@ No check was removed.
 ### Not checked
 
 A real phone, a screen reader used by a person, Firefox and Safari itself.
+
+## A1, dashboard: tabs, overview and change history, 28 December 2026
+
+**Done:** tabs on the left, an overview with numbers that are read when the page opens, and a history of changes. Pictures: [overview](website/a1/overview-desktop.webp) and [history](website/a1/history-desktop.webp), with invented people. No new package, setting, table or migration.
+
+| Asked for in the plan                                       | Result                                                                                                           |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Tabs on the left, one button on a small screen              | Passed at six widths from 1920 to 320 pixels, by mouse and keyboard. No tab leads to something that is not built |
+| Decisions waiting, failed jobs, enquiries, sign-in problems | Passed: each number was compared with known records. A number that cannot be read says so and does not show zero |
+| No name or word of an enquiry                               | Passed                                                                                                           |
+| History of the person's own changes and of the website      | Passed: payments, applications and roles decided by somebody else never appear, also when nobody was signed in   |
+| Only the super admin                                        | Passed: all twelve other roles were refused each number and the history, and visitors both pages                 |
+| Opening the full history is recorded                        | Passed                                                                                                           |
+
+**Checks:** 1,062 unit and 1,012 database tests passed. The full browser run passed 423, with 2 skipped and none failed. In Safari’s engine the tests of the dashboard, footer and header ran: 22 passed, 1 was skipped, and the known keyboard test of the menu failed, as in W02. Formatting, lint, types, build and the checks for secrets and migrations were clean. Six rules were broken on purpose, and tests noticed all of them.
+
+**Tests changed:** the list of pages for each role and the list of permissions each have one line more. `admin.spec.ts` has two new tests. No check was removed.
+
+**To know:** no change to the website is recorded yet, because nothing can be edited there. The history shows such changes by itself once their names begin with `website.`.
+
+**Not checked:** a real phone, a screen reader used by a person, Firefox and Safari itself.
 
 ## At the end of each step
 

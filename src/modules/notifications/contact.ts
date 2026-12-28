@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { count, desc, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordAudit } from '@/platform/audit/record';
 import { emailAddress, isUsableAddress } from '@/platform/auth/email-change';
@@ -8,7 +9,9 @@ import { getEnv } from '@/platform/config/env';
 import type { Database } from '@/platform/database/client';
 import { contactEnquiry, enquiryCategories } from '@/platform/database/schema';
 import { queueMessage } from '@/platform/messages/queue';
-import { enquiryReference } from '@/platform/messages/support';
+import { enquiryReference, enquiryTopics } from '@/platform/messages/support';
+import { decide, type Actor } from '@/platform/permissions/policy';
+import { NoticeError } from './errors';
 import { tidyLines } from './support';
 
 /** Only with an address and a way to send. Otherwise an enquiry would wait where nobody reads it. */
@@ -81,4 +84,19 @@ export async function askContact(
     });
   });
   return { result: 'queued', reference: enquiryReference(id) };
+}
+
+/** How many enquiries came in the last days, by subject. Their words and senders are not read. */
+export async function countEnquiries(db: Database, actor: Actor, days: number) {
+  if (decide(actor, 'enquiry_totals:view') !== 'allowed') throw new NoticeError('not_allowed');
+  const rows = await db
+    .select({ category: contactEnquiry.category, total: count() })
+    .from(contactEnquiry)
+    .where(sql`${contactEnquiry.createdAt} > now() - make_interval(days => ${days})`)
+    .groupBy(contactEnquiry.category)
+    .orderBy(desc(count()), contactEnquiry.category);
+  return {
+    total: rows.reduce((sum, row) => sum + row.total, 0),
+    subjects: rows.map((row) => ({ label: enquiryTopics[row.category], total: row.total })),
+  };
 }

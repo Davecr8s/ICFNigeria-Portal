@@ -8,7 +8,13 @@ export {
   setUpFirstOfficers,
   setUpSuperAdmin,
 } from './access-commands';
-export { auditPageSize, getAccessOverview, getAuditHistory } from './access-queries';
+export {
+  auditPageSize,
+  countSignInProblems,
+  getAccessOverview,
+  getAuditHistory,
+  getChangeHistory,
+} from './access-queries';
 export { AccessError, type AccessErrorCode } from './errors';
 export {
   applyDueHandovers,

@@ -2,6 +2,22 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 28 December 2026: A1 tabs, overview and change history of the dashboard
+
+**Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, setting or database change. One new permission, `enquiry_totals:view`, for the super admin.
+
+**Done:** tabs on the left, an overview of what waits and how things run, and a history of what the super admin changed (SEC-03). The [tracker](website-progress-tracker.md) has each point of the plan and the changes to files of the portal.
+
+**Checks:** 1,062 unit and 1,012 database tests passed. The full browser run passed 423, with 2 skipped. In Safari’s engine the tests of the dashboard, footer and header ran: 22 passed, 1 was skipped, and the known keyboard test of the menu failed, as in W02. Formatting, lint, types, build and the checks for secrets and migrations were clean.
+
+**Not verified:** a real phone, a screen reader used by a person, Firefox and Safari itself. The operations and staging rehearsals did not run.
+
+**Open defects:** unchanged: DEF-39-01, DEF-39-03 and DEF-35-15.
+
+**Decisions needed:** unchanged. D01 before 1 January 2027 is still the most urgent.
+
+**Next step:** the plan for A2, editing the pages of the website, with its tables and the package Tiptap.
+
 ## 28 December 2026: W09 global footer and sign-in for administrators
 
 **Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, setting or database change.

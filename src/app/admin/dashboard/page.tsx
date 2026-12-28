@@ -1,78 +1,199 @@
 import type { Metadata } from 'next';
-import { accessTo, labelOf, menuFor } from '@/app/routes';
+import Link from 'next/link';
+import { Suspense, type ComponentProps } from 'react';
+import { Figures } from '@/app/(portal)/figures';
+import { formatTime } from '@/app/format';
+import { accessTo, labelOf } from '@/app/routes';
+import { countSignInProblems, getChangeHistory } from '@/modules/governance';
+import { countEnquiries, getJobOverview } from '@/modules/notifications';
 import { requirePermission } from '@/platform/auth/access';
-import { WebsiteFrame } from '@/website/frame';
-import { SessionWatch } from '../../session-watch';
-import { SignOutButton } from '../../sign-out-button';
+import { getDatabase } from '@/platform/database/client';
+import { logger } from '@/platform/logging/logger';
+import { FigureCard } from '@/ui/figure-card';
+import { Skeleton } from '@/ui/skeleton';
+import { changeTarget, changeWords } from './change-words';
 
 export const metadata: Metadata = { title: labelOf('/admin/dashboard') };
 
-const about: Partial<Record<string, string>> = {
-  '/staff': 'What waits for your decision',
-  '/staff/events': 'Standing in while the Membership Director is away',
-  '/staff/access': 'Roles and resets for the President and the Secretary',
-  '/staff/handovers': 'When somebody leaves an office',
-  '/staff/support': 'Asking to read a few facts of one member record',
-  '/staff/audit': 'Sign-ins, sessions and refused access',
-  '/staff/jobs': 'Work that the portal does by itself, and what failed',
-};
 const website = [
   { label: 'Homepage', href: '/', text: 'The slides, news and partners' },
   { label: 'News & Articles', href: '/news-and-articles', text: 'Every article and photograph' },
   { label: 'Shop', href: '/shop', text: 'The publications and their prices' },
   { label: 'Contact Us', href: '/contact', text: 'The form, the address and the map' },
 ];
+const enquiryDays = 30;
+const signInDays = 7;
 
-function Tiles({ items }: { items: { label: string; href: string; text?: string }[] }) {
+type CardProps = ComponentProps<typeof FigureCard>;
+
+/** One card that loads by itself. If its numbers cannot be read it says so, and the others still show. */
+async function LoadedCard({
+  load,
+  ...card
+}: Omit<CardProps, 'value' | 'facts'> & {
+  load: () => Promise<Pick<CardProps, 'value' | 'facts' | 'next'>>;
+}) {
+  let reading: Pick<CardProps, 'value' | 'facts' | 'next'> = {};
+  try {
+    reading = await load();
+  } catch (error) {
+    // The message can quote a query, so only its kind is logged.
+    logger.error(
+      { figure: card.label, kind: error instanceof Error ? error.name : 'unknown' },
+      'A figure could not be read',
+    );
+  }
+  return <FigureCard {...card} {...reading} />;
+}
+
+function OwnCard(props: ComponentProps<typeof LoadedCard>) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map(({ label, href, text }) => (
-        <li key={href}>
-          <a
-            href={href}
-            className="group border-line rounded-panel hover:border-indigo grid h-full content-start gap-1 border bg-white p-5 transition-colors"
-          >
-            <span className="text-indigo font-semibold underline-offset-4 group-hover:underline">
-              {label}
-            </span>
-            {text && <span className="text-muted">{text}</span>}
-          </a>
-        </li>
-      ))}
-    </ul>
+    <Suspense
+      fallback={
+        <div className="border-line rounded-panel border bg-white p-4">
+          <Skeleton label={`Loading: ${props.label}`} />
+        </div>
+      }
+    >
+      <LoadedCard {...props} />
+    </Suspense>
   );
 }
 
-/** The first page for the super admin. It leads only to what works today. */
+const about = (meaning: string, period: string, source: string) => [
+  { label: 'Meaning', value: meaning },
+  { label: 'Period', value: period },
+  { label: 'Comes from', value: source },
+];
+
+/** What the super admin sees first. Every number is read when the page opens. */
 export default async function AdminDashboardPage() {
   const actor = await requirePermission(...accessTo('/admin/dashboard'));
+  const db = getDatabase();
+  const latest = await getChangeHistory(db, actor, { latest: 5 });
   return (
-    <WebsiteFrame
-      admin={{ signOut: <SignOutButton label="Sign Out" to="/admin" /> }}
-      footer="small"
-    >
-      <SessionWatch />
-      <div className="grid gap-10">
-        <div className="grid gap-3">
-          <h1 className="text-title">{labelOf('/admin/dashboard')}</h1>
-          <p className="max-w-prose">
-            Everything on this page works today. Editing the pages of the website, and the lists of
-            members, enquiries and orders, are not built yet.
-          </p>
+    <>
+      <h1 className="text-title">{labelOf('/admin/dashboard')}</h1>
+      <Figures actor={actor} area="approvals" group="todo" title="Waiting for your decision" />
+      <section aria-labelledby="running" className="grid gap-4">
+        <h2 id="running" className="text-heading">
+          How things are running
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <OwnCard
+            label="Failed background jobs"
+            href="/staff/jobs"
+            about={about(
+              'Work that the portal could not finish by itself, such as an email.',
+              'Everything as it stands now',
+              'Background jobs',
+            )}
+            load={async () => {
+              const { failed } = await getJobOverview(db, actor);
+              // The list behind it stops at a hundred.
+              return {
+                value: failed.length < 100 ? failed.length : '100 or more',
+                next: failed.length ? 'Open the list and read why each one failed.' : undefined,
+              };
+            }}
+          />
+          <OwnCard
+            label="Enquiries"
+            about={about(
+              'Messages through the Contact page, by subject. Names and words are not shown.',
+              `The last ${enquiryDays} days`,
+              'Contact page of the website',
+            )}
+            note={`In the last ${enquiryDays} days`}
+            load={async () => {
+              const { total, subjects } = await countEnquiries(db, actor, enquiryDays);
+              return {
+                value: total,
+                facts: subjects.map((one) => ({ label: one.label, value: one.total })),
+              };
+            }}
+          />
+          <OwnCard
+            label="Sign-in problems"
+            href="/staff/audit"
+            about={about(
+              'Attempts with a wrong password or code, and pages that somebody was not allowed to open. A few are normal.',
+              `The last ${signInDays} days`,
+              'Audit history',
+            )}
+            note={`In the last ${signInDays} days`}
+            load={async () => {
+              const { passwords, codes, refused } = await countSignInProblems(
+                db,
+                actor,
+                signInDays,
+              );
+              return {
+                facts: [
+                  { label: 'Wrong passwords', value: passwords },
+                  { label: 'Wrong codes', value: codes },
+                  { label: 'Pages refused', value: refused },
+                ],
+              };
+            }}
+          />
         </div>
-        <section aria-labelledby="your-tools" className="grid gap-4">
-          <h2 id="your-tools" className="text-heading">
-            Your tools
-          </h2>
-          <Tiles items={menuFor(actor).map((item) => ({ ...item, text: about[item.href] }))} />
-        </section>
-        <section aria-labelledby="the-website" className="grid gap-4">
-          <h2 id="the-website" className="text-heading">
-            See the website
-          </h2>
-          <Tiles items={website} />
-        </section>
-      </div>
-    </WebsiteFrame>
+      </section>
+      <section aria-labelledby="latest" className="grid gap-4">
+        <h2 id="latest" className="text-heading">
+          Latest changes
+        </h2>
+        {latest.rows.length === 0 ? (
+          <p>Nothing has been changed yet.</p>
+        ) : (
+          <>
+            <ul className="border-line divide-line rounded-panel divide-y border bg-white">
+              {latest.rows.map((row) => (
+                <li
+                  key={String(row.id)}
+                  className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-5 py-3"
+                >
+                  <span className="min-w-0">
+                    <span className="text-ink font-semibold">{changeWords(row.action)}</span>
+                    <span className="block">{changeTarget(row)}</span>
+                  </span>
+                  <span className="text-muted text-sm">
+                    {row.actor ?? 'Nobody signed in'}, {formatTime(row.occurredAt)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p>
+              <Link
+                href="/admin/dashboard/history"
+                className="text-indigo hover:text-indigo-dark inline-block py-2 font-semibold underline underline-offset-4"
+              >
+                See the whole change history
+              </Link>
+            </p>
+          </>
+        )}
+      </section>
+      <section aria-labelledby="the-website" className="grid gap-4">
+        <h2 id="the-website" className="text-heading">
+          See the website
+        </h2>
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {website.map(({ label, href, text }) => (
+            <li key={href}>
+              <a
+                href={href}
+                className="group border-line rounded-panel hover:border-indigo grid h-full content-start gap-1 border bg-white p-5 transition-colors"
+              >
+                <span className="text-indigo font-semibold underline-offset-4 group-hover:underline">
+                  {label}
+                </span>
+                <span className="text-muted">{text}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   );
 }

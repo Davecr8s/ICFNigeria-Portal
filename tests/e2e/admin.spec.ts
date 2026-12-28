@@ -166,3 +166,66 @@ test('nobody else gets in: visitors, members, other staff, and a wrong password'
     await expect(page.getByText(dashboard), role).toHaveCount(0);
   }
 });
+
+test('the dashboard has tabs on the left, real numbers and a history', async ({ page }) => {
+  await signInAs(page.request, 'it_admin');
+  await openPage(page, '/admin/dashboard');
+  const tabs = page.getByRole('navigation', { name: 'Dashboard' });
+  const main = page.getByRole('main');
+  const shown = tabs.locator('a:visible');
+  if (page.viewportSize()!.width < 1024) await tabs.locator('summary').click();
+  await expect(shown).toHaveText([
+    'Overview',
+    'Change history',
+    'Staff home',
+    'Event approvals',
+    'Staff access',
+    'Handovers',
+    'Support access',
+    'Audit history',
+    'Background jobs',
+  ]);
+  await expect(tabs.locator('[aria-current="page"]:visible')).toHaveText('Overview');
+  for (const card of ['Failed background jobs', 'Enquiries', 'Sign-in problems'])
+    await expect(main.getByRole('heading', { level: 3, name: card })).toBeVisible();
+  await expect(main.getByText('This figure could not be read')).toHaveCount(0);
+  for (const label of ['Failed background jobs', 'Enquiries'])
+    await expect(main.locator(`[data-figure="${label}"]`)).toHaveText(/^\d+/);
+
+  await tabs.locator('a:visible', { hasText: 'Change history' }).click();
+  await expect(page).toHaveURL(/\/admin\/dashboard\/history$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Change history');
+  // Setting up the two-step code is this person's only change so far.
+  await expect(main.getByRole('table')).toContainText('Two step: enabled');
+  await expect(main.getByRole('table')).not.toContainText('Session');
+  await shotAt(page, 'a1-history');
+});
+
+test('the tabs become one button on a small screen, and nothing sticks out', async ({ page }) => {
+  test.setTimeout(90_000);
+  await signInAs(page.request, 'it_admin');
+  for (const path of ['/admin/dashboard', '/admin/dashboard/history']) {
+    await openPage(page, path);
+    await page.waitForLoadState('networkidle');
+    for (const width of [1920, 1440, 1024, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      const at = `${path} at ${width}`;
+      const button = page.getByRole('navigation', { name: 'Dashboard' }).locator('summary');
+      await expect(button, at).toBeVisible({ visible: width < 1024 });
+      const over = () =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+      expect(await over(), at).toBeLessThanOrEqual(0);
+      if (width >= 1024) continue;
+      // By keyboard: open, see every tab, close again.
+      await button.focus();
+      await page.keyboard.press('Enter');
+      const last = page.locator('nav[aria-label="Dashboard"] a:visible').last();
+      await expect(last, at).toHaveText('Background jobs');
+      expect(await over(), at).toBeLessThanOrEqual(0);
+      await page.keyboard.press('Enter');
+      await expect(last, at).toBeHidden();
+    }
+  }
+});
