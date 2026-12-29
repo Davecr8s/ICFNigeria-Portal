@@ -36,6 +36,7 @@ describe('parseEnv', () => {
         HISTORY_MODE: 'closed',
         INVITATIONS_MODE: 'closed',
         STATUS_CHANGES_MODE: 'closed',
+        MEMBER_OVERSIGHT_MODE: 'closed',
         DIRECTORY_MODE: 'closed',
         INVOICES_MODE: 'closed',
         RENEWALS_MODE: 'closed',
@@ -95,6 +96,15 @@ describe('parseEnv', () => {
     expect(parseEnv({ ...base, STATUS_CHANGES_MODE: 'open' }).STATUS_CHANGES_MODE).toBe('open');
     expect(parseEnv({ ...staging, STATUS_CHANGES_MODE: 'open' }).STATUS_CHANGES_MODE).toBe('open');
     expect(() => parseEnv({ ...production, STATUS_CHANGES_MODE: 'open' })).toThrow('D28');
+  });
+
+  it('lets the super admin see members on a computer for practice only, not even on staging', () => {
+    const open = { MEMBER_OVERSIGHT_MODE: 'open' };
+    expect(parseEnv({ ...base, ...open }).MEMBER_OVERSIGHT_MODE).toBe('open');
+    for (const settings of [staging, production])
+      expect(() => parseEnv({ ...settings, ...open })).toThrow(
+        'MEMBER_OVERSIGHT_MODE: must stay closed until the President and the Secretary',
+      );
   });
 
   it('keeps the member directory closed in production until its fields are approved', () => {

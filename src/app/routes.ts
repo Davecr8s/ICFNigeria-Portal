@@ -387,6 +387,12 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/admin/dashboard/members',
+    label: 'Members',
+    anyOf: ['member_record:oversee'],
+    inMenu: false,
+  },
+  {
     path: '/admin/dashboard/history',
     label: 'Change history',
     anyOf: ['system_workspace:view'],

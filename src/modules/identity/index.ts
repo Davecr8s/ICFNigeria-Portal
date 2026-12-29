@@ -35,10 +35,13 @@ export {
 export {
   decideMemberRequest,
   requestMemberChange,
+  requestMembershipEnd,
   requestOwnChange,
   statusChangesOpen,
   withdrawMemberRequest,
 } from './requests';
+export { overseeMember, overseeMembers, overseenFilters, type OverseenMember } from './oversight';
+export { oversightOpen } from './oversight-mode';
 export { statusChoices, type ChapterStatus, type RequestKind } from './rules';
 export {
   getOwnProfile,

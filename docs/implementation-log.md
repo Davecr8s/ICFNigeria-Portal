@@ -2,6 +2,22 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 29 December 2026: A4.1 members in the dashboard
+
+**Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, table or migration. Two new permissions for the super admin, `member_record:oversee` and `member_record:request_end`, and one setting, `MEMBER_OVERSIGHT_MODE`, which staging and production refuse.
+
+**Done:** the super admin sees every member, with less than Membership, and asks the President to suspend or close a membership (MEM-09, SEC-03). The [tracker](website-progress-tracker.md) has each point of the plan and the changes to files of the portal. [Decision 53](decisions/0053-the-super-admin-and-members.md) has the reasons.
+
+**Checks:** 1,164 unit and 1,051 database tests passed, and the operations rehearsal. The full browser run passed 440, with 2 skipped and 1 failed, because a test did not name the new setting. Corrected, its file passed 10 of 10; the full run was not repeated. In Safari’s engine the 12 tests of the dashboard passed. Formatting, lint, types, build and the checks for secrets, migrations and packages were clean.
+
+**Not verified:** a real phone, a screen reader used by a person, Firefox and Safari itself. The staging rehearsal did not run.
+
+**Open defects:** unchanged: DEF-39-01, DEF-39-03 and DEF-35-15.
+
+**Decisions needed:** the President and the Secretary on this access (D15). The Board on suspension and closing, and whether a closed membership may ever be opened again (D28). D01 before 1 January 2027 is the most urgent.
+
+**Next step:** A4.2, applications. Its plan is approved.
+
 ## 29 December 2026: A3.2 news, articles and albums of the website
 
 **Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, setting, permission or migration, and no file of the portal changed.

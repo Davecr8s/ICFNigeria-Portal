@@ -100,6 +100,8 @@ const schema = z
     /** Lets Membership invite people to records that already exist. */
     INVITATIONS_MODE: z.enum(['closed', 'open']).default('closed'),
     STATUS_CHANGES_MODE: z.enum(['closed', 'open']).default('closed'),
+    /** Lets the super admin see members and applications in the administrators' dashboard. */
+    MEMBER_OVERSIGHT_MODE: z.enum(['closed', 'open']).default('closed'),
     DIRECTORY_MODE: z.enum(['closed', 'open']).default('closed'),
     INVOICES_MODE: z.enum(['closed', 'open']).default('closed'),
     RENEWALS_MODE: z.enum(['closed', 'open']).default('closed'),
@@ -196,6 +198,13 @@ const schema = z
     // Who may suspend or close a membership is only a draft until the Board decides (D28).
     if (live && env.STATUS_CHANGES_MODE === 'open')
       reject('STATUS_CHANGES_MODE', 'must stay closed until the rules are approved (D28)');
+
+    // The super admin has no business approval in the matrix that was drafted for ICF Nigeria. Staging waits too.
+    if (deployed && env.MEMBER_OVERSIGHT_MODE === 'open')
+      reject(
+        'MEMBER_OVERSIGHT_MODE',
+        'must stay closed until the President and the Secretary have approved it (D15, D28)',
+      );
 
     // Which details members may see of each other is not decided.
     if (live && env.DIRECTORY_MODE === 'open')

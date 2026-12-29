@@ -12,6 +12,7 @@ const own: Item[] = [
   { label: 'Pages', href: '/admin/dashboard/pages' },
   { label: 'Content', href: '/admin/dashboard/content' },
   { label: 'Pictures', href: '/admin/dashboard/pictures' },
+  { label: 'Members', href: '/admin/dashboard/members' },
   { label: 'Change history', href: '/admin/dashboard/history' },
 ];
 

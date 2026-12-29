@@ -18,6 +18,7 @@ Only for W00 to W10. The portal keeps its own [log](implementation-log.md) and [
 | A2   | Dashboard: the page editor                           | Built 28 December 2026                                                            | Changes listed below. No portal check failed after the corrections named there |
 | A3.1 | Dashboard: lists and pictures                        | Built 28 December 2026                                                            | Changes listed below. No portal check failed                                   |
 | A3.2 | Dashboard: news, articles and albums                 | Built 29 December 2026                                                            | No file of the portal changed. No portal check failed                          |
+| A4.1 | Dashboard: members                                   | Built 29 December 2026                                                            | Changes listed below. No portal check failed                                   |
 | W10  | Testing, SEO, accessibility and deployment readiness | Not started                                                                       |                                                                                |
 
 ## Approved changes to files of the portal
@@ -50,6 +51,8 @@ Each one gets a line here: the file, what changed, why, who approved it and when
 | `src/modules/governance` (2 files), `src/modules/notifications` (2 files), `src/app/routes.ts`                                                                                                                                                 | Reading the change history and two kinds of totals, and one more address. The audit history of the portal shows what it showed                                                                                   | The numbers and the history of the dashboard                                                           | Product lead, 28 December 2026, with the plan of A1                                                                   | A1              |
 | New `src/modules/website`, schema `website.ts`, migration 0031, `policy.ts`, `routes.ts`, `sample-data.ts`, `package.json`                                                                                                                     | Two new tables, two permissions for the super admin, two addresses, four packages of Tiptap. No line of the portal was removed                                                                                   | The page editor                                                                                        | Product lead, 28 December 2026, with the plan of A2                                                                   | A2              |
 | `src/platform/files` (5 files), `src/worker/index.ts`, schema `website.ts`, migration 0032, `routes.ts`, `sample-data.ts`                                                                                                                      | One new kind of file, "Picture for the website", with its own size, check and access. The worker measures such a picture. One new table, two pages and two addresses. The rules of the other kinds are as before | Lists and pictures                                                                                     | Product lead, 28 December 2026, with the plan of A3                                                                   | A3.1            |
+| `policy.ts`, `env.ts` and the examples of settings, `routes.ts`, `src/modules/identity` (6 files, 2 of them new), `playwright.config.ts`                                                                                                       | Two permissions for the super admin, one setting, one page. A request to suspend or close may come from the super admin. The search of members moved into a function of its own, with the same words             | Members                                                                                                | Product lead, 29 December 2026, with the plan of A4                                                                   | A4.1            |
+| `src/modules/governance/access-queries.ts`                                                                                                                                                                                                     | The change history of the dashboard no longer hides a request that somebody made. The audit history of the portal is untouched                                                                                   | Found by a test of A4.1                                                                                | Part of the dashboard (A1). Reported with A4.1                                                                        | A4.1            |
 
 ## Needed
 
@@ -697,6 +700,35 @@ A real phone, a screen reader used by a person, Firefox and Safari itself.
 **To know:** the points under "Consequences" of decision 52, above all that published articles are only in the database of this computer.
 
 **Not checked:** a real phone, a screen reader used by a person, Firefox and Safari itself.
+
+## A4.1, dashboard: members, 29 December 2026
+
+**Done:** the tab "Members" lists every member for the super admin, opens one record with less than Membership sees, and asks the President to suspend or close a membership. It is closed on staging and production. [Decision 53](decisions/0053-the-super-admin-and-members.md) has the reasons. Pictures, with invented people: [list](website/a41/list.webp), [record](website/a41/record.webp), [a request that waits](website/a41/waiting.webp) and [a record on a phone](website/a41/record-phone.webp).
+
+| Asked for in the plan                                                       | Result                                                                                                                                        |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Search, status filters and pages; closed records hidden unless chosen       | Passed. A search also says how many closed records match                                                                                      |
+| Less than Membership sees                                                   | Passed: phone, city, biography, birthday, a document and its name, an unverified ID and a note were put on a record, and none left the server |
+| Every record opened is recorded                                             | Passed. Showing the list, or pointing at a line, records nothing                                                                              |
+| Ask for a suspension or closing; the President confirms                     | Passed in the browser, up to the member who can no longer open their events                                                                   |
+| Everybody else                                                              | Passed: the other twelve roles, and the super admin without the second step, could not list, read or ask                                      |
+| Own record, second request, two at once, short reason, lifting a suspension | Passed: each is refused                                                                                                                       |
+| Closed on a server                                                          | Passed: staging and production do not start with it open, and the page then shows nobody                                                      |
+| Phone and computer                                                          | Passed: nothing sticks out from 1440 to 320 pixels                                                                                            |
+
+**Checks:** 1,164 unit tests and 1,051 database tests passed. The full browser run passed 440, with 2 skipped and 1 failed: a test that starts a staging server with every setting closed did not name the new setting. It was added there, and that file then passed 10 of 10. The full run was not repeated. Formatting, lint, types, build, the operations rehearsal and the checks for secrets, migrations and known weaknesses of packages were clean. Twelve rules were broken on purpose, and tests noticed all twelve.
+
+**Safari's engine:** the 12 tests of the dashboard's frame and of members passed. One needed over a minute there and about ten seconds in Chrome. The other tests of the website were not repeated in it.
+
+**What the tests found on the way:** the change history hid requests that the super admin made, because it took every "opened" for looking. It now leaves out only opened files and receipts.
+
+**Tests that changed:** the lists of roles, settings, tabs and pages name the new ones. The test of the change history also expects a request in it. No check was removed.
+
+**Comparison with the portal before the website:** the files of the portal that changed for A4.1 are in the table above. No page of the portal changed.
+
+**To know:** the President's page still says that the Membership Director asks. Each request names the person who asked. Correcting that sentence changes a page of the portal and needs approval.
+
+**Not checked:** a real phone, a screen reader used by a person, Firefox, Safari itself and the staging rehearsal.
 
 ## At the end of each step
 

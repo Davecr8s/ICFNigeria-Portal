@@ -67,7 +67,7 @@ export const memberPageSize = 20;
 /** A short number for a record that has no Chapter ID. */
 export const recordNumber = (id: string) => id.slice(0, 8).toUpperCase();
 
-const isJoined = sql<boolean>`exists (select 1 from member_merge j where j.duplicate_member_id = "member"."id")`;
+export const isJoined = sql<boolean>`exists (select 1 from member_merge j where j.duplicate_member_id = "member"."id")`;
 const hasOpenRequest = sql<boolean>`exists (select 1 from member_request r
   where r.settled_at is null and (r.member_id = "member"."id" or r.other_member_id = "member"."id"))`;
 
@@ -101,28 +101,30 @@ function withStatus(status: string): SQL | undefined {
   return chapter ? eq(member.chapterStatus, chapter) : extra[status];
 }
 
-/** One page of member records. Search covers the name, email, Chapter ID, record number and Global IDs. */
+/** Search covers the name, email, Chapter ID, record number and Global IDs. Nothing typed means everybody. */
+export function matchesSearch(q: string): SQL | undefined {
+  if (!q) return undefined;
+  const words = q.replace(/[\\%_]/g, '\\$&');
+  const text = `%${words}%`;
+  return or(
+    sql`"member"."full_name" ilike ${text}`,
+    sql`"member"."contact_email" ilike ${text}`,
+    sql`"member"."chapter_id" ilike ${text}`,
+    sql`"member"."id"::text ilike ${`${words}%`}`,
+    sql`exists (select 1 from "user" u where u.id = "member"."user_id" and u.email ilike ${text})`,
+    sql`exists (select 1 from verified_global_id g where g.member_id = "member"."id" and g.global_id ilike ${text})`,
+    sql`exists (select 1 from affiliation_claim c where c.member_id = "member"."id" and c.global_id ilike ${text})`,
+  );
+}
+
+/** One page of member records. */
 export async function listMembers(
   db: Database,
   actor: Actor,
   { q, status, page }: { q: string; status: string; page: number },
 ) {
   authorise(actor, 'identity:view');
-  const text = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
-  const wanted = and(
-    withStatus(status),
-    q
-      ? or(
-          sql`"member"."full_name" ilike ${text}`,
-          sql`"member"."contact_email" ilike ${text}`,
-          sql`"member"."chapter_id" ilike ${text}`,
-          sql`"member"."id"::text ilike ${`${q.replace(/[\\%_]/g, '\\$&')}%`}`,
-          sql`exists (select 1 from "user" u where u.id = "member"."user_id" and u.email ilike ${text})`,
-          sql`exists (select 1 from verified_global_id g where g.member_id = "member"."id" and g.global_id ilike ${text})`,
-          sql`exists (select 1 from affiliation_claim c where c.member_id = "member"."id" and c.global_id ilike ${text})`,
-        )
-      : undefined,
-  );
+  const wanted = and(withStatus(status), matchesSearch(q));
   const rows = await db
     .select({
       id: member.id,
@@ -253,7 +255,7 @@ const decider = alias(user, 'decider');
 const other = alias(member, 'other');
 
 /** Requests with who asked and who decided. A request has one decision at most. */
-const requestRows = (db: Executor, wanted: SQL | undefined) =>
+export const requestRows = (db: Executor, wanted: SQL | undefined) =>
   db
     .select({
       request: memberRequest,
@@ -283,7 +285,7 @@ const requestRows = (db: Executor, wanted: SQL | undefined) =>
     .where(wanted)
     .orderBy(desc(memberRequest.createdAt), asc(memberRequest.id));
 
-async function describeRequest(
+export async function describeRequest(
   db: Executor,
   actor: Actor,
   row: Awaited<ReturnType<typeof requestRows>>[number],

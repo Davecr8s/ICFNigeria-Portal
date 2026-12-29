@@ -55,6 +55,9 @@ export const permissions = [
   'identity:prepare',
   'identity:approve',
   'member_list:export',
+  // The super admin sees every member, with less than Membership, and may ask to suspend or close (decision 53).
+  'member_record:oversee',
+  'member_record:request_end',
   'chapter_status:request',
   'chapter_status:approve',
   'privacy_request:handle',
@@ -401,6 +404,9 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     // Publishes alone, as the product lead decided on 28 December 2026.
     'website:edit',
     'website:publish',
+    // Closed on every server until the President and the Secretary agree (D15).
+    'member_record:oversee',
+    'member_record:request_end',
     // Steps in for events only, as the product lead asked. To ratify (D12, D15).
     ...eventApprover,
   ],

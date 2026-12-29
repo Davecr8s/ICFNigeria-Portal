@@ -221,7 +221,9 @@ async function readHistory(
 /** Looking at something, signing in and being refused are not changes. */
 const notChanges = [
   '%.viewed',
-  '%.opened',
+  // By name: a request that was opened is a change.
+  'file.opened',
+  'receipt.opened',
   '%.listed',
   '%.read',
   '%.failed',

@@ -41,8 +41,10 @@ import {
 import type { Role } from '@/platform/permissions/roles';
 import { decideOwnInStanding } from '@/platform/permissions/standing';
 import { IdentityError } from './errors';
+import { oversightOpen } from './oversight-mode';
 import { cancelOpenInvites, createInvite, invitationProblem } from './invites';
 import {
+  endingSteps,
   mergeHolds,
   refusedStep,
   statusFromEvidence,
@@ -186,6 +188,25 @@ export async function requestMemberChange(
   const { member: memberId } = parse(z.looseObject({ member: z.uuid() }), input);
   return run(db, actor, kind, input, async (tx) => {
     const row = await lockMember(tx, memberId);
+    if (row.userId === actor.userId) throw new IdentityError('own_record');
+    return row;
+  });
+}
+
+/**
+ * The super admin asks to suspend or to close a membership (decision 53). The President decides, as for the Membership
+ * Director. No document: they cannot open Membership's, and add none.
+ */
+export async function requestMembershipEnd(
+  db: Database,
+  actor: Actor,
+  input: unknown,
+): Promise<string> {
+  authorise(actor, 'member_record:request_end');
+  if (!oversightOpen() || !statusChangesOpen()) throw new IdentityError('closed');
+  const data = parse(z.object({ member: z.uuid(), value: z.enum(endingSteps), reason }), input);
+  return run(db, actor, 'chapter_status', data, async (tx) => {
+    const row = await lockMember(tx, data.member);
     if (row.userId === actor.userId) throw new IdentityError('own_record');
     return row;
   });
@@ -398,7 +419,11 @@ export async function holdsFor(db: Executor, request: MemberRequestRow): Promise
   const held = await getActiveRoles(db, asked!.by);
   const staff: Role[] =
     request.kind === 'chapter_status'
-      ? ['membership_director']
+      ? [
+          'membership_director',
+          // The super admin may ask for these two and nothing else.
+          ...(endingSteps.some((step) => step === request.value) ? (['it_admin'] as const) : []),
+        ]
       : ['membership_director', 'membership_support'];
   if (asked!.by !== row!.userId && !held.some((role) => staff.includes(role)))
     holds.push('requester_left');

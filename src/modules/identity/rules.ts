@@ -17,6 +17,8 @@ const manualSteps: Partial<Record<ChapterStatus, readonly ChapterStatus[]>> = {
   lapsed: ['closed'],
 };
 export const statusChoices = (from: ChapterStatus) => manualSteps[from] ?? [];
+/** What the super admin may ask for too (decision 53). Lifting a suspension stays with the Membership Director. */
+export const endingSteps = ['suspended', 'closed'] as const satisfies readonly ChapterStatus[];
 
 /** Why a step cannot be asked for, so that the answer is useful. */
 export function refusedStep(

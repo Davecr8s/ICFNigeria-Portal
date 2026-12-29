@@ -4,32 +4,33 @@
 
 "Refused" means that a server does not start with it. Opening such a feature is a change of the code, after the decision, with a review and a new acceptance test. Changing a setting is not enough.
 
-| Setting               | On a computer for practice | Staging today                    | Production today                            | Waits for          |
-| --------------------- | -------------------------- | -------------------------------- | ------------------------------------------- | ------------------ |
-| `EMAIL_MODE`          | Saved to a folder          | Off, or Resend for named testers | Off. No service built                       | D18                |
-| `STORAGE_MODE`        | A folder                   | Off. No service built            | Off. No service built                       | D19                |
-| `SCAN_MODE`           | Knows only the test virus  | Off. No service built            | Off. No service built                       | D19                |
-| `PAYMENTS_MODE`       | Practice provider          | Nobody can pay                   | Nobody can pay                              | D09                |
-| `APPLICATIONS_MODE`   | Open                       | Closed. May be opened            | Refused until services and notice are ready | D02, D18, D19, D21 |
-| `IMPORTS_MODE`        | Open                       | Closed. Needs storage            | Closed. Nothing can be added to the records | D04, D06, D21      |
-| `HISTORY_MODE`        | Open                       | Closed. Needs storage            | Refused                                     | D01, D15, D32      |
-| `INVITATIONS_MODE`    | Open                       | Closed. May be opened            | Refused                                     | Signed totals, D16 |
-| `STATUS_CHANGES_MODE` | Open                       | Closed. May be opened            | Refused                                     | D28                |
-| `DIRECTORY_MODE`      | Open                       | Closed. May be opened            | Refused                                     | D05                |
-| `INVOICES_MODE`       | Open                       | Closed. May be opened            | Refused                                     | D02, D03           |
-| `RENEWALS_MODE`       | Open                       | Closed. May be opened            | Refused                                     | D01, D03, D24      |
-| `CORRECTIONS_MODE`    | Open                       | Closed. May be opened            | Refused                                     | D07                |
-| `TRANSFERS_MODE`      | Open                       | Closed. Needs storage            | Refused                                     | D08, D27           |
-| `RECONCILIATION_MODE` | Open                       | Closed. Needs storage            | Refused                                     | D30                |
-| `EVENTS_MODE`         | Open                       | Closed. May be opened            | Refused                                     | D12, in writing    |
-| `ATTENDANCE_MODE`     | Open                       | Closed. Needs storage            | Refused                                     | D13, D21           |
-| `ELIGIBILITY_MODE`    | Open                       | Closed. Needs attendance         | Refused                                     | D11                |
-| `CERTIFICATES_MODE`   | Open                       | Closed. Needs storage            | Refused                                     | D11, D22           |
-| `ZOOM_MODE`           | Practice Zoom              | Off. No connection built         | Off. No connection built                    | D13                |
-| `MINUTES_MODE`        | Open                       | Closed. Needs storage            | Refused                                     | D14, D21           |
-| `HANDOVER_MODE`       | Open, with recovery        | Closed. May be opened            | Refused                                     | D15                |
-| `NOTICES_MODE`        | Open                       | Rehearsal only                   | Refused                                     | D21, D24           |
-| `RESOURCES_MODE`      | Open                       | Closed. May be opened            | Refused                                     | D23                |
+| Setting                 | On a computer for practice | Staging today                    | Production today                            | Waits for          |
+| ----------------------- | -------------------------- | -------------------------------- | ------------------------------------------- | ------------------ |
+| `EMAIL_MODE`            | Saved to a folder          | Off, or Resend for named testers | Off. No service built                       | D18                |
+| `STORAGE_MODE`          | A folder                   | Off. No service built            | Off. No service built                       | D19                |
+| `SCAN_MODE`             | Knows only the test virus  | Off. No service built            | Off. No service built                       | D19                |
+| `PAYMENTS_MODE`         | Practice provider          | Nobody can pay                   | Nobody can pay                              | D09                |
+| `APPLICATIONS_MODE`     | Open                       | Closed. May be opened            | Refused until services and notice are ready | D02, D18, D19, D21 |
+| `IMPORTS_MODE`          | Open                       | Closed. Needs storage            | Closed. Nothing can be added to the records | D04, D06, D21      |
+| `HISTORY_MODE`          | Open                       | Closed. Needs storage            | Refused                                     | D01, D15, D32      |
+| `INVITATIONS_MODE`      | Open                       | Closed. May be opened            | Refused                                     | Signed totals, D16 |
+| `STATUS_CHANGES_MODE`   | Open                       | Closed. May be opened            | Refused                                     | D28                |
+| `MEMBER_OVERSIGHT_MODE` | Open                       | Refused                          | Refused                                     | D15, D28           |
+| `DIRECTORY_MODE`        | Open                       | Closed. May be opened            | Refused                                     | D05                |
+| `INVOICES_MODE`         | Open                       | Closed. May be opened            | Refused                                     | D02, D03           |
+| `RENEWALS_MODE`         | Open                       | Closed. May be opened            | Refused                                     | D01, D03, D24      |
+| `CORRECTIONS_MODE`      | Open                       | Closed. May be opened            | Refused                                     | D07                |
+| `TRANSFERS_MODE`        | Open                       | Closed. Needs storage            | Refused                                     | D08, D27           |
+| `RECONCILIATION_MODE`   | Open                       | Closed. Needs storage            | Refused                                     | D30                |
+| `EVENTS_MODE`           | Open                       | Closed. May be opened            | Refused                                     | D12, in writing    |
+| `ATTENDANCE_MODE`       | Open                       | Closed. Needs storage            | Refused                                     | D13, D21           |
+| `ELIGIBILITY_MODE`      | Open                       | Closed. Needs attendance         | Refused                                     | D11                |
+| `CERTIFICATES_MODE`     | Open                       | Closed. Needs storage            | Refused                                     | D11, D22           |
+| `ZOOM_MODE`             | Practice Zoom              | Off. No connection built         | Off. No connection built                    | D13                |
+| `MINUTES_MODE`          | Open                       | Closed. Needs storage            | Refused                                     | D14, D21           |
+| `HANDOVER_MODE`         | Open, with recovery        | Closed. May be opened            | Refused                                     | D15                |
+| `NOTICES_MODE`          | Open                       | Rehearsal only                   | Refused                                     | D21, D24           |
+| `RESOURCES_MODE`        | Open                       | Closed. May be opened            | Refused                                     | D23                |
 
 **The form on the Support page** opens only with `SUPPORT_EMAIL` and email. On staging that address must be one of the testers. In production it waits for D18 and D20. The terms and the privacy policy show no draft words in production: see [decision 45](../decisions/0045-support-and-legal-pages.md).
 

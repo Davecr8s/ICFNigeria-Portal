@@ -39,6 +39,8 @@ describe('the change history', () => {
     for (const action of [
       'handover.viewed',
       'file.opened',
+      'receipt.opened',
+      'member.viewed',
       'handover.listed',
       'support_access.read',
       'session.created',
@@ -49,17 +51,22 @@ describe('the change history', () => {
     ])
       await event(admin.userId, action, { reason: secret });
     await event(admin.userId, 'job.retried', { reason: 'My own reason' });
+    await event(admin.userId, 'member_request.opened', { reason: 'I asked for this' });
     await event(other.userId, 'website.page_published', { reason: 'By somebody else' });
 
     const { rows, actions } = await getChangeHistory(db, admin, {});
-    expect(rows.slice(0, 2).map(({ action, reason }) => [action, reason])).toEqual([
+    expect(rows.slice(0, 3).map(({ action, reason }) => [action, reason])).toEqual([
       ['website.page_published', 'By somebody else'],
+      ['member_request.opened', 'I asked for this'],
       ['job.retried', 'My own reason'],
     ]);
     expect(rows.map(({ reason }) => reason)).not.toContain(secret);
-    // Other tests change the website too, and all of that belongs here. Of the rest only this person's own change does.
+    // Other tests change the website too, and all of that belongs here. Of the rest only this person's own changes do.
     expect(actions).toContain('website.page_published');
-    expect(actions.filter((one) => !one.startsWith('website.'))).toEqual(['job.retried']);
+    expect(actions.filter((one) => !one.startsWith('website.'))).toEqual([
+      'job.retried',
+      'member_request.opened',
+    ]);
   });
 
   it('filters by a known change only, turns pages, and gives a few lines for the overview', async () => {

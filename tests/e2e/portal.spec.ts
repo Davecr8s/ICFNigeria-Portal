@@ -156,6 +156,7 @@ const allowed: Record<Role, string[]> = {
     '/admin/dashboard/pages',
     '/admin/dashboard/content',
     '/admin/dashboard/pictures',
+    '/admin/dashboard/members',
     '/admin/preview',
     '/admin/dashboard/history',
     '/staff',
