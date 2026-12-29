@@ -7,14 +7,14 @@ import { terms } from '@/app/terms-and-conditions/words';
 import type { Env } from '@/platform/config/env';
 import { about } from '../about/words';
 import { office } from '../contact/details';
-import { albumPath, albums, galleryPath } from '../gallery/albums';
+import { albumPath, galleryPath } from '../gallery/paths';
 import { coachingWeek } from '../home/coaching-week-words';
 import { impact, introduction } from '../home/words';
+import { firstAlbums, firstArticles } from '../lists/first';
 import { firstLists } from '../lists/registry';
 import { leadersOf, partnersOf, productsOf, topicsOf } from '../lists/views';
 import { howToJoin } from '../menu';
 import { articlePath, newsPath, publishedArticles } from '../news/articles';
-import type { Article } from '../news/types';
 import { allOriginals, type AllWords } from '../pages/registry';
 import { textsOf } from '../pages/rich';
 import { ownPicture } from '../pictures/own';
@@ -41,15 +41,6 @@ const inPreparation = (
   summary: 'This page is being prepared. It opens once ICF Nigeria has approved what it says.',
   note: 'In preparation',
 });
-
-const wordsOf = (article: Article) =>
-  article.body.flatMap((part) =>
-    typeof part === 'string'
-      ? [part]
-      : 'list' in part
-        ? part.list
-        : ['heading' in part ? part.heading : part.quote],
-  );
 
 function legal(
   title: string,
@@ -86,17 +77,19 @@ function legal(
 
 /**
  * Everything that search may find, except public events. Only what is written here can ever be a result. Pages behind
- * the sign-in, records and files do not belong here, whoever is searching. `words` and `lists` are what the editable
- * pages and lists say now.
+ * the sign-in, records and files do not belong here, whoever is searching. `words`, `lists`,
+ * `news` and `albums` are what stands on the website now.
  */
 export function publicContent(
   settings: Settings,
   words: AllWords = allOriginals(),
   lists = firstLists(),
+  news = firstArticles(),
+  albums = firstAlbums(),
 ): Entry[] {
   const { home, directory, contact, faqs } = words;
   const applying = settings.APPLICATIONS_MODE === 'open' || settings.JOIN_URL;
-  const articles = publishedArticles(settings);
+  const articles = publishedArticles(settings, news);
   const none = () => undefined;
   // Whether an added logo can be shown is not known here. Its name may be found all the same.
   const partners = partnersOf(
@@ -268,7 +261,7 @@ export function publicContent(
       href: articlePath(article),
       category: 'News',
       summary: article.excerpt,
-      text: wordsOf(article),
+      text: textsOf(article.body),
       keywords: article.author,
       note: article.approval ? undefined : 'Draft',
     })),
@@ -284,13 +277,15 @@ export function publicContent(
           },
         ]
       : []),
-    {
-      title: 'Gallery',
-      href: galleryPath,
-      category: 'Gallery',
-      summary: 'Photographs of the events of ICF Nigeria.',
-      keywords: 'photos pictures albums',
-    },
+    albums.length
+      ? {
+          title: 'Gallery',
+          href: galleryPath,
+          category: 'Gallery',
+          summary: 'Photographs of the events of ICF Nigeria.',
+          keywords: 'photos pictures albums',
+        }
+      : inPreparation('Gallery', galleryPath, 'Gallery', 'photos'),
     ...albums.map((album): Entry => ({
       title: album.title,
       href: albumPath(album),

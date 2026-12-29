@@ -3,7 +3,8 @@ import { getEnv } from '@/platform/config/env';
 import { buttonClass } from '@/ui/button';
 import { CoachingWeekDay } from '@/website/home/coaching-week';
 import { coachingWeek } from '@/website/home/coaching-week-words';
-import { articlePath, dayOf, publishedArticles } from '@/website/news/articles';
+import { publishedNews } from '@/website/lists/published';
+import { articlePath, dayOf } from '@/website/news/paths';
 import { PageBody, PublicPageHero } from '@/website/page-hero';
 import { publishedWords } from '@/website/pages/published';
 import { RichText } from '@/website/pages/rich-text';
@@ -18,7 +19,7 @@ export default async function Page() {
   const words = await publishedWords('coachingWeek');
   const env = getEnv();
   const { heading, picture } = coachingWeek;
-  const reports = publishedArticles(env).filter(({ title }) => title.includes(heading));
+  const reports = (await publishedNews(env)).filter(({ title }) => title.includes(heading));
   return (
     <>
       <PublicPageHero title={heading} photo="conference" />

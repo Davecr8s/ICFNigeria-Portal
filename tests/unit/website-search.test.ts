@@ -8,6 +8,7 @@ import { terms } from '@/app/terms-and-conditions/words';
 import { questionGroups } from '@/website/faqs/questions';
 import { albumPath, albums } from '@/website/gallery/albums';
 import { impact, introduction } from '@/website/home/words';
+import { firstArticles } from '@/website/lists/first';
 import { articlePath, publishedArticles } from '@/website/news/articles';
 import { publicContent } from '@/website/search/content';
 import { find, indexOf, nearlySame, plain, type Entry } from '@/website/search/engine';
@@ -127,7 +128,7 @@ describe('what search may find', () => {
       '/faqs': questionGroups.map(({ id }) => id),
     };
     const patterns = new Map([
-      ...publishedArticles(settings).map((one) => [
+      ...publishedArticles(settings, firstArticles()).map((one) => [
         articlePath(one),
         '/news-and-articles/[address]',
       ]),
@@ -153,19 +154,20 @@ describe('what search may find', () => {
     for (const { note } of drafts) expect(note).toBe('Draft');
   });
 
+  it('says that news and the gallery are being prepared when everything was taken off', () => {
+    const nothing = publicContent(settings, undefined, undefined, [], []);
+    expect(nothing.filter(({ note }) => note === 'In preparation').map(({ href }) => href)).toEqual(
+      ['/news-and-articles', '/gallery'],
+    );
+    expect(nothing.some(({ href }) => /^\/(news-and-articles|gallery)\//.test(href))).toBe(false);
+  });
+
   it('says of a page without approved words only that it is being prepared', () => {
     const waiting = content.filter(({ note }) => note === 'In preparation');
     // When a page gets its approved words, its entry has to follow.
-    const pages = [
-      'about',
-      'leadership',
-      'membership-directory',
-      'gallery',
-      'shop',
-      'faqs',
-      'contact',
-    ].filter((name) =>
-      readFileSync(`src/app/(website)/${name}/page.tsx`, 'utf8').includes('<InPreparation'),
+    const pages = ['about', 'leadership', 'membership-directory', 'shop', 'faqs', 'contact'].filter(
+      (name) =>
+        readFileSync(`src/app/(website)/${name}/page.tsx`, 'utf8').includes('<InPreparation'),
     );
     expect(waiting.map(({ href }) => href).sort()).toEqual(pages.map((name) => `/${name}`).sort());
     for (const { summary, text } of waiting) {

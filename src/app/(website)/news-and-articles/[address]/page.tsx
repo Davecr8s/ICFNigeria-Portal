@@ -2,16 +2,18 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getEnv } from '@/platform/config/env';
 import { Draft } from '@/website/draft';
-import { articlePath, dayOf, newsPath, publishedArticles } from '@/website/news/articles';
+import { publishedNews } from '@/website/lists/published';
+import { ArticleText } from '@/website/news/article-text';
 import { relatedTo } from '@/website/news/list';
+import { articlePath, dayOf, newsPath } from '@/website/news/paths';
 import { PageBody, PublicPageHero } from '@/website/page-hero';
-import { Picture } from '@/website/picture';
+import { ShownPicture } from '@/website/pictures/shown-picture';
 
 type Props = { params: Promise<{ address: string }> };
 
 async function find({ params }: Props) {
   const { address } = await params;
-  return publishedArticles(getEnv()).find((article) => article.address === address);
+  return (await publishedNews(getEnv())).find((article) => article.address === address);
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -27,8 +29,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function Page(props: Props) {
   const article = await find(props);
   if (!article) notFound();
-  const { picture } = article;
-  const related = relatedTo(article, publishedArticles(getEnv()));
+  const related = relatedTo(article, await publishedNews(getEnv()));
   return (
     <>
       <PublicPageHero
@@ -50,39 +51,16 @@ export default async function Page(props: Props) {
             <span>{article.category}</span>
             {!article.approval && <Draft />}
           </p>
-          <Picture
-            path={`/images/news/${picture.file}`}
-            width={picture.width}
-            height={picture.height}
-            alt={picture.alt}
-            sizes="(min-width: 860px) 768px, 100vw"
-            className="mt-8"
-            eager
-          />
-          <div className="mt-8 grid gap-5 text-lg leading-relaxed wrap-anywhere">
-            {article.body.map((part, at) => {
-              if (typeof part === 'string') return <p key={at}>{part}</p>;
-              if ('heading' in part)
-                return (
-                  <h2 key={at} className="font-display mt-4 text-2xl leading-tight font-bold">
-                    {part.heading}
-                  </h2>
-                );
-              if ('quote' in part)
-                return (
-                  <blockquote key={at} className="font-display text-2xl leading-snug font-bold">
-                    {part.quote}
-                  </blockquote>
-                );
-              return (
-                <ul key={at} className="grid list-disc gap-3 pl-6">
-                  {part.list.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              );
-            })}
-          </div>
+          {article.picture && (
+            <ShownPicture
+              picture={article.picture}
+              alt={article.alt}
+              sizes="(min-width: 860px) 768px, 100vw"
+              className="mt-8"
+              eager
+            />
+          )}
+          <ArticleText doc={article.body} />
         </article>
         {related.length > 0 && (
           <section aria-labelledby="related" className="mx-auto mt-14 max-w-3xl">

@@ -17,6 +17,7 @@ Only for W00 to W10. The portal keeps its own [log](implementation-log.md) and [
 | A1   | Dashboard: tabs, overview, change history            | Done and approved 28 December 2026                                                | Changes listed below. No portal check failed                                   |
 | A2   | Dashboard: the page editor                           | Built 28 December 2026                                                            | Changes listed below. No portal check failed after the corrections named there |
 | A3.1 | Dashboard: lists and pictures                        | Built 28 December 2026                                                            | Changes listed below. No portal check failed                                   |
+| A3.2 | Dashboard: news, articles and albums                 | Built 29 December 2026                                                            | No file of the portal changed. No portal check failed                          |
 | W10  | Testing, SEO, accessibility and deployment readiness | Not started                                                                       |                                                                                |
 
 ## Approved changes to files of the portal
@@ -668,6 +669,34 @@ A real phone, a screen reader used by a person, Firefox and Safari itself.
 **To know:** published lists are only in the database of this computer. A picture on a real server waits for storage and a scanner (D19). At most 30 files an hour can be added.
 
 **Not checked:** a real phone, a screen reader used by a person, Firefox and Safari itself, and a photograph straight from a phone's camera.
+
+## A3.2, dashboard: news, articles and albums, 29 December 2026
+
+**Done:** the tab "Content" now has News & Articles and the Gallery. Each article and album has its own draft, preview, publishing, earlier versions and address. An article or album can be taken off the website and brought back. [Decision 52](decisions/0052-articles-and-albums.md) has the reasons. Pictures: [articles](website/a32/articles.webp), [preview](website/a32/preview.webp), [albums](website/a32/albums.webp) and [an album on a phone](website/a32/album-phone.webp).
+
+| Asked for in the plan                                         | Result                                                                                                                       |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Public pages look the same until something is published       | Passed: 23 pages and the answers of the search were compared, with no difference                                             |
+| Write an article with date, author, category and photograph   | Passed in the browser: draft, preview, publishing, list of news and search. The homepage was not opened with a new article   |
+| Make an album, choose, describe and order photographs         | Passed in the browser, with two photographs chosen at once and their order changed                                           |
+| The address cannot change after publishing                    | Passed, also with three articles of the same title at the same moment                                                        |
+| Without an approval the live website does not show an article | Passed. The editor and the list say so                                                                                       |
+| Taking off, and bringing back                                 | Passed: the page, its added photograph and the search result are gone at once, and return with the next publication          |
+| Visitors, members and other staff                             | Passed: the other twelve roles, and the super admin without the second step, could not list, read, edit, publish or take off |
+| Two windows at once, restoring                                | Passed: the older window cannot save, publish or take off                                                                    |
+| Phone and computer                                            | Passed: nothing sticks out from 1440 to 320 pixels                                                                           |
+
+**Checks:** 1,161 unit tests and 1,037 database tests passed. The full browser run passed 437, with 2 skipped and none failed. Formatting, lint, types, build, the operations rehearsal and the checks for secrets, migrations and known weaknesses of packages were clean. Ten rules were broken on purpose. Tests noticed nine. The tenth, who may list articles, is checked twice, and the second check still refused everybody.
+
+**Safari's engine:** 142 passed, 8 were skipped and 3 failed. One is the keyboard test of the menu, known since W02. In the other two, the test of a new article and one of the homepage, the engine stopped answering while other tests ran beside it. Alone both passed four times out of four. The editor was measured there and is not slow. The cause of the stops is not known; A3.1 had one like them.
+
+**What the tests and the review found on the way:** taking an article off dropped words that were typed and not saved; they are now kept as the draft. Search read the articles twice after a publication, and could keep an incomplete answer. The preview of an older article showed a page of the list on which it does not stand. The editor said that visitors read an article that the live website hides. All are corrected.
+
+**Tests that changed:** those of news, gallery and search take the content from the new place. The test of what search asks the database names each permitted question again, because there are more of them now. The test of the change history no longer expects at most two pages, and checks the last one too. No check was removed.
+
+**To know:** the points under "Consequences" of decision 52, above all that published articles are only in the database of this computer.
+
+**Not checked:** a real phone, a screen reader used by a person, Firefox and Safari itself.
 
 ## At the end of each step
 

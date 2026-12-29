@@ -7,7 +7,8 @@ import { getDatabase } from '@/platform/database/client';
 import { refusals, type Refusal } from '@/platform/files/kinds';
 import { uploadsReady } from '@/platform/files/upload';
 import { Alert, Chip } from '@/ui/status';
-import { isListId, lists } from '@/website/lists/registry';
+import { addressIn, isPieceId, kindOf, kinds } from '@/website/lists/pieces';
+import { isListId, isNew, lists } from '@/website/lists/registry';
 import { isPageId, pages } from '@/website/pages/registry';
 import { ownPictures } from '@/website/pictures/own';
 import { ShownPicture } from '@/website/pictures/shown-picture';
@@ -17,7 +18,13 @@ const path = '/admin/dashboard/pictures';
 export const metadata: Metadata = { title: labelOf(path) };
 
 const nameOf = (id: string) =>
-  isListId(id) ? lists[id].label : isPageId(id) ? pages[id].label : id;
+  isListId(id)
+    ? lists[id].label
+    : isPageId(id)
+      ? pages[id].label
+      : isPieceId(id)
+        ? `${kinds[kindOf(id)].all} (${isNew(addressIn(id)) ? 'new' : addressIn(id).replaceAll('-', ' ')})`
+        : id;
 const thumbnail = 'bg-paper aspect-[4/3] object-contain';
 
 /** Every picture that a page can show: the added ones, and those that are part of the project. */

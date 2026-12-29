@@ -21,7 +21,7 @@ const exceptions: Record<string, string[]> = {
   'src/app/(website)/search/results/route.ts': ['@/platform/auth/network'],
   // W08: whether the form is open, and the names of its subjects. The form itself sends to `/api/contact`.
   'src/app/(website)/contact/page.tsx': ['@/modules/notifications', '@/platform/messages/support'],
-  // A2 and A3: what was published last, for every visitor, and the added pictures in it. Drafts stay behind the permission.
+  // A2 and A3: what was published last, for every visitor, how many times, and the added pictures in it. Drafts stay behind the permission.
   'src/website/pages/published.ts': [
     '@/modules/website',
     '@/platform/database/client',
@@ -54,9 +54,11 @@ describe('the public website', () => {
     expect(events.match(/getDatabase\(\)/g)).toHaveLength(1);
     const published = read('src/website/pages/published.ts');
     expect(published).toMatch(
-      /import \{ readPictures, readPublishedPages, type SubjectId \} from '@\/modules\/website'/,
+      /import \{\s+countPublications,\s+readPictures,\s+readPublishedPages,\s+readPublishedPieces,\s+type SubjectId,\s+\} from '@\/modules\/website'/,
     );
-    expect(published.match(/getDatabase\(\)/g)).toHaveLength(2);
+    expect(published.match(/getDatabase\(\)/g)).toHaveLength(4);
+    expect(published).toContain('readPublishedPieces(getDatabase(), kind)');
+    expect(published).toContain('countPublications(getDatabase())');
     expect(published).toContain('readPublishedPages(getDatabase())');
     expect(published).toContain('readPictures(getDatabase(), added)');
     expect(events).toContain('listPublicEvents(getDatabase())');

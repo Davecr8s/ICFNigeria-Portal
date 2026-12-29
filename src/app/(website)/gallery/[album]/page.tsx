@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { albumPath, albums, galleryPath, picturesOf } from '@/website/gallery/albums';
+import { albumPath, countOf, galleryPath } from '@/website/gallery/paths';
 import { PhotoGrid } from '@/website/gallery/photo-grid';
+import { publishedAlbums } from '@/website/lists/published';
 import { PageBody, PublicPageHero } from '@/website/page-hero';
 
 type Props = { params: Promise<{ album: string }> };
 const find = async ({ params }: Props) => {
   const { album } = await params;
-  return albums.find(({ address }) => address === album);
+  return (await publishedAlbums()).find(({ address }) => address === album);
 };
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -18,7 +19,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function Page(props: Props) {
   const album = await find(props);
   if (!album) notFound();
-  const others = albums.filter((one) => one !== album);
+  const others = (await publishedAlbums()).filter(({ address }) => address !== album.address);
   return (
     <>
       <PublicPageHero
@@ -29,9 +30,9 @@ export default async function Page(props: Props) {
       <PageBody>
         <p className="text-ink max-w-3xl text-xl leading-relaxed text-pretty">{album.summary}</p>
         <p className="text-muted mt-2">
-          {album.year} · {album.place} · {album.photos.length} photographs
+          {album.year} · {album.place} · {countOf(album)}
         </p>
-        <PhotoGrid pictures={picturesOf(album)} />
+        <PhotoGrid pictures={album.pictures} />
         {others.length > 0 && (
           <section aria-labelledby="others" className="border-line mt-14 border-t pt-8">
             <h2 id="others" className="text-title">

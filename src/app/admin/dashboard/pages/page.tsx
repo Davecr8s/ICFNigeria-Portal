@@ -6,6 +6,7 @@ import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { Alert, Chip } from '@/ui/status';
 import { fieldsOf, isPageId, pages, type PageId } from '@/website/pages/registry';
+import { readNews } from '../news';
 import type { EditorNews } from '../writing';
 import { PageEditor } from './editor';
 
@@ -20,14 +21,7 @@ export async function generateMetadata({ searchParams }: Query): Promise<Metadat
 export default async function PagesPage({ searchParams }: Query) {
   const actor = await requirePermission(...accessTo(path));
   const { page, now } = await searchParams;
-  if (isPageId(page))
-    return (
-      <EditOne
-        page={page}
-        actor={actor}
-        news={now === 'published' || now === 'restored' || now === 'discarded' ? now : undefined}
-      />
-    );
+  if (isPageId(page)) return <EditOne page={page} actor={actor} news={readNews(now)} />;
   const all = await listPages(getDatabase(), actor);
   return (
     <>
@@ -68,9 +62,9 @@ export default async function PagesPage({ searchParams }: Query) {
         ))}
       </ul>
       <p className="text-muted max-w-prose">
-        Questions, leaders, products, partners and slides are under Content. News and albums are not
-        here yet. The Terms and the Privacy policy are left out, because ICF Nigeria has to approve
-        their exact words.
+        Questions, leaders, products, partners, slides, articles and albums are under Content. The
+        Terms and the Privacy policy are left out, because ICF Nigeria has to approve their exact
+        words.
       </p>
     </>
   );

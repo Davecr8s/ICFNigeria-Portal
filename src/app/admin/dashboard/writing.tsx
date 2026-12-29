@@ -11,21 +11,34 @@ import {
   publishAction,
   restoreAction,
   saveDraftAction,
+  withdrawAction,
   type Refused,
 } from './pages/actions';
+import type { EditorNews } from './news';
 
-export type EditorNews = 'published' | 'restored' | 'discarded';
+export type { EditorNews };
+
 export type EditorVersion = {
   version: number;
   note: string | null;
   when: string;
   by: string | null;
+  /** An article or album was taken off the website with it. */
+  withdrawn?: boolean;
+};
+/** What an article or album has beyond a page or a list. */
+export type PieceState = {
+  what: 'article' | 'album';
+  state: 'new' | 'shown' | 'withdrawn';
+  /** All articles or albums, to go to when nothing of this one is left. */
+  all: string;
 };
 
 const newsWords: Record<EditorNews, string> = {
   published: 'Published. Visitors read these words now.',
   restored: 'The earlier words are back as a draft. Publish them when you are ready.',
   discarded: 'The draft is gone. These are the words that visitors read.',
+  withdrawn: 'It is off the website. Publish it to bring it back at the same address.',
 };
 const lost =
   'We could not tell whether this worked. Check your connection and try again. Your words are still here.';
@@ -69,6 +82,7 @@ export function Writing<Content extends object>({
   news,
   draft,
   versions,
+  piece,
   children,
 }: {
   page: SubjectId;
@@ -82,13 +96,19 @@ export function Writing<Content extends object>({
   /** Who saved the draft and when, if there is one. */
   draft?: string;
   versions: EditorVersion[];
+  piece?: PieceState;
   children: ReactNode;
 }) {
   const typed = useRef<Content>(words);
   const base = useRef(firstBase);
   const unsaved = useRef(false);
   const [status, setStatus] = useState(
-    draft ?? 'No draft. These are the words that visitors read.',
+    draft ??
+      (piece?.state === 'new'
+        ? 'New. Nothing is saved yet.'
+        : piece?.state === 'withdrawn'
+          ? `Visitors do not see this ${piece.what}.`
+          : 'No draft. These are the words that visitors read.'),
   );
   const [hasDraft, setHasDraft] = useState(Boolean(draft));
   const [refused, setRefused] = useState<
@@ -96,6 +116,7 @@ export function Writing<Content extends object>({
   >();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
+  const [reason, setReason] = useState('');
   const newsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => newsRef.current?.focus(), []);
@@ -225,7 +246,8 @@ export function Writing<Content extends object>({
                     const done = await run(() =>
                       publishAction({ page, base: base.current, words: typed.current, note }),
                     );
-                    if (done) go(`${here}&now=published`);
+                    // A new article gets its lasting name now, and the editor its address.
+                    if (done) go(`${here.replace(page, done.page)}&now=published`);
                   }}
                 >
                   Publish now
@@ -237,6 +259,15 @@ export function Writing<Content extends object>({
             }
           >
             <div className="grid gap-4">
+              {piece?.state === 'new' && (
+                <p>
+                  The address of the {piece.what} is made from its title now. It stays the same,
+                  also when you change the title later.
+                </p>
+              )}
+              {piece?.what === 'article' && (
+                <p>The live website shows an article only when it says who approved it and when.</p>
+              )}
               <p>
                 Every visitor reads them at once. The words from before stay in the list of earlier
                 versions, and you can bring them back.
@@ -263,7 +294,9 @@ export function Writing<Content extends object>({
             Throw the draft away
           </h2>
           <p className="max-w-prose">
-            The words that you have not published go, and you start again from what visitors read.
+            {piece?.state === 'new'
+              ? `This ${piece.what} was not published yet, so all of it goes.`
+              : 'The words that you have not published go, and you start again from what was published last.'}
           </p>
           <Dialog
             trigger="Discard draft"
@@ -275,7 +308,7 @@ export function Writing<Content extends object>({
                   variant="danger"
                   onClick={async () => {
                     if (await run(() => discardAction({ page, base: base.current })))
-                      go(`${here}&now=discarded`);
+                      go(piece?.state === 'new' ? piece.all : `${here}&now=discarded`);
                   }}
                 >
                   Discard it
@@ -286,78 +319,141 @@ export function Writing<Content extends object>({
               </>
             }
           >
-            <p>This cannot be undone. The page itself stays as visitors see it.</p>
+            <p>
+              This cannot be undone.{' '}
+              {piece?.state === 'new'
+                ? `This ${piece.what} was never published, so nothing of it is left.`
+                : 'What visitors see stays as it is.'}
+            </p>
           </Dialog>
         </section>
       )}
 
-      <section aria-labelledby="versions" className="grid gap-4">
-        <h2 id="versions" className="text-heading">
-          Earlier versions
-        </h2>
-        <ul className="border-line divide-line rounded-panel divide-y border bg-white">
-          {versions.map(({ version, note: why, when, by }, index) => {
-            const name = version ? `Version ${version}` : 'The first words';
-            return (
-              <li
-                key={version}
-                className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-5"
-              >
-                <div className="min-w-0">
-                  <h3 className="text-ink flex flex-wrap items-center gap-3 font-semibold">
-                    {name}
-                    {index === 0 && <Chip tone="success">Visitors read this</Chip>}
-                  </h3>
-                  <p className="text-muted">
-                    {when}
-                    {by && ` by ${by}`}
-                  </p>
-                  {why && <p className="mt-1">{why}</p>}
-                </div>
-                <div className="flex flex-wrap items-center gap-4">
-                  <a
-                    href={`/admin/preview?page=${page}&version=${version}`}
-                    className="text-indigo hover:text-indigo-dark inline-block py-2 font-semibold underline underline-offset-4"
-                  >
-                    Look at it<span className="sr-only">: {name}</span>
-                  </a>
-                  {(index > 0 || hasDraft) && (
-                    <Dialog
-                      trigger="Restore"
-                      title={`Restore: ${name.toLowerCase()}?`}
-                      actions={
-                        <>
-                          <Button
-                            type="submit"
-                            onClick={async () => {
-                              if (
-                                await run(() =>
-                                  restoreAction({ page, base: base.current, version }),
-                                )
-                              )
-                                go(`${here}&now=restored`);
-                            }}
-                          >
-                            Put it back as a draft
-                          </Button>
-                          <Button type="submit" variant="secondary">
-                            Go back
-                          </Button>
-                        </>
-                      }
-                    >
-                      <p>
-                        It takes the place of the words in the editor, also of a draft. Visitors see
-                        no difference until you publish.
-                      </p>
-                    </Dialog>
+      {piece?.state === 'shown' && (
+        <section aria-labelledby="withdraw" className="grid justify-items-start gap-3">
+          <h2 id="withdraw" className="text-heading">
+            Take it off the website
+          </h2>
+          <p className="max-w-prose">
+            Visitors no longer find this {piece.what}. Its versions stay here, and you can publish
+            it again at the same address.
+          </p>
+          <Dialog
+            trigger="Take it off"
+            title={`Take this ${piece.what} off the website?`}
+            actions={
+              <>
+                <Button
+                  type="submit"
+                  variant="danger"
+                  onClick={async () => {
+                    // What was typed here is kept as the draft.
+                    if (unsaved.current && !(await save())) return;
+                    if (await run(() => withdrawAction({ page, base: base.current, reason })))
+                      go(`${here}&now=withdrawn`);
+                  }}
+                >
+                  Take it off now
+                </Button>
+                <Button type="submit" variant="secondary">
+                  Keep it
+                </Button>
+              </>
+            }
+          >
+            <div className="grid gap-4">
+              <p>
+                This happens at once. Links from other websites then lead to a page that says that
+                it was not found.
+              </p>
+              <Field
+                label="Why?"
+                hint="Only people who may see the change history read this."
+                value={reason}
+                maxLength={200}
+                autoComplete="off"
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </div>
+          </Dialog>
+        </section>
+      )}
+
+      {versions.length > 0 && (
+        <section aria-labelledby="versions" className="grid gap-4">
+          <h2 id="versions" className="text-heading">
+            Earlier versions
+          </h2>
+          <ul className="border-line divide-line rounded-panel divide-y border bg-white">
+            {versions.map(({ version, note: why, when, by, withdrawn }, index) => {
+              const name = version ? `Version ${version}` : 'The first words';
+              return (
+                <li
+                  key={version}
+                  className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-5"
+                >
+                  <div className="min-w-0">
+                    <h3 className="text-ink flex flex-wrap items-center gap-3 font-semibold">
+                      {name}
+                      {withdrawn ? (
+                        <Chip tone="neutral">Taken off the website</Chip>
+                      ) : (
+                        index === 0 && <Chip tone="success">Visitors read this</Chip>
+                      )}
+                    </h3>
+                    <p className="text-muted">
+                      {when}
+                      {by && ` by ${by}`}
+                    </p>
+                    {why && <p className="mt-1">{why}</p>}
+                  </div>
+                  {!withdrawn && (
+                    <div className="flex flex-wrap items-center gap-4">
+                      <a
+                        href={`/admin/preview?page=${page}&version=${version}`}
+                        className="text-indigo hover:text-indigo-dark inline-block py-2 font-semibold underline underline-offset-4"
+                      >
+                        Look at it<span className="sr-only">: {name}</span>
+                      </a>
+                      {(index > 0 || hasDraft) && (
+                        <Dialog
+                          trigger="Restore"
+                          title={`Restore: ${name.toLowerCase()}?`}
+                          actions={
+                            <>
+                              <Button
+                                type="submit"
+                                onClick={async () => {
+                                  if (
+                                    await run(() =>
+                                      restoreAction({ page, base: base.current, version }),
+                                    )
+                                  )
+                                    go(`${here}&now=restored`);
+                                }}
+                              >
+                                Put it back as a draft
+                              </Button>
+                              <Button type="submit" variant="secondary">
+                                Go back
+                              </Button>
+                            </>
+                          }
+                        >
+                          <p>
+                            It takes the place of the words in the editor, also of a draft. Visitors
+                            see no difference until you publish.
+                          </p>
+                        </Dialog>
+                      )}
+                    </div>
                   )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

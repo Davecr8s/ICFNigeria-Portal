@@ -8,8 +8,7 @@ import { CoachingWeek } from '@/website/home/coaching-week';
 import { Impact } from '@/website/home/impact';
 import { Introduction } from '@/website/home/introduction';
 import { Journey, journey } from '@/website/home/journey';
-import { publishedPartners, publishedSlides } from '@/website/lists/published';
-import { publishedArticles } from '@/website/news/articles';
+import { publishedNews, publishedPartners, publishedSlides } from '@/website/lists/published';
 import { LatestNews } from '@/website/news/latest';
 import { publishedWords } from '@/website/pages/published';
 import { OurPartners } from '@/website/partners/our-partners';
@@ -22,7 +21,7 @@ export default async function HomePage() {
   await connection();
   const env = getEnv();
   const apply = joinLink(env);
-  const articles = publishedArticles(env);
+  const articles = await publishedNews(env);
   const [words, week] = [await publishedWords('home'), await publishedWords('coachingWeek')];
   const actions = [
     ['Apply for Membership', apply],

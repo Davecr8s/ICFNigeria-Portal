@@ -1,4 +1,6 @@
 import type { Approval } from '@/app/legal';
+import type { Block, Doc } from '../pages/rich';
+import type { Picture } from '../pictures/pictures';
 
 /** A paragraph, a heading inside the article, a list or a quotation. */
 export type ArticlePart = string | { heading: string } | { list: string[] } | { quote: string };
@@ -26,3 +28,36 @@ export type Article = {
   approval: Approval;
   body: ArticlePart[];
 };
+
+/** An article as pages show it, whoever wrote it down: the project, or the super admin in the dashboard. */
+export type ShownArticle = Pick<
+  Article,
+  'address' | 'title' | 'date' | 'author' | 'excerpt' | 'approval'
+> & {
+  category: string;
+  picture?: Picture;
+  alt: string;
+  body: Doc;
+};
+
+const words = (text: string): Block => ({
+  type: 'paragraph',
+  content: [{ type: 'text', text }],
+});
+export const docOfParts = (parts: ArticlePart[]): Doc => ({
+  type: 'doc',
+  content: parts.map((part): Block => {
+    if (typeof part === 'string') return words(part);
+    if ('heading' in part)
+      return {
+        type: 'heading',
+        attrs: { level: 3 },
+        content: [{ type: 'text', text: part.heading }],
+      };
+    if ('quote' in part) return { type: 'blockquote', content: [words(part.quote)] };
+    return {
+      type: 'bulletList',
+      content: part.list.map((item) => ({ type: 'listItem', content: [words(item)] })),
+    };
+  }),
+});

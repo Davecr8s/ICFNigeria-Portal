@@ -6,8 +6,9 @@ import { needsDocument, readAnswers } from '@/modules/membership/fields';
 import { coachingWeek } from '@/website/home/coaching-week-words';
 import { journey } from '@/website/home/journey';
 import { articles, dayOf, publishedArticles } from '@/website/news/articles';
+import { firstArticles } from '@/website/lists/first';
 import { LatestNews } from '@/website/news/latest';
-import type { Article } from '@/website/news/types';
+import type { Article, ShownArticle } from '@/website/news/types';
 import { OurPartners } from '@/website/partners/our-partners';
 import { firstList, type ListContent } from '@/website/lists/registry';
 import { partnersOf } from '@/website/lists/views';
@@ -58,10 +59,15 @@ describe('news and articles', () => {
   });
 
   it('puts the newest first, so that a new article takes the first place by itself', () => {
-    const days = publishedArticles(here).map(({ date }) => date);
+    const days = publishedArticles(here, firstArticles()).map(({ date }) => date);
     expect(days).toEqual([...days].sort().reverse());
-    const added = { ...articles[0]!, address: 'new', title: 'A new one', date: '2027-02-01' };
-    const list = publishedArticles(here, [...articles, added]);
+    const added = {
+      ...firstArticles()[0]!,
+      address: 'new',
+      title: 'A new one',
+      date: '2027-02-01',
+    };
+    const list = publishedArticles(here, [...firstArticles(), added]);
     expect(list[0]).toBe(added);
     const html = renderToStaticMarkup(createElement(LatestNews, { articles: list }));
     expect(html).toContain('A new one');
@@ -70,14 +76,14 @@ describe('news and articles', () => {
   });
 
   it('keeps drafts out of production, and shows what ICF Nigeria approved', () => {
-    const draft = { ...articles[3]!, address: 'draft', approval: null };
+    const draft = { ...firstArticles()[3]!, address: 'draft', approval: null };
     expect(publishedArticles(here, [draft])).toEqual([draft]);
     expect(publishedArticles(live, [draft])).toEqual([]);
-    expect(publishedArticles(live, [...articles, draft])).toHaveLength(8);
-    const html = (list: Article[]) =>
+    expect(publishedArticles(live, [...firstArticles(), draft])).toHaveLength(8);
+    const html = (list: ShownArticle[]) =>
       renderToStaticMarkup(createElement(LatestNews, { articles: list }));
     expect(html([draft])).toContain('Draft, not approved');
-    expect(html(articles)).not.toContain('Draft');
+    expect(html(firstArticles())).not.toContain('Draft');
     expect(renderToStaticMarkup(createElement(LatestNews, { articles: [] }))).toBe('');
     const settings = { APPLICATIONS_MODE: 'open', EVENTS_MODE: 'open' } as const;
     const words = { JOIN_URL: undefined, EVENTS_URL: undefined };

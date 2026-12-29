@@ -1462,25 +1462,25 @@ The words, lists and added pictures of the public website. The leaders, slides a
 
 ### `website_draft`
 
-The words of a page or list that visitors do not see yet, one row for each. When they are published or thrown away the row stays, with empty words.
+The words of a page, list, article or album that visitors do not see yet, one row for each. When they are published or thrown away the row stays, with empty words.
 
-| Column                 | Meaning                                                                                                                    |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `page`                 | Key: the name of the page or list. The database also accepts one with an address behind it, for articles and albums (A3.2) |
-| `copy`                 | New with each save. A window with an older one cannot save                                                                 |
-| `words`                | Each place of the page with its text, or the groups and entries of a list. Checked by the server before it comes here      |
-| `saved_by`, `saved_at` | Who and when                                                                                                               |
+| Column                 | Meaning                                                                                                                                |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `page`                 | Key: the name of the page or list, or `article:` or `album:` with its address. A new one has `new-` and a number until it is published |
+| `copy`                 | New with each save. A window with an older one cannot save                                                                             |
+| `words`                | Each place of the page with its text, or the groups and entries of a list. Checked by the server before it comes here                  |
+| `saved_by`, `saved_at` | Who and when                                                                                                                           |
 
 ### `website_version`
 
-Append-only. Every published version of a page or list. Visitors read the newest.
+Append-only. Every published version of a page, list, article or album. Visitors read the newest.
 
-| Column                       | Meaning                              |
-| ---------------------------- | ------------------------------------ |
-| `id`, `page`, `version`      | Key, page, and its number from 1     |
-| `words`                      | Each place of the page with its text |
-| `note`                       | What changed, if the person said so  |
-| `published_by`, `created_at` | Who and when                         |
+| Column                       | Meaning                                                                                            |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- |
+| `id`, `page`, `version`      | Key, page, and its number from 1                                                                   |
+| `words`                      | Each place of the page with its text. Empty (`{}`): the article or album was taken off the website |
+| `note`                       | What changed, if the person said so. Always there when it was taken off                            |
+| `published_by`, `created_at` | Who and when                                                                                       |
 
 ### `website_picture`
 

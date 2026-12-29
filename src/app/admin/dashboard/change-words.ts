@@ -8,7 +8,15 @@ export function changeWords(action: string) {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/** `article:icw-2025` becomes "icw 2025", because its kind stands before it. A new draft has only a number. */
+const addressWords = (id: string) => {
+  const address = id.slice(id.indexOf(':') + 1);
+  return address.startsWith('new-') ? 'not published yet' : address.replaceAll('-', ' ');
+};
+
 /** The person it was about, or the kind of record with the start of its number. */
 export const changeTarget = ({ target, targetType, targetId }: Change) =>
   target ??
-  `${targetType.replaceAll('_', ' ')} ${targetId.length > 30 ? targetId.slice(0, 8) : targetId.replaceAll('_', ' ')}`;
+  (targetId.includes(':')
+    ? `${targetType.replaceAll('_', ' ')}: ${addressWords(targetId)}`
+    : `${targetType.replaceAll('_', ' ')} ${targetId.length > 30 ? targetId.slice(0, 8) : targetId.replaceAll('_', ' ')}`);

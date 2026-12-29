@@ -90,7 +90,7 @@ export function PictureField({
         <Picker
           onClose={() => setOpen(false)}
           onChoose={(one) => {
-            onChoose(one);
+            onChoose(one[0]!);
             setOpen(false);
           }}
         />
@@ -101,12 +101,14 @@ export function PictureField({
 
 const plain = (text: string) => text.toLowerCase();
 
-/** All pictures, read again each time it opens. */
-function Picker({
+/** All pictures, read again each time it opens. One press chooses one, or `most` of them can be marked first. */
+export function Picker({
+  most,
   onChoose,
   onClose,
 }: {
-  onChoose: (picture: Picture) => void;
+  most?: number;
+  onChoose: (pictures: Picture[]) => void;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -114,6 +116,17 @@ function Picker({
   const [shelves, setShelves] = useState<Shelf[]>();
   const [failed, setFailed] = useState(false);
   const [typed, setTyped] = useState('');
+  const [marked, setMarked] = useState<Picture[]>([]);
+  const press = (picture: Picture) => {
+    if (!most) return onChoose([picture]);
+    setMarked((before) =>
+      before.some(({ id }) => id === picture.id)
+        ? before.filter(({ id }) => id !== picture.id)
+        : before.length < most
+          ? [...before, picture]
+          : before,
+    );
+  };
   const read = () =>
     readShelvesAction().then(
       (all) => {
@@ -147,7 +160,7 @@ function Picker({
     >
       <div className="flex items-start justify-between gap-4">
         <h2 id={titleId} className="text-heading pt-2">
-          Choose a picture
+          {most ? 'Choose photographs' : 'Choose a picture'}
         </h2>
         <button
           type="button"
@@ -194,9 +207,15 @@ function Picker({
                 <li key={picture.id}>
                   <button
                     type="button"
-                    onClick={() => onChoose(picture)}
-                    className="border-line rounded-control hover:border-indigo grid h-full w-full content-start gap-2 border bg-white p-2 text-left text-sm"
+                    aria-pressed={most ? marked.some(({ id }) => id === picture.id) : undefined}
+                    onClick={() => press(picture)}
+                    className="border-line rounded-control hover:border-indigo aria-pressed:border-indigo aria-pressed:ring-indigo relative grid h-full w-full content-start gap-2 border bg-white p-2 text-left text-sm aria-pressed:ring-2"
                   >
+                    {marked.some(({ id }) => id === picture.id) && (
+                      <span className="bg-indigo absolute top-1 right-1 grid size-7 place-items-center rounded-full text-white">
+                        <Icon name="check" />
+                      </span>
+                    )}
                     <ShownPicture
                       picture={picture}
                       alt=""
@@ -211,6 +230,14 @@ function Picker({
           </section>
         ))}
       </div>
+      {most && (
+        <div className="border-line sticky -bottom-5 -mx-5 mt-6 -mb-5 flex flex-wrap items-center gap-4 border-t bg-white p-4 md:-bottom-6 md:-mx-6 md:-mb-6 md:px-6">
+          <Button disabled={!marked.length} onClick={() => onChoose(marked)}>
+            {marked.length === 1 ? 'Add 1 photograph' : `Add ${marked.length} photographs`}
+          </Button>
+          <p role="status">{marked.length === most && `More than ${most} do not fit.`}</p>
+        </div>
+      )}
     </dialog>
   );
 }

@@ -1,14 +1,14 @@
 'use client';
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { Icon } from '@/ui/icons';
-import { Picture } from '../picture';
-import type { GalleryPicture } from './albums';
+import { largestAvif, type Picture } from '../pictures/pictures';
+import { ShownPicture } from '../pictures/shown-picture';
 
 const control =
   'bg-graphite hover:bg-indigo rounded-control grid size-12 place-items-center text-white transition-colors focus-visible:outline-white';
 
 /** The photographs of an album. A press opens one at its full size; without scripts it opens as a file. */
-export function PhotoGrid({ pictures }: { pictures: GalleryPicture[] }) {
+export function PhotoGrid({ pictures }: { pictures: Picture[] }) {
   const [at, setAt] = useState<number>();
   const dialog = useRef<HTMLDialogElement>(null);
   const touch = useRef<{ x: number; y: number } | undefined>(undefined);
@@ -45,16 +45,16 @@ export function PhotoGrid({ pictures }: { pictures: GalleryPicture[] }) {
     <>
       <ul className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
         {pictures.map((picture, index) => (
-          <li key={picture.path}>
+          <li key={`${index} ${picture.id}`}>
             <a
-              href={`${picture.path}-large.webp`}
+              href={picture.src}
               // The notice for slow pages must not wait for a page that never comes.
               target="_blank"
               onClick={(event) => show(event, index)}
               className="group block overflow-hidden"
             >
-              <Picture
-                {...picture}
+              <ShownPicture
+                picture={picture}
                 sizes="(min-width: 1280px) 300px, (min-width: 1024px) 24vw, (min-width: 768px) 32vw, 48vw"
                 className="aspect-[3/2] object-cover object-[50%_25%] transition-opacity group-hover:opacity-85"
               />
@@ -102,14 +102,14 @@ export function PhotoGrid({ pictures }: { pictures: GalleryPicture[] }) {
             </div>
             <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] place-items-center">
               <picture className="contents">
-                <source type="image/avif" srcSet={`${shown.path}-large.avif`} />
+                {shown.avif && <source type="image/avif" srcSet={largestAvif(shown.avif)} />}
                 {/* next/image writes inline styles, which the security policy blocks. */}
                 <img
-                  key={shown.path}
-                  src={`${shown.path}-large.webp`}
+                  key={shown.id}
+                  src={shown.src}
                   width={shown.width}
                   height={shown.height}
-                  alt={shown.alt}
+                  alt={shown.description}
                   className="website-lightbox-photo"
                 />
               </picture>
@@ -120,7 +120,7 @@ export function PhotoGrid({ pictures }: { pictures: GalleryPicture[] }) {
                 <Icon name="left" className="size-6" />
               </button>
               <p aria-hidden="true" className="text-center text-pretty max-sm:text-sm">
-                {shown.alt}
+                {shown.description}
               </p>
               <button type="button" onClick={() => move(1)} className={control}>
                 <span className="sr-only">Next photograph</span>

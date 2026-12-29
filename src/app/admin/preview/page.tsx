@@ -2,10 +2,14 @@ import type { Metadata } from 'next';
 import type { ComponentType } from 'react';
 import AboutPage from '@/app/(website)/about/page';
 import ContactPage from '@/app/(website)/contact/page';
+import GalleryPage from '@/app/(website)/gallery/page';
+import AlbumPage from '@/app/(website)/gallery/[album]/page';
 import FaqsPage from '@/app/(website)/faqs/page';
 import CoachingWeekPage from '@/app/(website)/international-coaching-week/page';
 import LeadershipPage from '@/app/(website)/leadership/page';
 import DirectoryPage from '@/app/(website)/membership-directory/page';
+import NewsPage from '@/app/(website)/news-and-articles/page';
+import ArticlePage from '@/app/(website)/news-and-articles/[address]/page';
 import HomePage from '@/app/(website)/page';
 import ShopPage from '@/app/(website)/shop/page';
 import ProductPage from '@/app/(website)/shop/[item]/page';
@@ -13,12 +17,16 @@ import { accessTo, labelOf } from '@/app/routes';
 import { SessionWatch } from '@/app/session-watch';
 import { getPage, getVersion, WebsiteError, type SubjectId } from '@/modules/website';
 import { requirePermission } from '@/platform/auth/access';
+import { getEnv } from '@/platform/config/env';
 import { getDatabase } from '@/platform/database/client';
 import { PageState } from '@/ui/page-state';
 import { WebsiteFrame } from '@/website/frame';
-import { isListId, type ListContent } from '@/website/lists/registry';
+import { addressIn, isPieceId, kindOf, kinds, type PieceId } from '@/website/lists/pieces';
+import { publishedNews } from '@/website/lists/published';
+import { isListId, type ListContent, type ListId } from '@/website/lists/registry';
+import { perPage } from '@/website/news/list';
 import { previewContent } from '@/website/pages/published';
-import { isPageId } from '@/website/pages/registry';
+import { isPageId, type PageId } from '@/website/pages/registry';
 import { PreviewBar } from './bar';
 
 export const metadata: Metadata = {
@@ -26,7 +34,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const views: Record<SubjectId, ComponentType> = {
+const views: Record<PageId | ListId, ComponentType> = {
   home: HomePage,
   about: AboutPage,
   directory: DirectoryPage,
@@ -55,7 +63,7 @@ export default async function PreviewPage({
   const actor = await requirePermission(...accessTo('/admin/preview'));
   const { page, version: asked, item } = await searchParams;
   const version = typeof asked === 'string' && /^\d{1,6}$/.test(asked) ? Number(asked) : undefined;
-  const known = isPageId(page) || isListId(page);
+  const known = isPageId(page) || isListId(page) || isPieceId(page);
   const shown = known ? await contentFor(actor, page, version) : null;
   if (!known || !shown)
     return (
@@ -69,6 +77,8 @@ export default async function PreviewPage({
       </WebsiteFrame>
     );
   previewContent(page, shown.words);
+  if (isPieceId(page))
+    return <PiecePreview id={page} what={shown.what} version={version} item={item} />;
   const View = views[page];
   // Each product has a page of its own.
   const products =
@@ -105,6 +115,56 @@ export default async function PreviewPage({
   );
 }
 
+/** An article or album on its own page, and in the list of all of them. */
+async function PiecePreview({
+  id,
+  what,
+  version,
+  item,
+}: {
+  id: PieceId;
+  what: string;
+  version?: number;
+  item?: string | string[];
+}) {
+  const kind = kindOf(id);
+  const inList = item === 'all';
+  const address = `/admin/preview?page=${id}${version === undefined ? '' : `&version=${version}`}`;
+  // The list opens where this article stands. An older one is not on its first page.
+  const at =
+    kind === 'article' && inList
+      ? (await publishedNews(getEnv())).findIndex((one) => one.address === addressIn(id))
+      : 0;
+  return (
+    <>
+      <SessionWatch />
+      <PreviewBar
+        what={what}
+        back={`/admin/dashboard/content?piece=${id}`}
+        more={[
+          { label: kind === 'article' ? 'The article' : 'The album', href: address, on: !inList },
+          { label: kinds[kind].all, href: `${address}&item=all`, on: inList },
+        ]}
+      />
+      <WebsiteFrame>
+        {kind === 'article' ? (
+          inList ? (
+            <NewsPage
+              searchParams={Promise.resolve({ page: String(Math.floor(at / perPage) + 1) })}
+            />
+          ) : (
+            <ArticlePage params={Promise.resolve({ address: addressIn(id) })} />
+          )
+        ) : inList ? (
+          <GalleryPage searchParams={Promise.resolve({})} />
+        ) : (
+          <AlbumPage params={Promise.resolve({ album: addressIn(id) })} />
+        )}
+      </WebsiteFrame>
+    </>
+  );
+}
+
 async function contentFor(
   actor: Awaited<ReturnType<typeof requirePermission>>,
   page: SubjectId,
@@ -117,12 +177,14 @@ async function contentFor(
         words: await getVersion(db, actor, page, version),
         what: version ? `This is version ${version}.` : 'This is how it was at first.',
       };
-    const { words, draft } = await getPage(db, actor, page);
+    const { words, draft, state } = await getPage(db, actor, page);
     return {
       words,
       what: draft
         ? 'This is your draft. Visitors do not see it.'
-        : 'There is no draft. This is what visitors see.',
+        : state === 'shown'
+          ? 'There is no draft. This is what visitors see.'
+          : 'Visitors do not see it.',
     };
   } catch (error) {
     if (error instanceof WebsiteError) return null;

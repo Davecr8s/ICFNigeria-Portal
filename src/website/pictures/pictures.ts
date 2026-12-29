@@ -13,6 +13,9 @@ export type Picture = {
   webp?: string;
 };
 
+/** The address of the last and largest copy in a `srcset`. */
+export const largestAvif = (copies: string) => copies.split(', ').at(-1)!.split(' ')[0]!;
+
 const added = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /** Whether this is the number of an added picture, and not the name of one of our own. */
 export const isAdded = (id: string) => added.test(id);

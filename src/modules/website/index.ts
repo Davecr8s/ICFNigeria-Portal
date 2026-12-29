@@ -1,14 +1,18 @@
 export {
+  countPublications,
   discardDraft,
   getPage,
   getVersion,
   listLists,
   listPages,
+  listPieces,
   publishPage,
   readPublishedPages,
+  readPublishedPieces,
   restoreVersion,
   saveDraft,
   versionsShown,
+  withdrawPiece,
 } from './pages';
 export { WebsiteError, type WebsiteProblem } from './errors';
 export {

@@ -8,11 +8,12 @@ import { messageKinds } from '@/platform/messages/kinds';
 import { renderMessage } from '@/platform/messages/render';
 import { enquiryReference, enquiryTopics, quoteEnquiry } from '@/platform/messages/support';
 import { questionGroups } from '@/website/faqs/questions';
-import { albums, picturesOf, years } from '@/website/gallery/albums';
+import { albums, picturesOf, yearsOf } from '@/website/gallery/albums';
+import { firstArticles } from '@/website/lists/first';
 import { leaders } from '@/website/leadership/leaders';
 import { articles } from '@/website/news/articles';
 import { hrefOf, listArticles, perPage, readFilter, relatedTo } from '@/website/news/list';
-import { categories, type Article } from '@/website/news/types';
+import { categories, type ShownArticle } from '@/website/news/types';
 import {
   countOf,
   mostOfOne,
@@ -55,8 +56,8 @@ describe('coming back after signing in', () => {
 });
 
 describe('the list of articles', () => {
-  const all = Array.from({ length: 14 }, (_, index): Article => ({
-    ...articles[0]!,
+  const all = Array.from({ length: 14 }, (_, index): ShownArticle => ({
+    ...firstArticles()[0]!,
     address: `example-${index + 1}`,
     title: index === 3 ? 'The café’s walrus' : `Example ${index + 1}`,
     category: categories[index % 2]!,
@@ -103,7 +104,7 @@ describe('the list of articles', () => {
 
 describe('the pictures of the pages', () => {
   it('has each photograph of an album in three files, of the size written down, with nothing hidden inside', async () => {
-    expect(years).toEqual([2026, 2025]);
+    expect(yearsOf(albums)).toEqual([2026, 2025]);
     for (const album of albums) {
       const files = readdirSync(`public/images/gallery/${album.address}`);
       expect(files).toHaveLength(album.photos.length * 3);

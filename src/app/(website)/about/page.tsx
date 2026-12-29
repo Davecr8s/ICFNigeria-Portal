@@ -3,7 +3,9 @@ import { getEnv } from '@/platform/config/env';
 import { buttonClass } from '@/ui/button';
 import { about } from '@/website/about/words';
 import { Photo } from '@/website/home/photo';
+import { publishedNews } from '@/website/lists/published';
 import { howToJoin } from '@/website/menu';
+import { articlePath } from '@/website/news/paths';
 import { PublicPageHero } from '@/website/page-hero';
 import { publishedWords } from '@/website/pages/published';
 import { RichText } from '@/website/pages/rich-text';
@@ -21,6 +23,8 @@ const link =
 export default async function Page() {
   const { who, statements, global, ethics } = about;
   const words = await publishedWords('about');
+  // The article can be taken off the website.
+  const more = (await publishedNews(getEnv())).some((one) => articlePath(one) === who.more.href);
   const offers = ([1, 2, 3, 4, 5] as const)
     .map((number) => [words[`offer${number}Name`], words[`offer${number}Words`]] as const)
     .filter(([name]) => name);
@@ -39,7 +43,7 @@ export default async function Page() {
             {words.whoLead}
           </p>
           <RichText doc={words.whoText} className="mt-4 max-w-prose text-pretty" />
-          {words.whoMore && (
+          {words.whoMore && more && (
             <a href={who.more.href} className={`${link} mt-2`}>
               {words.whoMore}
             </a>

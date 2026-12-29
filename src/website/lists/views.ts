@@ -5,7 +5,11 @@ import type { Env } from '@/platform/config/env';
 import { textsOf, type Doc } from '../pages/rich';
 import { partnerApproval } from '../partners/partners';
 import { logoSize, type Picture } from '../pictures/pictures';
+import type { ShownAlbum } from '../gallery/albums';
+import { dayOf } from '../news/paths';
+import type { ShownArticle } from '../news/types';
 import { isEmpty } from './fields';
+import { addressIn, type PieceId } from './pieces';
 import type { Entry, ListContent } from './registry';
 
 /** Finds a picture by its number. It finds nothing for one that was erased. */
@@ -162,3 +166,37 @@ export const productsOf = ({ groups }: ListContent, find: FindPicture): ShownPro
       picture: find(text(item, 'picture')),
       alt: text(item, 'alt'),
     }));
+
+export function articleOf(id: PieceId, content: ListContent, find: FindPicture): ShownArticle {
+  const own = { id, values: content.settings };
+  const [by, on] = [text(own, 'approvedBy'), text(own, 'approvedOn')];
+  return {
+    address: addressIn(id),
+    title: text(own, 'title'),
+    category: text(own, 'category'),
+    date: text(own, 'date'),
+    author: text(own, 'author') || undefined,
+    excerpt: text(own, 'excerpt'),
+    picture: find(text(own, 'picture')),
+    alt: text(own, 'alt'),
+    body: doc(own, 'body'),
+    approval: by && on ? { by, on: dayOf({ date: on }), version: '1' } : null,
+  };
+}
+
+export function albumOf(id: PieceId, content: ListContent, find: FindPicture): ShownAlbum {
+  const own = { id, values: content.settings };
+  return {
+    address: addressIn(id),
+    title: text(own, 'title'),
+    year: Number(text(own, 'year')),
+    place: text(own, 'place'),
+    summary: text(own, 'summary'),
+    pictures: content.groups
+      .flatMap(({ items }) => items)
+      .flatMap((item) => {
+        const picture = find(text(item, 'picture'));
+        return picture ? { ...picture, description: text(item, 'alt') } : [];
+      }),
+  };
+}

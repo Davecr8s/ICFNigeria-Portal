@@ -25,6 +25,7 @@ import {
   rateLimit,
   supportRequest,
   user,
+  websiteVersion,
 } from '@/platform/database/schema';
 import { stopSender } from '@/platform/jobs/client';
 import type { Actor } from '@/platform/permissions/policy';
@@ -245,8 +246,8 @@ describe('private records', () => {
     }
   });
 
-  it('are never even asked for: the database sees two questions, about events and published words', async () => {
-    const asked: string[] = [];
+  it('are never even asked for: the database sees only questions about events and published words', async () => {
+    let asked: string[] = [];
     const real = db.$client.query.bind(db.$client);
     const spy = vi.spyOn(db.$client, 'query').mockImplementation(((
       question: { text: string },
@@ -255,18 +256,45 @@ describe('private records', () => {
       asked.push(question.text);
       return real(question as never, ...rest);
     }) as never);
-    for (const query of ['member', 'invoice', 'president', 'certificate'])
-      await (await ask(query, new Headers({ cookie: 'better-auth.session_token=x' }))).text();
-    spy.mockRestore();
+    const search = async (query: string) =>
+      (await ask(query, new Headers({ cookie: 'better-auth.session_token=x' }))).text();
+    const publishSomething = () =>
+      db.insert(websiteVersion).values({
+        page: `other:${randomUUID()}`,
+        version: 1,
+        words: { secret: 'x' },
+        publishedBy: team.userId,
+      });
+    // Whatever was published last is read first, so that the four after it only ask whether there is more.
+    await publishSomething();
+    await search('member');
+    asked = [];
+    for (const query of ['member', 'invoice', 'president', 'certificate']) await search(query);
     expect(asked).toHaveLength(8);
-    const words = asked.filter((text) => text.includes('website_'));
-    expect(words).toHaveLength(4);
-    // The page, its number and its words. Never a draft, a note or who published it.
-    for (const text of words)
-      expect(text).toBe(
-        'select distinct on ("website_version"."page") "page", "version", "words" from "website_version" order by "website_version"."page", "website_version"."version" desc',
-      );
-    for (const text of asked.filter((one) => !words.includes(one))) {
+    const isWords = (text: string) => text.includes('website_');
+    const count = 'select count(*) as count from "website_version";';
+    expect(asked.filter(isWords)).toEqual([count, count, count, count]);
+    const events = asked.filter((text) => !isWords(text));
+
+    // After a publication everything is read once. The page, its number and its words, when an article or album was
+    // published first, and whether it was taken off. Never a draft, a note or who published it.
+    await publishSomething();
+    asked = [];
+    await search('member');
+    spy.mockRestore();
+    const newest = 'order by "website_version"."page", "website_version"."version" desc';
+    const pieces = `select distinct on ("website_version"."page") "page", "version", "words", "words" = '{}', min("created_at") over (partition by "page") from "website_version" where "website_version"."page" like $1 ${newest}`;
+    expect(asked.filter((text) => isWords(text) && !text.startsWith('insert')).sort()).toEqual(
+      [
+        count,
+        `select distinct on ("website_version"."page") "page", "version", "words" from "website_version" where "website_version"."page" not like $1 ${newest}`,
+        pieces,
+        pieces,
+      ].sort(),
+    );
+    events.push(...asked.filter((text) => !isWords(text)));
+    expect(events).toHaveLength(5);
+    for (const text of events) {
       const tables = [...text.matchAll(/\b(?:from|join|into|update)\s+"?(\w+)"?/gi)].map(
         ([, name]) => name!,
       );

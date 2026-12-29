@@ -7,6 +7,7 @@ import {
   restoreVersion,
   saveDraft,
   WebsiteError,
+  withdrawPiece,
   type WebsiteProblem,
 } from '@/modules/website';
 import { requirePermission } from '@/platform/auth/access';
@@ -51,6 +52,14 @@ export async function saveDraftAction(input: unknown) {
 export async function publishAction(input: unknown) {
   const actor = await requirePermission('website:publish');
   return answer(() => publishPage(getDatabase(), actor, input, isOwnPage));
+}
+
+export async function withdrawAction(input: unknown) {
+  const actor = await requirePermission('website:publish');
+  return answer(async () => {
+    await withdrawPiece(getDatabase(), actor, input);
+    return { done: true };
+  });
 }
 
 export async function restoreAction(input: unknown) {

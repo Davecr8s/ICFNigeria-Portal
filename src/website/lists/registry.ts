@@ -6,6 +6,7 @@ import { docOf, linksOf } from '../pages/rich';
 import { partners, partnerYear } from '../partners/partners';
 import { products } from '../shop/products';
 import { blankOf, isEmpty, schemaOf } from './fields';
+import { isPieceId, kindOf, kinds, ownPiece, type PieceId } from './pieces';
 import type { ListField, Value } from './values';
 
 export type Values = Record<string, Value>;
@@ -14,12 +15,8 @@ export type Entry = { id: string; values: Values };
 export type Group = Entry & { items: Entry[] };
 export type ListContent = { settings: Values; groups: Group[] };
 
-type EditableList = {
-  label: string;
-  /** What it is good for, on the list of lists. */
-  about: string;
-  /** Where visitors see it. */
-  address: string;
+/** What a list, an article and an album have in common: a few fields of their own, and entries. */
+export type ListShapeOf = {
   /** One entry, in the middle of a sentence. */
   one: string;
   /** The fields whose words name an entry in the editor. */
@@ -33,6 +30,13 @@ type EditableList = {
   most: number;
   /** The end of each address is the number of an entry. These ends already lead somewhere else. */
   taken?: readonly string[];
+};
+type EditableList = ListShapeOf & {
+  label: string;
+  /** What it is good for, on the list of lists. */
+  about: string;
+  /** Where visitors see it. */
+  address: string;
   first: () => ListContent;
 };
 
@@ -295,13 +299,20 @@ export const isListId = (value: unknown): value is ListId =>
   typeof value === 'string' && Object.hasOwn(lists, value);
 export const listOf = (id: ListId): EditableList => lists[id];
 
+/** Everything that is kept in the form of a list. */
+export type ListedId = ListId | PieceId;
+export const isListedId = (value: unknown): value is ListedId =>
+  isListId(value) || isPieceId(value);
+export const shapeOf = (id: ListedId): ListShapeOf =>
+  isPieceId(id) ? kinds[kindOf(id)] : lists[id];
+
 /** The place of a value, as a refusal names it: `ada-example.office`, or `settings.year`. */
 export const placeOf = (entry: string, field: string) => `${entry}.${field}`;
 export const settingsId = 'settings';
 
 /** An entry that was never published. It gets its lasting number with the first publication. */
 export const newId = (random: string) => `new-${random}`;
-const isNew = (id: string) => /^new-[0-9a-f]{8,32}$/.test(id);
+export const isNew = (id: string) => /^new-[0-9a-f]{8,32}$/.test(id);
 const idShape = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -314,10 +325,10 @@ const rowsOf = (value: unknown): Record<string, unknown>[] => {
 
 /** Everything in a list with the fields that belong to it, in order. */
 export const entriesOf = (
-  id: ListId,
+  id: ListedId,
   { settings, groups }: ListContent,
 ): { id: string; values: Values; fields: [string, ListField][] }[] => {
-  const { fields, group, settings: more } = listOf(id);
+  const { fields, group, settings: more } = shapeOf(id);
   return [
     ...(more ? [{ id: settingsId, values: settings, fields: Object.entries(more) }] : []),
     ...groups.flatMap((one) => [
@@ -328,8 +339,8 @@ export const entriesOf = (
 };
 
 /** Checks a whole list and keeps only what is named above. A field that is not there is empty. */
-export function readList(id: ListId, stored: unknown): ListContent {
-  const { fields, group, settings } = listOf(id);
+export function readList(id: ListedId, stored: unknown): ListContent {
+  const { fields, group, settings } = shapeOf(id);
   const seen = new Set([settingsId]);
   const readId = (value: unknown) => {
     if (typeof value !== 'string' || value.length > 100 || !idShape.test(value) || seen.has(value))
@@ -375,12 +386,17 @@ export function readList(id: ListId, stored: unknown): ListContent {
   return { settings: readValues(settingsId, settings, stored.settings), groups };
 }
 
-export const firstList = (id: ListId) => readList(id, listOf(id).first());
+export const firstList = (id: ListId) => readList(id, lists[id].first());
+/** An article or album as it came with the project, or an empty one to start from. */
+export function firstPiece(id: PieceId) {
+  const { settings = {}, items = [] } = ownPiece(id) ?? {};
+  return readList(id, { settings, groups: alone(items) });
+}
 export const firstLists = () =>
   Object.fromEntries(listIds.map((id) => [id, firstList(id)])) as Record<ListId, ListContent>;
 
 /** What still has to be filled in before visitors may see the list. */
-export const missingInList = (id: ListId, content: ListContent) =>
+export const missingInList = (id: ListedId, content: ListContent) =>
   entriesOf(id, content).flatMap((entry) =>
     fieldsMissing(entry.fields, (key) => !isEmpty(entry.values[key]!)).map((key) =>
       placeOf(entry.id, key),
@@ -388,14 +404,14 @@ export const missingInList = (id: ListId, content: ListContent) =>
   );
 
 /** Whether there are too few or too many entries. */
-export function countIsWrong(id: ListId, { groups }: ListContent) {
-  const { least = 0, most } = listOf(id);
+export function countIsWrong(id: ListedId, { groups }: ListContent) {
+  const { least = 0, most } = shapeOf(id);
   const count = groups.reduce((sum, { items }) => sum + items.length, 0);
   return count < least || count > most;
 }
 
 /** An earlier price that is not higher than the price would promise a reduction that does not exist. */
-export const wrongPrices = (id: ListId, content: ListContent) =>
+export const wrongPrices = (id: ListedId, content: ListContent) =>
   id !== 'products'
     ? []
     : content.groups
@@ -406,7 +422,7 @@ export const wrongPrices = (id: ListId, content: ListContent) =>
         )
         .map((one) => placeOf(one.id, 'earlier'));
 
-const valuesOf = (id: ListId, content: ListContent, kind: ListField['kind']) =>
+const valuesOf = (id: ListedId, content: ListContent, kind: ListField['kind']) =>
   entriesOf(id, content).flatMap((entry) =>
     entry.fields
       .filter(([, field]) => field.kind === kind)
@@ -414,7 +430,7 @@ const valuesOf = (id: ListId, content: ListContent, kind: ListField['kind']) =>
   );
 
 /** Every address that the list leads to, with the place it stands in. */
-export const linksInList = (id: ListId, content: ListContent): [string, string][] => [
+export const linksInList = (id: ListedId, content: ListContent): [string, string][] => [
   ...valuesOf(id, content, 'link').flatMap(([place, href]): [string, string][] =>
     typeof href === 'string' && href ? [[place, href]] : [],
   ),
@@ -424,7 +440,7 @@ export const linksInList = (id: ListId, content: ListContent): [string, string][
 ];
 
 /** Every picture that the list shows, with the place it stands in. */
-export const picturesInList = (id: ListId, content: ListContent): [string, string][] =>
+export const picturesInList = (id: ListedId, content: ListContent): [string, string][] =>
   valuesOf(id, content, 'picture').flatMap(([place, picture]): [string, string][] =>
     typeof picture === 'string' && picture ? [[place, picture]] : [],
   );
@@ -439,9 +455,19 @@ const addressOf = (words: string) =>
     .slice(0, 60)
     .replace(/^-+|-+$/g, '');
 
+/** A number that nothing else has, made from a name. */
+export function lastingName(name: string, what: string, used: ReadonlySet<string>) {
+  const start = addressOf(name) || what;
+  // `new-…` is kept for what was not published yet.
+  const base = isNew(start) ? `${what}-${start}` : start;
+  let own = base;
+  for (let count = 2; used.has(own); count++) own = `${base}-${count}`;
+  return own;
+}
+
 /** Gives each new entry its lasting number, made from its name. It is never changed again. */
-export function withLastingIds(id: ListId, content: ListContent): ListContent {
-  const { name, group, taken = [], one } = listOf(id);
+export function withLastingIds(id: ListedId, content: ListContent): ListContent {
+  const { name, group, taken = [], one } = shapeOf(id);
   const used = new Set([
     settingsId,
     ...taken,
@@ -449,11 +475,7 @@ export function withLastingIds(id: ListId, content: ListContent): ListContent {
   ]);
   const lasting = (entry: Entry, names: readonly string[], what: string) => {
     if (!isNew(entry.id)) return entry.id;
-    const start = addressOf(names.map((key) => entry.values[key]).join(' ')) || what;
-    // `new-…` is kept for entries that were not published yet.
-    const base = isNew(start) ? `${what}-${start}` : start;
-    let own = base;
-    for (let count = 2; used.has(own); count++) own = `${base}-${count}`;
+    const own = lastingName(names.map((key) => entry.values[key]).join(' '), what, used);
     used.add(own);
     return own;
   };

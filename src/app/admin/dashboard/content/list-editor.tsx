@@ -4,23 +4,32 @@ import { Button } from '@/ui/button';
 import { Field, SelectField, TextAreaField } from '@/ui/field';
 import { Icon } from '@/ui/icons';
 import { koboOf, nairaOf, type ListField, type Value } from '@/website/lists/values';
-import type { Entry, Group, ListContent, ListId, Values } from '@/website/lists/registry';
+import type { Entry, Group, ListContent, ListedId, Values } from '@/website/lists/registry';
 import type { Picture } from '@/website/pictures/pictures';
 import { ShownPicture } from '@/website/pictures/shown-picture';
 import { RichField } from '../pages/rich-field';
-import { idOf, useWriting, Writing, type EditorNews, type EditorVersion } from '../writing';
-import { PictureField } from './picture-field';
+import {
+  idOf,
+  useWriting,
+  Writing,
+  type EditorNews,
+  type EditorVersion,
+  type PieceState,
+} from '../writing';
+import { PictureField, Picker } from './picture-field';
 
 type Fields = [string, ListField][];
-/** What the screen needs to know about a list. */
+/** What the screen needs to know about a list, an article or an album. */
 export type ListShape = {
-  id: ListId;
+  id: ListedId;
   one: string;
   name: readonly string[];
   fields: Fields;
   group?: { one: string; name: string; fields: Fields };
   settings?: Fields;
   most: number;
+  /** New entries start with their pictures, several at a time. */
+  byPicture?: boolean;
 };
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -40,11 +49,14 @@ const moved = <Row,>(rows: Row[], from: number, to: number) => {
 };
 
 type Frame = {
+  /** The address of this editor. */
+  here: string;
   address: string;
   base: string;
   news?: EditorNews;
   draft?: string;
   versions: EditorVersion[];
+  piece?: PieceState;
 };
 
 /** Fills in one list: entries can be added, changed, put in another order and taken out. */
@@ -60,12 +72,7 @@ export function ListEditor({
   pictures: Picture[];
 }) {
   return (
-    <Writing
-      page={shape.id}
-      here={`/admin/dashboard/content?list=${shape.id}`}
-      words={content}
-      {...frame}
-    >
+    <Writing page={shape.id} words={content} {...frame}>
       <Entries shape={shape} first={content} pictures={pictures} />
     </Writing>
   );
@@ -85,6 +92,8 @@ function Entries({
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [known, setKnown] = useState(() => new Map(pictures.map((one) => [one.id, one])));
   const [said, setSaid] = useState('');
+  /** The group that several pictures are chosen for. */
+  const [choosing, setChoosing] = useState<string>();
   const [removed, setRemoved] = useState<{ entry: Entry; group: string; at: number }>();
   /** The part of the page to move to once it is there. */
   const [focus, setFocus] = useState<{ on: string }>();
@@ -132,6 +141,21 @@ function Entries({
     toggle(id, true);
     setFocus({ on: idOf(`${id}.${shape.fields[0]![0]}`) });
     setSaid('');
+  }
+  function addPictures(group: string, chosen: Picture[]) {
+    const items = chosen.map((picture): Entry => ({
+      id: freshId(),
+      values: {
+        ...blank(shape.fields),
+        picture: picture.id,
+        alt: picture.description.slice(0, 160),
+      },
+    }));
+    setKnown((before) => new Map([...before, ...chosen.map((one) => [one.id, one] as const)]));
+    updateGroup(group, (before) => ({ ...before, items: [...before.items, ...items] }));
+    setChoosing(undefined);
+    setFocus({ on: `open-${items[0]!.id}` });
+    setSaid(`${items.length} added at the end.`);
   }
   function remove(group: Group, at: number) {
     const entry = group.items[at]!;
@@ -315,7 +339,8 @@ function Entries({
           )}
         </section>
       )}
-      {content.groups.map((group, at) => {
+      {/* An article has no entries, only fields of its own. */}
+      {(shape.most ? content.groups : []).map((group, at) => {
         const title =
           shape.group && ((group.values[shape.group.name] as string) || `New ${shape.group.one}`);
         const order = (to: number) => () =>
@@ -384,10 +409,16 @@ function Entries({
             )}
             <div className={`p-4 md:p-5 ${group.items.length ? 'border-line border-t' : ''}`}>
               {count < shape.most ? (
-                <Button variant="secondary" onClick={() => add(group)}>
-                  Add a {shape.one}
-                  {title && <span className="sr-only">: {title}</span>}
-                </Button>
+                shape.byPicture ? (
+                  <Button variant="secondary" onClick={() => setChoosing(group.id)}>
+                    Add photographs
+                  </Button>
+                ) : (
+                  <Button variant="secondary" onClick={() => add(group)}>
+                    Add a {shape.one}
+                    {title && <span className="sr-only">: {title}</span>}
+                  </Button>
+                )
               ) : (
                 <p>
                   {shape.most} is the most here. Remove a {shape.one} before you add another.
@@ -397,6 +428,13 @@ function Entries({
           </section>
         );
       })}
+      {choosing && (
+        <Picker
+          most={shape.most - count}
+          onClose={() => setChoosing(undefined)}
+          onChoose={(chosen) => addPictures(choosing, chosen)}
+        />
+      )}
       {shape.group && (
         <div>
           <Button
@@ -511,6 +549,15 @@ function OneField({
           maxLength={14}
           autoComplete="off"
           onChange={(event) => onChange(koboOf(event.target.value))}
+        />
+      );
+    case 'day':
+      return (
+        <Field
+          {...shared}
+          type="date"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
         />
       );
     default:

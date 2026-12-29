@@ -71,7 +71,14 @@ describe('the change history', () => {
     const unknown = await mine('payment.posted');
     expect(unknown.action).toBeUndefined();
     const second = await getChangeHistory(db, person, { page: 2 });
-    expect(second.rows).toHaveLength(second.total - 50);
+    // Other tests leave changes of the website here too, so there can be more than two pages.
+    expect(second.rows).toHaveLength(Math.min(50, second.total - 50));
+    const page = Math.ceil(second.total / 50);
+    const last = await getChangeHistory(db, person, { page });
+    expect(last.rows).toHaveLength(last.total - 50 * (page - 1));
+    const first = await getChangeHistory(db, person, {});
+    expect(first.rows).toHaveLength(50);
+    expect(first.rows.map(({ id }) => id)).not.toContain(second.rows[0]!.id);
     expect((await getChangeHistory(db, person, { latest: 5 })).rows).toHaveLength(5);
     expect((await getChangeHistory(db, person, { page: -4 })).page).toBe(1);
   });

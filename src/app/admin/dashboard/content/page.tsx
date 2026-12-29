@@ -1,34 +1,60 @@
 import type { Metadata } from 'next';
+import { notFound, redirect } from 'next/navigation';
 import { formatTime } from '@/app/format';
 import { accessTo, labelOf } from '@/app/routes';
-import { getPage, listLists, readPictures } from '@/modules/website';
+import { getPage, listLists, readPictures, WebsiteError } from '@/modules/website';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { Alert, Chip } from '@/ui/status';
-import { isListId, listOf, lists, picturesInList, type ListId } from '@/website/lists/registry';
+import {
+  isPieceId,
+  isPieceKind,
+  kindOf,
+  kinds,
+  pathOf,
+  pieceKinds,
+  type PieceId,
+} from '@/website/lists/pieces';
+import {
+  isListId,
+  listOf,
+  lists,
+  newId,
+  picturesInList,
+  shapeOf,
+  type ListId,
+} from '@/website/lists/registry';
 import { ownPicture } from '@/website/pictures/own';
-import type { EditorNews } from '../writing';
+import { readNews, type EditorNews } from '../news';
 import { ListEditor } from './list-editor';
+import { Pieces } from './pieces';
 
 const path = '/admin/dashboard/content';
-type Query = { searchParams: Promise<{ list?: string | string[]; now?: string | string[] }> };
+type Name = 'list' | 'kind' | 'piece' | 'new' | 'now';
+type Query = { searchParams: Promise<Partial<Record<Name, string | string[]>>> };
+const back =
+  'text-indigo hover:text-indigo-dark inline-block py-1 font-semibold underline underline-offset-4';
 
 export async function generateMetadata({ searchParams }: Query): Promise<Metadata> {
-  const { list } = await searchParams;
-  return { title: isListId(list) ? `${lists[list].label}: edit` : labelOf(path) };
+  const { list, kind, piece } = await searchParams;
+  if (isListId(list)) return { title: `${lists[list].label}: edit` };
+  if (isPieceId(piece)) return { title: `${kinds[kindOf(piece)].all}: edit` };
+  return { title: isPieceKind(kind) ? kinds[kind].all : labelOf(path) };
 }
 
 export default async function ContentPage({ searchParams }: Query) {
   const actor = await requirePermission(...accessTo(path));
-  const { list, now } = await searchParams;
-  if (isListId(list))
-    return (
-      <EditOne
-        list={list}
-        actor={actor}
-        news={now === 'published' || now === 'restored' || now === 'discarded' ? now : undefined}
-      />
+  const { list, kind, piece, new: asked, now } = await searchParams;
+  const news = readNews(now);
+  // Only a number to keep the first draft by. Nothing is stored until somebody saves.
+  if (isPieceKind(asked))
+    redirect(
+      `${path}?piece=${asked}:${newId(crypto.randomUUID().replaceAll('-', '').slice(0, 16))}`,
     );
+  if (isListId(list)) return <EditOne id={list} actor={actor} news={news} />;
+  if (isPieceId(piece)) return <EditOne id={piece} actor={actor} news={news} />;
+  if (isPieceKind(kind))
+    return <Pieces kind={kind} actor={actor} path={path} discarded={news === 'discarded'} />;
   const all = await listLists(getDatabase(), actor);
   return (
     <>
@@ -69,75 +95,110 @@ export default async function ContentPage({ searchParams }: Query) {
             )}
           </li>
         ))}
+        {pieceKinds.map((id) => (
+          <li key={id} className="p-5">
+            <h2 className="text-heading">
+              <a
+                href={`${path}?kind=${id}`}
+                className="text-indigo hover:text-indigo-dark underline underline-offset-4"
+              >
+                {kinds[id].all}
+              </a>
+            </h2>
+            <p className="mt-1">{kinds[id].about}</p>
+          </li>
+        ))}
       </ul>
-      <p className="text-muted max-w-prose">
-        News, articles and the albums of the gallery are not here yet.
-      </p>
     </>
   );
 }
 
 async function EditOne({
-  list,
+  id,
   actor,
   news,
 }: {
-  list: ListId;
+  id: ListId | PieceId;
   actor: Awaited<ReturnType<typeof requirePermission>>;
   news?: EditorNews;
 }) {
   const db = getDatabase();
-  const { words, base, draft, versions, unreadable } = await getPage(db, actor, list);
-  const { label, about, address, one, name, fields, group, settings, most } = listOf(list);
-  const used = picturesInList(list, words).map(([, picture]) => picture);
+  const { words, base, draft, versions, unreadable, state, hasFirst } = await getPage(
+    db,
+    actor,
+    id,
+  ).catch((error: unknown) => {
+    if (error instanceof WebsiteError && error.code === 'not_found') notFound();
+    throw error;
+  });
+  const { one, name, fields, group, settings, most } = shapeOf(id);
+  const used = picturesInList(id, words).map(([, picture]) => picture);
+  const kind = isPieceId(id) ? kindOf(id) : undefined;
+  const all = kind ? `${path}?kind=${kind}` : path;
   return (
     <>
       <div className="grid gap-3">
         <p>
-          <a
-            href={path}
-            className="text-indigo hover:text-indigo-dark inline-block py-1 font-semibold underline underline-offset-4"
-          >
-            All content
+          <a href={all} className={back}>
+            {kind ? kinds[kind].all : 'All content'}
           </a>
         </p>
-        <h1 className="text-title">{label}</h1>
-        <p className="max-w-prose">{about}.</p>
+        <h1 className="text-title wrap-anywhere">
+          {isListId(id) ? listOf(id).label : (words.settings.title as string) || `New ${kind}`}
+        </h1>
+        <p className="max-w-prose wrap-anywhere">
+          {isListId(id)
+            ? `${listOf(id).about}.`
+            : state === 'new'
+              ? `Nobody else sees this ${kind} until you publish it.`
+              : `Its address: ${pathOf(id)}`}
+        </p>
       </div>
       {unreadable && (
-        <Alert tone="danger" title="The saved list could not be read">
-          Visitors see the first version of this list, and so do you here. Restore an earlier
-          version, or change this one and publish it.
+        <Alert tone="danger" title="What was saved could not be read">
+          You see the first version here. Restore an earlier version, or change this one and publish
+          it.
+        </Alert>
+      )}
+      {kind === 'article' && !(words.settings.approvedBy && words.settings.approvedOn) && (
+        <Alert tone="warning" title="The live website does not show this article yet">
+          Write below who at ICF Nigeria approved it, and on which day. Then publish it.
         </Alert>
       )}
       <ListEditor
         shape={{
-          id: list,
+          id,
           one,
           name,
           fields: Object.entries(fields),
           group: group && { ...group, fields: Object.entries(group.fields) },
           settings: settings && Object.entries(settings),
           most,
+          byPicture: kind === 'album',
         }}
         content={words}
         pictures={[
           ...(await readPictures(db, used)),
-          ...new Set(used.flatMap((id) => ownPicture(id) ?? [])),
+          ...new Set(used.flatMap((picture) => ownPicture(picture) ?? [])),
         ]}
-        address={address}
+        here={isListId(id) ? `${path}?list=${id}` : `${path}?piece=${id}`}
+        address={isListId(id) ? listOf(id).address : pathOf(id)}
         base={base}
         news={news}
         draft={draft && `Draft saved ${formatTime(draft.savedAt)} by ${draft.savedBy}`}
         versions={[
-          ...versions.map(({ version, note, publishedAt, publishedBy }) => ({
+          ...versions.map(({ version, note, publishedAt, publishedBy, withdrawn }) => ({
             version,
             note,
             when: formatTime(publishedAt),
             by: publishedBy,
+            withdrawn,
           })),
-          { version: 0, note: null, when: 'Before the first change', by: null },
+          ...(hasFirst
+            ? [{ version: 0, note: null, when: 'Before the first change', by: null }]
+            : []),
         ]}
+        piece={kind && { what: kind, state, all: `${all}&now=discarded` }}
       />
     </>
   );

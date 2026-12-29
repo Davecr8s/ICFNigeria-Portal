@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
 import type { Block, Doc, Inline } from './rich';
 
-const empty = (content: Inline[] = []) =>
+export const saysNothing = (content: Inline[] = []) =>
   !content.some((one) => one.type === 'text' && one.text.trim());
 const linkOf = (one: Inline) =>
   one.type === 'text'
@@ -17,7 +17,7 @@ function Words({ one }: { one: Inline }) {
 }
 
 /** Neighbours with the same address become one link, also when only one word of it is bold. */
-function Line({ content = [], onInk }: { content?: Inline[]; onInk: boolean }) {
+export function Line({ content = [], onInk = false }: { content?: Inline[]; onInk?: boolean }) {
   const runs: { href?: string; parts: Inline[] }[] = [];
   for (const one of content) {
     const href = linkOf(one);
@@ -53,13 +53,13 @@ function Blocks({
   return content.map((one, index) => {
     switch (one.type) {
       case 'paragraph':
-        return empty(one.content) ? null : (
+        return saysNothing(one.content) ? null : (
           <p key={index} className={className}>
             <Line content={one.content} onInk={onInk} />
           </p>
         );
       case 'heading': {
-        if (empty(one.content)) return null;
+        if (saysNothing(one.content)) return null;
         const Title = one.attrs.level === 3 ? 'h3' : 'h4';
         return (
           <Title

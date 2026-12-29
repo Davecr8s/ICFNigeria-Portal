@@ -6,7 +6,8 @@ Newest first. How each step was tested, and what it left open, is in the [implem
 
 | Step                                                                                                 | Day        | Commit       | Database changes |
 | ---------------------------------------------------------------------------------------------------- | ---------- | ------------ | ---------------- |
-| A3.1: lists and pictures of the website in the dashboard                                             | 2026-12-28 | The next one | 0032             |
+| A3.2: news, articles and albums in the dashboard                                                     | 2026-12-29 | The next one | None             |
+| A3.1: lists and pictures of the website in the dashboard                                             | 2026-12-28 | `276be6b`    | 0032             |
 | A2: the page editor, with drafts, preview and earlier versions                                       | 2026-12-28 | `e85bb8b`    | 0031             |
 | A1: tabs, overview and change history of the dashboard                                               | 2026-12-28 | `c303e76`    | None             |
 | W09: footer of all pages, sign-in and first page for administrators                                  | 2026-12-28 | `46e3f94`    | None             |

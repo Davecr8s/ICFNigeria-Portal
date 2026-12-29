@@ -1,25 +1,11 @@
-import { categories, type Article, type Category } from './types';
+import { textsOf } from '../pages/rich';
+import { categories, type Category, type ShownArticle } from './types';
 
 export const perPage = 6;
 const plain = (text: string) =>
   text.normalize('NFD').replace(/\p{M}/gu, '').replaceAll('’', "'").toLowerCase();
-const everything = ({ title, excerpt, author = '', body }: Article) =>
-  plain(
-    [
-      title,
-      excerpt,
-      author,
-      ...body.map((part) =>
-        typeof part === 'string'
-          ? part
-          : 'list' in part
-            ? part.list.join(' ')
-            : 'heading' in part
-              ? part.heading
-              : part.quote,
-      ),
-    ].join(' '),
-  );
+const everything = ({ title, excerpt, author = '', body }: ShownArticle) =>
+  plain([title, excerpt, author, ...textsOf(body)].join(' '));
 
 export type NewsFilter = { category?: Category; words: string; page: number };
 type Query = Record<string, string | string[] | undefined>;
@@ -44,7 +30,7 @@ export function hrefOf(path: string, { category, words, page }: NewsFilter) {
 }
 
 /** One page of the articles that fit, in the order given. A page that does not exist becomes the last one. */
-export function listArticles(all: Article[], { category, words, page }: NewsFilter) {
+export function listArticles(all: ShownArticle[], { category, words, page }: NewsFilter) {
   const wanted = plain(words).split(/\s+/).filter(Boolean);
   const found = all.filter(
     (article) =>
@@ -62,7 +48,7 @@ export function listArticles(all: Article[], { category, words, page }: NewsFilt
 }
 
 /** Of the same category first, each group in the order given. */
-export const relatedTo = (article: Article, all: Article[], most = 3) =>
+export const relatedTo = (article: ShownArticle, all: ShownArticle[], most = 3) =>
   [
     ...all.filter((one) => one.category === article.category),
     ...all.filter((one) => one.category !== article.category),

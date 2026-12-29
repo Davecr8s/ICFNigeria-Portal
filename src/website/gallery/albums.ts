@@ -1,3 +1,5 @@
+import type { Picture } from '../pictures/pictures';
+
 type Photo = [file: string, width: number, height: number, alt: string];
 
 export type Album = {
@@ -13,7 +15,8 @@ export type Album = {
 /**
  * Photographs of real events, from the two collections on icfnigeria.org. The product lead reported on 28 December 2026
  * that they may be used and that the people in them agree. Pictures of school classes were left out: children need the
- * agreement of their guardians. Descriptions name nobody. Never add a generated picture here.
+ * agreement of their guardians. Descriptions name nobody. Never add a generated picture here. New albums are made in the
+ * dashboard, where these can be changed too.
  */
 export const albums: Album[] = [
   {
@@ -86,11 +89,14 @@ export const albums: Album[] = [
   },
 ];
 
-export const galleryPath = '/gallery';
-export const albumPath = ({ address }: Pick<Album, 'address'>) => `${galleryPath}/${address}`;
-export const years = [...new Set(albums.map(({ year }) => year))].sort((one, other) => other - one);
+export { albumPath, galleryPath } from './paths';
 
-/** What a page needs to show one photograph. */
+/** An album as pages show it. The first photograph is its cover. */
+export type ShownAlbum = Omit<Album, 'photos'> & { pictures: Picture[] };
+export const yearsOf = (all: Pick<Album, 'year'>[]) =>
+  [...new Set(all.map(({ year }) => year))].sort((one, other) => other - one);
+
+/** The files of each photograph. */
 export const picturesOf = ({ address, photos }: Album) =>
   photos.map(([file, width, height, alt]) => ({
     path: `/images/gallery/${address}/${file}`,
@@ -98,4 +104,3 @@ export const picturesOf = ({ address, photos }: Album) =>
     height,
     alt,
   }));
-export type GalleryPicture = ReturnType<typeof picturesOf>[number];

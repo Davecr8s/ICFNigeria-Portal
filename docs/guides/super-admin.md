@@ -17,7 +17,7 @@ You keep the portal running and help people. You see no money, minutes, applicat
 | Administrator Control Dashboard | First page after signing in at `/admin`: what waits, how things run, and the way to all of these |
 | Change history                  | What you changed, and every change to the website                                                |
 | Pages                           | Changing the words of the website                                                                |
-| Content                         | Changing the questions, leaders, partners, homepage slides and shop                              |
+| Content                         | Changing the questions, leaders, partners, homepage slides, shop, news and gallery               |
 | Pictures                        | Adding, describing and erasing pictures for the website                                          |
 | Preview                         | How a page looks with your draft                                                                 |
 | Event approvals                 | Standing in while the Membership Director is away                                                |
@@ -63,6 +63,17 @@ Write only what ICF Nigeria has confirmed, above all days, places, names and fee
 - To erase a picture for good, take it off every published page. Then open **Pictures** and choose **Erase**. Backups keep it until they expire. If somebody no longer agrees to a picture, do both on the same day.
 - Pictures under **Part of the website** can be taken off a page. Only the developer can erase them.
 - A price is what visitors see. Nothing can be bought until payment is connected.
+
+## Write news and make albums
+
+1. Open **Content**, then **News & Articles** or **Gallery**. Choose one, or **Write a new article** or **Make a new album**.
+2. For an article, fill in the title, category, day, short introduction, photograph and text. For an album, use **Add photographs**, mark several, and put them in order with the arrows.
+3. **Preview** shows the article or album, and the list in which visitors find it.
+4. **Publish**. Its address is made from the title now and stays the same, also when you change the title later. So read the title once more before you publish the first time.
+
+- An article needs the name or office of who approved it at ICF Nigeria, and the day. Without both, the live website does not show it. Write them only after the approval was given. Ask again when you change the meaning.
+- The day of an article sets its place. A day in the future does not hide it until then.
+- **Take it off** hides an article or album from visitors at once and asks why. Nothing is deleted. **Publish** brings it back at the same address.
 
 ## Your approvals
 

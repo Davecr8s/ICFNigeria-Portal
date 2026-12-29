@@ -6,12 +6,15 @@ export function ShownPicture({
   alt = description,
   sizes = '100vw',
   className = '',
+  eager = false,
 }: {
   picture: Picture;
   alt?: string;
   /** How wide it is on the page. */
   sizes?: string;
   className?: string;
+  /** For a picture at the top of a page, which everybody sees at once. */
+  eager?: boolean;
 }) {
   const several = (copies?: string) => (copies?.includes(' ') ? sizes : undefined);
   return (
@@ -19,7 +22,7 @@ export function ShownPicture({
       {avif && <source type="image/avif" srcSet={avif} sizes={several(avif)} />}
       {/* next/image writes inline styles, which the security policy blocks. */}
       <img
-        loading="lazy"
+        loading={eager ? undefined : 'lazy'}
         src={src}
         srcSet={webp}
         sizes={several(webp)}

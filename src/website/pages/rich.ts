@@ -14,6 +14,7 @@ export type Block =
 export type Doc = { type: 'doc'; content: Block[] };
 
 export const longestText = 10_000;
+export const longestArticle = 40_000;
 const deepest = 40;
 
 /** Signs that nobody can see, and halves of signs, which the database refuses. */
@@ -66,11 +67,13 @@ const tooDeep = (value: unknown, left = deepest): boolean =>
   (left === 0 || Object.values(value).some((one) => tooDeep(one, left - 1)));
 
 /** Keeps only what is named here. An unknown kind of content is refused, and an unknown detail is dropped. */
-export const richText = z
-  .unknown()
-  .refine((value) => !tooDeep(value), 'deep')
-  .pipe(z.object({ type: z.literal('doc'), content: blocks }))
-  .refine((doc) => textOf(doc).length <= longestText, 'long');
+export const richTextOf = (most: number) =>
+  z
+    .unknown()
+    .refine((value) => !tooDeep(value), 'deep')
+    .pipe(z.object({ type: z.literal('doc'), content: blocks }))
+    .refine((doc) => textOf(doc).length <= most, 'long');
+export const richText = richTextOf(longestText);
 
 /** One paragraph for each text, with nothing marked. */
 export const docOf = (texts: readonly string[]): Doc => ({

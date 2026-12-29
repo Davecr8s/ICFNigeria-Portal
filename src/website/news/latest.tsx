@@ -1,13 +1,12 @@
 import { Icon } from '@/ui/icons';
 import { Draft } from '../draft';
-import { Picture } from '../picture';
-import { articlePath, dayOf, newsPath } from './articles';
-import type { Article } from './types';
+import { ShownPicture } from '../pictures/shown-picture';
+import { articlePath, dayOf, newsPath } from './paths';
+import type { ShownArticle } from './types';
 
 /** The newest article with its picture, and three more as a list. */
-export function LatestNews({ articles: [newest, ...older] }: { articles: Article[] }) {
+export function LatestNews({ articles: [newest, ...older] }: { articles: ShownArticle[] }) {
   if (!newest) return null;
-  const { picture } = newest;
   return (
     <section id="news" aria-labelledby="news-heading">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -20,13 +19,13 @@ export function LatestNews({ articles: [newest, ...older] }: { articles: Article
         {!newest.approval && <Draft />}
       </div>
       <article className="mt-8 md:mt-10">
-        <Picture
-          path={`/images/news/${picture.file}`}
-          width={picture.width}
-          height={picture.height}
-          alt={picture.alt}
-          sizes="(min-width: 1280px) 670px, (min-width: 1024px) 55vw, 100vw"
-        />
+        {newest.picture && (
+          <ShownPicture
+            picture={newest.picture}
+            alt={newest.alt}
+            sizes="(min-width: 1280px) 670px, (min-width: 1024px) 55vw, 100vw"
+          />
+        )}
         <p className="text-muted mt-5">
           <time dateTime={newest.date}>{dayOf(newest)}</time>
           {newest.author && ` · ${newest.author}`}

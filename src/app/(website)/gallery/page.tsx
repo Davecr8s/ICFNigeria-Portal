@@ -1,6 +1,9 @@
-import { albumPath, albums, galleryPath, picturesOf, years } from '@/website/gallery/albums';
+import { yearsOf } from '@/website/gallery/albums';
+import { albumPath, countOf, galleryPath } from '@/website/gallery/paths';
+import { InPreparation } from '@/website/in-preparation';
+import { publishedAlbums } from '@/website/lists/published';
 import { PageBody, PublicPageHero } from '@/website/page-hero';
-import { Picture } from '@/website/picture';
+import { ShownPicture } from '@/website/pictures/shown-picture';
 
 export const metadata = {
   title: 'Gallery',
@@ -12,7 +15,10 @@ export default async function Page({
 }: {
   searchParams: Promise<{ year?: string | string[] }>;
 }) {
+  const albums = await publishedAlbums();
+  if (albums.length === 0) return <InPreparation title="Gallery" />;
   const { year: asked } = await searchParams;
+  const years = yearsOf(albums);
   const year = years.find((one) => String(one) === asked);
   const shown = albums.filter((album) => !year || album.year === year);
   return (
@@ -38,20 +44,22 @@ export default async function Page({
           {shown.map((album) => (
             <li key={album.address}>
               <a href={albumPath(album)} className="group block">
-                <Picture
-                  {...picturesOf(album)[0]!}
-                  alt=""
-                  sizes="(min-width: 1280px) 600px, (min-width: 768px) 45vw, 100vw"
-                  className="aspect-[3/2] object-cover"
-                  eager
-                />
+                {album.pictures[0] && (
+                  <ShownPicture
+                    picture={album.pictures[0]}
+                    alt=""
+                    sizes="(min-width: 1280px) 600px, (min-width: 768px) 45vw, 100vw"
+                    className="aspect-[3/2] object-cover"
+                    eager
+                  />
+                )}
                 <h2 className="font-display group-hover:text-indigo mt-5 text-2xl leading-tight font-bold text-pretty underline-offset-4 group-hover:underline md:text-3xl">
                   {album.title}
                 </h2>
               </a>
               <p className="mt-2 max-w-prose text-pretty">{album.summary}</p>
               <p className="text-muted mt-2">
-                {album.year} · {album.place} · {album.photos.length} photographs
+                {album.year} · {album.place} · {countOf(album)}
               </p>
             </li>
           ))}

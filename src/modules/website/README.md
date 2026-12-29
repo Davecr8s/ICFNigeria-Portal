@@ -1,16 +1,17 @@
 # Website
 
-The words, lists and pictures of the public pages that the super admin can edit: drafts, publishing, and every published version. What there is to
+The words, lists, articles, albums and pictures of the public pages that the super admin can edit: drafts, publishing, and every published version. What there is to
 edit is in the registries of the [pages](../../website/pages/registry.ts) and [lists](../../website/lists/registry.ts), which hold no
-access. `subjects.ts` treats both alike. This module is the only one that reads anything from `src/website`.
+access. Articles and albums are in [pieces](../../website/lists/pieces.ts), each with a draft of its own. `subjects.ts` treats all alike. This module is the only one that reads anything from `src/website`.
 
-- `readPublishedPages` is for visitors and asks for no permission. It never returns a draft.
+- `readPublishedPages`, `readPublishedPieces` and `countPublications` are for visitors and ask for no permission. They never return a draft.
+- `withdrawPiece` takes an article or album off with an empty version. Nothing is deleted.
 - Everything else needs `website:edit`, and publishing `website:publish`.
 - `readPictureCopy` gives visitors an added picture only while a published page shows it. `erasePicture` refuses while one does.
 - A published version cannot be changed or deleted. The database refuses it.
 
-See [decision 50](../../../docs/decisions/0050-editing-the-pages.md) and [decision 51](../../../docs/decisions/0051-lists-and-pictures.md).
+See [decision 50](../../../docs/decisions/0050-editing-the-pages.md) , [decision 51](../../../docs/decisions/0051-lists-and-pictures.md) and [decision 52](../../../docs/decisions/0052-articles-and-albums.md).
 
-**Website steps:** A2 and A3.1
+**Website steps:** A2, A3.1 and A3.2
 
 Other code imports this module only through `index.ts`.

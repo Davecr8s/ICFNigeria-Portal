@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isEmpty, longest, schemaOf as schemaOfWords } from '../pages/fields';
 import { readLink } from '../pages/links';
+import { longestArticle, richText, richTextOf } from '../pages/rich';
 import type { ListField, Value } from './values';
 
 const line = z.string().transform((value) => value.replace(/\s+/g, ' ').trim());
@@ -12,18 +13,16 @@ const price = line
   .pipe(z.string().regex(/^[1-9]\d{2,10}$/))
   .refine((kobo) => kobo.endsWith('00') && BigInt(kobo) <= highestPrice * 100n);
 
+const article = richTextOf(longestArticle);
+
 export function schemaOf(field: ListField): z.ZodType<Value> {
   switch (field.kind) {
     case 'line':
     case 'text':
+    case 'day':
       return schemaOfWords({ kind: field.kind, part: '', label: '', original: '' });
     case 'rich':
-      return schemaOfWords({
-        kind: 'rich',
-        part: '',
-        label: '',
-        original: { type: 'doc', content: [] },
-      });
+      return field.long ? article : richText;
     case 'year':
       return line.pipe(z.union([empty, z.string().regex(/^20\d\d$/)]));
     case 'price':

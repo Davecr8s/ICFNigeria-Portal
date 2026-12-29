@@ -2,6 +2,22 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 29 December 2026: A3.2 news, articles and albums of the website
+
+**Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, setting, permission or migration, and no file of the portal changed.
+
+**Done:** the super admin writes articles and makes albums, each with its own draft, preview, versions and lasting address, and takes them off the website or brings them back. The [tracker](website-progress-tracker.md) has each point of the plan and the changes to tests. [Decision 52](decisions/0052-articles-and-albums.md) has the reasons.
+
+**Checks:** 1,161 unit and 1,037 database tests passed, and the operations rehearsal. The full browser run passed 437, with 2 skipped. In Safari’s engine 142 passed, 8 were skipped and 3 failed: the known keyboard test of the menu, and two in which the engine stopped answering while other tests ran. Alone these two passed four times out of four. The cause is not known. Formatting, lint, types, build and the checks for secrets, migrations and packages were clean.
+
+**Not verified:** a real phone, a screen reader used by a person, Firefox and Safari itself. The staging rehearsal did not run.
+
+**Open defects:** unchanged: DEF-39-01, DEF-39-03 and DEF-35-15.
+
+**Decisions needed:** unchanged. D01 before 1 January 2027 is the most urgent. Who at ICF Nigeria approves articles and may publish in its name.
+
+**Next step:** the plan for A4, members and applications in the dashboard.
+
 ## 28 December 2026: A3.1 lists and pictures of the website
 
 **Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, setting or permission. Migration 0032 adds `website_picture`, lets `stored_file` hold such pictures and the tables of A2 hold articles and albums later. It ran on the development and test databases here.

@@ -4,11 +4,12 @@ import { Field } from '@/ui/field';
 import { PageState } from '@/ui/page-state';
 import { Draft } from '@/website/draft';
 import { InPreparation } from '@/website/in-preparation';
-import { articlePath, dayOf, newsPath, publishedArticles } from '@/website/news/articles';
+import { publishedNews } from '@/website/lists/published';
 import { hrefOf, listArticles, readFilter } from '@/website/news/list';
-import { categories, type Article } from '@/website/news/types';
+import { articlePath, dayOf, newsPath } from '@/website/news/paths';
+import { categories, type ShownArticle } from '@/website/news/types';
 import { PageBody, PublicPageHero } from '@/website/page-hero';
-import { Picture } from '@/website/picture';
+import { ShownPicture } from '@/website/pictures/shown-picture';
 
 export const metadata = {
   title: 'News & Articles',
@@ -22,7 +23,7 @@ export default async function Page({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const all = publishedArticles(getEnv());
+  const all = await publishedNews(getEnv());
   if (all.length === 0) return <InPreparation title="News & Articles" />;
   const filter = readFilter(await searchParams);
   const { articles, total, page, pages } = listArticles(all, filter);
@@ -128,7 +129,7 @@ export default async function Page({
   );
 }
 
-function About({ article }: { article: Article }) {
+function About({ article }: { article: ShownArticle }) {
   return (
     <p className="text-muted flex flex-wrap items-center gap-x-3 gap-y-1">
       <span>
@@ -141,18 +142,17 @@ function About({ article }: { article: Article }) {
   );
 }
 
-function Featured({ article }: { article: Article }) {
-  const { picture } = article;
+function Featured({ article }: { article: ShownArticle }) {
   return (
     <article className="mt-10 grid gap-6 lg:grid-cols-[7fr_5fr] lg:items-center lg:gap-14">
-      <Picture
-        path={`/images/news/${picture.file}`}
-        width={picture.width}
-        height={picture.height}
-        alt={picture.alt}
-        sizes="(min-width: 1024px) 700px, 100vw"
-        eager
-      />
+      {article.picture && (
+        <ShownPicture
+          picture={article.picture}
+          alt={article.alt}
+          sizes="(min-width: 1024px) 700px, 100vw"
+          eager
+        />
+      )}
       <div>
         <About article={article} />
         <h2 className="font-display mt-2 text-3xl leading-tight font-black tracking-tight text-pretty md:text-4xl">
@@ -169,8 +169,7 @@ function Featured({ article }: { article: Article }) {
   );
 }
 
-function Row({ article }: { article: Article }) {
-  const { picture } = article;
+function Row({ article }: { article: ShownArticle }) {
   return (
     <li className="grid gap-6 py-8 md:grid-cols-[2fr_1fr] md:gap-12">
       <div>
@@ -186,14 +185,14 @@ function Row({ article }: { article: Article }) {
         <p className="mt-3 max-w-prose text-pretty">{article.excerpt}</p>
       </div>
       <div className="max-md:order-first">
-        <Picture
-          path={`/images/news/${picture.file}`}
-          width={picture.width}
-          height={picture.height}
-          alt={picture.alt}
-          sizes="(min-width: 768px) 380px, 100vw"
-          className="md:max-h-64 md:object-contain md:object-top"
-        />
+        {article.picture && (
+          <ShownPicture
+            picture={article.picture}
+            alt={article.alt}
+            sizes="(min-width: 768px) 380px, 100vw"
+            className="md:max-h-64 md:object-contain md:object-top"
+          />
+        )}
       </div>
     </li>
   );

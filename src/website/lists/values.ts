@@ -10,7 +10,9 @@ type About = {
 };
 export type ListField = About &
   (
-    | { kind: 'line' | 'text' | 'rich' | 'year' | 'price' }
+    | { kind: 'line' | 'text' | 'year' | 'price' | 'day' }
+    /** `long` is for a whole article. */
+    | { kind: 'rich'; long?: true }
     /** `outside` allows only addresses of other websites. */
     | { kind: 'link'; outside?: true }
     | { kind: 'choice'; options: readonly string[] }

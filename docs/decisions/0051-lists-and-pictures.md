@@ -31,4 +31,4 @@ Date: 28 December 2026
 - The pictures that came with the program can be used, but not erased from the dashboard.
 - A picture that somebody saved from the website stays with them. No erasure can reach it.
 - Uploads on a real server wait for storage and a scanner (D19).
-- Articles and albums follow in A3.2, each with its own draft. The database already accepts their names.
+- Articles and albums followed in A3.2, each with its own draft: [record 52](0052-articles-and-albums.md).
