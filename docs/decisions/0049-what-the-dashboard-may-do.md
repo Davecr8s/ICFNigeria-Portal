@@ -1,6 +1,6 @@
 # 49. What the Administrator Control Dashboard may do
 
-Status: accepted by the product lead. The pages, lists and pictures are built (records [50](0050-editing-the-pages.md) to [52](0052-articles-and-albums.md)), and the part about members in part ([record 53](0053-the-super-admin-and-members.md)). The part about members needs the President and the Secretary before real members are in the portal
+Status: accepted by the product lead. The pages, lists and pictures are built (records [50](0050-editing-the-pages.md) to [52](0052-articles-and-albums.md)), members and applications (records [53](0053-the-super-admin-and-members.md) and [54](0054-approving-for-an-absent-director.md)), and enquiries ([record 55](0055-enquiries-in-the-dashboard.md)). The part about members needs the President and the Secretary before real members are in the portal
 Date: 28 December 2026
 
 ## Context

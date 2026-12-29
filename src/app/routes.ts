@@ -399,6 +399,12 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/admin/dashboard/enquiries',
+    label: 'Enquiries',
+    anyOf: ['enquiry:handle'],
+    inMenu: false,
+  },
+  {
     path: '/admin/dashboard/history',
     label: 'Change history',
     anyOf: ['system_workspace:view'],

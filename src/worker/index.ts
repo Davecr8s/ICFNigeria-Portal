@@ -16,6 +16,7 @@ import { createCertificateMaker, createZoom, createZoomSync, zoomReady } from '@
 import { applyDueHandovers } from '@/modules/governance';
 import { createImportRun } from '@/modules/membership';
 import {
+  eraseEmailedEnquiries,
   noticeStillNeeded,
   queueReminders,
   reminderStillNeeded,
@@ -138,6 +139,8 @@ async function housekeeping() {
     const reminders = await queueReminders(db);
     if (renewed || lapsed || reminders)
       logger.info({ renewed, lapsed, reminders }, 'renewals checked');
+    const erased = await eraseEmailedEnquiries(db);
+    if (erased) logger.info({ erased }, 'enquiries erased, because their list is closed');
     const notices = await sendDueNotices(db);
     if (notices.failed) logger.error(notices, 'a notice to members could not be sent');
     else if (notices.sent || notices.rehearsed || notices.stopped || notices.reminded)

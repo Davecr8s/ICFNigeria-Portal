@@ -36,5 +36,18 @@ export {
   type ContactField,
   type ContactResult,
 } from './contact';
+export {
+  countWaitingEnquiries,
+  enquiriesOpen,
+  enquiryFilters,
+  enquiryPageSize,
+  eraseEmailedEnquiries,
+  getEnquiry,
+  lateAfterDays,
+  listEnquiries,
+  settleEnquiry,
+  type EnquiryState,
+  type EnquiryView,
+} from './enquiries';
 export { askSupport, supportOpen, type SupportField, type SupportResult } from './support';
 export { getJobOverview, JobActionError, retryFailedJob, type JobProblem } from './jobs';

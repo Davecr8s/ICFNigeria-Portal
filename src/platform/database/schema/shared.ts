@@ -163,9 +163,11 @@ export const enquiryCategories = [
   'other',
 ] as const;
 
+export const enquiryEndings = ['answered', 'spam'] as const;
+
 /**
- * What a visitor asked on the Contact page of the website, until the email with it has gone. Kept apart from questions
- * to support, and erased in the same way.
+ * What a visitor asked on the Contact page of the website. Erased once somebody marks it as answered or as spam, or as
+ * soon as its email has gone where the list of enquiries is closed. Kept apart from questions to support.
  */
 export const contactEnquiry = pgTable(
   'contact_enquiry',
@@ -180,8 +182,19 @@ export const contactEnquiry = pgTable(
     message: text('message'),
     createdAt: createdAt(),
     erasedAt: instant('erased_at'),
+    /** How it ended, and who said so. Empty if it was erased because its email had gone. */
+    settledAs: text('settled_as', { enum: enquiryEndings }),
+    settledBy: text('settled_by').references(() => user.id, { onDelete: 'restrict' }),
   },
   (t) => [
+    oneOf('contact_enquiry_ending', t.settledAs, enquiryEndings),
+    check(
+      'contact_enquiry_settled',
+      sql`(${t.settledAs} is null) = (${t.settledBy} is null) and (${t.settledAs} is null or ${t.erasedAt} is not null)`,
+    ),
+    index('contact_enquiry_open_idx')
+      .on(t.createdAt)
+      .where(sql`${t.erasedAt} is null`),
     oneOf('contact_enquiry_category', t.category, enquiryCategories),
     check(
       'contact_enquiry_whole',

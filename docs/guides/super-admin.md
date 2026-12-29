@@ -21,6 +21,7 @@ You keep the portal running and help people. You see no money and no minutes, an
 | Pictures                        | Adding, describing and erasing pictures for the website                                                            |
 | Members                         | Every member, and asking the President to suspend or close a membership. Not open on a server yet                  |
 | Applications                    | Every application that was sent, and approving one while the Membership Director is away. Not open on a server yet |
+| Enquiries                       | What visitors wrote on the Contact page, and marking it as answered. Not open on a server yet                      |
 | Preview                         | How a page looks with your draft                                                                                   |
 | Event approvals                 | Standing in while the Membership Director is away                                                                  |
 
@@ -70,6 +71,18 @@ This part is not open on a server either. The President and the Secretary must a
 - The page says **Not ready to approve**? Membership must check the documents first.
 - You cannot decline or ask the applicant for something. Membership does that.
 - An approval makes nobody a member. That needs a confirmed payment.
+
+## Look after enquiries
+
+This part is not open on a server. The privacy lead must approve it first (D21).
+
+1. Open **Enquiries** in the dashboard. Those that wait come first, the oldest on top. Each one that you open is recorded.
+2. **Reply by email** opens your own email program. The portal keeps no answer. The mailbox for enquiries has the message too, so agree with whoever reads it who answers.
+3. Choose **Mark as answered** once it is. Advertising and nonsense: **Mark as spam**.
+
+- Both erase the name, address, telephone number and words for good. Nobody can bring them back.
+- The overview warns you when somebody has waited for more than 14 days. The portal erases nothing by itself.
+- Never copy an enquiry into another list. If somebody asks what you hold about them, tell the privacy lead.
 
 ## Change the words of the website
 

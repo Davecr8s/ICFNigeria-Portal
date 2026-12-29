@@ -105,5 +105,8 @@
   },
   "0032_website_pictures.sql": {
     "sha256": "b95f4577af1d9729de3858b295932066bd88b8ccce2d0c23a2d5f76a9f04a72e"
+  },
+  "0033_enquiry_settled.sql": {
+    "sha256": "c2d51437830a59ec882870c9eb0cc14849f3cbd53e93801098898b17225880a6"
   }
 }

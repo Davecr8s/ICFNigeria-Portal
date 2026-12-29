@@ -20,7 +20,11 @@ vi.mock('@/platform/config/env', async (original) => {
 
 const db = getDatabase();
 const origin = process.env.APP_URL!;
-const open: Partial<Env> = { CONTACT_EMAIL: 'contact@example.test', EMAIL_MODE: 'capture' };
+const open: Partial<Env> = {
+  CONTACT_EMAIL: 'contact@example.test',
+  EMAIL_MODE: 'capture',
+  ENQUIRIES_MODE: 'closed',
+};
 beforeEach(() => {
   settings.current = { ...open };
 });
@@ -63,7 +67,7 @@ const statusOf = async (id: string) =>
   (await db.select().from(notification).where(eq(notification.id, id)))[0]!.status;
 
 describe('an enquiry from the Contact page', () => {
-  it('goes to the mailbox for enquiries only, once, and is then erased here', async () => {
+  it('goes to the mailbox for enquiries only, once, and is then erased where their list is closed', async () => {
     const { input, id, message } = await asked();
     expect(message).toMatchObject({ recipientMailbox: 'enquiries', recipientUserId: null });
     const sent: EmailMessage[] = [];

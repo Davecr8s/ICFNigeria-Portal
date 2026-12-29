@@ -181,6 +181,7 @@ test('the dashboard has tabs on the left, real numbers and a history', async ({ 
     'Pictures',
     'Members',
     'Applications',
+    'Enquiries',
     'Change history',
     'Staff home',
     'Event approvals',
@@ -216,6 +217,7 @@ test('the tabs become one button on a small screen, and nothing sticks out', asy
     '/admin/dashboard/pictures',
     '/admin/dashboard/members',
     '/admin/dashboard/applications',
+    '/admin/dashboard/enquiries',
     '/admin/dashboard/history',
   ]) {
     await openPage(page, path);

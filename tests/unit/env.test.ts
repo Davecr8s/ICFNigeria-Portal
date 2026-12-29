@@ -37,6 +37,7 @@ describe('parseEnv', () => {
         INVITATIONS_MODE: 'closed',
         STATUS_CHANGES_MODE: 'closed',
         MEMBER_OVERSIGHT_MODE: 'closed',
+        ENQUIRIES_MODE: 'closed',
         DIRECTORY_MODE: 'closed',
         INVOICES_MODE: 'closed',
         RENEWALS_MODE: 'closed',
@@ -104,6 +105,15 @@ describe('parseEnv', () => {
     for (const settings of [staging, production])
       expect(() => parseEnv({ ...settings, ...open })).toThrow(
         'MEMBER_OVERSIGHT_MODE: must stay closed until the President and the Secretary',
+      );
+  });
+
+  it('keeps enquiries until they are answered on a computer for practice only', () => {
+    const open = { ENQUIRIES_MODE: 'open' };
+    expect(parseEnv({ ...base, ...open }).ENQUIRIES_MODE).toBe('open');
+    for (const settings of [staging, production])
+      expect(() => parseEnv({ ...settings, ...open })).toThrow(
+        'ENQUIRIES_MODE: must stay closed until the privacy lead',
       );
   });
 

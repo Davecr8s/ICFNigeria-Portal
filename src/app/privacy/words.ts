@@ -32,7 +32,7 @@ export const privacy: LegalSection[] = [
           'Contact and profile: phone, city or town and country. A birthday, photo, biography, coaching niche and LinkedIn address only if you add them.',
           'Messages: which messages the portal sent you, and whether you read them in the portal.',
           'Support: what you write in the form on the Support page. The portal erases it once the email to the support team has been sent.',
-          'Enquiries: what you write in the form on the Contact page of the website: your name, email address, message and, if you give it, telephone number. It is erased here once the email to ICF Nigeria has been sent.',
+          'Enquiries: what you write in the form on the Contact page of the website: your name, email address, message and, if you give it, telephone number. It is erased here at the latest when ICF Nigeria marks it as answered.',
           'Privacy requests: what you asked for and what was answered.',
         ],
       },

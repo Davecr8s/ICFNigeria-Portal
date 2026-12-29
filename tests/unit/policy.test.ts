@@ -212,6 +212,7 @@ const matrix: Record<Role, string[]> = {
     'support_access:request',
     'jobs:manage',
     'enquiry_totals:view',
+    'enquiry:handle',
     'website:edit',
     'website:publish',
     'member_record:oversee',

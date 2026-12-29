@@ -2,6 +2,22 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 29 December 2026: A5.1 enquiries in the dashboard
+
+**Built and tested on this computer only, on the branch `public-website`.** This step was not deployed, sent or pushed. No new package. Migration 0033 adds two columns to `contact_enquiry` and ran on the development and test databases here. One new permission for the super admin, `enquiry:handle`, and one setting, `ENQUIRIES_MODE`, which staging and production refuse.
+
+**Done:** the super admin reads what visitors wrote on the Contact page, and marks it as answered or as spam, which erases the words. The [tracker](website-progress-tracker.md) has each point of the plan and the changes to files of the portal. [Decision 55](decisions/0055-enquiries-in-the-dashboard.md) has the reasons.
+
+**Checks:** 1,076 database tests passed, and the full browser run passed 448, with 2 skipped. Of 1,170 unit tests 1,169 passed. The one that failed says that no program may publish the project, and it found a workflow that was added on GitHub. The check of formatting named the same file and no other. The product lead had it removed, and then both passed. Lint, types, build, the operations rehearsal and the checks for secrets, migrations and known weaknesses of packages were clean. Fifteen rules were broken on purpose. Tests noticed thirteen at first; two checks were added, and then all fifteen were noticed. In Safari’s engine 17 of the 19 tests of the dashboard's frame, members, applications and enquiries passed, among them all four of enquiries. Two older ones ran out of time. Alone they passed two times out of two. The cause is not known.
+
+**Not verified:** a real phone, a screen reader used by a person, Firefox and Safari itself. The staging rehearsal did not run.
+
+**Open defects:** DEF-39-01, DEF-39-03 and DEF-35-15, unchanged. New, and not part of this step: `.github/workflows/static.yml` was added on GitHub and published the whole repository to GitHub Pages at each push to this branch. The product lead had it removed here on the same day. On GitHub it stays until the next push, or until it is deleted there. Whether it ever published anything was not checked.
+
+**Decisions needed:** the privacy lead on enquiries that nobody marks (D21). D01 before 1 January 2027 is the most urgent.
+
+**Next step:** A5.2, page views without cookies. Its plan is approved.
+
 ## 29 December 2026: A4.2 applications in the dashboard
 
 **Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, table, migration or setting. One new permission for the super admin, `application:stand_in`, and one new message, to the Membership Director.

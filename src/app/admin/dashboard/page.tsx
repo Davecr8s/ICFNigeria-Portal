@@ -5,7 +5,13 @@ import { Figures } from '@/app/(portal)/figures';
 import { formatTime } from '@/app/format';
 import { accessTo, labelOf } from '@/app/routes';
 import { countSignInProblems, getChangeHistory } from '@/modules/governance';
-import { countEnquiries, getJobOverview } from '@/modules/notifications';
+import {
+  countEnquiries,
+  countWaitingEnquiries,
+  enquiriesOpen,
+  getJobOverview,
+  lateAfterDays,
+} from '@/modules/notifications';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { logger } from '@/platform/logging/logger';
@@ -99,6 +105,7 @@ export default async function AdminDashboardPage() {
           />
           <OwnCard
             label="Enquiries"
+            href={enquiriesOpen() ? '/admin/dashboard/enquiries' : undefined}
             about={about(
               'Messages through the Contact page, by subject. Names and words are not shown.',
               `The last ${enquiryDays} days`,
@@ -106,10 +113,20 @@ export default async function AdminDashboardPage() {
             )}
             note={`In the last ${enquiryDays} days`}
             load={async () => {
-              const { total, subjects } = await countEnquiries(db, actor, enquiryDays);
+              const { total, subjects, spam } = await countEnquiries(db, actor, enquiryDays);
+              const open = await countWaitingEnquiries(db, actor);
               return {
                 value: total,
-                facts: subjects.map((one) => ({ label: one.label, value: one.total })),
+                facts: [
+                  ...(open
+                    ? [{ label: 'Waiting for an answer, of any day', value: open.waiting }]
+                    : []),
+                  ...subjects.map((one) => ({ label: one.label, value: one.total })),
+                  ...(spam ? [{ label: 'Spam, not in the number above', value: spam }] : []),
+                ],
+                next: open?.late
+                  ? `${open.late} waiting for more than ${lateAfterDays} days. Open the list and answer the oldest first.`
+                  : undefined,
               };
             }}
           />

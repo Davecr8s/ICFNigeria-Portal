@@ -238,6 +238,8 @@ describe('the email with an enquiry', () => {
     message: 'First line\n<a href="https://bad.example.test">second</a>',
     createdAt: new Date(),
     erasedAt: null,
+    settledAs: null,
+    settledBy: null,
   };
 
   it('repeats the words of a visitor as plain words only, and is not mixed up with support', () => {

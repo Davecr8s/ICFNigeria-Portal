@@ -20,6 +20,7 @@ Only for W00 to W10. The portal keeps its own [log](implementation-log.md) and [
 | A3.2 | Dashboard: news, articles and albums                 | Built 29 December 2026                                                            | No file of the portal changed. No portal check failed                          |
 | A4.1 | Dashboard: members                                   | Built 29 December 2026                                                            | Changes listed below. No portal check failed                                   |
 | A4.2 | Dashboard: applications                              | Built 29 December 2026                                                            | Changes listed below. No portal check failed                                   |
+| A5.1 | Dashboard: enquiries                                 | Built 29 December 2026                                                            | Changes listed below. No portal check failed because of it                     |
 | W10  | Testing, SEO, accessibility and deployment readiness | Not started                                                                       |                                                                                |
 
 ## Approved changes to files of the portal
@@ -57,6 +58,7 @@ Each one gets a line here: the file, what changed, why, who approved it and when
 | `src/app/(portal)/staff/status/page.tsx`                                                                                                                                                                                                       | One sentence: the Membership Director or the super admin asks                                                                                                                                                                                                                   | It was no longer true after A4.1                                                                       | Product lead, 29 December 2026                                                                                        | A4.2            |
 | `policy.ts`, `routes.ts`, `kinds.ts`, `src/modules/membership` (4 files, 1 of them new), `application/messages.ts`, `staff/membership/review.tsx`                                                                                              | One permission and one page for the super admin, one message to the Membership Director, two reasons for a refusal. Reading and deciding became functions that both sides use, with the same rules. Words for findings are shared. What Membership sees and may do is as before | Applications                                                                                           | Product lead, 29 December 2026, with the plan of A4                                                                   | A4.2            |
 | `activate/page.tsx`, `activate-form.tsx`, `forgot-password` (2 files), `privacy-note.tsx`, new `form-beside-photo.tsx`                                                                                                                         | Look only: a dark half with the form, and a photograph at half strength with two words beside it. The fields, their words, what is sent, the header and the footer are as before                                                                                                | Better presentation                                                                                    | Product lead, 29 December 2026                                                                                        | After A4.2      |
+| Schema `shared.ts`, migration 0033, `policy.ts`, `routes.ts`, `env.ts` and the examples of settings, `deliver.ts`, `src/worker/index.ts`, `src/modules/notifications` (4 files, 1 of them new), `privacy/words.ts`, `playwright.config.ts`     | Two columns, one permission, one page and one setting. Where the list of enquiries is open, the words stay after the email has gone. Questions to support are erased as before. One sentence of the privacy draft                                                               | Enquiries                                                                                              | Product lead, 29 December 2026, with the plan of A5                                                                   |
 
 ## Needed
 
@@ -761,6 +763,36 @@ A real phone, a screen reader used by a person, Firefox and Safari itself.
 **Comparison with the portal before the website:** the files of the portal that changed for A4.2 are in the table above. One sentence on the President's page is the only change that anybody in the portal sees.
 
 **To know:** the portal cannot check that the Director is away, and an approval cannot be undone. The points under "Consequences" of decision 54.
+
+**Not checked:** a real phone, a screen reader used by a person, Firefox, Safari itself and the staging rehearsal.
+
+## A5.1, dashboard: enquiries, 29 December 2026
+
+**Done:** the tab "Enquiries" lists what visitors wrote on the Contact page. The super admin reads one, replies from their own email program, and marks it as answered or as spam, which erases the words. It is closed on staging and production. [Decision 55](decisions/0055-enquiries-in-the-dashboard.md) has the reasons. Pictures, with an invented person: [list](website/a51/list.webp), [an enquiry](website/a51/enquiry.webp), [on a phone](website/a51/enquiry-phone.webp) and [after marking it](website/a51/answered.webp).
+
+| Asked for in the plan                                 | Result                                                                                                                       |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Search, and filters for subject, waiting and answered | Passed: found by name, address, subject and reference. The list never holds the message or the telephone number              |
+| Every enquiry opened is recorded                      | Passed. Showing the list, or pointing at a line, records nothing                                                             |
+| Reply                                                 | The button holds the address and the subject for the person's own email program. No program was opened in the test           |
+| Marking erases name, email, telephone and words       | Passed: nothing of them is left in the enquiry, the audit history or the record of the email                                 |
+| Spam erased the same way and counted apart            | Passed                                                                                                                       |
+| The email still goes to the mailbox                   | Passed: once, with the words. The page says whether it has gone                                                              |
+| Warning after 14 days, nothing erased by itself       | Passed: 15 days warns, 13 does not                                                                                           |
+| Two people, or two windows, at once                   | Passed: the first counts, the second is told                                                                                 |
+| Everybody else                                        | Passed: the other twelve roles, and the super admin without the second step, could not list, read, count or mark             |
+| Closed on a server                                    | Passed: the page shows nobody, staging and production refuse the setting, and enquiries are erased after the email as before |
+| Phone and computer                                    | Passed: nothing sticks out from 1440 to 320 pixels, also with very long words                                                |
+
+**Checks:** 1,076 database tests passed, and the full browser run passed 448, with 2 skipped. Of 1,170 unit tests 1,169 passed. The one that failed says that no program may publish the project, and it found a workflow that was added on GitHub. The check of formatting named the same file and no other. The product lead had it removed, and then both passed. Lint, types, build, the operations rehearsal and the checks for secrets, migrations and known weaknesses of packages were clean. Fifteen rules were broken on purpose. Tests noticed thirteen at first; two checks were added, and then all fifteen were noticed.
+
+**Safari's engine:** 17 of the 19 tests of the dashboard's frame, members, applications and enquiries passed, among them all four of enquiries. Two older ones ran out of time. Alone they passed two times out of two. The cause is not known.
+
+**Tests that changed:** the lists of permissions, settings, tabs and pages name the new ones. The test of the Contact form now says that it is about the closed list. No check was removed.
+
+**Comparison with the portal before the website:** the files of the portal that changed for A5.1 are in the table above. Nobody else in the portal sees a difference.
+
+**To know:** an enquiry that nobody marks stays until somebody does. The privacy lead settles a limit before this opens on a server (D21). The Word copy of the privacy draft does not have the changed sentence yet.
 
 **Not checked:** a real phone, a screen reader used by a person, Firefox, Safari itself and the staging rehearsal.
 

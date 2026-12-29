@@ -16,6 +16,7 @@
 | `INVITATIONS_MODE`      | Open                       | Closed. May be opened            | Refused                                     | Signed totals, D16 |
 | `STATUS_CHANGES_MODE`   | Open                       | Closed. May be opened            | Refused                                     | D28                |
 | `MEMBER_OVERSIGHT_MODE` | Open                       | Refused                          | Refused                                     | D15, D28           |
+| `ENQUIRIES_MODE`        | Open                       | Refused                          | Refused                                     | D21                |
 | `DIRECTORY_MODE`        | Open                       | Closed. May be opened            | Refused                                     | D05                |
 | `INVOICES_MODE`         | Open                       | Closed. May be opened            | Refused                                     | D02, D03           |
 | `RENEWALS_MODE`         | Open                       | Closed. May be opened            | Refused                                     | D01, D03, D24      |
@@ -34,7 +35,7 @@
 
 **The form on the Support page** opens only with `SUPPORT_EMAIL` and email. On staging that address must be one of the testers. In production it waits for D18 and D20. The terms and the privacy policy show no draft words in production: see [decision 45](../decisions/0045-support-and-legal-pages.md).
 
-**The form on the Contact page** of the website works the same way with `CONTACT_EMAIL`, a mailbox of its own: [decision 47](../decisions/0047-website-pages-and-enquiries.md).
+**The form on the Contact page** of the website works the same way with `CONTACT_EMAIL`, a mailbox of its own: [decision 47](../decisions/0047-website-pages-and-enquiries.md). With `ENQUIRIES_MODE` the portal keeps each enquiry until the super admin marks it: [decision 55](../decisions/0055-enquiries-in-the-dashboard.md).
 
 **On staging a person may open what the table allows**, with invented data and draft rules: [decision 44](../decisions/0044-temporary-staging.md). It needs four more settings: `SITE_PASSWORD`, asked before every page, `TESTER_EMAILS`, the only people who get an email, and `RESEND_API_KEY` and `EMAIL_FROM` for the service. Production refuses the first two.
 

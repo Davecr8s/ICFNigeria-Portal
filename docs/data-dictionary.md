@@ -256,16 +256,17 @@ in another way, or deleted. Serves OPS-11. See [decision 45](decisions/0045-supp
 
 ### `contact_enquiry`
 
-What somebody wrote on the Contact page of the website, until the email with it has gone. Then the words are erased, and the row stays. It
-cannot be changed in another way, or deleted. Kept apart from questions to support. Serves OPS-11. See
-[decision 47](decisions/0047-website-pages-and-enquiries.md).
+What somebody wrote on the Contact page of the website. The words are erased once somebody marks it as answered or as spam, or, where the list of
+enquiries is closed, once the email with it has gone. The row stays. It cannot be changed in another way, or deleted. Kept apart from questions to
+support. Serves OPS-11. See [decision 47](decisions/0047-website-pages-and-enquiries.md) and [decision 55](decisions/0055-enquiries-in-the-dashboard.md).
 
-| Column                                     | Meaning                                                        |
-| ------------------------------------------ | -------------------------------------------------------------- |
-| `id`, `category`                           | Key, from which the reference is made, and what it is about    |
-| `full_name`, `email`, `subject`, `message` | **P** As typed, and not checked. Empty once erased             |
-| `phone`                                    | **P** Only if the person gave one. Empty once erased           |
-| `created_at`, `erased_at`                  | When written, and when the email had gone and this was emptied |
+| Column                                     | Meaning                                                                           |
+| ------------------------------------------ | --------------------------------------------------------------------------------- |
+| `id`, `category`                           | Key, from which the reference is made, and what it is about                       |
+| `full_name`, `email`, `subject`, `message` | **P** As typed, and not checked. Empty once erased                                |
+| `phone`                                    | **P** Only if the person gave one. Empty once erased                              |
+| `created_at`, `erased_at`                  | When written, and when this was emptied                                           |
+| `settled_as`, `settled_by`                 | `answered` or `spam`, and who marked it. Both or none, and only on an emptied row |
 
 ### `optional_message_choice`
 

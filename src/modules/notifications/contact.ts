@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { count, desc, sql } from 'drizzle-orm';
+import { and, count, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordAudit } from '@/platform/audit/record';
 import { emailAddress, isUsableAddress } from '@/platform/auth/email-change';
@@ -86,17 +86,19 @@ export async function askContact(
   return { result: 'queued', reference: enquiryReference(id) };
 }
 
-/** How many enquiries came in the last days, by subject. Their words and senders are not read. */
+/** How many enquiries came in the last days, by subject. Spam is counted apart. Their words and senders are not read. */
 export async function countEnquiries(db: Database, actor: Actor, days: number) {
   if (decide(actor, 'enquiry_totals:view') !== 'allowed') throw new NoticeError('not_allowed');
+  const recent = sql`${contactEnquiry.createdAt} > now() - make_interval(days => ${days})`;
   const rows = await db
     .select({ category: contactEnquiry.category, total: count() })
     .from(contactEnquiry)
-    .where(sql`${contactEnquiry.createdAt} > now() - make_interval(days => ${days})`)
+    .where(and(recent, sql`${contactEnquiry.settledAs} is distinct from 'spam'`))
     .groupBy(contactEnquiry.category)
     .orderBy(desc(count()), contactEnquiry.category);
   return {
     total: rows.reduce((sum, row) => sum + row.total, 0),
     subjects: rows.map((row) => ({ label: enquiryTopics[row.category], total: row.total })),
+    spam: await db.$count(contactEnquiry, and(recent, eq(contactEnquiry.settledAs, 'spam'))),
   };
 }

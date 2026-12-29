@@ -1,5 +1,5 @@
 import { createEmailVerificationToken } from 'better-auth/api';
-import { and, eq, inArray, lt, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { createEmailChangeLink } from '../auth/email-change';
 import { createActivationLink, createGuestLink, createPasswordLink } from '../auth/links';
 import { isDeployed, isTestIdentity } from '../auth/test-identity';
@@ -221,8 +221,8 @@ export function createDelivery(
       await settle('queued', 'not_sent');
       throw new JobError('not_sent');
     }
-    // The email has it now, so the portal keeps no second copy.
-    if (kind.quotes)
+    // The email has it now, so the portal keeps no second copy, unless somebody still has to mark it as answered.
+    if (kind.quotes && !(kind.quotes === 'contact_enquiry' && getEnv().ENQUIRIES_MODE === 'open'))
       return db.transaction(async (tx) => {
         const erased = { fullName: null, email: null, subject: null, message: null };
         const erasedAt = new Date();
@@ -230,7 +230,7 @@ export function createDelivery(
           await tx
             .update(contactEnquiry)
             .set({ ...erased, phone: null, erasedAt })
-            .where(eq(contactEnquiry.id, message.targetId));
+            .where(and(eq(contactEnquiry.id, message.targetId), isNull(contactEnquiry.erasedAt)));
         else
           await tx
             .update(supportRequest)
