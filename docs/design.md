@@ -58,7 +58,7 @@ Supply a new hero photograph at 1800 by 1500 pixels, with faces away from the bo
   until ICF Nigeria confirms it. The page then says it is not open or not available, and never shows a dead link.
 - Do not link to the current website, icfnigeria.org, while its replacement is being developed (product lead, 24 December 2026).
 - The menu and links work before scripts load.
-- There is no analytics. Adding any needs the privacy lead's review (D21).
+- The only analytics is the portal's own count of page views, without cookies ([decision 56](decisions/0056-counting-page-views.md)). It stays closed on servers until the privacy lead's review (D21). Charts use one colour, indigo, and give the same numbers as a table.
 - Support, the terms and the privacy policy are pages of the portal. Legal words stay marked as a draft until they are approved, and production does
   not show drafts ([decision 45](decisions/0045-support-and-legal-pages.md)).
 - Words on a photograph need the shade (`bg-shade`, exactly 70 percent black) between them, never a lower opacity of the words. Beside the forms to activate an account and to reset a password the photograph has half its strength, by request of the product lead, so its words stand on an indigo panel. Use `onInk` for the

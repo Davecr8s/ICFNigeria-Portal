@@ -17,6 +17,7 @@
 | `STATUS_CHANGES_MODE`   | Open                       | Closed. May be opened            | Refused                                     | D28                |
 | `MEMBER_OVERSIGHT_MODE` | Open                       | Refused                          | Refused                                     | D15, D28           |
 | `ENQUIRIES_MODE`        | Open                       | Refused                          | Refused                                     | D21                |
+| `PAGE_VIEWS_MODE`       | Open                       | Refused                          | Refused                                     | D21                |
 | `DIRECTORY_MODE`        | Open                       | Closed. May be opened            | Refused                                     | D05                |
 | `INVOICES_MODE`         | Open                       | Closed. May be opened            | Refused                                     | D02, D03           |
 | `RENEWALS_MODE`         | Open                       | Closed. May be opened            | Refused                                     | D01, D03, D24      |

@@ -102,7 +102,8 @@ export const privacy: LegalSection[] = [
     title: 'Cookies and necessary technologies',
     parts: [
       'The portal sets only the cookies that it needs to sign you in and keep you signed in. A session ends after 20 minutes without activity, and after 8 hours at most.',
-      'There are no cookies for advertising, and no analytics. The portal loads nothing from social networks.',
+      'There are no cookies for advertising. The portal loads nothing from social networks.',
+      'ICF Nigeria may count how often each public page of the website is opened: by day, by phone or computer, and by whether the visit came from a search engine, a social network, another website or directly. The count uses no cookies. It keeps no name and no network address, so it cannot tell one visitor from another.',
       'The Contact page of the website shows a map from Google. When the map loads, Google receives your network address and details of your browser, and may set cookies of its own.',
     ],
   },

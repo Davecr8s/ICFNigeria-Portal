@@ -104,6 +104,8 @@ const schema = z
     MEMBER_OVERSIGHT_MODE: z.enum(['closed', 'open']).default('closed'),
     /** Lets the super admin read enquiries in the dashboard. They are then kept until somebody marks them as answered. */
     ENQUIRIES_MODE: z.enum(['closed', 'open']).default('closed'),
+    /** Counts how often each public page is opened, without cookies, and shows the totals in the dashboard. */
+    PAGE_VIEWS_MODE: z.enum(['closed', 'open']).default('closed'),
     DIRECTORY_MODE: z.enum(['closed', 'open']).default('closed'),
     INVOICES_MODE: z.enum(['closed', 'open']).default('closed'),
     RENEWALS_MODE: z.enum(['closed', 'open']).default('closed'),
@@ -211,6 +213,10 @@ const schema = z
     // Keeps what visitors write for longer than the email needs. How long is not decided.
     if (deployed && env.ENQUIRIES_MODE === 'open')
       reject('ENQUIRIES_MODE', 'must stay closed until the privacy lead has approved it (D21)');
+
+    // The privacy policy must say it first.
+    if (deployed && env.PAGE_VIEWS_MODE === 'open')
+      reject('PAGE_VIEWS_MODE', 'must stay closed until the privacy lead has approved it (D21)');
 
     // Which details members may see of each other is not decided.
     if (live && env.DIRECTORY_MODE === 'open')

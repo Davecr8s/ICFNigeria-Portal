@@ -12,6 +12,7 @@ import {
   getJobOverview,
   lateAfterDays,
 } from '@/modules/notifications';
+import { getPageViews, viewsOpen } from '@/modules/website';
 import { requirePermission } from '@/platform/auth/access';
 import { getDatabase } from '@/platform/database/client';
 import { logger } from '@/platform/logging/logger';
@@ -154,6 +155,19 @@ export default async function AdminDashboardPage() {
               };
             }}
           />
+          {viewsOpen() && (
+            <OwnCard
+              label="Page views"
+              href="/admin/dashboard/page-views"
+              about={about(
+                'How often the public pages were opened. Views, not people.',
+                'The last 30 days',
+                'The website, without cookies',
+              )}
+              note="In the last 30 days"
+              load={async () => ({ value: (await getPageViews(db, actor, { days: 30 }))?.total })}
+            />
+          )}
         </div>
       </section>
       <section aria-labelledby="latest" className="grid gap-4">

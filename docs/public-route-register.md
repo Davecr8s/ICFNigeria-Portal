@@ -27,7 +27,7 @@ State on 28 December 2026, after W09. The list that the program and its tests us
 
 ## 2. Never public
 
-`/application`, `/member`, `/payment`, `/staff`, `/board`, `/measures` and everything below them, and `/admin/dashboard` with its history, page editor, content, pictures, members, applications and enquiries, and `/admin/preview`: 82 pages. Each checks permission on the server, for each person and request. They stay out of the website menu, search and sitemap. Below `/api` the website added one address in W08, `/api/contact`, which only takes an enquiry and shows nothing. A3.1 added two: `/api/website-picture`, which takes a picture from the super admin, and `/api/website-picture/[id]`, which gives visitors a picture that a published page shows. `/style-guide` does not exist in production.
+`/application`, `/member`, `/payment`, `/staff`, `/board`, `/measures` and everything below them, and `/admin/dashboard` with its history, page editor, content, pictures, members, applications, enquiries and page views, and `/admin/preview`: 83 pages. Each checks permission on the server, for each person and request. They stay out of the website menu, search and sitemap. Below `/api` the website added one address in W08, `/api/contact`, which only takes an enquiry and shows nothing. A3.1 added two: `/api/website-picture`, which takes a picture from the super admin, and `/api/website-picture/[id]`, which gives visitors a picture that a published page shows. `/style-guide` does not exist in production.
 
 ## 3. Conflicts
 

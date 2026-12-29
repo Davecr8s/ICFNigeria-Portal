@@ -50,7 +50,7 @@ Taken from the Nigeria Data Protection Act 2023 ("the Act", Official Gazette No.
 
 The portal has no field for health, religion, ethnic origin or politics. An uploaded document, minutes or a free-text answer could still contain such "sensitive" data (Act s. 30 and 65).
 
-Cookies: the portal sets only those needed to sign in. It has no analytics or advertising. The cart of the shop is kept in the visitor’s own browser and never sent to us. The Contact page of the website shows a Google map: Google gets the network address and browser of each visitor and may set cookies. The privacy lead decides whether visitors must agree first (D21). GAID art. 19 separates necessary cookies from all others. Confirm whether the notice must still mention them.
+Cookies: the portal sets only those needed to sign in. It has no advertising. Where the count of page views is open, it keeps one total for each day, public page, kind of device and kind of source, without a cookie, an address or anything else about a visitor ([decision 56](decisions/0056-counting-page-views.md)). It is closed on every server until the privacy lead has approved it, also the question whether reading the kind of device needs consent (D21). The cart of the shop is kept in the visitor’s own browser and never sent to us. The Contact page of the website shows a Google map: Google gets the network address and browser of each visitor and may set cookies. The privacy lead decides whether visitors must agree first (D21). GAID art. 19 separates necessary cookies from all others. Confirm whether the notice must still mention them.
 
 ## Draft process: a person asks about their data
 

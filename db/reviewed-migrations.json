@@ -108,5 +108,8 @@
   },
   "0033_enquiry_settled.sql": {
     "sha256": "c2d51437830a59ec882870c9eb0cc14849f3cbd53e93801098898b17225880a6"
+  },
+  "0034_page_views.sql": {
+    "sha256": "9c818d0952ae452fc6bdeca91bc366862bbe59e9ba198bbcab41a639425e7e44"
   }
 }

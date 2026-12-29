@@ -25,3 +25,12 @@ export {
   readPictures,
 } from './pictures';
 export type { SubjectId } from './subjects';
+export {
+  countPageView,
+  getPageViews,
+  mostPages,
+  viewPeriods,
+  viewsOpen,
+  type PageViews,
+  type ViewPeriod,
+} from './views';

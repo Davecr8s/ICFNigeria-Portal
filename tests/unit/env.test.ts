@@ -38,6 +38,7 @@ describe('parseEnv', () => {
         STATUS_CHANGES_MODE: 'closed',
         MEMBER_OVERSIGHT_MODE: 'closed',
         ENQUIRIES_MODE: 'closed',
+        PAGE_VIEWS_MODE: 'closed',
         DIRECTORY_MODE: 'closed',
         INVOICES_MODE: 'closed',
         RENEWALS_MODE: 'closed',
@@ -105,6 +106,15 @@ describe('parseEnv', () => {
     for (const settings of [staging, production])
       expect(() => parseEnv({ ...settings, ...open })).toThrow(
         'MEMBER_OVERSIGHT_MODE: must stay closed until the President and the Secretary',
+      );
+  });
+
+  it('counts page views on a computer for practice only', () => {
+    const open = { PAGE_VIEWS_MODE: 'open' };
+    expect(parseEnv({ ...base, ...open }).PAGE_VIEWS_MODE).toBe('open');
+    for (const settings of [staging, production])
+      expect(() => parseEnv({ ...settings, ...open })).toThrow(
+        'PAGE_VIEWS_MODE: must stay closed until the privacy lead',
       );
   });
 

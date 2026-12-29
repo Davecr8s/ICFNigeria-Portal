@@ -363,7 +363,12 @@ test('a finger turns the photographs of an album', async ({ browser, browserName
 test('the shop: a cart up to the payment, and there nothing can be bought', async ({ page }) => {
   const sent: string[] = [];
   page.on('request', (request) => {
-    if (request.method() !== 'GET') sent.push(request.url());
+    if (request.method() === 'GET') return;
+    // Only that a page was opened (A5.2). Exactly these three, so nothing of the cart can be in it.
+    const counted =
+      /^\{"page":"\/(shop[a-z\/-]*|contact)","device":"computer","source":"(direct|site)"\}$/;
+    if (request.url().endsWith('/api/page-view') && counted.test(request.postData() ?? '')) return;
+    sent.push(request.url());
   });
   await page.goto('/shop');
   await expect(main(page)).toContainText('₦4,150');

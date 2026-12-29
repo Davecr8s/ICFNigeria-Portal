@@ -239,6 +239,13 @@
       "when": 1798549150598,
       "tag": "0033_enquiry_settled",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798552446861,
+      "tag": "0034_page_views",
+      "breakpoints": true
     }
   ]
 }

@@ -6,7 +6,8 @@ Newest first. How each step was tested, and what it left open, is in the [implem
 
 | Step                                                                                                 | Day        | Commit       | Database changes |
 | ---------------------------------------------------------------------------------------------------- | ---------- | ------------ | ---------------- |
-| A5.1: enquiries in the dashboard, closed on every server                                             | 2026-12-29 | The next one | 0033             |
+| A5.2: page views without cookies in the dashboard, closed on every server                            | 2026-12-29 | The next one | 0034             |
+| A5.1: enquiries in the dashboard, closed on every server                                             | 2026-12-29 | `4fb4489`    | 0033             |
 | New look of the pages to activate an account and to reset a password                                 | 2026-12-29 | `95c96ab`    | None             |
 | A4.2: applications in the dashboard, closed on every server                                          | 2026-12-29 | `e2bed0f`    | None             |
 | A4.1: members in the dashboard, closed on every server                                               | 2026-12-29 | `995edcd`    | None             |

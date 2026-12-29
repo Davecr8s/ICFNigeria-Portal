@@ -2,6 +2,22 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 29 December 2026: A5.2 page views without cookies
+
+**Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package and no outside service. Migration 0034 adds the table `page_view` and ran on the development and test databases here. One new permission for the super admin, `page_view_totals:view`, and one setting, `PAGE_VIEWS_MODE`, which staging and production refuse.
+
+**Done:** the super admin sees how often public pages are opened, from daily totals that hold nothing about a visitor. The [tracker](website-progress-tracker.md) has each point of the plan and the changes to files of the portal and to tests. [Decision 56](decisions/0056-counting-page-views.md) has the reasons.
+
+**Checks:** 1,195 unit tests and 1,087 database tests passed. The full browser run passed 451, with 2 skipped and 1 failed: the test of the shop, which did not expect the count of the Contact page. Corrected, its file passed with those of page views and safety; the full run was not repeated. An earlier full run found that the new address answered other websites with 204 instead of refusing them, which was corrected. The operations rehearsal lost a connection once and passed when repeated. The cause is not known. Formatting, lint, types, build and the checks for secrets, migrations and known weaknesses of packages were clean. Seventeen rules were broken on purpose, and tests noticed all seventeen. In Safari’s engine 15 of the 16 tests of the dashboard's frame, enquiries and page views passed. The last one found the cookie described in decision 56. After the correction all four tests of page views passed.
+
+**Not verified:** a real phone, a screen reader used by a person, Firefox and Safari itself. The staging rehearsal did not run.
+
+**Open defects:** unchanged: DEF-39-01, DEF-39-03 and DEF-35-15.
+
+**Decisions needed:** the privacy lead on this count, how long totals are kept, and consent (D21). D01 before 1 January 2027 is the most urgent.
+
+**Next step:** A5.3, search settings for each page. Its plan is approved.
+
 ## 29 December 2026: A5.1 enquiries in the dashboard
 
 **Built and tested on this computer only, on the branch `public-website`.** This step was not deployed, sent or pushed. No new package. Migration 0033 adds two columns to `contact_enquiry` and ran on the development and test databases here. One new permission for the super admin, `enquiry:handle`, and one setting, `ENQUIRIES_MODE`, which staging and production refuse.

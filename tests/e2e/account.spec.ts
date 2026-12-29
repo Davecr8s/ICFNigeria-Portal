@@ -298,6 +298,7 @@ test('staging and production refuse a database that holds test accounts', () => 
         STATUS_CHANGES_MODE: 'closed',
         MEMBER_OVERSIGHT_MODE: 'closed',
         ENQUIRIES_MODE: 'closed',
+        PAGE_VIEWS_MODE: 'closed',
         DIRECTORY_MODE: 'closed',
         INVOICES_MODE: 'closed',
         RENEWALS_MODE: 'closed',

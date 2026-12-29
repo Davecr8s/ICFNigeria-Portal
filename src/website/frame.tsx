@@ -2,8 +2,10 @@ import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 import { LastAction } from '@/app/last-action';
 import { LoadingNotice } from '@/app/loading-notice';
+import { getEnv } from '@/platform/config/env';
 import { GlobalFooter, SmallFooter } from './footer';
 import { WebsiteHeader, type AdminHeader } from './header';
+import { ViewCounter } from './views/counter';
 import './website.css';
 
 /** The frame of every page that a visitor can open. Signed-in pages keep `PageShell`. */
@@ -33,6 +35,7 @@ export async function WebsiteFrame({
       >
         Skip to main content
       </a>
+      {!admin && getEnv().PAGE_VIEWS_MODE === 'open' && <ViewCounter />}
       <WebsiteHeader portal={portal} admin={admin} />
       <main
         id="main"

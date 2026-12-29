@@ -57,6 +57,7 @@
 | [0053 The super admin and members](0053-the-super-admin-and-members.md)                                         | Architecture and policy | Accepted by the product lead for development; waits for the President, the Secretary and the Board                         |
 | [0054 Approving an application for an absent Membership Director](0054-approving-for-an-absent-director.md)     | Architecture and policy | Accepted by the product lead for development; waits for the President, the Secretary and the Board                         |
 | [0055 Enquiries stay until somebody marks them](0055-enquiries-in-the-dashboard.md)                             | Architecture and policy | Accepted by the product lead; closed on every server until the privacy lead agrees (D21)                                   |
+| [0056 Counting page views without following anybody](0056-counting-page-views.md)                               | Architecture and policy | Accepted by the product lead; closed on every server until the privacy lead agrees (D21)                                   |
 
 D22 is partly answered by record 0008, and D10 by record 0013 until the Board confirms it. All other questions, D01 to D33, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from

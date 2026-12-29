@@ -22,6 +22,7 @@ You keep the portal running and help people. You see no money and no minutes, an
 | Members                         | Every member, and asking the President to suspend or close a membership. Not open on a server yet                  |
 | Applications                    | Every application that was sent, and approving one while the Membership Director is away. Not open on a server yet |
 | Enquiries                       | What visitors wrote on the Contact page, and marking it as answered. Not open on a server yet                      |
+| Page views                      | How often the public pages are opened, by day, page, device and source. Not open on a server yet                   |
 | Preview                         | How a page looks with your draft                                                                                   |
 | Event approvals                 | Standing in while the Membership Director is away                                                                  |
 
@@ -83,6 +84,18 @@ This part is not open on a server. The privacy lead must approve it first (D21).
 - Both erase the name, address, telephone number and words for good. Nobody can bring them back.
 - The overview warns you when somebody has waited for more than 14 days. The portal erases nothing by itself.
 - Never copy an enquiry into another list. If somebody asks what you hold about them, tell the privacy lead.
+
+## See which pages are read
+
+This part is not open on a server. The privacy lead must approve it first (D21).
+
+1. Open **Page views** in the dashboard. Choose the last 7, 30 or 90 days.
+2. Point at a day for its number, or open **Show each day as a table**.
+3. Under **Most read pages**, choose a page to see only that one. **All pages** leads back.
+
+- These are views, not people. Nobody can tell from them who read a page, and your own visits count too.
+- **Directly** also holds visits from WhatsApp and email, because those do not say where somebody came from.
+- Use them to compare weeks and pages. They are no exact number, and never proof of how many people ICF Nigeria reaches.
 
 ## Change the words of the website
 

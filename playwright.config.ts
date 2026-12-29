@@ -62,6 +62,7 @@ export default defineConfig({
         HANDOVER_MODE: 'closed',
         MEMBER_OVERSIGHT_MODE: 'closed',
         ENQUIRIES_MODE: 'closed',
+        PAGE_VIEWS_MODE: 'closed',
         NOTICES_MODE: 'closed',
         RESOURCES_MODE: 'closed',
         ZOOM_MODE: 'disabled',

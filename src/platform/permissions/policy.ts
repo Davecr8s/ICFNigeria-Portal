@@ -15,6 +15,8 @@ export const permissions = [
   'enquiry_totals:view',
   // Reads one, and marks it as answered or as spam, which erases it (decision 55).
   'enquiry:handle',
+  // How often the public pages were opened. Totals only.
+  'page_view_totals:view',
   // The words of the public website. Two permissions, so that publishing can go to somebody else later.
   'website:edit',
   'website:publish',
@@ -407,6 +409,7 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     'enquiry_totals:view',
     // Closed on every server until the privacy lead agrees (D21).
     'enquiry:handle',
+    'page_view_totals:view',
     // Publishes alone, as the product lead decided on 28 December 2026.
     'website:edit',
     'website:publish',

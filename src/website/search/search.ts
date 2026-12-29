@@ -3,6 +3,7 @@ import { publicContent } from './content';
 import { find, indexOf, longest, plain, shortest, type Indexed, type Result } from './engine';
 import { publicEvents } from './events';
 import { publishedAlbums, publishedNews } from '../lists/published';
+import { isCounted } from '../views/kinds';
 import { allPublishedWords, publicationMark } from '../pages/published';
 
 export const most = 50;
@@ -28,6 +29,19 @@ async function indexNow() {
   );
   if (mark !== null && complete) written = { mark, index };
   return index;
+}
+
+/**
+ * The address and title of every page that visitors can open now, for the count of page views. The events are asked only
+ * when the path is one of theirs.
+ */
+export async function publicPages(path?: string): Promise<ReadonlyMap<string, string>> {
+  const events = !path || path.startsWith('/events/') ? await publicEvents() : [];
+  return new Map(
+    [...(await indexNow()).map(({ entry }) => entry), ...events]
+      .filter(({ href }) => isCounted(href))
+      .map(({ href, title }) => [href, title]),
+  );
 }
 
 /**

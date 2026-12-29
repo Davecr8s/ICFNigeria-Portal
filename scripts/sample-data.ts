@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { Database, Transaction } from '../src/platform/database/client';
 import * as s from '../src/platform/database/schema';
 import { roles, type Role } from '../src/platform/permissions/roles';
@@ -367,6 +367,14 @@ async function sampleIdentity(tx: Transaction, staff: Staff, members: Members) {
   await tx
     .insert(s.websiteVersion)
     .values({ page: 'sample', version: 1, words: {}, publishedBy: staff.it_admin });
+  // Of today, because the first day in the table is the day on which counting began.
+  await tx.insert(s.pageView).values({
+    day: sql`(now() at time zone 'Africa/Lagos')::date`,
+    page: '/sample',
+    device: 'phone',
+    source: 'direct',
+    views: 1,
+  });
   // A picture that never finished its check, so no page can show it.
   const picture = one(
     await tx

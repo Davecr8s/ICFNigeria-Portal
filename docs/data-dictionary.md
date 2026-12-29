@@ -1483,6 +1483,19 @@ Append-only. Every published version of a page, list, article or album. Visitors
 | `note`                       | What changed, if the person said so. Always there when it was taken off                            |
 | `published_by`, `created_at` | Who and when                                                                                       |
 
+### `page_view`
+
+How often each public page was opened. One row for each day, page, kind of device and kind of source, and nothing about a visitor. Only the number
+can change, and no row can be deleted. Filled only while `PAGE_VIEWS_MODE` is open. See [decision 56](decisions/0056-counting-page-views.md).
+
+| Column   | Meaning                                                                           |
+| -------- | --------------------------------------------------------------------------------- |
+| `day`    | In Lagos. The first one in the table is the day on which counting began           |
+| `page`   | The address, such as `/about`, without anything behind a question mark            |
+| `device` | `phone` or `computer`. A tablet counts as a computer                              |
+| `source` | `search`, `social`, `other`, `direct`, or `site` for another page of this website |
+| `views`  | How many times                                                                    |
+
 ### `website_picture`
 
 What the website says about a picture that the super admin added. The file, who added it, its check and its erasure are in `stored_file`. The row is never deleted. The app may change only the description and the size.

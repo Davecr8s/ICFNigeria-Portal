@@ -1,16 +1,18 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  date,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   unique,
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { user } from './access';
-import { createdAt, instant, key } from './columns';
+import { createdAt, instant, key, oneOf } from './columns';
 import { storedFile } from './shared';
 
 /** A page or list, such as `about`. An article and an album have their address behind it: `article:a-new-year`. */
@@ -95,5 +97,28 @@ export const websitePicture = pgTable(
       'website_picture_size',
       sql`(${t.width} is null) = (${t.height} is null) and ${t.width} > 0 and ${t.height} > 0`,
     ),
+  ],
+);
+
+/**
+ * How often each public page was opened: one total for each day, page, kind of device and kind of place that people came
+ * from. There is no time, address, name or number of a visitor, so it counts views and never people.
+ */
+export const pageView = pgTable(
+  'page_view',
+  {
+    /** In Lagos. */
+    day: date('day', { mode: 'string' }).notNull(),
+    page: text('page').notNull(),
+    device: text('device', { enum: ['phone', 'computer'] }).notNull(),
+    source: text('source', { enum: ['search', 'social', 'other', 'direct', 'site'] }).notNull(),
+    views: integer('views').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.day, t.page, t.device, t.source] }),
+    check('page_view_page', sql`${t.page} ~ '^/[a-z0-9/-]{0,199}$'`),
+    oneOf('page_view_device', t.device, ['phone', 'computer']),
+    oneOf('page_view_source', t.source, ['search', 'social', 'other', 'direct', 'site']),
+    check('page_view_positive', sql`${t.views} > 0`),
   ],
 );

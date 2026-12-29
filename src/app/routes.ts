@@ -405,6 +405,12 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/admin/dashboard/page-views',
+    label: 'Page views',
+    anyOf: ['page_view_totals:view'],
+    inMenu: false,
+  },
+  {
     path: '/admin/dashboard/history',
     label: 'Change history',
     anyOf: ['system_workspace:view'],
@@ -480,6 +486,7 @@ export const openRoutes = [
   '/api/activate',
   '/api/support',
   '/api/contact',
+  '/api/page-view',
   '/api/email-change',
   '/api/events',
   '/api/event-picture/[id]',
