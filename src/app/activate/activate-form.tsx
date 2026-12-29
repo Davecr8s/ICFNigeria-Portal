@@ -37,8 +37,8 @@ export function ActivateForm() {
         )}
       </div>
       {!sent && (
-        <AuthForm submit="Send my request" onSend={send}>
-          <Field label="Full name" name="name" autoComplete="name" maxLength={120} required />
+        <AuthForm submit="Send my request" variant="onInk" onSend={send}>
+          <Field label="Full name" name="name" autoComplete="name" maxLength={120} onInk required />
           <Field
             label="Email address"
             hint="Use the address that ICF Nigeria knows, if you still have it."
@@ -46,6 +46,7 @@ export function ActivateForm() {
             type="email"
             autoComplete="email"
             maxLength={254}
+            onInk
             required
           />
           <Field
@@ -54,12 +55,14 @@ export function ActivateForm() {
             name="chapterId"
             autoComplete="off"
             maxLength={40}
+            onInk
           />
           <Field
             label="ICF Global ID (optional)"
             name="globalId"
             autoComplete="off"
             maxLength={40}
+            onInk
           />
         </AuthForm>
       )}

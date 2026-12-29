@@ -7,7 +7,13 @@ import { AuthForm } from '../auth-form';
 import { authMessage } from '../auth-messages';
 
 /** Asks for a link by email. The answer is the same whether or not the address has an account. */
-export function EmailLinkForm({ kind }: { kind: 'password' | 'confirmation' }) {
+export function EmailLinkForm({
+  kind,
+  onInk = false,
+}: {
+  kind: 'password' | 'confirmation';
+  onInk?: boolean;
+}) {
   const [sent, setSent] = useState(false);
 
   async function send(form: FormData) {
@@ -29,8 +35,15 @@ export function EmailLinkForm({ kind }: { kind: 'password' | 'confirmation' }) {
         )}
       </div>
       {!sent && (
-        <AuthForm submit="Send the link" onSend={send}>
-          <Field label="Email" name="email" type="email" autoComplete="username" required />
+        <AuthForm submit="Send the link" variant={onInk ? 'onInk' : undefined} onSend={send}>
+          <Field
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="username"
+            onInk={onInk}
+            required
+          />
         </AuthForm>
       )}
     </>

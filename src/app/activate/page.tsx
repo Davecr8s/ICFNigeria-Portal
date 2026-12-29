@@ -6,17 +6,18 @@ import { PageState } from '@/ui/page-state';
 import { ChapterNote } from '../chapter-note';
 import { WebsiteFrame } from '@/website/frame';
 import { PrivacyNote } from '../privacy-note';
+import { FormBesidePhoto } from '../form-beside-photo';
 import { ActivateForm } from './activate-form';
 
 export const metadata: Metadata = { title: 'Activate your account' };
 
-const link = 'text-indigo inline-block py-1 font-semibold underline';
+const link = 'hover:text-cyan inline-block py-1 font-semibold underline';
 
 export default async function ActivatePage() {
   await connection();
   return (
-    <WebsiteFrame footer="small">
-      <div className="grid max-w-md gap-6">
+    <WebsiteFrame edgeToEdge footer="small">
+      <FormBesidePhoto photo="community" words="Grow together.">
         <h1 className="text-title">Activate your account</h1>
         {invitationsOpen() ? (
           <>
@@ -28,7 +29,7 @@ export default async function ActivatePage() {
               This does not change your membership or what you owe. For your privacy, this page
               cannot tell you whether we hold a record for you.
             </p>
-            <PrivacyNote />
+            <PrivacyNote onInk />
             <ActivateForm />
           </>
         ) : (
@@ -36,7 +37,7 @@ export default async function ActivatePage() {
             ICF Nigeria is still moving its member records to this portal.
           </PageState>
         )}
-        <ul className="border-line border-t pt-4">
+        <ul className="border-t border-white/30 pt-4">
           <li>
             Already have a password?{' '}
             <Link href="/sign-in" className={link}>
@@ -50,8 +51,8 @@ export default async function ActivatePage() {
             </Link>
           </li>
         </ul>
-        <ChapterNote />
-      </div>
+        <ChapterNote onInk />
+      </FormBesidePhoto>
     </WebsiteFrame>
   );
 }

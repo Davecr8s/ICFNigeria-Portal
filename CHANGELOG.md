@@ -6,7 +6,8 @@ Newest first. How each step was tested, and what it left open, is in the [implem
 
 | Step                                                                                                 | Day        | Commit       | Database changes |
 | ---------------------------------------------------------------------------------------------------- | ---------- | ------------ | ---------------- |
-| A4.2: applications in the dashboard, closed on every server                                          | 2026-12-29 | The next one | None             |
+| New look of the pages to activate an account and to reset a password                                 | 2026-12-29 | The next one | None             |
+| A4.2: applications in the dashboard, closed on every server                                          | 2026-12-29 | `e2bed0f`    | None             |
 | A4.1: members in the dashboard, closed on every server                                               | 2026-12-29 | `995edcd`    | None             |
 | A3.2: news, articles and albums in the dashboard                                                     | 2026-12-29 | `95e8533`    | None             |
 | A3.1: lists and pictures of the website in the dashboard                                             | 2026-12-28 | `276be6b`    | 0032             |
