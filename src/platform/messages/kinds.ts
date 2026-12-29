@@ -550,6 +550,15 @@ export const messageKinds = {
     paragraphs: ['Someone decided about an event that you prepared. Sign in to see it.'],
     action: { label: 'Sign in', link: 'sign_in' },
   },
+  'application.stand_in': {
+    stream: 'transactional',
+    inPortal: true,
+    byEmail: true,
+    subject: 'Someone stood in for you',
+    heading: 'Someone approved an application in your place',
+    paragraphs: ['While you were away, someone else approved an application. Sign in to see it.'],
+    action: { label: 'Sign in', link: 'sign_in' },
+  },
   'event.stand_in': {
     stream: 'transactional',
     inPortal: true,

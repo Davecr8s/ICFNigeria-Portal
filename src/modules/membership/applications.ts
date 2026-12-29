@@ -54,7 +54,9 @@ export type ApplicationProblem =
   | 'not_team'
   | 'evidence_incomplete'
   | 'duplicates_unchecked'
-  | 'already_member';
+  | 'already_member'
+  | 'reason_away'
+  | 'confirmation_needed';
 
 /** A business refusal, named so that pages can explain it. */
 export class ApplicationError extends Error {

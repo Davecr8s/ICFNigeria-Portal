@@ -216,6 +216,7 @@ const matrix: Record<Role, string[]> = {
     'website:publish',
     'member_record:oversee',
     'member_record:request_end',
+    'application:stand_in',
     ...eventApprover,
   ],
 };

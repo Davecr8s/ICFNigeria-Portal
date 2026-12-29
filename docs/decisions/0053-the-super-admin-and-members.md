@@ -28,4 +28,4 @@ Date: 29 December 2026
 - A request waits as "held" if the person who asked is no longer the super admin.
 - The account of the super admin is worth more to an attacker. Two-step verification stays required.
 - Support access stays as it is. Once this is open on a server, it may no longer be needed.
-- Applications follow in A4.2.
+- Applications: [record 54](0054-approving-for-an-absent-director.md).

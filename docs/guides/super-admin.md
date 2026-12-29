@@ -2,26 +2,27 @@
 
 > DRAFT. For the super admin (IT). Contacts and hours of support are not confirmed (D20). Work on the server is in the [technical handover](../handover/README.md).
 
-You keep the portal running and help people. You see no money, minutes or applications, and you approve nothing in their place, with one exception: you may stand in for the Membership Director with events. You will see members once the President and the Secretary have agreed.
+You keep the portal running and help people. You see no money and no minutes, and you approve nothing in their place, with one exception: you may stand in for the Membership Director with events. Once the President and the Secretary have agreed, you will also see members and applications, and may approve an application while the Director is away.
 
 ## Your pages
 
-| Page                            | What it is for                                                                                    |
-| ------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Staff home                      | What waits for your decision                                                                      |
-| Background jobs                 | Work that the portal does by itself, and what failed                                              |
-| Audit history                   | Sign-ins, sessions and refused access                                                             |
-| Staff access                    | Approving a role or a reset for the President or the Secretary                                    |
-| Handovers                       | Second person when only one of the three offices is free                                          |
-| Support access                  | Asking to read a few facts of one member record                                                   |
-| Administrator Control Dashboard | First page after signing in at `/admin`: what waits, how things run, and the way to all of these  |
-| Change history                  | What you changed, and every change to the website                                                 |
-| Pages                           | Changing the words of the website                                                                 |
-| Content                         | Changing the questions, leaders, partners, homepage slides, shop, news and gallery                |
-| Pictures                        | Adding, describing and erasing pictures for the website                                           |
-| Members                         | Every member, and asking the President to suspend or close a membership. Not open on a server yet |
-| Preview                         | How a page looks with your draft                                                                  |
-| Event approvals                 | Standing in while the Membership Director is away                                                 |
+| Page                            | What it is for                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Staff home                      | What waits for your decision                                                                                       |
+| Background jobs                 | Work that the portal does by itself, and what failed                                                               |
+| Audit history                   | Sign-ins, sessions and refused access                                                                              |
+| Staff access                    | Approving a role or a reset for the President or the Secretary                                                     |
+| Handovers                       | Second person when only one of the three offices is free                                                           |
+| Support access                  | Asking to read a few facts of one member record                                                                    |
+| Administrator Control Dashboard | First page after signing in at `/admin`: what waits, how things run, and the way to all of these                   |
+| Change history                  | What you changed, and every change to the website                                                                  |
+| Pages                           | Changing the words of the website                                                                                  |
+| Content                         | Changing the questions, leaders, partners, homepage slides, shop, news and gallery                                 |
+| Pictures                        | Adding, describing and erasing pictures for the website                                                            |
+| Members                         | Every member, and asking the President to suspend or close a membership. Not open on a server yet                  |
+| Applications                    | Every application that was sent, and approving one while the Membership Director is away. Not open on a server yet |
+| Preview                         | How a page looks with your draft                                                                                   |
+| Event approvals                 | Standing in while the Membership Director is away                                                                  |
 
 ## Each day
 
@@ -55,6 +56,20 @@ This part is not open on a server. The President and the Secretary must approve 
 - Not sure? Ask for a suspension. A closed membership cannot be opened again.
 - A closed record leaves the list. You find it under the status **Closed**. Nothing is erased.
 - To lift a suspension, ask the Membership Director.
+
+## Approve an application while the Membership Director is away
+
+This part is not open on a server either. The President and the Secretary must approve it first (D15), and the Board must confirm who approves applications (D10).
+
+1. Open **Applications** in the dashboard and choose one. Each one that you open is recorded.
+2. Read the answers, the possible duplicates and what Membership found on each document. You do not see the documents.
+3. If the page asks, enter your password and code. That lasts ten minutes.
+4. Write why you approve, and why the Membership Director cannot decide. Choose **Approve the application**. The Director gets a message at once.
+
+- Use it only when the Director really is away. The portal cannot check that, and keeps your words.
+- The page says **Not ready to approve**? Membership must check the documents first.
+- You cannot decline or ask the applicant for something. Membership does that.
+- An approval makes nobody a member. That needs a confirmed payment.
 
 ## Change the words of the website
 

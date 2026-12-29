@@ -26,6 +26,13 @@ export {
   type GlobalEvidence,
 } from './review';
 export {
+  approveAsStandIn,
+  overseeApplication,
+  overseeApplications,
+  overseenApplicationFilters,
+  type OverseenApplication,
+} from './stand-in';
+export {
   answerSteps,
   birthdayField,
   countries,

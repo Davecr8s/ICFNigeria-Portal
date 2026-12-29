@@ -18,8 +18,8 @@ export default async function StatusRequestsPage() {
     <>
       <h1 className="text-title">{labelOf('/staff/status')}</h1>
       <p className="max-w-prose">
-        The Membership Director asks. You decide whether a membership is suspended, reopened or
-        closed.
+        The Membership Director or the super admin asks. You decide whether a membership is
+        suspended, reopened or closed.
       </p>
       {!statusChangesOpen() && (
         <Alert tone="info" title="Status changes are closed">

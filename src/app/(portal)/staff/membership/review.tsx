@@ -34,9 +34,17 @@ export const statusTones: Record<Review['status'], Tone> = {
   declined: 'neutral',
   withdrawn: 'neutral',
 };
-const outcomes = { accepted: 'Accepted', unclear: 'Unclear', rejected: 'Not accepted' } as const;
-const outcomeTones = { accepted: 'success', unclear: 'warning', rejected: 'danger' } as const;
-const globalWords: Record<GlobalEvidence, [Tone, string]> = {
+export const outcomes = {
+  accepted: 'Accepted',
+  unclear: 'Unclear',
+  rejected: 'Not accepted',
+} as const;
+export const outcomeTones = {
+  accepted: 'success',
+  unclear: 'warning',
+  rejected: 'danger',
+} as const;
+export const globalWords: Record<GlobalEvidence, [Tone, string]> = {
   not_claimed: ['neutral', 'Not claimed'],
   no_document: ['warning', 'Claimed, no document'],
   not_checked: ['info', 'Claimed, not checked'],
@@ -44,7 +52,7 @@ const globalWords: Record<GlobalEvidence, [Tone, string]> = {
   unclear: ['warning', 'Document unclear'],
   rejected: ['danger', 'Document not accepted'],
 };
-const agreements: Record<string, string> = {
+export const agreements: Record<string, string> = {
   global_id: 'ICF Global ID',
   email: 'email',
   phone: 'phone',

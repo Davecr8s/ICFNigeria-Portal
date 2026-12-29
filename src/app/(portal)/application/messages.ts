@@ -22,4 +22,6 @@ export const problemMessages: Record<ApplicationProblem, string> = {
   duplicates_unchecked: 'Confirm that you have checked the possible duplicates.',
   already_member:
     'This person already has a member record, so this cannot be approved as a new one.',
+  reason_away: 'Say why the Membership Director cannot decide.',
+  confirmation_needed: 'Confirm that it is you, then try again.',
 };

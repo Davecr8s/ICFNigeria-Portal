@@ -2,6 +2,22 @@
 
 Newest first. Record what was done, what was verified and what was not.
 
+## 29 December 2026: A4.2 applications in the dashboard
+
+**Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, table, migration or setting. One new permission for the super admin, `application:stand_in`, and one new message, to the Membership Director.
+
+**Done:** the super admin sees the applications that were sent, with less than Membership, and approves one while the Membership Director is away (MEM-03, SEC-03). A sentence on the President's page about who asks for a suspension was corrected. The [tracker](website-progress-tracker.md) has each point of the plan and the changes to files of the portal. [Decision 54](decisions/0054-approving-for-an-absent-director.md) has the reasons.
+
+**Checks:** 1,167 unit and 1,064 database tests passed, and the operations rehearsal. The full browser run passed 444, with 1 skipped and 1 failed, because two tests of the website disturbed each other. Alone, that file passed; the full run was not repeated. In Safari’s engine 14 of 15 tests of the dashboard passed, and the last one passed alone. Formatting, lint, types, build and the checks for secrets, migrations and packages were clean.
+
+**Not verified:** a real phone, a screen reader used by a person, Firefox and Safari itself. The staging rehearsal did not run.
+
+**Open defects:** unchanged: DEF-39-01, DEF-39-03 and DEF-35-15.
+
+**Decisions needed:** the President and the Secretary on this access (D15). The Board on who approves applications (D10), and on suspension and closing (D28). D01 before 1 January 2027 is the most urgent.
+
+**Next step:** the plan for A5: enquiries, orders, page numbers without cookies and search settings for each page.
+
 ## 29 December 2026: A4.1 members in the dashboard
 
 **Built and tested on this computer only, on the branch `public-website`.** Nothing was deployed, sent or pushed. No new package, table or migration. Two new permissions for the super admin, `member_record:oversee` and `member_record:request_end`, and one setting, `MEMBER_OVERSIGHT_MODE`, which staging and production refuse.

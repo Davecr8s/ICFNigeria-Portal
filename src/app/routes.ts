@@ -393,6 +393,12 @@ export const protectedRoutes = [
     inMenu: false,
   },
   {
+    path: '/admin/dashboard/applications',
+    label: 'Applications',
+    anyOf: ['application:stand_in'],
+    inMenu: false,
+  },
+  {
     path: '/admin/dashboard/history',
     label: 'Change history',
     anyOf: ['system_workspace:view'],

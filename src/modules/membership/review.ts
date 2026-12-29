@@ -25,16 +25,16 @@ import { ApplicationError, documentsOf, membershipTeam, versionOf } from './appl
 import { incompleteSteps, needsDocument } from './fields';
 
 /** Every command and query checks for itself, whatever the page has already checked. */
-function authorise(actor: Actor, permission: Permission) {
+export function authorise(actor: Actor, permission: Permission) {
   if (decide(actor, permission) !== 'allowed') throw new ApplicationError('not_allowed');
 }
-function parse<T>(schema: z.ZodType<T>, input: unknown): T {
+export function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
   if (!result.success) throw new ApplicationError('invalid_input');
   return result.data;
 }
-const reason = z.string().trim().min(5).max(1000);
-const target = z.object({ reference: z.string().max(40), version: z.string().max(20) });
+export const reason = z.string().trim().min(5).max(1000);
+export const target = z.object({ reference: z.string().max(40), version: z.string().max(20) });
 
 type Row = typeof application.$inferSelect;
 
@@ -249,11 +249,13 @@ export async function decideApplication(db: Database, actor: Actor, input: unkno
   await db.transaction((tx) => change(tx, actor, data.decision, data));
 }
 
-async function change(
+/** `acting` is recorded with the change when somebody decides in the place of the Membership Director. */
+export async function change(
   tx: Transaction,
   actor: Actor,
   step: keyof typeof decisions,
   data: z.infer<typeof target> & { reason: string; duplicatesChecked?: 'on' },
+  acting: Record<string, string | boolean> = {},
 ) {
   const row = await lockSent(tx, actor, data);
   // A decline may follow an unanswered question. The other two need an answer first.
@@ -279,13 +281,17 @@ async function change(
     changedAt: new Date(),
   });
   await touch(tx, row);
-  await audit(tx, actor, row, `application.${decisions[step]}`, { reason: data.reason, metadata });
+  await audit(tx, actor, row, `application.${decisions[step]}`, {
+    reason: data.reason,
+    metadata: { ...metadata, ...acting },
+  });
   await queueMessage(tx, {
     kind: step === 'request' ? 'application.information_requested' : 'application.decided',
     to: row.applicantUserId,
     about: ['application', row.id],
     key: `${row.id}:${data.version}`,
   });
+  return row.id;
 }
 
 /**
@@ -402,13 +408,15 @@ function where(filter: string, actor: Actor, feesApproved: boolean): SQL | undef
 
 export const queuePageSize = 25;
 
+type Wanted = { q: string; status: string; page: number };
+
 /** Applications that were sent, those still open first and the oldest first. Never drafts. */
-export async function listApplications(
-  db: Database,
-  actor: Actor,
-  { q, status, page }: { q: string; status: string; page: number },
-) {
+export async function listApplications(db: Database, actor: Actor, wanted: Wanted) {
   authorise(actor, 'application_queue:view');
+  return readApplications(db, actor, wanted);
+}
+/** Checks no permission. The caller has. */
+export async function readApplications(db: Database, actor: Actor, { q, status, page }: Wanted) {
   const fees = await joiningFeesApproved(db, today());
   const text = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
   const wanted = and(
@@ -458,6 +466,10 @@ export async function listApplications(
 /** One sent application, with everything a reviewer may see. Null looks the same for a draft or a wrong reference. */
 export async function getApplicationForReview(db: Database, actor: Actor, reference: string) {
   authorise(actor, 'application_queue:view');
+  return readApplication(db, actor, reference);
+}
+/** Checks no permission. The caller has. */
+export async function readApplication(db: Database, actor: Actor, reference: string) {
   const [row] = await db
     .select({ application, name: user.name, email: user.email })
     .from(application)

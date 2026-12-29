@@ -7,6 +7,8 @@ Applications, eligibility review, Global report imports, membership terms and re
 - `fields.ts`: the draft field list and its rules (D05)
 - `applications.ts`: what the applicant does
 - `review.ts`: the list, findings, requests and decisions, and the totals for the Board
+- `stand-in.ts`: what the super admin sees, and approving while the Membership Director is away, see
+  [decision 54](../../../docs/decisions/0054-approving-for-an-absent-director.md)
 - `matches.ts`: possible duplicates
 - `imports.ts`: the steps of an import, from file to approval and log
 - `import-rows.ts`: how each row is sorted. No database, so every rule has a unit test

@@ -58,6 +58,8 @@ export const permissions = [
   // The super admin sees every member, with less than Membership, and may ask to suspend or close (decision 53).
   'member_record:oversee',
   'member_record:request_end',
+  // Reads the applications that were sent, and approves one while the Membership Director is away (decision 54).
+  'application:stand_in',
   'chapter_status:request',
   'chapter_status:approve',
   'privacy_request:handle',
@@ -407,7 +409,8 @@ export const grants: Readonly<Record<Role, readonly Permission[]>> = {
     // Closed on every server until the President and the Secretary agree (D15).
     'member_record:oversee',
     'member_record:request_end',
-    // Steps in for events only, as the product lead asked. To ratify (D12, D15).
+    'application:stand_in',
+    // Steps in for events too, as the product lead asked. To ratify (D12, D15).
     ...eventApprover,
   ],
 };

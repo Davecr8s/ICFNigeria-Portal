@@ -55,6 +55,7 @@
 | [0051 Lists and pictures of the website](0051-lists-and-pictures.md)                                            | Architecture and policy | Accepted by the product lead                                                                                  |
 | [0052 Articles and albums of the website](0052-articles-and-albums.md)                                          | Architecture and policy | Accepted by the product lead                                                                                  |
 | [0053 The super admin and members](0053-the-super-admin-and-members.md)                                         | Architecture and policy | Accepted by the product lead for development; waits for the President, the Secretary and the Board            |
+| [0054 Approving an application for an absent Membership Director](0054-approving-for-an-absent-director.md)     | Architecture and policy | Accepted by the product lead for development; waits for the President, the Secretary and the Board            |
 
 D22 is partly answered by record 0008, and D10 by record 0013 until the Board confirms it. All other questions, D01 to D33, still wait for ICF Nigeria in the
 [requirements register](../requirements.md#5-decisions-needed). When one is answered, add a record here, link it from
